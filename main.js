@@ -428,8 +428,6 @@ for (let i = 0; i < 4; i++) {
 add(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), dark, 0, 1.85, 0.1);
 const radar = add(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 24), olive, 0, 2.15, 0.1);
 add(new THREE.SphereGeometry(0.42, 24, 8), olive, 0, 2.15, 0.1).scale.set(1, 0.32, 1);
-const disc = new THREE.Mesh(new THREE.CircleGeometry(5.0, 48), new THREE.MeshBasicMaterial({ color: '#222', transparent: true, opacity: 0.07, depthWrite: false }));
-disc.rotation.x = -Math.PI / 2; disc.position.set(0, 1.62, 0.1); body.add(disc);
 scene.add(heli);
 // otro Apache aparcado en la base
 const parked = heli.clone(true);
@@ -480,16 +478,12 @@ function buildA10() {
   g.traverse(o => o.castShadow = true);
   return g;
 }
-if (AIRCRAFT === 'a10') { body.clear(); body.add(buildA10()); disc.visible = false; }
+if (AIRCRAFT === 'a10') { body.clear(); body.add(buildA10()); }
 // un A-10 aparcado junto a la pista
 const parkedA10 = buildA10();
 parkedA10.position.set(RW.x - MX * 16, 1.1, RW.z + 70); parkedA10.rotation.y = MX * 1.2; scene.add(parkedA10);
 obstacles.push({ x: parkedA10.position.x, z: parkedA10.position.z, hw: 6, hd: 6, h: 3 });
 
-// sombra falsa (indica la altitud aunque el sol la desplace)
-const blob = new THREE.Mesh(new THREE.CircleGeometry(3.6, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false }));
-blob.rotation.x = -Math.PI / 2; scene.add(blob);
-blob.visible = !A10;                                               // el A-10 ya proyecta su propia sombra
 
 // polvo del rotor cerca del suelo
 const DUST = 120;
@@ -531,9 +525,9 @@ const held = (...c) => c.some(k => keys.has(k));
 // Colisiones: cajas alineadas (obstacles) indexadas en una rejilla; groundHeightAt() da la altura
 // del obstáculo más alto bajo un punto.
 const P = AIRCRAFT === 'a10'
-  ? { accel: 22, minSpeed: 24, maxSpeed: 70, yawMax: 0.95, climbMax: 16, minAlt: 3, maxAlt: 90 }
+  ? { accel: 22, minSpeed: 24, maxSpeed: 70, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 90 }
   : { accel: 40, maxSpeed: 32, reverseMax: 14, strafeMax: 16, drag: 1.2,
-      yawAccel: 7, yawMax: 2.2, yawDrag: 6, climb: 32, climbMax: 11, minAlt: 1.5, maxAlt: 60 };
+      yawAccel: 3.2, yawMax: 1.5, yawDrag: 3, climb: 32, climbMax: 11, minAlt: 1.5, maxAlt: 60 };
 const START = AIRCRAFT === 'a10' ? new THREE.Vector3(RW.x, 1.1, RW.z + RW.len / 2 - 12) : new THREE.Vector3(BASE.x, 1.5, BASE.z);
 const S = { pos: START.clone(), speed: 0, onGround: AIRCRAFT === 'a10', vel: new THREE.Vector3(), vy: 0, yaw: 0, yawVel: 0, pitch: 0, roll: 0, rotorSpin: 0, crash: 0 };
 // 0 = cenital con el norte fijo, 1 = cenital orientada al rumbo, 2 = persecución (detrás, con horizonte)
@@ -617,7 +611,7 @@ function step(dt) {
   const tgtPitch = -thr * 0.28 - vf / P.maxSpeed * 0.12;
   const tgtRoll = turn * 0.25 * Math.min(1, Math.abs(vf) / 10 + 0.3) - side * 0.3;
   S.pitch = THREE.MathUtils.damp(S.pitch, tgtPitch, 4, dt);
-  S.roll = THREE.MathUtils.damp(S.roll, tgtRoll, 4, dt);
+  S.roll = THREE.MathUtils.damp(S.roll, tgtRoll, 2.5, dt);
   S.crash = Math.max(0, S.crash - dt);
 }
 
@@ -658,7 +652,7 @@ function stepPlane(dt) {
     if (Math.abs(d) > 0.2) turn = Math.sign(d);
   }
   const BANK = 1.15;                                                // ~65° de alabeo máximo
-  S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, 3.5, dt);
+  S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, 1.6, dt);   // alabeo progresivo: el viraje entra y sale suave
   S.yawVel = S.roll / BANK * P.yawMax;
   S.yaw += S.yawVel * dt;
   fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
@@ -1008,7 +1002,7 @@ function hitPlayer(dmg) {
     if (aboard) flashMsg(`${aboard} REHENES PERDIDOS`, C.red, 3);
     aboard = 0;
     explode(S.pos.clone(), 2.2, false);
-    heli.visible = blob.visible = false;
+    heli.visible = false;
     S.vel.set(0, 0, 0); S.vy = 0;
   }
 }
@@ -1016,7 +1010,7 @@ function respawn() {
   Object.assign(S, { dead: false, armor: 100, vy: 0, yaw: 0, yawVel: 0, pitch: 0, roll: 0, speed: 0, onGround: A10 });
   S.pos.copy(START); S.vel.set(0, 0, 0);
   Object.assign(ammo, AMMO_MAX);
-  heli.visible = true; blob.visible = !A10;
+  heli.visible = true;
   beep(440, 0.15, 'square', 0.05, 880);
 }
 
@@ -1329,7 +1323,7 @@ const ROCKETS = A10 ? [
 ];
 const AMMO_MAX = A10 ? { gun: 1150, hydra: 28, hellfire: 6, bomb: 10 } : { gun: 1200, hydra: 38, hellfire: 8, cluster: 6 };
 // GAU-8: proyectiles explosivos de 30 mm, con metralla al impactar (splash: radio y daño)
-const GUN = A10 ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 } : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.2, splashR: 0.8, splash: 2 };
+const GUN = A10 ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 } : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.5, splashR: 2.4, splash: 11 };   // M230 de 30 mm, también explosivo
 const ammo = { ...AMMO_MAX };
 let rocketSel = 0, gunCd = 0, rocketCd = 0, podSide = 1, shake = 0, kills = 0, lockTarget = null, rearming = false, rearmAcc = 0;
 function selectRocket(i) { if (i !== rocketSel) { rocketSel = i; beep(660, 0.06, 'square', 0.04, 880); } }
@@ -1354,6 +1348,7 @@ const rockets = [];
 // retícula de la ametralladora y de los cohetes, en el suelo
 const reticleMat = new THREE.MeshBasicMaterial({ color: '#fff36a', transparent: true, opacity: 0.95, depthTest: false });
 const outlineMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.55, depthTest: false });
+for (const m of [reticleMat, outlineMat]) Object.assign(m, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
 const RS = A10 ? 1.8 : 1.15;                                         // el A-10 vuela más alto: retículas mayores
 const gunReticle = new THREE.Mesh(new THREE.RingGeometry(0.85 * RS, 1.2 * RS, 32), reticleMat);
 const rocketReticle = new THREE.Mesh(new THREE.RingGeometry(1.55 * RS, 1.95 * RS, 4), reticleMat.clone());
@@ -1377,20 +1372,62 @@ const craters = Array.from({ length: 80 }, () => {
 });
 let craterNext = 0;
 
-const gunDist = () => A10 ? 34 + S.pos.y * 0.8 : 16 + S.pos.y * 0.55;          // a qué distancia por delante impacta la ráfaga
-const rocketDist = () => A10 ? 50 + S.pos.y * 0.9 : 26 + S.pos.y * 0.6;
-function aimPoint(dist, out) { return out.set(S.pos.x + fwd.x * dist, 0, S.pos.z + fwd.z * dist); }
+// Puntería. Cada arma dispara en una dirección que depende solo de la aeronave (rumbo y ángulo de picado),
+// y la retícula se coloca donde de verdad impactará, simulando la misma trayectoria que el proyectil
+// (predictGun / predictRocket): así la retícula es exacta.
+//  · Vistas cenitales: el picado apunta a un punto a cierta distancia por delante, que crece con la altitud.
+//  · Persecución: un picado suave, menor que el ángulo con que la cámara ve la aeronave (≈20° Apache,
+//    ≈17° A-10); así el impacto cae en el suelo por delante de la aeronave en pantalla, nunca tapado por ella.
+const DEG = Math.PI / 180;
+const aimAheadDist = gun => gun ? (A10 ? 34 + S.pos.y * 0.8 : 16 + S.pos.y * 0.55) : (A10 ? 50 + S.pos.y * 0.9 : 26 + S.pos.y * 0.6);
+function aimDir(from, gun, out) {
+  if (camMode !== 2) {
+    const d = aimAheadDist(gun);
+    return out.set(S.pos.x + fwd.x * d, 0, S.pos.z + fwd.z * d).sub(from).normalize();
+  }
+  const h = Math.max(0, S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0));
+  const dive = (A10 ? THREE.MathUtils.clamp(5 + h * 0.08, 5, 9) : THREE.MathUtils.clamp(6 + h * 0.1, 6, 11)) - (gun ? 0 : 1);
+  const c = Math.cos(dive * DEG);
+  return out.set(fwd.x * c, -Math.sin(dive * DEG), fwd.z * c);
+}
+const BULLET_SPEED = 160, BULLET_LIFE = 1.6, BULLET_DROP = 6, SIM_DT = 1 / 120;
+const _sp = new THREE.Vector3(), _sv = new THREE.Vector3();
+// dónde toca el suelo (o un obstáculo) la ráfaga; null si cae fuera de alcance
+function predictGun(out) {
+  const p = body.localToWorld(_sp.set(...GUN.muzzle));
+  const v = aimDir(p, true, _sv).multiplyScalar(BULLET_SPEED).add(S.vel);
+  for (let t = 0; t < BULLET_LIFE; t += SIM_DT) {
+    v.y -= BULLET_DROP * SIM_DT; p.addScaledVector(v, SIM_DT);
+    const gh = groundHeightAt(p.x, p.z, 0);
+    if (p.y <= gh) return out.set(p.x, gh, p.z);
+  }
+  return null;
+}
+// lo mismo para los cohetes (misma aceleración y caída que en weaponsStep)
+function predictRocket(out) {
+  const p = body.localToWorld(_sp.set(0, A10 ? -0.8 : -0.38, A10 ? -0.25 : -0.35));
+  const dir = aimDir(p, false, _sv);
+  let speed = 25 + Math.max(0, S.vel.dot(fwd));
+  for (let t = 0; t < 7; t += SIM_DT) {
+    speed = Math.min(130, speed + 170 * SIM_DT);
+    dir.y -= 0.05 * SIM_DT; dir.normalize();
+    p.addScaledVector(dir, speed * SIM_DT);
+    const gh = groundHeightAt(p.x, p.z, 0);
+    if (p.y <= gh) return out.set(p.x, gh, p.z);
+  }
+  return null;
+}
 
 function fireGun() {
   const b = bullets.find(b => b.life <= 0);
   if (!b) return;
   heli.updateMatrixWorld();
   const muzzle = body.localToWorld(_p.set(...GUN.muzzle));
-  aimPoint(gunDist(), _v).sub(muzzle).normalize();
+  aimDir(muzzle, true, _v);
   _v.x += rv(0.018); _v.y += rv(0.012); _v.z += rv(0.018);
   b.m.position.copy(muzzle);
-  b.vel.copy(_v.normalize()).multiplyScalar(160).add(S.vel);
-  b.life = 1.6; b.m.visible = true;
+  b.vel.copy(_v.normalize()).multiplyScalar(BULLET_SPEED).add(S.vel);
+  b.life = BULLET_LIFE; b.m.visible = true;
   ammo.gun--;
   emit(fire, muzzle, S.vel, 0.05, 1.4, 0.4, 0.9, [1, 0.85, 0.4]);       // fogonazo
   noise(0.07, 0.09, 2400, 600);
@@ -1419,7 +1456,7 @@ function fireRocket() {
     const b = launch('bomb', pod, fwd, S.speed); b.vel.copy(S.vel).add(_v.set(0, -2, 0));
     ammo.bomb--; rocketCd = ROCKETS[rocketSel].cooldown; noise(0.15, 0.1, 900, 300); return;
   }
-  const dir = aimPoint(rocketDist(), new THREE.Vector3()).sub(pod).normalize();
+  const dir = aimDir(pod, false, new THREE.Vector3());
   const vf = S.vel.dot(fwd);
   launch(type, pod, dir, 25 + Math.max(0, vf), type === 'hellfire' ? lockTarget : null);
   ammo[type]--;
@@ -1489,7 +1526,7 @@ function weaponsStep(dt) {
     if (b.life <= 0) continue;
     b.life -= dt;
     const p = b.m.position;
-    b.vel.y -= 6 * dt;
+    b.vel.y -= BULLET_DROP * dt;
     p.addScaledVector(b.vel, dt);
     b.m.lookAt(p.x + b.vel.x, p.y + b.vel.y, p.z + b.vel.z);
     const t = hitTarget(p, GUN.hitR);
@@ -1604,18 +1641,32 @@ function updateFX(dt) {
   }
 
   // retículas en el suelo
-  aimPoint(gunDist(), _p); gunReticle.position.set(_p.x, groundHeightAt(_p.x, _p.z, 0) + 0.1, _p.z);
+  // retículas: punto de impacto real de la ráfaga y del arma seleccionada (ocultas si queda fuera de alcance)
+  heli.updateMatrixWorld();
+  const gunHit = predictGun(_p);
+  gunReticle.visible = !!gunHit && !S.dead;
+  if (gunHit) gunReticle.position.copy(_p);
+  let rocketHit = true;
   if (ROCKETS[rocketSel].id === 'bomb') {                            // caída libre: t = √(2h/g)
     const tf = (2 + Math.sqrt(4 + 44 * Math.max(0, S.pos.y - 0.8))) / 22;
     _p.set(S.pos.x + S.vel.x * tf, 0, S.pos.z + S.vel.z * tf);
-  } else aimPoint(rocketDist(), _p);
-  rocketReticle.position.set(_p.x, groundHeightAt(_p.x, _p.z, 0) + 0.1, _p.z);
-  rocketReticle.rotation.z = -S.yaw;
+    _p.y = groundHeightAt(_p.x, _p.z, 0);
+  } else rocketHit = !!predictRocket(_p);
+  rocketReticle.position.copy(_p);
+  // las retículas van siempre proyectadas en el suelo; en persecución, que se ven en rasante y lejos,
+  // se agrandan con la distancia a la cámara para seguir distinguiéndose
+  for (const r of [gunReticle, rocketReticle]) {
+    r.position.y += 0.15;                                           // sobre el suelo sin parpadeo
+    r.material.depthTest = camMode === 2;                            // en persecución la aeronave las tapa, no al revés
+    outlineMat.depthTest = camMode === 2;
+    r.rotation.set(-Math.PI / 2, 0, r === rocketReticle ? -S.yaw : 0);
+    r.scale.setScalar(camMode === 2 ? Math.max(1, camera.position.distanceTo(r.position) / (A10 ? 70 : 40)) : 1);
+  }
   const isHellfire = ROCKETS[rocketSel].id === 'hellfire';
   const newLock = isHellfire && ammo.hellfire > 0 ? findLock() : null;
   if (newLock && newLock !== lockTarget) beep(1200, 0.05, 'sine', 0.05);
   lockTarget = newLock;
-  rocketReticle.visible = !isHellfire;
+  rocketReticle.visible = !isHellfire && rocketHit && !S.dead;
   lockRing.visible = !!lockTarget;
   if (lockTarget) {
     lockRing.position.set(lockTarget.group.position.x, 0.15, lockTarget.group.position.z);
@@ -1636,7 +1687,7 @@ let camYaw = 0;
 const shortTurn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));   // giro más corto
 function updateCamera(dt) {
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx], 4, dt);
-  camYaw += shortTurn(camYaw, camMode ? S.yaw : 0) * (1 - Math.exp(-(camMode === 2 ? 3.5 : camMode ? 2.5 : 3) * dt));
+  camYaw += shortTurn(camYaw, camMode ? S.yaw : 0) * (1 - Math.exp(-(camMode === 2 ? 2.2 : camMode ? 2 : 3) * dt));
   let desired, target, k, viewFar;
   if (camMode === 2) {
     // persecución: detrás y algo por encima, mirando por delante y un poco hacia abajo
@@ -2173,7 +2224,7 @@ renderer.setAnimationLoop(() => {
   if (paused) {
     if (menuMode === 'title') {                                     // fondo del menú: la base, con la cámara girando
       titleT += dt;
-      heli.position.copy(S.pos); blob.position.set(S.pos.x, 0.06, S.pos.z);
+      heli.position.copy(S.pos);
       S.rotorSpin += dt * 28; rotor.rotation.y = S.rotorSpin; tailRotor.rotation.x = S.rotorSpin * 1.6;
       camera.position.set(BASE.x + Math.cos(titleT * 0.07) * 75, 34, BASE.z + Math.sin(titleT * 0.07) * 75);
       camera.lookAt(BASE.x, 2, BASE.z);
@@ -2198,10 +2249,7 @@ renderer.setAnimationLoop(() => {
   navLights[2].visible = (performance.now() % 1200) < 90;
 
   const gh = groundHeightAt(S.pos.x, S.pos.z, 0);
-  blob.position.set(S.pos.x, gh + 0.06, S.pos.z);
   const alt = S.pos.y - gh;
-  blob.scale.setScalar(1 + alt * 0.03);
-  blob.material.opacity = THREE.MathUtils.clamp(0.4 - alt * 0.008, 0.08, 0.4);
 
   // polvo si vuela bajo
   if (!A10 && alt < 9 && !S.dead) for (let n = 0; n < 3; n++) {
