@@ -1660,7 +1660,7 @@ function updateFX(dt) {
     r.material.depthTest = camMode === 2;                            // en persecución la aeronave las tapa, no al revés
     outlineMat.depthTest = camMode === 2;
     r.rotation.set(-Math.PI / 2, 0, r === rocketReticle ? -S.yaw : 0);
-    r.scale.setScalar(camMode === 2 ? Math.max(1, camera.position.distanceTo(r.position) / (A10 ? 70 : 40)) : 1);
+    r.scale.setScalar(camMode === 2 ? THREE.MathUtils.clamp(camera.position.distanceTo(r.position) / (A10 ? 85 : 60), 1, 2.6) : 1);
   }
   const isHellfire = ROCKETS[rocketSel].id === 'hellfire';
   const newLock = isHellfire && ammo.hellfire > 0 ? findLock() : null;
