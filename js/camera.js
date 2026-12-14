@@ -15,9 +15,12 @@ const shortTurn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - fr
 const TOUCH_FOV = 72,
   TOUCH_FOV_PORTRAIT = 88,
   TOUCH_ZOOM = 1.2;
-// teclado numérico (mantenida): mirar alrededor en la cámara de persecución; al soltar vuelve al frente.
-// Ángulo respecto al morro, positivo a la izquierda (mismo convenio que el rumbo).
+// teclado numérico: mirar alrededor en la cámara de persecución. Ángulo respecto al morro, positivo a la
+// izquierda (mismo convenio que el rumbo); 5 mira al suelo desde encima de la aeronave.
+// Sin control manual, mientras se mantiene la tecla (al soltar vuelve al frente); con control manual
+// (opción, Mayús o Bloq Mayús, ver manualMode), la vista se queda hasta volver al frente con 8.
 const LOOK_KEYS = [
+  ['Numpad5', 'down'],
   ['Numpad8', 0],
   ['Numpad7', Math.PI / 4],
   ['Numpad9', -Math.PI / 4],
@@ -27,7 +30,10 @@ const LOOK_KEYS = [
   ['Numpad3', (-3 * Math.PI) / 4],
   ['Numpad2', Math.PI],
 ];
-let lookOff = 0;
+let lookOff = 0,
+  lookDown = 0, // 0…1: mezcla hacia la vista del suelo
+  lookLatch = null; // vista fijada en control manual
+const _lookV = new THREE.Vector3();
 function updateCamera(dt) {
   const touch = document.body.classList.contains('touch');
   const fov = touch ? (innerHeight > innerWidth ? TOUCH_FOV_PORTRAIT : TOUCH_FOV) : 50;
@@ -38,8 +44,13 @@ function updateCamera(dt) {
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
   camYaw += shortTurn(camYaw, camMode ? S.yaw : 0) * (1 - Math.exp(-(camMode === 2 ? 2.2 : camMode ? 2 : 3) * dt));
   let desired, target, k, viewFar;
-  const look = LOOK_KEYS.find(([k]) => held(k))?.[1] ?? 0;
-  lookOff += shortTurn(lookOff, look) * (1 - Math.exp(-6 * dt));
+  const pressed = LOOK_KEYS.find(([k]) => held(k))?.[1];
+  if (manualMode()) {
+    if (pressed !== undefined) lookLatch = pressed;
+  } else lookLatch = null;
+  const look = pressed ?? lookLatch ?? 0;
+  if (look !== 'down') lookOff += shortTurn(lookOff, look) * (1 - Math.exp(-6 * dt));
+  lookDown = THREE.MathUtils.damp(lookDown, look === 'down' ? 1 : 0, 5, dt);
   if (camMode === 2) {
     // persecución: detrás y algo por encima, mirando por delante y un poco hacia abajo (o hacia donde
     // se mire con el teclado numérico: la cámara se pone al otro lado de la aeronave)
@@ -57,6 +68,12 @@ function updateCamera(dt) {
     ); // en táctil, más suelo y menos cielo
     viewFar = 3000; // se ve hasta el horizonte
     k = 8;
+    if (lookDown > 0.001) {
+      // mirar al suelo: encima de la aeronave, mirando hacia abajo (algo por delante)
+      const hUp = (PLANE ? 55 : 38) * zoom;
+      desired.lerp(_lookV.set(S.pos.x - dirX * 2, S.pos.y + hUp, S.pos.z - dirZ * 2), lookDown);
+      target.lerp(_lookV.set(S.pos.x + dirX * 6, groundHeightAt(S.pos.x, S.pos.z, 0), S.pos.z + dirZ * 6), lookDown);
+    }
   } else {
     const ahead = S.vel.clone().multiplyScalar(0.35).addScaledVector(fwd, 4); // mirar hacia donde vamos y apuntamos
     const height = (PLANE ? 46 + S.pos.y * 0.5 : 34 + S.pos.y * 0.7) * zoom,

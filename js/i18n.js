@@ -229,6 +229,7 @@ const EN = {
   'Apache: frenar · A-10: subir el morro': 'Apache: back · A-10: nose up',
   'Girar a la izquierda': 'Turn left',
   NIVELANDO: 'LEVELING',
+  '¡COLISIÓN!': 'COLLISION!',
   MANUAL: 'MANUAL',
   'CONTROL MANUAL': 'MANUAL CONTROL',
   ESTABILIZANDO: 'STEADYING',

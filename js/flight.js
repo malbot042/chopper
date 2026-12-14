@@ -47,7 +47,8 @@ const ZOOMS = [1, 1.45, 2, 2.7];
 let zoomIdx = 1,
   zoom = ZOOMS[zoomIdx]; // empieza lejos; Z o la rueda del ratón lo cambian
 
-function groundHeightAt(x, z, radius = 2.5) {
+// obstáculo más alto bajo un punto (o null): sus campos h (altura) y tree (vegetación)
+function obstacleAt(x, z, radius = 2.5) {
   if (gridN !== obstacles.length) {
     // reindexar si hay obstáculos nuevos
     grid.clear();
@@ -61,15 +62,24 @@ function groundHeightAt(x, z, radius = 2.5) {
         }
     gridN = obstacles.length;
   }
-  let h = 0;
+  let best = null;
   for (let i = Math.floor((x - radius) / GRID); i <= Math.floor((x + radius) / GRID); i++)
     for (let j = Math.floor((z - radius) / GRID); j <= Math.floor((z + radius) / GRID); j++) {
       const a = grid.get(cellKey(i, j));
       if (a)
         for (const o of a)
-          if (o.h > h && Math.abs(x - o.x) < o.hw + radius && Math.abs(z - o.z) < o.hd + radius) h = o.h;
+          if (o.h > (best?.h ?? 0) && Math.abs(x - o.x) < o.hw + radius && Math.abs(z - o.z) < o.hd + radius) best = o;
     }
-  return h;
+  return best;
+}
+// altura del obstáculo más alto bajo un punto (0 si no hay)
+function groundHeightAt(x, z, radius = 2.5) {
+  return obstacleAt(x, z, radius)?.h ?? 0;
+}
+// choque contra un árbol, un edificio o cualquier obstáculo: la aeronave queda destruida
+function collide() {
+  flashMsg('¡COLISIÓN!', C.red, 2.5);
+  playerDown();
 }
 
 const fwd = new THREE.Vector3(),
@@ -134,17 +144,15 @@ function step(dt) {
   next.z = THREE.MathUtils.clamp(next.z, -half, half);
 
   // colisión: si el nuevo punto está dentro de un obstáculo más alto que nosotros, rebote
-  // (entrar de lado en algo más alto que los patines = choque; si venimos por encima, aterrizamos)
-  const floorNext = groundHeightAt(next.x, next.z);
+  // (entrar de lado en algo más alto que los patines = choque y destrucción; si venimos por encima, se
+  // posa en un tejado, pero sobre un árbol también se estrella)
+  const under = obstacleAt(next.x, next.z),
+    floorNext = under?.h ?? 0;
   const wasAbove = S.pos.y - P.minAlt >= floorNext - 0.05;
-  if (floorNext > 0 && !wasAbove) {
-    S.vel.multiplyScalar(-0.4);
-    S.crash = 0.4;
-    next.x = S.pos.x;
-    next.z = S.pos.z;
-  }
-  const floor = groundHeightAt(next.x, next.z) + P.minAlt;
+  if (floorNext > 0 && !wasAbove) return collide();
+  const floor = floorNext + P.minAlt;
   if (next.y < floor) {
+    if (under?.tree) return collide();
     // autorrotación: toma de tierra; despacio y sobre suelo llano se salva, si no, se estrella
     if (S.autorot) {
       if (Math.hypot(S.vel.x, S.vel.z) < 9 && groundHeightAt(next.x, next.z, 3) === 0) emergencyLanding();
@@ -374,14 +382,11 @@ function stepPlane(dt) {
   next.x = THREE.MathUtils.clamp(next.x, -half, half);
   next.z = THREE.MathUtils.clamp(next.z, -half, half);
   const canLand = onRunwayAt(next.x, next.z) && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3;
+  // cualquier contacto con un árbol, un edificio u otro obstáculo destruye el avión
   const top = groundHeightAt(next.x, next.z, 3);
-  const floor = canLand ? GEAR_Y : top + P.minAlt;
+  if (top > 0 && !canLand && next.y < top + 1.5) return collide();
+  const floor = canLand ? GEAR_Y : P.minAlt;
   if (next.y < floor) {
-    if (top > 0 && S.pos.y < top + P.minAlt - 0.3 && S.crash <= 0) {
-      hitPlayer(18);
-      S.crash = 0.6;
-      S.vy = 14;
-    } // rozó un edificio o un árbol
     next.y = floor;
     S.vy = Math.max(0, S.vy);
     holdVy = Math.max(0, holdVy); // contra el suelo se anula la bajada mantenida

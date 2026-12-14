@@ -56,6 +56,7 @@ const helpHtml = () => `<div class="help">
 <p><b>Calidad automática.</b> Si los fps bajan de 50, el juego rebaja la resolución y la vegetación, y las recupera cuando va sobrado. Se desactiva en Opciones.</p>
 <p><b>Radio.</b> Los avisos importantes se oyen por radio (síntesis de voz del navegador); se desactiva en Opciones › VOZ DE RADIO.</p>
 <p><b>Meteorología.</b> Con viento, los cohetes y las bombas derivan (las retículas lo corrigen). En las tormentas se ve poco: acércate más o usa la cámara térmica.</p>
+<p><b>Colisiones.</b> Cualquier choque con un árbol, un edificio u otro obstáculo destruye la aeronave. El Apache puede posarse encima de un tejado, pero no sobre un árbol.</p>
 <p><b>Averías.</b> Con poco blindaje el motor pierde potencia. Si el Apache se queda sin blindaje en el aire, entra en autorrotación: pósalo despacio en llano y la tripulación se salva.</p>
 <p><b>Civiles.</b> Los coches de los pueblos y los propios pueblos no son objetivo: dañarlos te quita la estrella de misión limpia.</p>
 <p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
@@ -65,12 +66,13 @@ const helpHtml = () => `<div class="help">
 ${
   isTouch()
     ? ''
-    : `<p><b>Control manual</b> (teclado). Por defecto las tres aeronaves se estabilizan solas al soltar las teclas. Con «Control manual» en Opciones, o mientras mantengas Mayús o tengas Bloq Mayús activo, lo que marcas se mantiene al soltar: en el A-10 y el F-14, el alabeo y la subida o bajada; en el Apache, el avance, el giro y la subida o bajada. Se corrige pulsando hacia el otro lado (pasa por el centro de seguido) y ${keyLabel('level')} lo nivela o estabiliza. Teclado numérico (mantenida): mirar alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales).</p>`
+    : `<p><b>Control manual</b> (teclado). Por defecto las tres aeronaves se estabilizan solas al soltar las teclas. Con «Control manual» en Opciones, o mientras mantengas Mayús o tengas Bloq Mayús activo, lo que marcas se mantiene al soltar: en el A-10 y el F-14, el alabeo y la subida o bajada; en el Apache, el avance, el giro y la subida o bajada. Se corrige pulsando hacia el otro lado (pasa por el centro de seguido) y ${keyLabel('level')} lo nivela o estabiliza. Teclado numérico: mirar alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales, 5 al suelo), mientras mantienes la tecla; en control manual la vista se queda hasta volver al frente con 8.</p>`
 }</div>`;
 
 const helpHtmlEN = () => `<div class="help">
 <p><b>Mission.</b> Complete the <b>primary</b> objectives to finish it; <b>secondary</b> ones add to your rating. Press <b>${keyLabel('obj')}</b> to see them.</p>
 <p><b>Base.</b> To the south, walled and out of enemy range. Set the Apache down on the helipad, or land the A-10 on the runway and stop, to <b>rearm and repair</b>. The A-10 always takes off and lands on the runway. Two friendly SAM launchers and four AA guns defend it and shoot down enemy fighters and helicopters; fighters won't enter their umbrella (about 850 m), so it's your refuge when in trouble.</p>
+<p><b>Collisions.</b> Any crash into a tree, a building or another obstacle destroys the aircraft. The Apache can set down on a roof, but not on a tree.</p>
 <p><b>Weapons.</b> The red HUD sights mark where each weapon hits: the gun reticle, the rocket diamond and the bomb circle (with a line from the aircraft). When they're on a target they blink and beep. The Hellfire and the Maverick lock on by themselves to the target ahead of you: box with a diamond and LOCK. Against helicopters or fighters, the gun shows the lead point. The priority target is boxed in red (off screen, a triangle at the edge).</p>
 <p><b>Threats.</b> <b>AA guns</b> reach any altitude; destroy the <b>radar</b> and they lose accuracy. <b>Tanks</b> only hit you if you fly low; <b>infantry</b>, up close.</p>
 <p><b>SAM missiles.</b> Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.</p>
@@ -86,7 +88,7 @@ const helpHtmlEN = () => `<div class="help">
 ${
   isTouch()
     ? ''
-    : `<p><b>Manual control</b> (keyboard). By default all three aircraft settle by themselves when you let go of the keys. With “Manual control” on in Options, or while you hold Shift or have Caps Lock on, what you set is held when you let go: on the A-10 and F-14, bank and climb or descent; on the Apache, forward speed, turn and climb or descent. Correct by pressing the other way (it goes straight through center) and ${keyLabel('level')} levels or steadies it. Numeric keypad (hold): look around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals).</p>`
+    : `<p><b>Manual control</b> (keyboard). By default all three aircraft settle by themselves when you let go of the keys. With “Manual control” on in Options, or while you hold Shift or have Caps Lock on, what you set is held when you let go: on the A-10 and F-14, bank and climb or descent; on the Apache, forward speed, turn and climb or descent. Correct by pressing the other way (it goes straight through center) and ${keyLabel('level')} levels or steadies it. Numeric keypad: look around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals, 5 down) while you hold the key; in manual control the view stays until you go back to the front with 8.</p>`
 }</div>`;
 
 const menuEl = $('menu'),
