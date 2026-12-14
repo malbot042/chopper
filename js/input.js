@@ -21,10 +21,18 @@ function press(code, shift = false) {
     menuKey({ code });
     return;
   }
+  if (mapOpen) {
+    if (code === 'Escape' || code === 'KeyO') closeMap(); // con la ventana del mapa abierta, solo se cierra
+    return;
+  }
   if (code === 'Escape') {
     openMenu('pause');
     return;
   }
+  act(code, shift);
+}
+// las acciones de vuelo (también las usan los botones de la ventana del mapa)
+function act(code, shift = false) {
   const e = { code, shiftKey: shift };
   if (e.code === 'KeyO') objOpen = !objOpen;
   if (e.code === 'KeyM') mapZoomIdx = (mapZoomIdx + 1) % MAP_ZOOMS.length;

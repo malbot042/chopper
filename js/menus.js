@@ -46,7 +46,8 @@ const KEYS_HTML = `<table class="keys">
 <tr><td>Z · + − · rueda</td><td>Zoom de la cámara</td></tr>
 <tr><td>Esc</td><td>Pausa y menú</td></tr>
 <tr><td>Mando</td><td>Sticks vuelo · RT fuego · LB RB arma · A bengalas · B cambio · Y cámara · Start pausa</td></tr>
-<tr><td>Táctil</td><td>Stick y botones en pantalla</td></tr></table>`;
+<tr><td>Táctil</td><td>Stick y botones en pantalla</td></tr>
+<tr><td>Minimapa</td><td>Tocarlo abre el mapa (en pausa), con cámara, zoom, FLIR, T y pausa</td></tr></table>`;
 const HELP_HTML = `<div class="help">
 <p><b>Misión.</b> Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>O</b> para verlos.</p>
 <p><b>Base.</b> Al sur, amurallada y fuera del alcance enemigo. Posa el Apache en el helipuerto, o aterriza el A-10 en la pista y detente, para <b>rearmar y reparar</b>. El A-10 despega y aterriza siempre en la pista.</p>

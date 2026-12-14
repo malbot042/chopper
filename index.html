@@ -86,16 +86,34 @@
   #touch .knob { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%;
                  background: rgba(255, 215, 106, .45); border: 2px solid rgba(255, 215, 106, .8); }
   #touch .pad { position: absolute; right: 18px; bottom: calc(var(--panelH, 120px) + 18px); display: grid; grid-template-rows: repeat(2, 64px); grid-auto-flow: column; gap: 10px; }
-  #touch .top { position: absolute; right: 12px; top: 12px; display: flex; gap: 8px; }
   #touch button { pointer-events: auto; font: inherit; font-size: 13px; letter-spacing: 1px; color: #ffd76a; width: 64px; height: 64px; border-radius: 50%;
                   background: rgba(10, 14, 9, .45); border: 2px solid rgba(255, 215, 106, .45); touch-action: none; }
-  #touch .top button { width: 58px; height: 40px; border-radius: 8px; font-size: 12px; }
   #touch button.on { background: rgba(255, 215, 106, .35); color: #fff; }
   #touch button.fire { grid-row: 1 / span 2; width: 80px; height: auto; border-radius: 32px; font-size: 15px; color: #ff8a6a; border-color: rgba(255, 120, 90, .6); }
   /* objetivos (tecla O) */
   #objPanel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -54%); width: min(780px, 94vw); padding: 16px 20px; display: none; pointer-events: none; font-size: 13px; z-index: 15;
               background: rgba(10, 14, 9, .9); border: 1px solid rgba(255, 215, 106, .3); border-radius: 10px; text-shadow: 0 1px 2px #000; }
   #objPanel.show { display: block; }
+  /* ventana del mapa (tocando el minimapa): pantalla completa, el juego en pausa */
+  #mapWin { display: none; position: fixed; inset: 0; z-index: 30; background: #0b0f0a; gap: 14px;
+            padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  body.map-open #mapWin { display: flex; }
+  body.map-open #touch, body.map-open #panel, body.map-open #toast, body.map-open #objPanel { display: none !important; }
+  #mapWin .mw-map { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #mapWin canvas { aspect-ratio: 1; width: auto; height: 100%; max-width: 100%; max-height: 100%; border-radius: 8px; touch-action: none; cursor: pointer; }
+  #mapWin .mw-side { flex: 0 0 min(300px, 40vw); display: flex; flex-direction: column; gap: 8px; overflow-y: auto; font-size: 14px; }
+  #mapWin .mw-title { color: #ffd76a; font-weight: bold; letter-spacing: 3px; font-size: 15px; }
+  #mapWin .mw-obj div { margin: 3px 0; line-height: 1.3; }
+  #mapWin .mw-obj .ok { color: #7ee07e; }
+  #mapWin .mw-obj .later { opacity: .5; }
+  #mapWin .mw-obj b { color: #ffd76a; }
+  #mapWin .mw-btns { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #mapWin button { font: inherit; font-size: 12px; letter-spacing: 1px; color: #ffd76a; min-height: 44px; border-radius: 8px;
+                   background: rgba(255, 215, 106, .08); border: 2px solid rgba(255, 215, 106, .45); touch-action: manipulation; }
+  #mapWin button:disabled { opacity: .3; }
+  #mapWin button.go { grid-column: 1 / -1; color: #0b0f0a; background: #ffd76a; font-weight: bold; min-height: 52px; }
+  @media (orientation: portrait) { #mapWin { flex-direction: column; } #mapWin .mw-side { flex: 1 1 auto; } #mapWin .mw-map { flex: 0 0 auto; } #mapWin canvas { width: 100%; height: auto; } }
+  #minimap { cursor: pointer; pointer-events: auto; }
   #objPanel canvas.mmap, #menu canvas.mmap { pointer-events: auto; cursor: pointer; }
   /* objetivo preferente: rombo sobre él o flecha en el borde de la pantalla */
   #prefMark { position: fixed; z-index: 9; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center;
@@ -179,12 +197,21 @@
     <button data-press="Tab">ARMA</button><button data-press="KeyX">BENG</button>
     <button data-hold="Space" class="fire">FUEGO</button>
   </div>
-  <div class="top">
-    <button data-press="KeyT">T</button><button data-press="KeyC">CAM</button><button data-press="KeyV">FLIR</button><button data-press="KeyM">ZOOM</button><button data-press="KeyO">MAPA</button><button data-press="Escape">PAUSA</button>
-  </div>
 </div>
 <div id="hit"></div>
 <div id="objPanel"></div>
+<div id="mapWin">
+  <div class="mw-map"><canvas class="mmap"></canvas></div>
+  <div class="mw-side">
+    <div class="mw-title"></div>
+    <div class="mw-obj"></div>
+    <div class="mw-btns">
+      <button data-mw="KeyT">T</button><button data-mw="KeyC">CÁMARA</button><button data-mw="KeyZ">ZOOM</button>
+      <button data-mw="KeyV">FLIR</button><button data-mw="Escape">PAUSA</button>
+      <button data-mw="close" class="go">SEGUIR</button>
+    </div>
+  </div>
+</div>
 <div id="menu"><div class="menu-box">
   <div class="brand"><h1 class="logo">APACHE <span>·</span> A-10</h1><div class="tag">ATAQUE AÉREO ARCADE</div></div>
   <div id="menuBody"></div>
@@ -216,6 +243,7 @@
 <script src="js/menus.js"></script>
 <script src="js/objectives.js"></script>
 <script src="js/flir.js"></script>
+<script src="js/mapwin.js"></script>
 <script src="js/loop.js"></script>
 </body>
 </html>

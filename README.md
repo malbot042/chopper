@@ -84,7 +84,9 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 
 En los menús: cruceta o stick para moverse, A para aceptar y B para volver.
 
-**Pantalla táctil:** aparecen controles en pantalla al tocarla. El stick de la izquierda hace de W/A/S/D (en el A-10, de palanca). A la derecha están ▲▼ (subir/bajar o potencia), ARMA, BENG y FUEGO, y arriba los botones de cambio de aeronave, cámara, zoom del mapa, objetivos y pausa.
+**Pantalla táctil:** aparecen controles en pantalla al tocarla. El stick de la izquierda hace de W/A/S/D (en el A-10, de palanca). A la derecha están ▲▼ (subir/bajar o potencia), ARMA, BENG y FUEGO. Se ve con un ángulo más abierto que en el ordenador.
+
+**Ventana del mapa:** tocando (o pulsando) el minimapa se abre el mapa de la misión a pantalla completa, con el juego en pausa: los objetivos y su progreso, y los botones de cambiar de aeronave (T), cámara, zoom, cámara térmica y pausa. Tocar un complejo lo marca como objetivo preferente; SEGUIR (o Esc) vuelve al vuelo.
 
 ## Opciones
 
@@ -113,7 +115,7 @@ No hace falta compilar ni instalar nada: abre `index.html` en el navegador. thre
 - `sw.js` y `manifest.webmanifest`: modo sin conexión e instalación como aplicación.
 - `favicon.ico` e `icons/`: el icono, generado a partir de `icons/icon.svg`.
 - `js/`: el juego, repartido por secciones en scripts clásicos que comparten el ámbito global (así funciona abriendo `index.html` con `file://`, sin compilar). `index.html` los carga en este orden:
-  `boot` (comprobaciones, manifiesto y service worker, con el índice general en la cabecera), `core` (ajustes, render y escena), `missions`, `terrain`, `aircraft`, `input` (teclado, mando y táctil), `flight`, `fx` (audio y partículas), `targets`, `enemies` (IA, misiles SAM y bengalas), `secondary`, `blackhawk` (el UH-60 aliado del rescate), `weapons`, `camera`, `hud`, `daylight`, `menus`, `objectives` y `loop` (bucle principal).
+  `boot` (comprobaciones, manifiesto y service worker, con el índice general en la cabecera), `core` (ajustes, render y escena), `missions`, `terrain`, `aircraft`, `input` (teclado, mando y táctil), `flight`, `fx` (audio y partículas), `targets`, `enemies` (IA, misiles SAM y bengalas), `secondary`, `blackhawk` (el UH-60 aliado del rescate), `weapons`, `camera`, `hud`, `daylight`, `menus`, `objectives`, `mapwin` (ventana del mapa) y `loop` (bucle principal).
   Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
 - `tools/sw-version.mjs` y `.githooks/pre-commit`: ponen al día la versión de caché y la lista de ficheros de `sw.js` en cada commit.
 
