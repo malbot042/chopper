@@ -1,0 +1,4 @@
+#!/bin/sh
+# Antes de cada commit: versión de caché del service worker según el contenido que se commitea.
+# Se activa con: git config core.hooksPath .githooks   (npm install lo hace solo)
+node tools/sw-version.mjs && git add sw.js

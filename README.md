@@ -100,14 +100,24 @@ No hace falta compilar ni instalar nada: abre `index.html` en el navegador. thre
 - `vendor/three.min.js`: three.js 0.180 (licencia MIT) como script clásico, con el objeto global `THREE`.
 - `sw.js` y `manifest.webmanifest`: modo sin conexión e instalación como aplicación.
 - `favicon.ico` e `icons/`: el icono, generado a partir de `icons/icon.svg`.
-- `main.js`: todo el juego. La cabecera del fichero tiene un índice de sus 19 secciones: escenarios, aeronaves, vuelo, armas, enemigos, HUD, menús y bucle principal.
+- `js/`: el juego, repartido por secciones en scripts clásicos que comparten el ámbito global (así funciona abriendo `index.html` con `file://`, sin compilar). `index.html` los carga en este orden:
+  `boot` (comprobaciones, manifiesto y service worker, con el índice general en la cabecera), `core` (ajustes, render y escena), `missions`, `terrain`, `aircraft`, `input` (teclado, mando y táctil), `flight`, `fx` (audio y partículas), `targets`, `enemies` (IA, misiles SAM y bengalas), `secondary`, `weapons`, `camera`, `hud`, `daylight`, `menus`, `objectives` y `loop` (bucle principal).
+  Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
+- `tools/sw-version.mjs` y `.githooks/pre-commit`: ponen al día la versión de caché y la lista de ficheros de `sw.js` en cada commit.
 
 Puedes abrir directamente una misión con la URL, por ejemplo `index.html#m=escorpion&a=a10`. Añade `&s=<número>` para repetir siempre el mismo despliegue.
 
 ## Formato del código
 
-El código se formatea con [Prettier](https://prettier.io/), con la configuración de `.prettierrc.json`:
+El juego no necesita instalar nada, pero las herramientas de desarrollo sí (Node.js):
 
 ```bash
-npx prettier --write main.js
+npm install        # ESLint y Prettier; activa también el hook de git (.githooks)
+npm run format     # formatea con Prettier (.prettierrc.json)
+npm run lint       # revisa con ESLint (eslint.config.js)
+npm run check      # las dos comprobaciones, sin cambiar nada
 ```
+
+ESLint da a cada fichero de `js/` como globales los nombres declarados en los demás, así que avisa de cualquier variable sin definir.
+
+**Versión de caché automática:** en cada commit, el hook `pre-commit` ejecuta `tools/sw-version.mjs`, que calcula un hash del contenido de los ficheros que carga el juego, lo pone como `VERSION` en `sw.js` y añade `sw.js` al commit. Así, quien juegue desde GitHub Pages recibe la versión nueva en la siguiente visita. Si clonas el repositorio sin `npm install`, actívalo con `git config core.hooksPath .githooks`.

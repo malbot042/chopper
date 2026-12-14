@@ -1,0 +1,94 @@
+// APACHE · A-10 — Ajustes guardados, render, escena y luces
+// (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
+'use strict';
+
+// ================================================================ AJUSTES GUARDADOS (localStorage)
+// crt: 0-5 · time: 0 amanecer, 1 día, 2 atardecer, 3 noche · quality: 0 baja, 1 media, 2 alta
+const settings = Object.assign(
+  { crt: 0, time: 1, quality: 1, sound: true },
+  (() => {
+    try {
+      return JSON.parse(localStorage.getItem('apache-a10:settings')) || {};
+    } catch {
+      return {};
+    }
+  })(),
+);
+if ('night' in settings) {
+  settings.time = settings.night ? 3 : 1;
+  delete settings.night;
+} // ajuste antiguo día/noche
+if (typeof settings.crt !== 'number') settings.crt = settings.crt ? 3 : 0; // ajustes antiguos (sí/no)
+const saveSettings = () => {
+  try {
+    localStorage.setItem('apache-a10:settings', JSON.stringify(settings));
+  } catch {}
+};
+
+// Calidad gráfica: lo que más cuesta a la GPU es la resolución interna (dpr), el mapa de sombras
+// y que la vegetación proyecte sombra. El antialiasing solo cambia al recargar la página.
+const QUALITY = [
+  { name: 'BAJA', dpr: 1, shadow: 1024, soft: false, aa: false },
+  { name: 'MEDIA', dpr: 1.25, shadow: 2048, soft: false, aa: true },
+  { name: 'ALTA', dpr: 2, shadow: 2048, soft: true, aa: true },
+];
+settings.quality = THREE.MathUtils.clamp(settings.quality | 0, 0, 2);
+
+// Dificultad: multiplica el daño que recibes, el tiempo entre ráfagas enemigas, su dispersión y la
+// cadencia de los SAM; flare = probabilidad de que una bengala desvíe cada misil.
+const DIFFS = [
+  { name: 'FÁCIL', dmg: 0.55, rate: 1.5, acc: 1.5, sam: 1.6, flare: 0.95 },
+  { name: 'NORMAL', dmg: 1, rate: 1, acc: 1, sam: 1, flare: 0.85 },
+  { name: 'DIFÍCIL', dmg: 1.4, rate: 0.75, acc: 0.7, sam: 0.7, flare: 0.7 },
+];
+settings.diff = THREE.MathUtils.clamp(settings.diff ?? 1, 0, 2);
+const D = () => DIFFS[settings.diff];
+
+// Progreso: misiones cumplidas, con el mejor tiempo por aeronave y la dificultad más alta superada
+// { [misión]: { apache: { time, diff }, a10: { time, diff } } }
+const progress = (() => {
+  try {
+    return JSON.parse(localStorage.getItem('apache-a10:progress')) || {};
+  } catch {
+    return {};
+  }
+})();
+// guarda la misión cumplida; devuelve true si es un récord (mejor tiempo o dificultad mayor)
+function recordMission(id, aircraft, time, diff) {
+  const old = progress[id]?.[aircraft];
+  const best = !old || diff > old.diff || (diff === old.diff && time < old.time);
+  if (best) {
+    (progress[id] ??= {})[aircraft] = { time: Math.round(time), diff };
+    try {
+      localStorage.setItem('apache-a10:progress', JSON.stringify(progress));
+    } catch {}
+  }
+  return best;
+}
+
+// ================================================================ RENDER, ESCENA, LUCES
+const renderer = new THREE.WebGLRenderer({
+  antialias: QUALITY[settings.quality].aa,
+  powerPreference: 'high-performance',
+});
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color();
+// sin niebla: campo de visión limpio hasta el horizonte (el suelo se extiende mucho más allá del mapa)
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 400); // far se ajusta a la vista (updateCamera)
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const hemi = new THREE.HemisphereLight('#dfefff', '#6b5a3a', 1.2);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff4dd', 2.2);
+sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 1, far: 250 });
+scene.add(sun, sun.target);

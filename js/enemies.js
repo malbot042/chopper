@@ -1,0 +1,339 @@
+// APACHE · A-10 — Fuego enemigo, IA, misiles SAM, bengalas y blindaje del jugador
+// (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
+'use strict';
+
+// ================================================================ FUEGO ENEMIGO Y BLINDAJE DEL JUGADOR
+Object.assign(S, { armor: 100, dead: false, deadTimer: 0 });
+let hitFlash = 0,
+  threat = false,
+  warnT = 0,
+  losses = 0;
+const enemyTracerMat = new THREE.MeshBasicMaterial({ color: '#ff8a3a' });
+const shellGeo = new THREE.BoxGeometry(0.22, 0.22, 1.4);
+const enemyBullets = Array.from({ length: 140 }, () => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.8), enemyTracerMat);
+  m.visible = false;
+  scene.add(m);
+  return { m, vel: new THREE.Vector3(), life: 0, dmg: 0, shell: false };
+});
+const angleTo = (a, target, maxStep) => {
+  const d = THREE.MathUtils.euclideanModulo(target - a + Math.PI, Math.PI * 2) - Math.PI;
+  return a + THREE.MathUtils.clamp(d, -maxStep, maxStep);
+};
+const angleDiff = (a, b) => Math.abs(THREE.MathUtils.euclideanModulo(a - b + Math.PI, Math.PI * 2) - Math.PI);
+
+function enemyShoot(from, speed, spread, dmg, shell = false) {
+  const b = enemyBullets.find(b => b.life <= 0);
+  if (!b) return;
+  const tt = from.distanceTo(S.pos) / speed; // apunta adelantándose a tu movimiento
+  _v.set(S.pos.x + S.vel.x * tt * 0.8, S.pos.y + S.vy * tt * 0.8 + 0.3, S.pos.z + S.vel.z * tt * 0.8)
+    .sub(from)
+    .normalize();
+  _v.x += rv(spread);
+  _v.y += rv(spread);
+  _v.z += rv(spread);
+  b.m.geometry = shell ? shellGeo : tracerGeo;
+  b.m.position.copy(from);
+  b.vel.copy(_v.normalize()).multiplyScalar(speed);
+  b.life = tt + 0.8;
+  b.dmg = dmg;
+  b.shell = shell;
+  b.m.visible = true;
+  emit(fire, from, _v.set(0, 0, 0), 0.06, shell ? 2.2 : 0.8, 0.3, 1, [1, 0.8, 0.4]);
+}
+
+function hitPlayer(dmg) {
+  if (S.dead) return;
+  dmg *= D().dmg;
+  S.armor -= dmg;
+  hitFlash = Math.min(1, hitFlash + 0.2 + dmg * 0.04);
+  shake = Math.max(shake, 0.12 + dmg * 0.03);
+  noise(0.09, 0.14, 4500, 1200);
+  for (let i = 0; i < 5; i++)
+    emit(fire, S.pos, randomDir(_v).multiplyScalar(8).add(S.vel), 0.25, 0.4, 0.1, 1, [1, 0.9, 0.5], [1, 0.4, 0.1], 15);
+  if (S.armor <= 0) {
+    S.armor = 0;
+    S.dead = true;
+    S.deadTimer = 4;
+    losses++;
+    for (const t of targets)
+      if (t.kind === 'rehén' && t.state === 'aboard') {
+        t.state = 'lost';
+        t.alive = false;
+      }
+    if (aboard) flashMsg(`${aboard} REHENES PERDIDOS`, C.red, 3);
+    aboard = 0;
+    explode(S.pos.clone(), 2.2, false);
+    heli.visible = false;
+    S.vel.set(0, 0, 0);
+    S.vy = 0;
+  }
+}
+function respawn() {
+  Object.assign(S, { dead: false, armor: 100, vy: 0, yaw: 0, yawVel: 0, pitch: 0, roll: 0, speed: 0, onGround: A10 });
+  S.pos.copy(START);
+  S.vel.set(0, 0, 0);
+  Object.assign(ammo, AMMO_MAX);
+  heli.visible = true;
+  beep(440, 0.15, 'square', 0.05, 880);
+}
+
+const _w = new THREE.Vector3();
+function heliStep(t, dt, dist, yawTo, safe) {
+  const gp = t.group.position;
+  t.rotor.rotation.y += dt * 30;
+  t.tail.rotation.x += dt * 45;
+  // con la aeronave cerca (y fuera de la base) la rodea a ~110 m; si no, patrulla en círculo
+  const engage = !S.dead && !safe && dist < 320;
+  t.ang += dt * (engage ? 0.3 : 0.15);
+  const cx = engage ? S.pos.x : t.home.x,
+    cz = engage ? S.pos.z : t.home.z,
+    R = engage ? 110 : 140;
+  const hx = cx + Math.cos(t.ang) * R - gp.x,
+    hz = cz + Math.sin(t.ang) * R - gp.z,
+    hd = Math.hypot(hx, hz) || 1,
+    sp = Math.min(24, hd * 0.6);
+  t.vx = THREE.MathUtils.damp(t.vx, (hx / hd) * sp, 1.2, dt);
+  t.vz = THREE.MathUtils.damp(t.vz, (hz / hd) * sp, 1.2, dt);
+  gp.x += t.vx * dt;
+  gp.z += t.vz * dt;
+  const floor = groundHeightAt(gp.x, gp.z, 4) + 12;
+  gp.y = Math.max(floor, THREE.MathUtils.damp(gp.y, engage ? Math.max(18, S.pos.y + 6) : t.alt, 0.8, dt));
+  t.group.rotation.y = angleTo(t.group.rotation.y, engage ? yawTo : Math.atan2(-t.vx, -t.vz), 1.4 * dt);
+  // morro abajo al avanzar e inclinación en los giros
+  const c = Math.cos(t.group.rotation.y),
+    sn = Math.sin(t.group.rotation.y);
+  const fwdV = -t.vx * sn - t.vz * c,
+    sideV = t.vx * c - t.vz * sn;
+  t.body.rotation.x = THREE.MathUtils.damp(t.body.rotation.x, -fwdV * 0.007, 3, dt);
+  t.body.rotation.z = THREE.MathUtils.damp(t.body.rotation.z, -sideV * 0.01, 3, dt);
+  t.mark.position.y = 0.07 - gp.y; // el aro rojo se queda en el suelo, bajo el helicóptero
+  const dist3 = Math.hypot(dist, S.pos.y - gp.y);
+  if (engage && dist3 < 230) {
+    threat = true;
+    if ((t.fireCd -= dt) <= 0 && angleDiff(t.group.rotation.y, yawTo) < 0.3) {
+      t.burst = 7;
+      t.fireCd = (3 + Math.random() * 2) * D().rate;
+    }
+  }
+  if (t.burst > 0 && (t.burstT -= dt) <= 0) {
+    t.burstT = 0.09;
+    t.burst--;
+    t.group.updateMatrixWorld(true);
+    t.body.localToWorld(_w.set(0, -0.7, -4.3));
+    enemyShoot(_w, 140, 0.05 * D().acc, 3);
+    noise(0.05, 0.05 * THREE.MathUtils.clamp(1.4 - dist3 / 150, 0.3, 1), 2800, 900);
+  }
+}
+
+// ---- Misiles SAM y bengalas ----
+const samMissiles = [],
+  flares = [];
+let flareCd = 0,
+  samWarnT = 0;
+function launchSam(src) {
+  src.updateMatrixWorld(true);
+  const pos = src.getWorldPosition(new THREE.Vector3());
+  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(src.getWorldQuaternion(new THREE.Quaternion()));
+  src.visible = false;
+  const obj = new THREE.Group();
+  samMissileMesh(obj);
+  obj.position.copy(pos);
+  scene.add(obj);
+  samMissiles.push({ obj, pos, dir, speed: 30, life: 11, decoy: null });
+  noise(0.6, 0.12, 700, 200);
+  for (let i = 0; i < 10; i++) emit(smoke, pos, _v.set(rv(4), rv(2) + 1, rv(4)), 1.5, 1.2, 4, 0.6, [0.85, 0.84, 0.8]);
+}
+// X: suelta un par de bengalas; cada misil que te persigue puede irse tras ellas
+function dropFlares() {
+  if (S.dead || flareCd > 0 || ammo.flare <= 0) return;
+  ammo.flare--;
+  flareCd = 0.45;
+  for (const k of [-1, 1]) {
+    const vel = S.vel
+      .clone()
+      .multiplyScalar(0.4)
+      .add(_v.set(k * 7 + rv(2), -3, rv(4)));
+    flares.push({ pos: S.pos.clone().add(_v.set(0, -1.2, 0)), vel, life: 3.2 });
+  }
+  noise(0.25, 0.09, 2200, 500);
+  for (const m of samMissiles)
+    if (!m.decoy && m.pos.distanceTo(S.pos) < 900 && Math.random() < D().flare) m.decoy = flares[flares.length - 1];
+}
+function samStep(dt) {
+  flareCd -= dt;
+  for (let i = flares.length - 1; i >= 0; i--) {
+    const f = flares[i];
+    f.life -= dt;
+    f.vel.y -= 5 * dt;
+    f.vel.multiplyScalar(1 - 0.6 * dt);
+    f.pos.addScaledVector(f.vel, dt);
+    emit(fire, f.pos, _v.set(0, 0, 0), 0.25, 1.6, 0.4, 1, [1, 1, 0.85], [1, 0.6, 0.2]);
+    if (Math.random() < 0.5) emit(smoke, f.pos, _v.set(rv(0.5), 0.5, rv(0.5)), 1.4, 0.4, 1.8, 0.35, [0.9, 0.9, 0.88]);
+    if (f.life <= 0) flares.splice(i, 1);
+  }
+  for (let i = samMissiles.length - 1; i >= 0; i--) {
+    const m = samMissiles[i];
+    m.life -= dt;
+    m.speed = Math.min(110, m.speed + 70 * dt);
+    const goal = m.decoy ? m.decoy.pos : S.dead ? null : S.pos;
+    if (goal) m.dir.lerp(_v.copy(goal).sub(m.pos).normalize(), Math.min(1, 1.9 * dt)).normalize();
+    m.pos.addScaledVector(m.dir, m.speed * dt);
+    m.obj.position.copy(m.pos);
+    m.obj.lookAt(m.pos.x + m.dir.x, m.pos.y + m.dir.y, m.pos.z + m.dir.z);
+    m.obj.rotateY(Math.PI); // el modelo mira hacia -z
+    _p.copy(m.pos).addScaledVector(m.dir, -2);
+    emit(smoke, _p, _v.set(rv(0.5), rv(0.5) + 0.3, rv(0.5)), 2.2, 0.7, 3, 0.55, [0.92, 0.91, 0.88]);
+    emit(fire, _p, _v.copy(m.dir).multiplyScalar(-10), 0.08, 1, 0.3, 1, [1, 0.85, 0.5], [1, 0.4, 0.1]);
+    const ground = groundHeightAt(m.pos.x, m.pos.z, 0);
+    const hit = !m.decoy && !S.dead && m.pos.distanceTo(S.pos) < 4.5;
+    if (hit || m.pos.y < ground + 0.3 || m.life <= 0 || (m.decoy && m.pos.distanceTo(m.decoy.pos) < 4)) {
+      if (hit) hitPlayer(32);
+      explode(m.pos.clone(), 1.4, false);
+      scene.remove(m.obj);
+      samMissiles.splice(i, 1);
+    }
+  }
+  // aviso: pitido rápido mientras un misil te persigue
+  if (samMissiles.some(m => !m.decoy) && !S.dead && (samWarnT -= dt) <= 0) {
+    samWarnT = 0.22;
+    beep(1600, 0.06, 'square', 0.035);
+  }
+}
+const samIncoming = () => !S.dead && samMissiles.some(m => !m.decoy);
+
+function enemiesStep(dt) {
+  if (S.dead && (S.deadTimer -= dt) <= 0) respawn();
+  threat = false;
+  const safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS;
+  for (const t of targets) {
+    if (!t.alive) continue;
+    const gp = t.group.position;
+    const dx = S.pos.x - gp.x,
+      dz = S.pos.z - gp.z,
+      dist = Math.hypot(dx, dz),
+      dist3 = Math.hypot(dist, S.pos.y);
+    const yawTo = Math.atan2(-dx, -dz); // mismo convenio que el rumbo del Apache
+    if (t.kind === 'helicóptero') {
+      heliStep(t, dt, dist, yawTo, safe);
+      continue;
+    }
+    if (safe && t.kind !== 'soldado') continue;
+
+    if (t.kind === 'sam') {
+      // gira el raíl hacia la aeronave y lanza un misil cada pocos segundos si la tiene a tiro
+      const inRange = !S.dead && dist3 < 480 && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > 5;
+      t.dish.rotation.y += dt * 2.5;
+      t.launcher.rotation.y = angleTo(t.launcher.rotation.y, inRange ? yawTo - t.group.rotation.y : 0, 1.2 * dt);
+      t.rail.rotation.x = THREE.MathUtils.damp(
+        t.rail.rotation.x,
+        inRange ? 0.35 + Math.atan2(S.pos.y, dist) : 0.45,
+        2,
+        dt,
+      );
+      if (t.missiles.every(m => !m.visible) && (t.reload += dt) > 18) {
+        t.missiles.forEach(m => (m.visible = true));
+        t.reload = 0;
+      }
+      if (inRange) {
+        threat = true;
+        const ready = t.missiles.find(m => m.visible);
+        if ((t.fireCd -= dt) <= 0 && ready && angleDiff(t.launcher.rotation.y, yawTo - t.group.rotation.y) < 0.2) {
+          launchSam(ready);
+          t.fireCd = (8 + Math.random() * 4) * D().sam;
+        }
+      }
+      continue;
+    }
+
+    if (t.kind === 'antiaéreo') {
+      const guided = radarUp(),
+        inRange = !S.dead && dist3 < (guided ? 115 : 70);
+      const want = inRange ? yawTo - t.group.rotation.y : t.turret.rotation.y + 0.6;
+      t.turret.rotation.y = angleTo(t.turret.rotation.y, want, 1.8 * dt);
+      t.guns.rotation.x = THREE.MathUtils.damp(t.guns.rotation.x, inRange ? Math.atan2(S.pos.y - 2, dist) : 0.3, 3, dt);
+      t.radar.rotation.y += dt * 4;
+      if (inRange) {
+        threat = true;
+        const aimed = angleDiff(t.turret.rotation.y, yawTo - t.group.rotation.y) < 0.12;
+        if ((t.fireCd -= dt) <= 0 && aimed) {
+          t.burst = 9;
+          t.fireCd = (3 + Math.random() * 1.5) * D().rate;
+        }
+      }
+      if (t.burst > 0 && (t.burstT -= dt) <= 0) {
+        t.burstT = 0.08;
+        t.burst--;
+        t.group.updateMatrixWorld(true);
+        t.guns.localToWorld(_w.set(t.burst % 2 ? -0.5 : 0.5, 0, -1.9));
+        enemyShoot(_w, 150, (guided ? 0.03 : 0.09) * D().acc, 3);
+        noise(0.06, 0.06 * THREE.MathUtils.clamp(1.4 - dist3 / 120, 0.3, 1), 2600, 700);
+      }
+    } else if (t.kind === 'tanque') {
+      const inRange = !S.dead && dist3 < 75 && S.pos.y < 14; // el cañón del tanque solo alcanza si vuelas bajo
+      if (inRange) {
+        t.turret.rotation.y = angleTo(t.turret.rotation.y, yawTo - t.group.rotation.y, 0.7 * dt);
+        if ((t.fireCd -= dt) <= 0 && angleDiff(t.turret.rotation.y, yawTo - t.group.rotation.y) < 0.08) {
+          t.fireCd = (4.5 + Math.random() * 2) * D().rate;
+          t.group.updateMatrixWorld(true);
+          t.turret.localToWorld(_w.copy(t.muzzle));
+          enemyShoot(_w, 95, 0.015 * D().acc, 14, true);
+          for (let i = 0; i < 8; i++)
+            emit(smoke, _w, _v.set(rv(2), 1 + Math.random(), rv(2)), 1.2, 1, 3, 0.5, [0.7, 0.68, 0.62]);
+          noise(0.5, 0.25 * THREE.MathUtils.clamp(1.4 - dist3 / 100, 0.3, 1), 900, 80);
+        }
+      }
+    } else if (t.kind === 'soldado') {
+      const engaged = !S.dead && !safe && dist3 < 48;
+      if (engaged) {
+        t.group.rotation.y = angleTo(t.group.rotation.y, yawTo, 4 * dt);
+        for (const leg of t.legs) leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, 0, 10, dt);
+        t.body.rotation.x = THREE.MathUtils.damp(t.body.rotation.x, -0.15, 6, dt); // apunta hacia arriba
+        if ((t.fireCd -= dt) <= 0) {
+          t.fireCd = (1.2 + Math.random() * 2.2) * D().rate;
+          _w.copy(gp).add(_v.set(0, 1.3, 0));
+          enemyShoot(_w, 110, 0.07 * D().acc, 1);
+          if (dist3 < 30) noise(0.05, 0.03, 3000, 1500);
+        }
+      } else {
+        t.body.rotation.x = THREE.MathUtils.damp(t.body.rotation.x, 0, 6, dt);
+        if (!t.goal || Math.hypot(t.goal.x - gp.x, t.goal.z - gp.z) < 0.5)
+          t.goal = { x: t.home.x + rv(7), z: t.home.z + rv(7) };
+        const gx = t.goal.x - gp.x,
+          gz = t.goal.z - gp.z,
+          gd = Math.hypot(gx, gz);
+        gp.x += (gx / gd) * 1.6 * dt;
+        gp.z += (gz / gd) * 1.6 * dt;
+        t.group.rotation.y = angleTo(t.group.rotation.y, Math.atan2(-gx, -gz), 5 * dt);
+        t.walk += dt * 9;
+        t.legs[0].rotation.x = Math.sin(t.walk) * 0.5;
+        t.legs[1].rotation.x = -Math.sin(t.walk) * 0.5;
+      }
+    }
+  }
+  samStep(dt);
+  // aviso sonoro de radar antiaéreo
+  if (threat && (warnT -= dt) <= 0) {
+    warnT = 0.9;
+    beep(1250, 0.07, 'square', 0.025);
+  }
+
+  // proyectiles enemigos
+  for (const b of enemyBullets) {
+    if (b.life <= 0) continue;
+    b.life -= dt;
+    const p = b.m.position;
+    p.addScaledVector(b.vel, dt);
+    b.m.lookAt(p.x + b.vel.x, p.y + b.vel.y, p.z + b.vel.z);
+    if (!S.dead && p.distanceToSquared(S.pos) < (b.shell ? 2.6 : 2.0) ** 2) {
+      hitPlayer(b.dmg);
+      if (b.shell) explode(p, 0.6, false);
+      b.life = 0;
+    } else if (p.y <= groundHeightAt(p.x, p.z, 0)) {
+      if (b.shell) explode(p, 0.7, false);
+      else emit(smoke, p, _v.set(rv(1), 1.5, rv(1)), 0.5, 0.4, 1.4, 0.4, [0.78, 0.68, 0.5]);
+      b.life = 0;
+    }
+    if (b.life <= 0) b.m.visible = false;
+  }
+}

@@ -1,18 +1,35 @@
 // Service worker: guarda el juego en caché para poder jugar sin conexión.
 // Responde desde la caché al instante y, si hay red, la actualiza por detrás: los cambios publicados
-// se ven en la siguiente visita. Sube VERSION al cambiar la lista de ficheros.
-const VERSION = 'apache-a10-94d1f9d611';
+// se ven en la siguiente visita. VERSION y FILES los pone tools/sw-version.mjs en cada commit.
+const VERSION = 'apache-a10-fe4158f9fd';
 const FILES = [
   './',
   'index.html',
-  'main.js',
-  'vendor/three.min.js',
   'favicon.ico',
-  'manifest.webmanifest',
   'icons/icon.svg',
+  'icons/apple-touch-icon.png',
+  'vendor/three.min.js',
+  'js/boot.js',
+  'js/core.js',
+  'js/missions.js',
+  'js/terrain.js',
+  'js/aircraft.js',
+  'js/input.js',
+  'js/flight.js',
+  'js/fx.js',
+  'js/targets.js',
+  'js/enemies.js',
+  'js/secondary.js',
+  'js/weapons.js',
+  'js/camera.js',
+  'js/hud.js',
+  'js/daylight.js',
+  'js/menus.js',
+  'js/objectives.js',
+  'js/loop.js',
+  'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
-  'icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', e => {

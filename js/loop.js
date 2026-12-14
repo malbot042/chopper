@@ -1,0 +1,85 @@
+// APACHE · A-10 — Bucle principal (paso fijo de 1/120 s)
+// (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
+'use strict';
+
+// ================================================================ BUCLE PRINCIPAL
+// La simulación avanza a paso fijo (STEP) para que el vuelo y las armas no dependan de los fps;
+// los efectos visuales, la cámara y el HUD se actualizan una vez por fotograma.
+const clock = new THREE.Clock();
+let acc = 0;
+const STEP = 1 / 120;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  pollPad(dt);
+  if (paused) {
+    if (menuMode === 'title') {
+      // fondo del menú: la base, con la cámara girando
+      titleT += dt;
+      heli.position.copy(S.pos);
+      S.rotorSpin += dt * 28;
+      rotor.rotation.y = S.rotorSpin;
+      tailRotor.rotation.x = S.rotorSpin * 1.6;
+      camera.position.set(BASE.x + Math.cos(titleT * 0.07) * 75, 34, BASE.z + Math.sin(titleT * 0.07) * 75);
+      camera.lookAt(BASE.x, 2, BASE.z);
+      if (titleFrame++ % 2) return; // el fondo del menú, a 30 fps
+    } else if (!needsRender) return; // en pausa la imagen no cambia: no se redibuja
+    needsRender = false;
+    renderer.render(scene, camera);
+    return;
+  }
+  checkMission(dt);
+  drawObjectives(dt);
+  acc += dt;
+  while (acc >= STEP) {
+    step(STEP);
+    weaponsStep(STEP);
+    enemiesStep(STEP);
+    hostRunning = hostagesStep(STEP);
+    acc -= STEP;
+  }
+
+  heli.position.copy(S.pos);
+  heli.rotation.y = S.yaw;
+  body.rotation.set(S.pitch, 0, S.roll);
+  body.position.y = A10 ? 0 : Math.sin(performance.now() / 400) * 0.06; // ligero balanceo en vuelo estacionario
+  S.rotorSpin += dt * 28;
+  rotor.rotation.y = S.rotorSpin;
+  tailRotor.rotation.x = S.rotorSpin * 1.6;
+  beacon.visible = Math.sin(performance.now() / 160) > 0.6;
+  navLights[2].visible = performance.now() % 1200 < 90;
+
+  const gh = groundHeightAt(S.pos.x, S.pos.z, 0);
+  const alt = S.pos.y - gh;
+
+  // polvo si vuela bajo
+  if (!A10 && alt < 9 && !S.dead)
+    for (let n = 0; n < 3; n++) {
+      const i = (dustIdx = (dustIdx + 1) % DUST),
+        a = Math.random() * 6.28;
+      dustPos.set([S.pos.x + Math.cos(a) * 2, gh + 0.2, S.pos.z + Math.sin(a) * 2], i * 3);
+      const sp = 6 + Math.random() * 6;
+      dustVel.set([Math.cos(a) * sp, 0.5 + Math.random(), Math.sin(a) * sp], i * 3);
+      dustLife[i] = 1;
+    }
+  for (let i = 0; i < DUST; i++) {
+    if (dustLife[i] <= 0) {
+      dustPos[i * 3 + 1] = -100;
+      continue;
+    }
+    dustLife[i] -= dt * 1.2;
+    for (let k = 0; k < 3; k++) dustPos[i * 3 + k] += dustVel[i * 3 + k] * dt;
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+
+  // el sol sigue al helicóptero para que la sombra real llegue siempre
+  sun.position.set(S.pos.x + sunOffset[0], sunOffset[1], S.pos.z + sunOffset[2]);
+  sun.target.position.set(S.pos.x, 0, S.pos.z);
+
+  updateFX(dt);
+  updateCamera(dt);
+  const speed = Math.hypot(S.vel.x, S.vel.z) * 3.6;
+  const hdg = ((((-S.yaw * 180) / Math.PI) % 360) + 360) % 360;
+  drawPanel(alt, speed, hdg);
+  updatePrefMark();
+  renderer.render(scene, camera);
+});

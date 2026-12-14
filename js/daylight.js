@@ -1,0 +1,132 @@
+// APACHE · A-10 — Hora del día, calidad gráfica y luces de noche
+// (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
+'use strict';
+
+// ================================================================ HORA DEL DÍA, CALIDAD Y LUCES DE NOCHE
+// foco bajo el morro y luces de navegación (se ven sobre todo de noche)
+const searchlight = new THREE.SpotLight('#fff1d0', 0, 110, 0.42, 0.6, 1.3);
+searchlight.position.set(0, -0.6, A10 ? -5 : -3.4);
+body.add(searchlight);
+searchlight.target.position.set(0, -16, -24);
+body.add(searchlight.target);
+const navMat = c => new THREE.MeshBasicMaterial({ color: c });
+const navLights = (
+  A10
+    ? [
+        ['#ff2a2a', -6.2, -0.2, -0.3],
+        ['#2aff5a', 6.2, -0.2, -0.3],
+        ['#ffffff', 0, 0.4, 5.6],
+      ]
+    : [
+        ['#ff2a2a', -1.95, 0.12, 0.25],
+        ['#2aff5a', 1.95, 0.12, 0.25],
+        ['#ffffff', 0, 2.1, 7.9],
+      ]
+).map(([c, x, y, z]) => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), navMat(c));
+  m.position.set(x, y, z);
+  body.add(m);
+  return m;
+});
+const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), navMat('#ff3030'));
+beacon.position.set(0, 0.75, A10 ? 3.0 : 1.6);
+body.add(beacon);
+const baseLights = [
+  [-20, -12],
+  [22, -14],
+  [27, 12],
+  [-18, 24],
+].map(([dx, dz]) => {
+  const l = new THREE.PointLight('#ffcf8a', 0, 60, 1.2);
+  l.position.set(BASE.x + dx, 7, BASE.z + dz);
+  scene.add(l);
+  box(0.15, 7, 0.15, trackMat, BASE.x + dx, 3.5, BASE.z + dz, scene);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), navMat('#ffe2a8'));
+  bulb.position.copy(l.position);
+  scene.add(bulb);
+  return l;
+});
+// amanecer, día, atardecer, noche: cielo, luces y dirección del sol (rasante al amanecer y al atardecer)
+const TIMES = [
+  {
+    name: 'AMANECER',
+    sky: '#e7b9a0',
+    hemi: '#ffd9c2',
+    hemiK: 0.75,
+    sun: '#ffb47a',
+    sunK: 1.6,
+    sunPos: [-90, 28, -10],
+    lights: 0.15,
+    tint: 0.35,
+  },
+  { name: 'DÍA', hemi: '#dfefff', hemiK: 1.2, sun: '#fff4dd', sunK: 2.2, sunPos: [30, 80, 20], lights: 0, tint: 0 },
+  {
+    name: 'ATARDECER',
+    sky: '#d98a5f',
+    hemi: '#ffc39a',
+    hemiK: 0.7,
+    sun: '#ff8a4a',
+    sunK: 1.8,
+    sunPos: [90, 22, 15],
+    lights: 0.3,
+    tint: 0.45,
+  },
+  {
+    name: 'NOCHE',
+    sky: '#0a1020',
+    hemi: '#5a6c9e',
+    hemiK: 0.45,
+    hemiGround: '#18130c',
+    sun: '#9db4ff',
+    sunK: 0.5,
+    sunPos: [30, 80, 20],
+    lights: 1,
+    tint: 0,
+  },
+];
+let sunOffset = TIMES[1].sunPos;
+function applyTimeOfDay(i) {
+  const T = TIMES[i];
+  const bg = new THREE.Color(SC.sky).lerp(new THREE.Color(T.sky ?? SC.sky), i === 3 ? 1 : T.tint * 1.6).getStyle();
+  scene.background.set(bg);
+  document.body.style.background = bg;
+  hemi.color.set(T.hemi);
+  hemi.groundColor.set(T.hemiGround ?? SC.hemiGround);
+  hemi.intensity = T.hemiK;
+  sun.color.set(T.sun);
+  sun.intensity = T.sunK;
+  sunOffset = T.sunPos;
+  // las luces a intensidad 0 siguen costando en cada píxel: se ocultan (cambiar el número de luces
+  // recompila los shaders, por eso solo se hace al cambiar la hora, no durante el juego)
+  searchlight.intensity = T.lights === 1 ? 1400 : 0; // el foco, solo de noche
+  searchlight.visible = searchlight.intensity > 0;
+  for (const l of baseLights) {
+    l.intensity = 160 * T.lights;
+    l.visible = l.intensity > 0;
+  }
+}
+function applyQuality() {
+  const Q = QUALITY[settings.quality];
+  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.dpr));
+  renderer.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  if (sun.shadow.mapSize.x !== Q.shadow) {
+    sun.shadow.mapSize.set(Q.shadow, Q.shadow);
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null; // se recrea con el nuevo tamaño
+  }
+  scene.traverse(o => {
+    if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true));
+  }); // recompilar sombras
+}
+function applySettings() {
+  saveSettings();
+  document.body.classList.toggle('crt', settings.crt > 0);
+  document.body.style.setProperty('--crt', settings.crt / 5);
+  applyTimeOfDay(settings.time);
+  applyQuality();
+  needsRender = true;
+  if (audio) {
+    if (!settings.sound) audio.suspend();
+    else if (!menuMode) audio.resume();
+  }
+}

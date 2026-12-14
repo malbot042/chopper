@@ -1,0 +1,494 @@
+// APACHE · A-10 — Objetivos de la misión (tecla O), preferente, cambio de aeronave
+// (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
+'use strict';
+
+// ================================================================ OBJETIVOS DE LA MISIÓN (tecla O)
+const OBJ_ICON = {
+  sam: '<rect x="1" y="10" width="21" height="3.5" rx="1"/><circle cx="5" cy="14.4" r="1.6"/><circle cx="11" cy="14.4" r="1.6"/><circle cx="18" cy="14.4" r="1.6"/><rect x="18" y="6" width="6" height="5" rx="1"/><path d="M3 9.5 L19 2 L20 3.8 L4.2 11Z"/><path d="M19 2 l4.6 -1.6 l-2.2 3.8z"/>',
+  helicóptero:
+    '<rect x="1" y="1" width="24" height="1.6" rx=".8"/><rect x="12" y="2.4" width="1.8" height="2.8"/><path d="M8 5 H18 Q23 5 23 9 Q23 12 18 12 H10 Q7 12 7 9Z"/><rect x="1" y="7.2" width="7" height="1.8"/><rect x="0.5" y="4.5" width="1.8" height="6"/><rect x="11" y="12" width="1.4" height="2.6"/><rect x="17" y="12" width="1.4" height="2.6"/><rect x="9" y="14.2" width="11" height="1.4"/>',
+  tanque:
+    '<rect x="1" y="10" width="24" height="5" rx="2"/><rect x="3" y="6" width="20" height="5"/><rect x="7" y="2" width="9" height="5" rx="1"/><rect x="15" y="3" width="11" height="2"/>',
+  camión:
+    '<rect x="1" y="2" width="15" height="9"/><rect x="17" y="5" width="7" height="6" rx="1"/><circle cx="5" cy="13" r="2.5"/><circle cx="12" cy="13" r="2.5"/><circle cx="21" cy="13" r="2.5"/>',
+  antiaéreo:
+    '<rect x="1" y="11" width="21" height="4.5" rx="2"/><rect x="4" y="7" width="13" height="5"/><path d="M13 8 L24 1.5 L25.2 3 L14 9.6Z M13 10 L24.5 5 L25.4 6.6 L14 11.6Z"/><rect x="7" y="3" width="1.4" height="4.5"/><rect x="4.5" y="2" width="6.5" height="1.6"/>',
+  soldado:
+    '<circle cx="11" cy="2.6" r="2.3"/><rect x="8.6" y="5.4" width="5" height="6" rx="1"/><rect x="8.8" y="11" width="1.9" height="5"/><rect x="11.5" y="11" width="1.9" height="5"/><rect x="12" y="6.8" width="11" height="1.5"/>',
+  edificio:
+    '<rect x="2" y="6" width="20" height="10"/><rect x="1" y="4.5" width="22" height="2"/><rect x="18" y="0" width="1.2" height="5"/><path d="M19.2 0 h5 v2.6 h-5z"/>',
+  refinería:
+    '<rect x="1" y="7" width="8" height="9" rx="1.5"/><rect x="10" y="9" width="7" height="7" rx="1.5"/><rect x="19" y="1" width="3.5" height="15"/><rect x="17.5" y="5" width="6.5" height="1"/><rect x="17.5" y="10" width="6.5" height="1"/>',
+  radar:
+    '<path d="M4 1 A9 7 0 0 0 22 1 Z"/><rect x="12" y="7" width="2" height="5"/><path d="M8 16 L12 11.5 L14 11.5 L18 16Z"/>',
+  rehén:
+    '<circle cx="13" cy="4.3" r="2.3"/><rect x="10.6" y="6.8" width="4.8" height="5.2" rx="1"/><rect x="10.8" y="11.6" width="1.8" height="4.4"/><rect x="13.4" y="11.6" width="1.8" height="4.4"/><path d="M10.8 7.6 L7 1.2 L8.3 0.5 L12 6.6Z M15.2 7.6 L19 1.2 L17.7 0.5 L14 6.6Z"/>',
+};
+function objectiveStatus(o) {
+  const list = targets.filter(t => o.kinds.includes(t.kind));
+  if (o.rescue) {
+    const ok = list.filter(t => t.state === 'rescued').length,
+      open = list.filter(t => ['waiting', 'running', 'aboard'].includes(t.state)).length;
+    return { list, total: list.length, count: ok, done: list.length > 0 && open === 0 && ok > 0 };
+  }
+  const dead = list.filter(t => !t.alive).length;
+  return { list, total: list.length, count: dead, done: list.length > 0 && dead === list.length };
+}
+const objPanel = $('objPanel');
+let objOpen = false,
+  objT = 0;
+// ficha de misión (menú y tecla O): texto, objetivos y mapa. live = en partida, con el estado real
+function briefHtml(m, a, live) {
+  const sc = SCENARIOS[m.scenario],
+    objs = objectivesOf(m, a);
+  const row = o => {
+    let st;
+    if (live) st = objectiveStatus(o);
+    else {
+      const n = briefLayout(m)
+        .entries.filter(e => o.kinds.includes(e.kind))
+        .reduce((a, e) => a + e.n, 0);
+      st = { total: n, count: 0, list: [], done: false };
+    }
+    if (!st.total) return '';
+    const pips = st.list
+      .map(
+        t =>
+          `<i class="${o.rescue ? { waiting: 'host', running: 'host', aboard: 'aboard', rescued: 'ok', lost: 'dead' }[t.state] : t.alive ? '' : 'dead'}"></i>`,
+      )
+      .join('');
+    return `<div class="obj ${st.done ? 'done' : ''} ${o.primary ? '' : 'sec'}"><svg viewBox="0 0 26 16">${OBJ_ICON[o.kinds[0]]}</svg>
+    <span>${o.label}</span><b>${st.done ? '✓' : live ? `${st.count}/${st.total}` : `×${st.total}`}</b>${live ? `<div class="icons">${pips}</div>` : ''}</div>`;
+  };
+  return `<div class="brief"><div class="btext">
+  <div class="mname">${m.name}</div><div class="mdesc">${sc.name} · ${AIRCRAFT_INFO[a].name}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
+  <p class="bdesc">${m.desc}</p>
+  <div class="objhead">PRINCIPALES</div>${objs
+    .filter(o => o.primary)
+    .map(row)
+    .join('')}
+  <div class="objhead">SECUNDARIOS</div>${objs
+    .filter(o => !o.primary)
+    .map(row)
+    .join('')}
+  <div class="legend"><i style="background:#ff5a4a"></i>principal <i style="background:#ffb84a"></i>secundario ${a === 'apache' ? '<i style="background:#6fe3ff"></i>rehenes ' : ''}<i style="background:#8fe07a"></i>base</div>
+</div><canvas class="mmap" width="640" height="640"></canvas></div>`;
+}
+// despliegue que enseña la ficha del menú: el de la semilla con la que se despegará
+let briefSeed = 1,
+  briefPref = null; // objetivo preferente elegido en la ficha, antes de despegar
+const briefCache = { key: '', layout: null };
+function briefLayout(m) {
+  const key = m.id + ':' + briefSeed;
+  if (briefCache.key !== key) Object.assign(briefCache, { key, layout: layoutMission(m, briefSeed) });
+  return briefCache.layout;
+}
+// Mapa de la misión (ficha del menú y tecla O): todo el frente, con cada grupo enemigo rotulado con su
+// icono, su nombre y cuántas unidades quedan. live = en partida, con las posiciones y el estado reales.
+function drawMissionMap(cv, m, a, live) {
+  const sc = SCENARIOS[m.scenario],
+    mx = sc.mx,
+    g = cv.getContext('2d'),
+    k = cv.width / WORLD;
+  const px = x => (x + HALF) * k,
+    pz = z => (z + HALF) * k;
+  g.fillStyle = sc.mm;
+  g.fillRect(0, 0, cv.width, cv.height);
+  g.strokeStyle = 'rgba(255,255,255,.07)';
+  g.lineWidth = 1;
+  for (let v = -HALF; v <= HALF; v += 200) {
+    g.beginPath();
+    g.moveTo(0, pz(v));
+    g.lineTo(cv.width, pz(v));
+    g.stroke();
+    g.beginPath();
+    g.moveTo(px(v), 0);
+    g.lineTo(px(v), cv.height);
+    g.stroke();
+  }
+  if (sc.river) {
+    g.strokeStyle = '#4f8a96';
+    g.lineWidth = Math.max(3, 26 * k);
+    g.beginPath();
+    for (let x = -HALF; x <= HALF; x += 8) g[x > -HALF ? 'lineTo' : 'moveTo'](px(x), pz(riverZ(x)));
+    g.stroke();
+  }
+  g.fillStyle = '#d6e6ee';
+  for (const [x, z, rx, rz] of sc.lakes ?? []) {
+    g.beginPath();
+    g.ellipse(px(x), pz(z), rx * k, rz * k, 0, 0, 7);
+    g.fill();
+  }
+  g.fillStyle = 'rgba(0,0,0,.22)';
+  for (const t of TOWNS) g.fillRect(px(t.x * mx - t.hw), pz(t.z - t.hd), t.hw * 2 * k, t.hd * 2 * k); // pueblos
+  const bx = BASE0.x * mx,
+    bz = BASE0.z;
+  g.fillStyle = '#4a4844';
+  g.fillRect(px(bx) - 1.5, 0, 3, pz(bz - 40));
+  if (a === 'a10') {
+    g.fillStyle = '#2f2e2b';
+    g.fillRect(px(bx + mx * 100) - 2, pz(bz - 10 - RW.len / 2), 4, RW.len * k);
+  }
+  g.fillStyle = '#9a978c';
+  g.fillRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
+  g.strokeStyle = '#8fe07a';
+  g.lineWidth = 2;
+  g.strokeRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
+  g.font = 'bold 13px ui-monospace, monospace';
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  const label = (txt, x, y, col) => {
+    g.lineWidth = 3.5;
+    g.strokeStyle = 'rgba(0,0,0,.85)';
+    g.strokeText(txt, x, y);
+    g.fillStyle = col;
+    g.fillText(txt, x, y);
+  };
+  label('BASE', px(bx), pz(bz + 40) + 15, '#8fe07a');
+  // línea del frente: al sur de ella no hay enemigos
+  g.setLineDash([6, 6]);
+  g.strokeStyle = 'rgba(255,90,74,.45)';
+  g.lineWidth = 1.5;
+  g.beginPath();
+  g.moveTo(0, pz(ENEMY_MAX_Z));
+  g.lineTo(cv.width, pz(ENEMY_MAX_Z));
+  g.stroke();
+  g.setLineDash([]);
+  const prim = new Set(
+    objectivesOf(m, a)
+      .filter(o => o.primary)
+      .flatMap(o => o.kinds),
+  );
+  // unidades por sitio: [{kind, x, z, alive, host}] desde la partida (live) o desde el despliegue previsto
+  const bySite = new Map();
+  const put = (site, grp, u) => {
+    if (!bySite.has(site)) bySite.set(site, { grp, units: [] });
+    bySite.get(site).units.push(u);
+  };
+  if (live)
+    for (const t of targets) {
+      if (t.site === undefined) continue;
+      const host = t.kind === 'rehén';
+      if (host && (a === 'a10' || t.state === 'aboard')) continue;
+      const alive = host ? t.state === 'waiting' || t.state === 'running' : t.alive;
+      put(t.site, t.grp, { kind: t.kind, x: t.group.position.x, z: t.group.position.z, alive, host });
+    }
+  else
+    for (const e of briefLayout(m).entries) {
+      if (e.kind === 'rehén' && a === 'a10') continue;
+      for (let i = 0; i < e.n; i++)
+        put(e.site, e.grp, { kind: e.kind, x: e.x * mx, z: e.z, alive: true, host: e.kind === 'rehén' });
+    }
+  let pending = false;
+  mapHits = [];
+  const selSite = live ? prefSite : briefPref;
+  const pp = live ? prefPoint() : null;
+  if (pp && !S.dead) {
+    // rumbo hacia el objetivo preferente
+    g.setLineDash([8, 6]);
+    g.strokeStyle = PREF_COL;
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.moveTo(px(S.pos.x), pz(S.pos.z));
+    g.lineTo(px(pp.x), pz(pp.z));
+    g.stroke();
+    g.setLineDash([]);
+  }
+  for (const [site, { grp, units }] of bySite) {
+    const alive = units.filter(u => u.alive),
+      main = units.find(u => !u.host) ?? units[0];
+    const isPri = prim.has(main.kind) || units.some(u => !u.host && prim.has(u.kind)),
+      hasHost = alive.some(u => u.host);
+    const col = !units.some(u => u.alive && u.kind === main.kind) ? MAPCOL.dead : isPri ? MAPCOL.pri : MAPCOL.sec;
+    for (const u of units) {
+      g.fillStyle = u.alive ? (u.host ? MAPCOL.host : col) : 'rgba(0,0,0,.45)';
+      g.fillRect(px(u.x) - 1.5, pz(u.z) - 1.5, 3, 3);
+    }
+    const src = alive.length ? alive : units;
+    const cx = px(src.reduce((s, u) => s + u.x, 0) / src.length),
+      cy = pz(src.reduce((s, u) => s + u.z, 0) / src.length);
+    // disco con el icono del grupo (aro cian si retiene rehenes) y su nombre con las unidades que quedan
+    g.beginPath();
+    g.arc(cx, cy, 15, 0, 7);
+    g.fillStyle = 'rgba(0,0,0,.55)';
+    g.fill();
+    const pref = site === selSite;
+    if (pref && !live) {
+      // en la ficha: rumbo desde la base
+      g.setLineDash([8, 6]);
+      g.strokeStyle = PREF_COL;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(px(bx), pz(bz));
+      g.lineTo(cx, cy);
+      g.stroke();
+      g.setLineDash([]);
+    }
+    g.lineWidth = pref ? 4 : 2.5;
+    g.strokeStyle = pref ? PREF_COL : hasHost ? MAPCOL.host : col;
+    g.stroke();
+    if (pref) {
+      g.beginPath();
+      g.arc(cx, cy, 21, 0, 7);
+      g.lineWidth = 2;
+      g.stroke();
+    }
+    if (alive.some(u => !u.host)) mapHits.push({ site, x: cx, y: cy });
+    if (!drawIcon(g, main.kind, col, cx, cy, 24)) pending = true;
+    // cuenta solo las unidades del tipo principal del grupo (los cuarteles no cuentan a sus guardias)
+    const mains = units.filter(u => u.kind === main.kind),
+      n = mains.length,
+      left = mains.filter(u => u.alive).length;
+    const name = n === 1 ? (SINGULAR[main.kind] ?? GROUP_INFO[grp]) : GROUP_INFO[grp];
+    const txt = !left ? `${name} ✓` : `${name}${n > 1 ? ` ×${live ? left : n}` : ''}`;
+    const tx = Math.min(cv.width - g.measureText(txt).width / 2 - 4, Math.max(g.measureText(txt).width / 2 + 4, cx));
+    label(txt, tx, cy + (pref ? 35 : 29), pref ? PREF_COL : !left ? 'rgba(255,255,255,.5)' : col);
+    if (hasHost) label(`${alive.filter(u => u.host).length} rehenes`, tx, cy + 43, MAPCOL.host);
+  }
+  if (pending && !cv._retry) {
+    cv._retry = true;
+    setTimeout(() => {
+      drawMissionMap(cv, m, a, live);
+      cv._retry = false;
+    }, 120);
+  }
+  if (live && !S.dead) {
+    // nuestra aeronave
+    g.save();
+    g.translate(px(S.pos.x), pz(S.pos.z));
+    g.rotate(-S.yaw);
+    g.fillStyle = '#ffd76a';
+    g.strokeStyle = '#000';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(0, -12);
+    g.lineTo(8, 9);
+    g.lineTo(0, 4.5);
+    g.lineTo(-8, 9);
+    g.closePath();
+    g.stroke();
+    g.fill();
+    g.restore();
+  }
+  g.fillStyle = 'rgba(255,255,255,.8)';
+  g.font = 'bold 20px ui-monospace, monospace';
+  g.textAlign = 'center';
+  g.fillText('N', cv.width / 2, 24);
+  g.font = '11px ui-monospace, monospace';
+  g.textAlign = 'left';
+  g.fillStyle = 'rgba(255,255,255,.6)';
+  g.fillRect(10, cv.height - 14, 200 * k, 2);
+  g.fillText('200 m', 14 + 200 * k, cv.height - 10);
+  {
+    g.textAlign = 'right';
+    g.fillStyle = PREF_COL;
+    g.fillText(
+      selSite === null ? 'clic en un objetivo: preferente' : 'clic de nuevo: quitar preferente',
+      cv.width - 10,
+      cv.height - 10,
+    );
+  }
+}
+// ---- Objetivo preferente ----
+// En el mapa de la tecla O, un clic sobre un grupo enemigo lo marca como preferente (en azul): el
+// minimapa y la brújula señalan su rumbo y distancia, y los misiles guiados lo eligen antes que otros.
+const PREF_COL = '#4aa3ff';
+const prefRingMat = new THREE.MeshBasicMaterial({
+  color: PREF_COL,
+  transparent: true,
+  opacity: 0.95,
+  depthWrite: false,
+});
+let prefSite = null,
+  mapHits = [];
+const prefUnits = () =>
+  prefSite === null ? [] : targets.filter(t => t.site === prefSite && t.alive && t.kind !== 'rehén');
+// centro de lo que queda del grupo preferente, con rumbo (grados, 0 = norte) y distancia desde la aeronave
+function prefPoint() {
+  const list = prefUnits();
+  if (!list.length) return null;
+  const x = list.reduce((a, t) => a + t.group.position.x, 0) / list.length,
+    z = list.reduce((a, t) => a + t.group.position.z, 0) / list.length;
+  const dx = x - S.pos.x,
+    dz = z - S.pos.z;
+  return { x, z, dist: Math.hypot(dx, dz), brg: ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360 };
+}
+const fmtDist = d => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`);
+function setPref(site) {
+  for (const t of targets) if (t.markMat0) ((t.mark.material = t.markMat0), (t.markMat0 = null));
+  prefSite = site === prefSite ? null : site;
+  for (const t of prefUnits()) ((t.markMat0 = t.mark.material), (t.mark.material = prefRingMat));
+  const pp = prefPoint();
+  if (pp) {
+    const t = prefUnits()[0];
+    flashMsg(
+      `PREFERENTE: ${GROUP_INFO[t.grp].toUpperCase()} · RUMBO ${Math.round(pp.brg).toString().padStart(3, '0')}° · ${fmtDist(pp.dist)}`,
+      PREF_COL,
+      3,
+    );
+  } else if (site !== null) flashMsg('SIN OBJETIVO PREFERENTE', C.yel, 1.5);
+  beep(880, 0.06, 'triangle', 0.04, 1100);
+}
+// se anula sola cuando el grupo queda destruido
+function checkPref() {
+  if (prefSite !== null && !prefUnits().length) {
+    prefSite = null;
+    flashMsg('OBJETIVO PREFERENTE DESTRUIDO', C.grn, 2.5);
+  }
+}
+// Indicador en pantalla: rombo azul sobre el objetivo preferente con su distancia; si queda fuera de
+// la vista (o detrás), una flecha en el borde de la pantalla señala hacia dónde girar.
+const prefMark = document.createElement('div');
+prefMark.id = 'prefMark';
+prefMark.innerHTML = '<i></i><span></span>';
+document.body.appendChild(prefMark);
+const prefLabel = prefMark.querySelector('span'),
+  _pm = new THREE.Vector3();
+function updatePrefMark() {
+  const pp = S.dead || objOpen ? null : prefPoint();
+  prefMark.style.display = pp ? 'block' : 'none';
+  if (!pp) return;
+  const top = Math.max(...prefUnits().map(t => t.h ?? 2));
+  _pm.set(pp.x, groundHeightAt(pp.x, pp.z, 0) + top + 4, pp.z).project(camera);
+  const behind = _pm.z > 1,
+    W = innerWidth,
+    H = innerHeight;
+  let sx = _pm.x,
+    sy = _pm.y;
+  if (behind) ((sx = -sx), (sy = -sy));
+  const off = behind || Math.abs(sx) > 0.92 || Math.abs(sy) > 0.88;
+  if (off) {
+    // al borde, en la dirección del objetivo (con margen para no tapar el panel de abajo)
+    const k = Math.min(0.92 / Math.abs(sx || 1e-6), (sy < 0 ? 0.5 : 0.82) / Math.abs(sy || 1e-6));
+    sx *= k;
+    sy *= k;
+  }
+  prefMark.classList.toggle('edge', off);
+  prefMark.style.left = `${((sx + 1) / 2) * W}px`;
+  prefMark.style.top = `${((1 - sy) / 2) * H}px`;
+  prefMark.firstChild.style.transform = off ? `rotate(${Math.atan2(-sy, sx) + Math.PI / 2}rad)` : '';
+  prefLabel.textContent = fmtDist(pp.dist);
+}
+// clic en el mapa de la ficha del menú: elige el preferente con el que se despegará
+menuBody.addEventListener('pointerdown', e => {
+  const cv = e.target.closest('canvas.mmap');
+  if (!cv || !briefMission) return;
+  const r = cv.getBoundingClientRect(),
+    x = ((e.clientX - r.left) * cv.width) / r.width,
+    y = ((e.clientY - r.top) * cv.height) / r.height;
+  const hit = mapHits.find(h => Math.hypot(h.x - x, h.y - y) < 26);
+  if (!hit) return;
+  briefPref = hit.site === briefPref ? null : hit.site;
+  beep(880, 0.06, 'triangle', 0.04, 1100);
+  drawMissionMap(cv, briefMission, menuAircraft, false);
+});
+objPanel.addEventListener('pointerdown', e => {
+  const cv = e.target.closest('canvas.mmap');
+  if (!cv || !MISSION) return;
+  const r = cv.getBoundingClientRect(),
+    x = ((e.clientX - r.left) * cv.width) / r.width,
+    y = ((e.clientY - r.top) * cv.height) / r.height;
+  let best = null,
+    bestD = 26;
+  for (const h of mapHits) {
+    const d = Math.hypot(h.x - x, h.y - y);
+    if (d < bestD) ((bestD = d), (best = h));
+  }
+  if (best) {
+    setPref(best.site);
+    objT = 0;
+  }
+});
+
+let briefMission = null;
+function drawObjectives(dt) {
+  objPanel.classList.toggle('show', objOpen && !!MISSION && !menuMode);
+  if (!objOpen || !MISSION || (objT -= dt) > 0) return;
+  objT = 0.25;
+  objPanel.innerHTML = briefHtml(MISSION, AIRCRAFT, true) + '<div class="menu-hint">O cerrar</div>';
+  drawMissionMap(objPanel.querySelector('canvas'), MISSION, AIRCRAFT, true);
+}
+let newRecord = false;
+function checkMission(dt) {
+  if (!MISSION) return;
+  missionTime += dt;
+  if (
+    !missionDone &&
+    objectivesOf(MISSION)
+      .filter(o => o.primary)
+      .every(o => {
+        const st = objectiveStatus(o);
+        return st.done || !st.total;
+      })
+  ) {
+    missionDone = true;
+    endTimer = 3.5;
+    newRecord = recordMission(MISSION.id, AIRCRAFT, missionTime, settings.diff);
+    flashMsg('MISIÓN CUMPLIDA', C.grn, 3.5);
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'triangle', 0.05), i * 120));
+  }
+  if (endTimer > 0 && (endTimer -= dt) <= 0) openMenu('end', 'end');
+}
+
+// ---- Cambio de aeronave en la base ----
+// Posado en la base (o parado en la pista con el A-10), T cambia al otro aparato para seguir la misión.
+// La aeronave define física, modelo y armas, así que la página se recarga con la otra y el mismo
+// despliegue (#s=); el estado de la misión viaja en sessionStorage y se restaura al cargar.
+const HANDOVER_KEY = 'apache-a10:handover';
+const OTHER = A10 ? 'apache' : 'a10',
+  OTHER_NAME = A10 ? 'APACHE' : 'A-10';
+let handedOver = false;
+const canSwap = () => !!MISSION && !MISSION.aircraft && atBase && !aboard && !missionDone && !S.dead && !menuMode;
+function swapAircraft() {
+  const state = {
+    id: MISSION.id,
+    seed: LAYOUT_SEED,
+    prefSite,
+    missionTime,
+    kills,
+    rescued,
+    losses,
+    targets: targets.map(t => ({ alive: t.alive, state: t.state, x: t.group.position.x, z: t.group.position.z })),
+  };
+  sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
+  startMission(MISSION.id, OTHER, LAYOUT_SEED);
+}
+{
+  const raw = sessionStorage.getItem(HANDOVER_KEY);
+  sessionStorage.removeItem(HANDOVER_KEY);
+  const st = raw && JSON.parse(raw);
+  if (st && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED && st.targets.length === targets.length) {
+    st.targets.forEach((s, i) => {
+      const t = targets[i];
+      if (t.speed && s.alive) ((t.group.position.x = s.x), (t.group.position.z = s.z)); // camiones en marcha
+      if (t.kind === 'rehén' && s.state === 'rescued') {
+        t.state = 'rescued';
+        t.alive = false;
+        t.group.visible = false;
+        t.mark.visible = false;
+      } else if (!s.alive) destroyTarget(t, true);
+    });
+    ({ missionTime, kills, rescued, losses } = st);
+    handedOver = true;
+    if (st.prefSite != null) setPref(st.prefSite);
+    flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${A10 ? 'A-10' : 'APACHE'}`, C.yel, 3);
+  }
+}
+// objetivo preferente elegido en la ficha antes de despegar (#p=)
+if (!handedOver && MISSION && PARAMS.has('p') && targets.some(t => t.site === +PARAMS.get('p')))
+  setPref(+PARAMS.get('p'));
+
+// Solo la aeronave proyecta sombra: el escenario y los objetivos la reciben pero no la arrojan
+// (más limpio de ver y el mapa de sombras apenas cuesta).
+scene.traverse(o => {
+  if (o.isMesh || o.isInstancedMesh) o.castShadow = false;
+});
+heli.traverse(o => {
+  if (o.isMesh) o.castShadow = true;
+});
+applySettings();
+if (!MISSION) openMenu('title');
+else if (!handedOver) flashMsg(MISSION.name.toUpperCase(), C.yel, 3);
+
+let titleT = 0,
+  titleFrame = 0;

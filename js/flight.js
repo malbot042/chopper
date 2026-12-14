@@ -1,0 +1,226 @@
+// APACHE · A-10 — Vuelo arcade del Apache y del A-10
+// (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
+'use strict';
+
+// ================================================================ VUELO ARCADE
+// Apache: velocidad en ejes locales con rozamiento, giro con inercia, ascenso independiente.
+// A-10 (stepPlane): siempre avanza, el alabeo manda el viraje, despega y aterriza en la pista.
+// Colisiones: cajas alineadas (obstacles) indexadas en una rejilla; groundHeightAt() da la altura
+// del obstáculo más alto bajo un punto.
+const P =
+  AIRCRAFT === 'a10'
+    ? { accel: 22, minSpeed: 24, maxSpeed: 70, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 90 }
+    : {
+        accel: 40,
+        maxSpeed: 32,
+        reverseMax: 14,
+        strafeMax: 16,
+        drag: 1.2,
+        yawAccel: 1.3,
+        yawMax: 1.05,
+        yawDrag: 2, // giro: rapidez al entrar / al soltar (1/s), máximo (rad/s)
+        climb: 32,
+        climbMax: 11,
+        minAlt: 1.5,
+        maxAlt: 60,
+      };
+const START =
+  AIRCRAFT === 'a10' ? new THREE.Vector3(RW.x, 1.1, RW.z + RW.len / 2 - 12) : new THREE.Vector3(BASE.x, 1.5, BASE.z);
+const S = {
+  pos: START.clone(),
+  speed: 0,
+  onGround: AIRCRAFT === 'a10',
+  vel: new THREE.Vector3(),
+  vy: 0,
+  yaw: 0,
+  yawVel: 0,
+  pitch: 0,
+  roll: 0,
+  rotorSpin: 0,
+  crash: 0,
+};
+// 0 = cenital con el norte fijo, 1 = cenital orientada al rumbo, 2 = persecución (detrás, con horizonte)
+let camMode = 2; // persecución por defecto en las dos aeronaves
+const CAM_NAMES = ['CÁMARA CENITAL', 'CÁMARA CENITAL ORIENTADA', 'CÁMARA DE PERSECUCIÓN'];
+const ZOOMS = [1, 1.45, 2, 2.7];
+let zoomIdx = 1,
+  zoom = ZOOMS[zoomIdx]; // empieza lejos; Z o la rueda del ratón lo cambian
+
+function groundHeightAt(x, z, radius = 2.5) {
+  if (gridN !== obstacles.length) {
+    // reindexar si hay obstáculos nuevos
+    grid.clear();
+    for (const o of obstacles)
+      for (let i = Math.floor((o.x - o.hw) / GRID); i <= Math.floor((o.x + o.hw) / GRID); i++)
+        for (let j = Math.floor((o.z - o.hd) / GRID); j <= Math.floor((o.z + o.hd) / GRID); j++) {
+          const k = cellKey(i, j);
+          let a = grid.get(k);
+          if (!a) grid.set(k, (a = []));
+          a.push(o);
+        }
+    gridN = obstacles.length;
+  }
+  let h = 0;
+  for (let i = Math.floor((x - radius) / GRID); i <= Math.floor((x + radius) / GRID); i++)
+    for (let j = Math.floor((z - radius) / GRID); j <= Math.floor((z + radius) / GRID); j++) {
+      const a = grid.get(cellKey(i, j));
+      if (a)
+        for (const o of a)
+          if (o.h > h && Math.abs(x - o.x) < o.hw + radius && Math.abs(z - o.z) < o.hd + radius) h = o.h;
+    }
+  return h;
+}
+
+const fwd = new THREE.Vector3(),
+  right = new THREE.Vector3();
+function step(dt) {
+  if (S.dead) return;
+  if (AIRCRAFT === 'a10') return stepPlane(dt);
+  const thr = axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
+  const turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
+  const side = axis((held('KeyE') ? 1 : 0) - (held('KeyQ') ? 1 : 0), analog.side);
+  const lift = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.lift);
+
+  // giro con inercia
+  // la velocidad de giro se acerca poco a poco a la deseada: entra y sale del giro con suavidad
+  S.yawVel = THREE.MathUtils.damp(S.yawVel, turn * P.yawMax, turn ? P.yawAccel : P.yawDrag, dt);
+  S.yaw += S.yawVel * dt;
+
+  fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
+  right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
+
+  // empuje en ejes locales y rozamiento
+  S.vel.addScaledVector(fwd, thr * P.accel * dt);
+  S.vel.addScaledVector(right, side * P.accel * 0.7 * dt);
+  S.vel.multiplyScalar(Math.max(0, 1 - P.drag * dt));
+  // límites por eje local
+  let vf = S.vel.dot(fwd),
+    vs = S.vel.dot(right);
+  vf = THREE.MathUtils.clamp(vf, -P.reverseMax, P.maxSpeed);
+  vs = THREE.MathUtils.clamp(vs, -P.strafeMax, P.strafeMax);
+  S.vel.copy(fwd).multiplyScalar(vf).addScaledVector(right, vs);
+
+  // altitud
+  S.vy += lift * P.climb * dt;
+  S.vy -= S.vy * 3 * dt;
+  S.vy = THREE.MathUtils.clamp(S.vy, -P.climbMax, P.climbMax);
+
+  const next = S.pos.clone().addScaledVector(S.vel, dt);
+  next.y += S.vy * dt;
+  const half = WORLD / 2 - 10;
+  next.x = THREE.MathUtils.clamp(next.x, -half, half);
+  next.z = THREE.MathUtils.clamp(next.z, -half, half);
+
+  // colisión: si el nuevo punto está dentro de un obstáculo más alto que nosotros, rebote
+  // (entrar de lado en algo más alto que los patines = choque; si venimos por encima, aterrizamos)
+  const floorNext = groundHeightAt(next.x, next.z);
+  const wasAbove = S.pos.y - P.minAlt >= floorNext - 0.05;
+  if (floorNext > 0 && !wasAbove) {
+    S.vel.multiplyScalar(-0.4);
+    S.crash = 0.4;
+    next.x = S.pos.x;
+    next.z = S.pos.z;
+  }
+  const floor = groundHeightAt(next.x, next.z) + P.minAlt;
+  if (next.y < floor) {
+    next.y = floor;
+    S.vy = Math.max(0, S.vy);
+  }
+  next.y = Math.min(next.y, P.maxAlt);
+  S.pos.copy(next);
+
+  // inclinación visual: morro abajo al acelerar, alabeo al girar/desplazarse
+  const tgtPitch = -thr * 0.28 - (vf / P.maxSpeed) * 0.12;
+  const tgtRoll = (S.yawVel / P.yawMax) * 0.25 * Math.min(1, Math.abs(vf) / 10 + 0.3) - side * 0.3; // se inclina según el giro real
+  S.pitch = THREE.MathUtils.damp(S.pitch, tgtPitch, 4, dt);
+  S.roll = THREE.MathUtils.damp(S.roll, tgtRoll, 2.5, dt);
+  S.crash = Math.max(0, S.crash - dt);
+}
+
+// A-10: S/W subir/bajar, R/F acelerar/reducir, A/D viraje con alabeo.
+// Despega y aterriza en la pista: parte de parado, rueda hasta la velocidad de rotación y sube;
+// para aterrizar, baja sobre la pista despacio, toca tierra y frena hasta pararse.
+const GEAR_Y = 1.1,
+  ROTATE_SPEED = 28,
+  LAND_SPEED = 42;
+let outOfZone = false,
+  overRunway = false;
+const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
+function stepPlane(dt) {
+  const thr = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.thr);
+  let turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
+  const lift = axis((held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0), analog.lift); // como una palanca: S tira (sube), W empuja (baja)
+  overRunway = onRunwayAt(S.pos.x, S.pos.z);
+
+  if (S.onGround) {
+    // rodando por la pista: gas suave, freno fuerte, dirección por la rueda de morro
+    S.speed = THREE.MathUtils.clamp(S.speed + (thr > 0 ? 9 : thr < 0 ? -16 : -1.5) * dt, 0, P.maxSpeed);
+    S.yawVel = turn * 0.45 * Math.min(1, S.speed / 8);
+    S.yaw += S.yawVel * dt;
+    S.roll = THREE.MathUtils.damp(S.roll, 0, 6, dt);
+    fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
+    right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
+    S.vel.copy(fwd).multiplyScalar(S.speed);
+    S.pos.addScaledVector(S.vel, dt);
+    S.pos.y = GEAR_Y;
+    S.vy = 0;
+    if (!onRunwayAt(S.pos.x, S.pos.z) && S.speed > 3) {
+      flashMsg('SALIDA DE PISTA', C.red, 2.5);
+      hitPlayer(200);
+      return;
+    }
+    if (lift > 0 && S.speed >= ROTATE_SPEED) {
+      S.onGround = false;
+      S.vy = 3;
+    } // rotación: despega
+    S.pitch = THREE.MathUtils.damp(S.pitch, lift > 0 && S.speed > ROTATE_SPEED * 0.8 ? 0.12 : 0, 4, dt);
+    return;
+  }
+
+  S.speed = THREE.MathUtils.clamp(S.speed + thr * P.accel * dt, P.minSpeed, P.maxSpeed);
+  // fuera de la zona de operaciones, vira solo hacia el centro
+  const edge = WORLD / 2 - 70;
+  outOfZone = Math.abs(S.pos.x) > edge || Math.abs(S.pos.z) > edge;
+  if (outOfZone) {
+    const want = Math.atan2(S.pos.x, S.pos.z),
+      d = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw));
+    if (Math.abs(d) > 0.2) turn = Math.sign(d);
+  }
+  const BANK = 1.15; // ~65° de alabeo máximo
+  S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, 1.6, dt); // alabeo progresivo: el viraje entra y sale suave
+  S.yawVel = (S.roll / BANK) * P.yawMax;
+  S.yaw += S.yawVel * dt;
+  fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
+  right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
+  S.vel.copy(fwd).multiplyScalar(S.speed);
+  S.vy = THREE.MathUtils.damp(S.vy, lift * P.climbMax, 2.5, dt);
+
+  const next = S.pos.clone().addScaledVector(S.vel, dt);
+  next.y += S.vy * dt;
+  const half = WORLD / 2 - 10;
+  next.x = THREE.MathUtils.clamp(next.x, -half, half);
+  next.z = THREE.MathUtils.clamp(next.z, -half, half);
+  const canLand = onRunwayAt(next.x, next.z) && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3;
+  const top = groundHeightAt(next.x, next.z, 3);
+  const floor = canLand ? GEAR_Y : top + P.minAlt;
+  if (next.y < floor) {
+    if (top > 0 && S.pos.y < top + P.minAlt - 0.3 && S.crash <= 0) {
+      hitPlayer(18);
+      S.crash = 0.6;
+      S.vy = 14;
+    } // rozó un edificio o un árbol
+    next.y = floor;
+    S.vy = Math.max(0, S.vy);
+  }
+  next.y = Math.min(next.y, P.maxAlt);
+  S.pos.copy(next);
+  if (canLand && S.pos.y <= GEAR_Y + 0.01) {
+    // toma de tierra
+    S.onGround = true;
+    S.roll = 0;
+    S.yawVel = 0;
+    noise(0.25, 0.12, 700, 200);
+  }
+  S.pitch = THREE.MathUtils.damp(S.pitch, (S.vy / P.climbMax) * 0.35, 3, dt);
+  S.crash = Math.max(0, S.crash - dt);
+}
