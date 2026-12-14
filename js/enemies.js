@@ -291,8 +291,10 @@ function samStep(dt) {
   }
   // aviso: pitido rápido mientras un misil te persigue
   if (samMissiles.some(m => !m.decoy && !m.lost && !m.tgt) && !S.dead && (samWarnT -= dt) <= 0) {
-    samWarnT = 0.22;
-    beep(1600, 0.06, 'square', 0.035);
+    // en el F-14, donde los misiles de los cazas son continuos, un tono suave en vez del pitido metálico
+    samWarnT = F14 ? 0.5 : 0.22;
+    if (F14) beep(900, 0.08, 'sine', 0.02);
+    else beep(1600, 0.06, 'square', 0.035);
   }
 }
 const samIncoming = () => !S.dead && samMissiles.some(m => !m.decoy && !m.lost && !m.tgt);

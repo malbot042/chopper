@@ -664,7 +664,7 @@ function updateFX(dt) {
   const selId = ROCKETS[rocketSel].id,
     isHellfire = !gunSel && (selId === 'hellfire' || !!AAM[selId]); // guiados: Hellfire/Maverick y aire-aire
   const newLock = isHellfire && ammo[selId] > 0 ? findLock() : null;
-  if (newLock && newLock !== lockTarget) beep(1200, 0.05, 'sine', 0.05);
+  if (newLock && !lockTarget) beep(1200, 0.05, 'sine', 0.05); // al fijar, no en cada cambio de blanco
   lockTarget = newLock;
   rocketReticle.visible = !gunSel && !isHellfire && rocketHit && !S.dead; // solo la del arma elegida
   gunReticle.visible &&= gunSel;
@@ -685,5 +685,8 @@ function updateFX(dt) {
 
   // rotor: el sonido sube con el esfuerzo
   if (rotorFilter)
-    rotorFilter.frequency.value = PLANE ? 260 + S.speed * 9 : 180 + S.vel.length() * 4 + Math.abs(S.vy) * 10;
+    // reactores: el mismo timbre en el A-10 y el F-14 (sin pasar del tono de la velocidad máxima del A-10)
+    rotorFilter.frequency.value = PLANE
+      ? 260 + Math.min(S.speed, 70) * 9
+      : 180 + S.vel.length() * 4 + Math.abs(S.vy) * 10;
 }
