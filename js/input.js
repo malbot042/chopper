@@ -24,6 +24,7 @@ const ACTIONS = [
   ['down', 'KeyF', 'vuelo', 'Apache: bajar · A-10: frenar'],
   ['strafeL', 'KeyQ', 'vuelo', 'Apache: desplazarse a la izquierda · F-14: tonel a la izquierda'],
   ['strafeR', 'KeyE', 'vuelo', 'Apache: desplazarse a la derecha · F-14: tonel a la derecha'],
+  ['level', 'KeyL', 'vuelo', 'F-14: nivelar el avión'],
   ['fire', 'Space', 'armas', 'Disparar'],
   ['next', 'Tab', 'armas', 'Siguiente arma (Mayús: anterior)'],
   ['gun', 'Digit0', 'armas', 'Cañón'],
@@ -299,6 +300,7 @@ for (const b of touchEl.querySelectorAll('button')) {
 // En los menús: cruceta o stick para moverse, A acepta, B vuelve.
 const PAD_BTN = {
   0: 'KeyX',
+  10: 'KeyL', // pulsar el stick izquierdo: nivelar (F-14)
   1: 'KeyT',
   2: 'KeyM',
   3: 'KeyC',

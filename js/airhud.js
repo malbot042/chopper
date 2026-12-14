@@ -165,6 +165,7 @@ function drawAirHud() {
   ctx.textBaseline = 'middle';
 
   for (const t of targets) if (t.alive && t.air) drawTargetBox(ctx, t);
+  drawAttitudeHold(ctx);
 
   if (gunSel) {
     const air = gunAirTarget(_ah2);
@@ -210,4 +211,16 @@ function drawAirHud() {
   hudStroke(ctx, lockTarget ? HUD_RED : HUD_OWN, 1.5, () => ctx.arc(s.x, s.y, R, 0, Math.PI * 2));
   ctx.setLineDash([]);
   hudText(ctx, ROCKETS[rocketSel].name.split(' ')[0], s.x, s.y + R + 12, lockTarget ? HUD_RED : HUD_OWN);
+}
+
+// actitud mantenida (flight.js, attitudeHold): arriba, el alabeo y la subida o bajada que el avión
+// conserva aunque se suelten las teclas, y la tecla que lo nivela
+function drawAttitudeHold(ctx) {
+  if (S.onGround || (!holdRoll && !holdVy)) return;
+  const parts = [];
+  if (holdRoll) parts.push(`${holdRoll > 0 ? '◄' : '►'} ${Math.round(Math.abs((holdRoll * 180) / Math.PI))}°`);
+  if (holdVy) parts.push(`${holdVy > 0 ? '▲' : '▼'} ${Math.round(Math.abs(holdVy))} m/s`);
+  parts.push(leveling ? tr('NIVELANDO') : `${keyLabel('level')} ${tr('NIVELAR')}`);
+  ctx.font = 'bold 13px ui-monospace, monospace';
+  hudText(ctx, parts.join('   '), AH.w / 2, 64, HUD_OWN);
 }

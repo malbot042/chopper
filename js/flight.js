@@ -191,12 +191,55 @@ function barrelRoll(dt) {
   if (rollT === 0) S.roll = 0; // acaba nivelado
   return true;
 }
+// F-14 con teclado: la actitud se mantiene. A/D llevan el alabeo y W/S la subida o bajada a un valor
+// que se conserva al soltar (holdRoll, holdVy); se corrige pulsando hacia el otro lado, que se para en
+// nivelado (hay que soltar y volver a pulsar para pasar al otro lado), y L (nivelar) lo devuelve
+// suave a vuelo recto y horizontal. El mando y el táctil (sticks que vuelven al centro) se suman encima.
+const HOLD_ROLL_RATE = 1.3, // rad/s de alabeo con la tecla pulsada
+  HOLD_CLIMB_RATE = 0.9; // fracción de la subida máxima por segundo
+let holdRoll = 0,
+  holdVy = 0,
+  leveling = false,
+  levelPrev = false,
+  rollDetent = false,
+  vyDetent = false;
+// mueve v con la tecla (dir) a ritmo rate; al cruzar el cero contra la tecla se queda en 0 hasta soltar
+function holdAxis(v, dir, rate, max, detent) {
+  if (!dir) return [v, false];
+  if (detent) return [v, true];
+  const n = THREE.MathUtils.clamp(v + dir * rate, -max, max);
+  if (v !== 0 && Math.sign(n) !== Math.sign(v)) return [0, true]; // nivelado: tope
+  return [n, false];
+}
+function attitudeHold(dt, BANK) {
+  const kTurn = (held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0),
+    kLift = (held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0);
+  const lv = held('KeyL');
+  if (lv && !levelPrev && (holdRoll || holdVy)) {
+    leveling = true;
+    flashMsg('NIVELANDO', C.grn, 1);
+  }
+  levelPrev = lv;
+  if (kTurn || kLift) leveling = false;
+  [holdRoll, rollDetent] = holdAxis(holdRoll, kTurn, HOLD_ROLL_RATE * dt, BANK, rollDetent);
+  [holdVy, vyDetent] = holdAxis(holdVy, kLift, HOLD_CLIMB_RATE * P.climbMax * dt, P.climbMax, vyDetent);
+  if (leveling) {
+    const toward = (v, r) => (Math.abs(v) <= r ? 0 : v - Math.sign(v) * r);
+    holdRoll = toward(holdRoll, 1.6 * dt);
+    holdVy = toward(holdVy, 1.2 * P.climbMax * dt);
+    if (!holdRoll && !holdVy) leveling = false;
+  }
+  return {
+    turn: THREE.MathUtils.clamp(holdRoll / BANK + analog.turn, -1, 1),
+    lift: THREE.MathUtils.clamp(holdVy / P.climbMax + analog.lift, -1, 1),
+  };
+}
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
   if (F14) wingSweep(dt);
   const thr = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.thr);
   let turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
-  const lift = axis((held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0), analog.lift); // como una palanca: S tira (sube), W empuja (baja)
+  let lift = axis((held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0), analog.lift); // como una palanca: S tira (sube), W empuja (baja)
   overRunway = onRunwayAt(S.pos.x, S.pos.z);
 
   if (S.onGround) {
@@ -205,6 +248,8 @@ function stepPlane(dt) {
     S.yawVel = turn * 0.45 * Math.min(1, S.speed / 8);
     S.yaw += S.yawVel * dt;
     S.roll = THREE.MathUtils.damp(S.roll, 0, 6, dt);
+    holdRoll = holdVy = 0;
+    leveling = false;
     fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
     right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
     S.vel.copy(fwd).multiplyScalar(S.speed);
@@ -234,10 +279,20 @@ function stepPlane(dt) {
     if (Math.abs(d) > 0.2) turn = Math.sign(d);
   }
   const BANK = 1.15; // ~65° de alabeo máximo
+  if (F14) {
+    ({ turn, lift } = attitudeHold(dt, BANK));
+    if (outOfZone) {
+      // vuelve a la zona virando solo y, al entrar, sigue nivelado
+      holdRoll = 0;
+      const want = Math.atan2(S.pos.x, S.pos.z),
+        d = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw));
+      if (Math.abs(d) > 0.2) turn = Math.sign(d);
+    }
+  }
   if (F14 && barrelRoll(dt))
     S.yawVel = 0; // en el tonel mantiene el rumbo
   else {
-    S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, 1.6, dt); // alabeo progresivo: el viraje entra y sale suave
+    S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, F14 ? 4 : 1.6, dt); // alabeo progresivo: el viraje entra y sale suave
     S.yawVel = (S.roll / BANK) * P.yawMax * (F14 ? 0.9 + 0.25 * wingOpen : 1); // alas abiertas: vira mejor
   }
   S.yaw += S.yawVel * dt;
@@ -262,7 +317,9 @@ function stepPlane(dt) {
     } // rozó un edificio o un árbol
     next.y = floor;
     S.vy = Math.max(0, S.vy);
+    holdVy = Math.max(0, holdVy); // contra el suelo se anula la bajada mantenida
   }
+  if (next.y >= P.maxAlt) holdVy = Math.min(0, holdVy); // y en el techo, la subida
   next.y = Math.min(next.y, P.maxAlt);
   S.pos.copy(next);
   if (canLand && S.pos.y <= GEAR_Y + 0.01) {
