@@ -29,10 +29,13 @@ Hay 10 misiones repartidas en tres escenarios. Algunas son exclusivas de una aer
 
 Cada misión tiene objetivos principales, que hay que cumplir para completarla, y secundarios.
 
+- **Enemigos:** tanques, camiones, antiaéreos, infantería, cuarteles, refinerías y radares; lanzaderas **SAM**, cuyos misiles te persiguen hasta que los desvías con **bengalas (X)**; **helicópteros** que patrullan y, al verte, te rodean y disparan; y **convoyes** que recorren su ruta de ida y vuelta.
+- **Progreso:** las misiones cumplidas quedan marcadas en la lista con ✓, el mejor tiempo de cada aeronave y la dificultad superada. Se guardan en el navegador.
+
 - **Campo de batalla:** mide 2,4 × 2,4 km, con varios pueblos, ríos o lagos según el escenario. La base propia está al sur, a más de medio kilómetro del frente.
 - **Despliegue aleatorio:** en cada partida los grupos enemigos aparecen en sitios distintos y repartidos por todo el frente.
 - **Ficha de la misión:** en el menú, cada misión tiene una ficha con el mapa del despliegue que encontrarás al despegar. Cada grupo aparece con su icono, su nombre y sus unidades. En pleno juego, la tecla O muestra el mismo mapa con el estado real.
-- **Objetivo preferente:** en el mapa de la tecla O, un clic sobre un grupo enemigo lo marca en azul, también en sus aros del suelo. El minimapa traza una línea hacia él con el rumbo y la distancia, la brújula muestra una marca azul en ese rumbo y los misiles guiados (Hellfire o Maverick) lo fijan antes que a otros blancos. Otro clic lo quita, y se anula solo cuando el grupo queda destruido.
+- **Objetivo preferente:** en la ficha del menú (antes de despegar) o en el mapa de la tecla O, un clic sobre un grupo enemigo lo marca en azul, también en sus aros del suelo, y un rombo azul lo señala en pantalla (o una flecha en el borde si queda fuera de la vista). El minimapa traza una línea hacia él con el rumbo y la distancia, la brújula muestra una marca azul en ese rumbo y los misiles guiados (Hellfire o Maverick) lo fijan antes que a otros blancos. Otro clic lo quita, y se anula solo cuando el grupo queda destruido.
 
 ## Controles
 
@@ -44,6 +47,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 | Q / E | Desplazamiento lateral | — |
 | Espacio | Disparar el arma seleccionada | Disparar el arma seleccionada |
 | Tab · Mayús+Tab | Siguiente / anterior arma | Siguiente / anterior arma |
+| X | Bengalas | Bengalas |
 | 0 | Cañón | Cañón |
 | 1 2 3 | Hydra · Hellfire · racimo | Hydra · Maverick · MK-82 |
 | O | Objetivos y mapa de la misión | |
@@ -54,12 +58,29 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 | Z · + − · rueda | Zoom de la cámara | |
 | Esc | Pausa y menú | |
 
+**Mando** (Xbox, PlayStation o cualquiera con el mapeo estándar):
+
+| Mando | Apache | A-10 |
+|---|---|---|
+| Stick izquierdo | Avanzar / frenar y girar | Palanca: cabeceo y viraje |
+| Stick derecho | Desplazamiento lateral y subir / bajar | Arriba / abajo: potencia |
+| RT | Disparar | Disparar |
+| LB / RB | Arma anterior / siguiente | Arma anterior / siguiente |
+| A · B · X · Y | Bengalas · cambiar de aeronave · zoom del mapa · cámara | |
+| Back · Start | Objetivos · pausa | |
+| Cruceta | Zoom de la cámara; en los menús, moverse | |
+
+En los menús: cruceta o stick para moverse, A para aceptar y B para volver.
+
+**Pantalla táctil:** aparecen controles en pantalla al tocarla. El stick de la izquierda hace de W/A/S/D (en el A-10, de palanca). A la derecha están ▲▼ (subir/bajar o potencia), ARMA, BENG y FUEGO, y arriba los botones de cambio de aeronave, cámara, zoom del mapa, objetivos y pausa.
+
 ## Opciones
 
 - **Modo CRT:** niveles del 0 al 5.
 - **Hora:** amanecer, día, atardecer o noche.
 - **Calidad gráfica:** baja, media o alta.
 - **Sonido.**
+- **Dificultad:** fácil, normal o difícil. Cambia el daño que recibes, la cadencia y la puntería enemigas, la recarga de las lanzaderas SAM y la eficacia de las bengalas.
 
 Las opciones se guardan en el navegador.
 

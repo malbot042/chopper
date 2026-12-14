@@ -1,7 +1,7 @@
 // Service worker: guarda el juego en caché para poder jugar sin conexión.
 // Responde desde la caché al instante y, si hay red, la actualiza por detrás: los cambios publicados
 // se ven en la siguiente visita. Sube VERSION al cambiar la lista de ficheros.
-const VERSION = 'apache-a10-v1';
+const VERSION = 'apache-a10-94d1f9d611';
 const FILES = [
   './',
   'index.html',
