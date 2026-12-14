@@ -42,6 +42,7 @@ function press(code, shift = false) {
     selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
   if (e.code === 'KeyT' && canSwap()) swapAircraft();
   if (e.code === 'KeyX') dropFlares();
+  if (e.code === 'KeyV') toggleFlir();
 }
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener(
@@ -122,7 +123,17 @@ for (const b of touchEl.querySelectorAll('button')) {
 // A-10: stick izq. palanca (cabeceo y viraje), stick der. vertical potencia.
 // RT dispara · LB/RB arma · A bengalas · B cambia aeronave · X mapa · Y cámara · Start pausa · Back objetivos
 // En los menús: cruceta o stick para moverse, A acepta, B vuelve.
-const PAD_BTN = { 0: 'KeyX', 1: 'KeyT', 2: 'KeyM', 3: 'KeyC', 8: 'KeyO', 9: 'Escape', 13: 'Minus', 12: 'Equal' };
+const PAD_BTN = {
+  0: 'KeyX',
+  1: 'KeyT',
+  2: 'KeyM',
+  3: 'KeyC',
+  8: 'KeyO',
+  9: 'Escape',
+  13: 'Minus',
+  12: 'Equal',
+  14: 'KeyV',
+};
 const PAD_MENU = {
   0: 'Enter',
   1: 'Escape',

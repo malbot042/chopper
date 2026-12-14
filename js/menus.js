@@ -35,6 +35,7 @@ const KEYS_HTML = `<table class="keys">
 <tr><td>R / F · AvPág / RePág</td><td>Apache: subir / bajar · A-10: acelerar / frenar</td></tr>
 <tr><td>Espacio</td><td>Disparar el arma seleccionada</td></tr>
 <tr><td>Tab</td><td>Siguiente arma (Mayús+Tab: anterior)</td></tr>
+<tr><td>V</td><td>Cámara térmica (FLIR): blanco caliente / negro caliente / normal</td></tr>
 <tr><td>X</td><td>Bengalas: desvían los misiles SAM que te persiguen</td></tr>
 <tr><td>0 · 1 2 3</td><td>Cañón · armas del soporte</td></tr>
 <tr><td>O</td><td>Objetivos de la misión</td></tr>

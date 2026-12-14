@@ -33,6 +33,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 - **Misiones coordinadas:** se juegan por fases, cada una con una aeronave **recomendada**. En la fase 1, el **A-10** contra las lanzaderas SAM, el radar y los antiaéreos. En la fase 2, el **Apache** contra los blindados y la **zona de recogida** (ningún enemigo armado cerca de los rehenes). En la fase 3 sale el Black Hawk a por los rehenes. No es obligatorio: puedes hacerlo todo con una sola aeronave o relevarte en la base con **T** cuando quieras; al cumplir una fase, el juego sugiere el relevo. El Black Hawk solo despega al llegar a la fase 3. La ficha y el panel de objetivos (O) agrupan los objetivos por fases.
 - **Rescate de rehenes:** ni el Apache ni el A-10 llevan pasajeros; los recoge un **UH-60 Black Hawk** aliado que controla el juego. Cuando eliminas a los enemigos armados que rodean un grupo de rehenes, el Black Hawk despega de su helipuerto en la base, aterriza junto a ellos, los sube a bordo y vuelve. Antiaéreos, lanzaderas SAM, helicópteros, tanques e infantería le disparan por el camino: escóltalo. Si la zona vuelve a tener enemigos, espera dando vueltas; si lo derriban, se pierden los rehenes a bordo y sale otro de la base al cabo de 40 segundos. En vuelo lo señala un rombo blanco en pantalla con su blindaje (o una flecha en el borde si queda fuera de la vista), que se vuelve rojo y parpadea cuando le disparan, junto al aviso «¡BLACK HAWK BAJO FUEGO!». También aparece en el minimapa como un rombo blanco y en el mapa (O) con su ruta.
 - **Eventos dinámicos:** el enemigo reacciona durante la misión. Cada dos o tres minutos manda **refuerzos**: un camión sale del norte hacia una zona que has limpiado (de preferencia, la de unos rehenes que esperan al Black Hawk) y descarga allí una escuadra; intercéptalo antes de que llegue. Una vez por misión puede llegar un **contraataque**: dos tanques y un camión con infantería se plantan delante de la base y, mientras sigan ahí, no se puede rearmar ni despega el Black Hawk. Las unidades nuevas cuentan para los objetivos.
+- **Cámara térmica (V):** vista en blanco y negro donde los vehículos, los soldados, las aeronaves y los restos que arden destacan en blanco (o en negro, en el segundo modo). Sirve para encontrar blancos entre los árboles de la selva o de noche.
 - **Daños por sistemas:** por debajo del 50 % de blindaje el motor pierde potencia (menos velocidad y ascenso); por debajo del 30 % la aeronave echa humo. Si el Apache se queda sin blindaje con algo de altura, el motor se para y entra en **autorrotación**: cae despacio y, si lo posas lento y en suelo llano, la tripulación se salva y no cuenta como derribo.
 - **Reglas de enfrentamiento:** por los pueblos circulan coches civiles (puntos blancos en el minimapa, sin aro rojo) y los pueblos no son objetivo. Destruir un coche o hacer estallar munición dentro de un pueblo cuenta como daño civil: salta un aviso y pierdes la estrella de misión limpia. Los misiles guiados no fijan coches civiles.
 - **Valoración:** al cumplir una misión recibes de 1 a 3 estrellas: ★ cumplida, ★ limpia (sin derribos, sin rehenes perdidos, sin daños civiles y con menos de 100 de daño recibido) y ★ completa (todos los objetivos secundarios).
@@ -54,6 +55,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 | Espacio | Disparar el arma seleccionada | Disparar el arma seleccionada |
 | Tab · Mayús+Tab | Siguiente / anterior arma | Siguiente / anterior arma |
 | X | Bengalas | Bengalas |
+| V | Cámara térmica (FLIR): blanco caliente / negro caliente / normal | |
 | 0 | Cañón | Cañón |
 | 1 2 3 | Hydra · Hellfire · racimo | Hydra · Maverick · MK-82 |
 | O | Objetivos y mapa de la misión | |
@@ -73,6 +75,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 | RT | Disparar | Disparar |
 | LB / RB | Arma anterior / siguiente | Arma anterior / siguiente |
 | A · B · X · Y | Bengalas · cambiar de aeronave · zoom del mapa · cámara | |
+| Cruceta izquierda | Cámara térmica (FLIR) | |
 | Back · Start | Objetivos · pausa | |
 | Cruceta | Zoom de la cámara; en los menús, moverse | |
 

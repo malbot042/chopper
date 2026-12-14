@@ -85,5 +85,5 @@ renderer.setAnimationLoop(() => {
   drawPanel(alt, speed, hdg);
   updatePrefMark();
   updateBhMark();
-  renderer.render(scene, camera);
+  renderFrame();
 });
