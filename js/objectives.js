@@ -444,28 +444,8 @@ function checkPref() {
     flashMsg('OBJETIVO PREFERENTE DESTRUIDO', C.grn, 2.5);
   }
 }
-// Indicador en pantalla: rombo azul sobre el objetivo preferente con su distancia; si queda fuera de
-// la vista (o detrás), una flecha en el borde de la pantalla señala hacia dónde girar.
-const prefMark = document.createElement('div');
-prefMark.id = 'prefMark';
-prefMark.innerHTML = '<i></i><span></span>';
-document.body.appendChild(prefMark);
-const prefLabel = prefMark.querySelector('span'),
-  _pm = new THREE.Vector3();
-function updatePrefMark() {
-  // el F-14 marca los cazas en su HUD (airhud.js)
-  const pp = S.dead || objOpen || F14 ? null : prefPoint();
-  prefMark.style.display = pp ? 'block' : 'none';
-  if (!pp) return;
-  const units = prefUnits(),
-    top = Math.max(...units.map(t => t.h ?? 2));
-  // blancos en vuelo: sobre ellos, no sobre el suelo de debajo
-  const y = units.every(t => t.air)
-    ? units.reduce((a, t) => a + t.group.position.y, 0) / units.length + top + 4
-    : groundHeightAt(pp.x, pp.z, 0) + top + 4;
-  placeMark(prefMark, _pm.set(pp.x, y, pp.z));
-  prefLabel.textContent = fmtDist(pp.dist);
-}
+// El objetivo preferente lo marca el HUD de puntería (airhud.js: cuadrado rojo o triángulo en el borde).
+const _pm = new THREE.Vector3();
 // coloca un marcador de pantalla sobre un punto 3D o, si queda fuera de la vista, como flecha en el borde
 function placeMark(el, p) {
   _pm.copy(p).project(camera);

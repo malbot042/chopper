@@ -128,13 +128,6 @@
   /* F-14: HUD aire-aire (airhud.js), bajo el panel y los marcadores */
   #airHud { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9; pointer-events: none; display: none; }
   body.at-title #airHud { display: none !important; }
-  #prefMark { position: fixed; z-index: 9; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center;
-              color: #4aa3ff; font: bold 12px ui-monospace, monospace; text-shadow: 0 0 3px #000, 0 0 3px #000; }
-  #prefMark i { display: block; width: 16px; height: 16px; margin: 0 auto 4px; border: 3px solid #4aa3ff; transform: rotate(45deg);
-                box-shadow: 0 0 0 1px rgba(0,0,0,.6), inset 0 0 0 1px rgba(0,0,0,.6); }
-  #prefMark.edge i { width: 0; height: 0; border: 12px solid transparent; border-bottom: 20px solid #4aa3ff; border-top: 0;
-                     box-shadow: none; filter: drop-shadow(0 0 2px #000); }
-  body.at-title #prefMark { display: none !important; }
   /* Black Hawk aliado: rombo blanco con su blindaje; rojo y parpadeando si le disparan */
   #bhMark { position: fixed; z-index: 9; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center;
             color: #e8f4ff; font: bold 11px ui-monospace, monospace; text-shadow: 0 0 3px #000, 0 0 3px #000; --c: #e8f4ff; }

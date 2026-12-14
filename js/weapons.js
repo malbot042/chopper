@@ -79,40 +79,12 @@ const bullets = Array.from({ length: 90 }, () => {
 });
 const rockets = [];
 
-// retícula de la ametralladora y de los cohetes, en el suelo
-const reticleMat = new THREE.MeshBasicMaterial({
-  color: '#fff36a',
-  transparent: true,
-  opacity: 0.95,
-  depthTest: false,
-});
-const outlineMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.55, depthTest: false });
-for (const m of [reticleMat, outlineMat])
-  Object.assign(m, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-const RS = PLANE ? 1.8 : 1.15; // el A-10 vuela más alto: retículas mayores
-const gunReticle = new THREE.Mesh(new THREE.RingGeometry(0.85 * RS, 1.2 * RS, 32), reticleMat);
-const rocketReticle = new THREE.Mesh(new THREE.RingGeometry(1.55 * RS, 1.95 * RS, 4), reticleMat.clone());
-rocketReticle.material.opacity = 0.8;
-gunReticle.add(new THREE.Mesh(new THREE.CircleGeometry(0.22 * RS, 12), reticleMat)); // punto central
-for (const [m, r0, r1, seg] of [
-  [gunReticle, 0.62, 1.45, 32],
-  [rocketReticle, 1.3, 2.25, 4],
-]) {
-  const o = new THREE.Mesh(new THREE.RingGeometry(r0 * RS, r1 * RS, seg), outlineMat);
-  o.renderOrder = 9;
-  o.position.z = -0.01;
-  m.add(o);
-}
-gunReticle.children[0].renderOrder = 11;
-const lockRing = new THREE.Mesh(
-  new THREE.RingGeometry(3.4, 3.9, 4),
-  new THREE.MeshBasicMaterial({ color: '#ff4a3a', transparent: true, opacity: 0.9, depthTest: false }),
-);
-for (const m of [gunReticle, rocketReticle, lockRing]) {
-  m.rotation.x = -Math.PI / 2;
-  m.renderOrder = 10;
-  scene.add(m);
-}
+// Puntería: puntos de impacto reales de la ráfaga (gun) y del arma no guiada elegida (wpn: cohetes,
+// racimo o bomba), null si quedan fuera de alcance; guided: Hellfire/Maverick o aire-aire. Se
+// calculan en weaponsStep y las miras las dibuja el HUD 2D (airhud.js) en las tres aeronaves.
+const aim = { gun: null, wpn: null, bomb: false, guided: false };
+const _aimG = new THREE.Vector3(),
+  _aimW = new THREE.Vector3();
 
 // luz del fogonazo de las explosiones
 const flash = new THREE.PointLight('#ffb060', 0, 0, 1.6);
@@ -205,7 +177,8 @@ function gunAirTarget(out) {
     best.group.position.y + (best.vy ?? 0) * tt,
     best.group.position.z + best.vz * tt,
   );
-  return { t: best, hit: bestA < 0.12 && bestD < 450 };
+  // hit: dentro de la ayuda de puntería de fireGun (más estrecha y larga en el F-14)
+  return { t: best, hit: F14 ? bestA < 0.12 && bestD < 450 : bestA < 0.2 && bestD < 320 };
 }
 // lo mismo para los cohetes (misma aceleración y caída que en weaponsStep)
 function predictRocket(out) {
@@ -670,54 +643,25 @@ function updateFX(dt) {
     }
   }
 
-  // retículas en el suelo
-  // retículas: punto de impacto real de la ráfaga y del arma seleccionada (ocultas si queda fuera de alcance)
+  // puntería (ver aim): dónde impactan de verdad la ráfaga y el arma elegida
   heli.updateMatrixWorld();
-  const gunHit = predictGun(_p);
-  gunReticle.visible = !!gunHit && !S.dead;
-  if (gunHit) gunReticle.position.copy(_p);
-  let rocketHit = true;
-  if (ROCKETS[rocketSel].id === 'bomb') {
-    // caída libre: t = √(2h/g)
-    const tf = (2 + Math.sqrt(4 + 44 * Math.max(0, S.pos.y - 0.8))) / 22;
-    _p.set(S.pos.x + (S.vel.x + wind.x * WIND_DRIFT) * tf, 0, S.pos.z + (S.vel.z + wind.z * WIND_DRIFT) * tf);
-    _p.y = groundHeightAt(_p.x, _p.z, 0);
-  } else rocketHit = !!predictRocket(_p);
-  rocketReticle.position.copy(_p);
-  // las retículas van siempre proyectadas en el suelo; en persecución, que se ven en rasante y lejos,
-  // se agrandan con la distancia a la cámara para seguir distinguiéndose
-  for (const r of [gunReticle, rocketReticle]) {
-    r.position.y += 0.15; // sobre el suelo sin parpadeo
-    r.material.depthTest = camMode === 2; // en persecución la aeronave las tapa, no al revés
-    outlineMat.depthTest = camMode === 2;
-    r.rotation.set(-Math.PI / 2, 0, r === rocketReticle ? -S.yaw : 0);
-    r.scale.setScalar(
-      camMode === 2 ? THREE.MathUtils.clamp(camera.position.distanceTo(r.position) / (PLANE ? 85 : 60), 1, 2.6) : 1,
-    );
+  const selId = ROCKETS[rocketSel].id;
+  aim.guided = !gunSel && (selId === 'hellfire' || !!AAM[selId]); // guiados: Hellfire/Maverick y aire-aire
+  aim.gun = S.dead ? null : predictGun(_aimG);
+  aim.bomb = selId === 'bomb';
+  aim.wpn = null;
+  if (!S.dead && !gunSel && !aim.guided) {
+    if (aim.bomb) {
+      // caída libre: t = √(2h/g)
+      const tf = (2 + Math.sqrt(4 + 44 * Math.max(0, S.pos.y - 0.8))) / 22;
+      _aimW.set(S.pos.x + (S.vel.x + wind.x * WIND_DRIFT) * tf, 0, S.pos.z + (S.vel.z + wind.z * WIND_DRIFT) * tf);
+      _aimW.y = groundHeightAt(_aimW.x, _aimW.z, 0);
+      aim.wpn = _aimW;
+    } else aim.wpn = predictRocket(_aimW);
   }
-  // F-14: sin retículas 3D; su puntería (pipper, cruz, buscador y LOCK) la dibuja el HUD 2D (airhud.js)
-  if (F14) gunReticle.visible = false;
-  const selId = ROCKETS[rocketSel].id,
-    isHellfire = !gunSel && (selId === 'hellfire' || !!AAM[selId]); // guiados: Hellfire/Maverick y aire-aire
-  const newLock = isHellfire && ammo[selId] > 0 ? findLock() : null;
+  const newLock = aim.guided && ammo[selId] > 0 ? findLock() : null;
   if (newLock && !lockTarget) beep(1200, 0.05, 'sine', 0.05); // al fijar, no en cada cambio de blanco
   lockTarget = newLock;
-  rocketReticle.visible = !gunSel && !isHellfire && rocketHit && !S.dead; // solo la del arma elegida
-  gunReticle.visible &&= gunSel;
-  lockRing.visible = !!lockTarget && !F14;
-  if (lockTarget) {
-    const air = lockTarget.air;
-    lockRing.position.set(
-      lockTarget.group.position.x,
-      air ? lockTarget.group.position.y : 0.15,
-      lockTarget.group.position.z,
-    );
-    // sobre un blanco aéreo, el aro mira a la cámara
-    if (air) lockRing.quaternion.copy(camera.quaternion);
-    else lockRing.rotation.set(-Math.PI / 2, 0, lockRing.rotation.z);
-    lockRing.rotation.z += dt * 2;
-    lockRing.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.06);
-  }
 
   // rotor: el sonido sube con el esfuerzo
   if (rotorFilter)
