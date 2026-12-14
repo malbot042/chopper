@@ -28,6 +28,32 @@ const add = (geo, mat, x, y, z, parent = body) => {
   return m;
 };
 const alongZ = geo => geo.rotateX(Math.PI / 2); // eje largo de cilindros/cápsulas hacia Z
+// pieza plana dada su planta [[x, z], …], extruida hacia abajo «depth» desde la altura y (alas, fuselajes)
+const planform = (pts, depth, mat, y, parent) =>
+  add(
+    new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z))), {
+      depth,
+      bevelEnabled: false,
+    }).rotateX(Math.PI / 2),
+    mat,
+    0,
+    y,
+    0,
+    parent,
+  );
+// perfil vertical [[z, y], …] (derivas), de grosor «depth», en el plano x = 0 de «parent»
+const finProfile = (pts, depth, mat, parent) =>
+  add(
+    new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(z, y))), {
+      depth,
+      bevelEnabled: false,
+    }).rotateY(-Math.PI / 2),
+    mat,
+    depth / 2,
+    0,
+    0,
+    parent,
+  );
 const alongX = geo => geo.rotateZ(Math.PI / 2); // eje hacia X (ruedas, ópticas)
 
 // frontal del contenedor Hydra: 19 tubos en panal
@@ -308,37 +334,93 @@ function buildA10() {
   g.traverse(o => (o.castShadow = true));
   return g;
 }
-// ---- F-14 Tomcat (morro hacia -Z): morro largo, cabina en tándem, alas en flecha, dos motores
-// separados con el «túnel» entre ellos y dos derivas algo abiertas ----
+// ---- F-14 Tomcat (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
+// Morro largo y fino con radomo en punta, cabina en tándem con el panel antirreflejos negro, el fuselaje
+// central plano y ancho («pancake») con los grandes guantes delante de las alas, las dos góndolas de
+// motor muy separadas con tomas rectangulares, alas largas en flecha, estabilizadores enormes que
+// sobresalen tras las toberas y dos derivas abiertas hacia fuera sobre los motores, con la punta negra.
 function buildF14() {
   const g = new THREE.Group();
-  const grey = new THREE.MeshStandardMaterial({ color: '#9aa3a8', roughness: 0.65, metalness: 0.25 });
-  const grey2 = new THREE.MeshStandardMaterial({ color: '#848d93', roughness: 0.7, metalness: 0.25 });
-  const darkG = new THREE.MeshStandardMaterial({ color: '#33383b', roughness: 0.6, metalness: 0.4 });
+  const grey = new THREE.MeshStandardMaterial({ color: '#a7afb4', roughness: 0.6, metalness: 0.25 });
+  const light = new THREE.MeshStandardMaterial({ color: '#b9c0c4', roughness: 0.6, metalness: 0.2 });
+  const darkG = new THREE.MeshStandardMaterial({ color: '#25292c', roughness: 0.5, metalness: 0.4 });
+  const nozzle = new THREE.MeshStandardMaterial({ color: '#4a4540', roughness: 0.5, metalness: 0.6 });
+  const burner = new THREE.MeshBasicMaterial({ color: '#ff9a3a' });
   const put = (geo, mat, x, y, z) => add(geo, mat, x, y, z, g);
-  // fuselaje delantero con radomo y cabina
-  put(alongZ(new THREE.CylinderGeometry(0.55, 0.72, 4.2, 14)), grey, 0, 0.1, -3.2);
-  put(alongZ(new THREE.ConeGeometry(0.55, 2.0, 14)).rotateY(Math.PI), grey2, 0, 0.1, -6.3);
-  put(new THREE.SphereGeometry(0.5, 16, 10), glass, 0, 0.62, -3.6).scale.set(0.9, 0.75, 2.3);
-  // fuselaje central ancho y plano (los motores van a los lados)
-  put(new THREE.BoxGeometry(2.6, 0.55, 5.2), grey, 0, 0, 0.9);
+  const flat = (pts, depth, mat, y) => planform(pts, depth, mat, y, g);
+  // morro: radomo en punta, sonda y fuselaje delantero algo aplastado
+  put(alongZ(new THREE.ConeGeometry(0.42, 1.7, 16)).rotateY(Math.PI), light, 0, 0.12, -7.05);
+  put(alongZ(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 4)), darkG, 0, 0.12, -8.15);
+  put(alongZ(new THREE.CylinderGeometry(0.42, 0.62, 4.4, 16)), grey, 0, 0.1, -4.0).scale.set(1, 0.88, 1);
+  // cabina en tándem y panel antirreflejos
+  put(new THREE.SphereGeometry(0.42, 18, 10), glass, 0, 0.6, -3.7).scale.set(0.95, 1.1, 3.2);
+  put(new THREE.BoxGeometry(0.62, 0.05, 1.0), darkG, 0, 0.52, -5.4);
+  put(alongZ(new THREE.CylinderGeometry(0.3, 0.55, 3.2, 12)), grey, 0, 0.32, -0.6).scale.set(1, 0.7, 1); // lomo
+  // fuselaje central plano y guantes (de una pieza)
+  flat(
+    [
+      [-0.6, -3.2],
+      [-2.0, -0.9],
+      [-2.0, 4.4],
+      [2.0, 4.4],
+      [2.0, -0.9],
+      [0.6, -3.2],
+    ],
+    0.34,
+    grey,
+    0.16,
+  );
   for (const s of [-1, 1]) {
-    // tomas de aire, góndolas de motor y toberas
-    put(new THREE.BoxGeometry(0.85, 0.9, 1.4), grey2, s * 1.15, -0.15, -1.2);
-    put(alongZ(new THREE.CylinderGeometry(0.5, 0.5, 5.6, 14)), grey, s * 1.15, -0.15, 1.5);
-    put(alongZ(new THREE.CylinderGeometry(0.42, 0.5, 0.7, 14)), darkG, s * 1.15, -0.15, 4.6);
-    // derivas algo abiertas hacia fuera
-    const fin = put(new THREE.BoxGeometry(0.12, 2.0, 1.7), grey2, s * 1.15, 1.05, 3.6);
-    fin.rotation.z = -s * 0.12;
-    // estabilizadores horizontales
-    put(new THREE.BoxGeometry(2.0, 0.1, 1.5), grey2, s * 2.2, -0.15, 4.0).rotation.y = s * 0.35;
-    // guantes y alas en flecha
-    const wing = put(new THREE.BoxGeometry(4.6, 0.12, 1.5), grey2, s * 3.6, 0, 0.6);
-    wing.rotation.y = s * 0.45;
-    put(new THREE.BoxGeometry(1.6, 0.14, 2.4), grey, s * 1.6, 0.02, -0.3).rotation.y = s * 0.6;
-    // misiles bajo el fuselaje y en los guantes
-    put(alongZ(new THREE.CapsuleGeometry(0.12, 1.6, 4, 8)), rocketBodyMat, s * 0.55, -0.42, 0.2);
-    put(alongZ(new THREE.CapsuleGeometry(0.1, 1.3, 4, 8)), rocketBodyMat, s * 1.9, -0.25, -0.6);
+    // góndolas de motor separadas, tomas rectangulares y toberas con postcombustión
+    put(alongZ(new THREE.CylinderGeometry(0.5, 0.52, 6.0, 16)), grey, s * 1.3, -0.3, 1.6);
+    put(new THREE.BoxGeometry(0.95, 0.85, 1.6), grey, s * 1.3, -0.25, -1.6);
+    put(new THREE.BoxGeometry(0.8, 0.7, 0.05), darkG, s * 1.3, -0.25, -2.42);
+    put(alongZ(new THREE.CylinderGeometry(0.4, 0.5, 0.8, 16)), nozzle, s * 1.3, -0.3, 5.0);
+    put(new THREE.CircleGeometry(0.34, 16), burner, s * 1.3, -0.3, 5.41);
+    // alas largas en flecha (aquí, abiertas a medias)
+    flat(
+      [
+        [s * 1.9, -0.6],
+        [s * 7.4, 2.6],
+        [s * 7.5, 3.2],
+        [s * 1.9, 1.5],
+      ],
+      0.1,
+      light,
+      0.02,
+    );
+    // estabilizadores grandes, más atrás que las toberas
+    flat(
+      [
+        [s * 1.6, 3.4],
+        [s * 4.3, 5.7],
+        [s * 4.3, 6.3],
+        [s * 1.6, 5.9],
+      ],
+      0.08,
+      light,
+      -0.25,
+    );
+    // deriva en flecha sobre cada motor, abierta hacia fuera, con la punta negra
+    const fin = new THREE.Group();
+    fin.position.set(s * 1.3, 0.15, 0);
+    fin.rotation.z = -s * 0.14;
+    g.add(fin);
+    finProfile(
+      [
+        [2.2, 0],
+        [4.9, 0],
+        [5.4, 2.4],
+        [4.5, 2.4],
+      ],
+      0.1,
+      grey,
+      fin,
+    );
+    add(new THREE.BoxGeometry(0.12, 0.3, 0.95), darkG, 0, 2.25, 4.98, fin);
+    // Sidewinder en el pilón del guante y Phoenix bajo el túnel
+    put(alongZ(new THREE.CapsuleGeometry(0.08, 1.3, 4, 8)), rocketBodyMat, s * 2.2, -0.35, -0.3);
+    put(alongZ(new THREE.CapsuleGeometry(0.14, 1.9, 4, 8)), rocketBodyMat, s * 0.45, -0.45, 1.0);
   }
   g.traverse(o => (o.castShadow = true));
   return g;
