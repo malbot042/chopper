@@ -26,6 +26,7 @@ const OBJ_ICON = {
     '<circle cx="13" cy="4.3" r="2.3"/><rect x="10.6" y="6.8" width="4.8" height="5.2" rx="1"/><rect x="10.8" y="11.6" width="1.8" height="4.4"/><rect x="13.4" y="11.6" width="1.8" height="4.4"/><path d="M10.8 7.6 L7 1.2 L8.3 0.5 L12 6.6Z M15.2 7.6 L19 1.2 L17.7 0.5 L14 6.6Z"/>',
 };
 function objectiveStatus(o) {
+  if (o.free) return { list: [], total: kills, count: kills, done: false }; // vuelo libre: no se acaba
   const list = targets.filter(t => o.kinds.includes(t.kind));
   if (o.lz) {
     // una por grupo de rehenes: despejada si ya no queda nadie esperando o no hay enemigos armados cerca
@@ -544,6 +545,7 @@ function checkMission(dt) {
   }
   if (
     !missionDone &&
+    !MISSION.free &&
     objectivesOf(MISSION)
       .filter(o => o.primary)
       .every(o => {

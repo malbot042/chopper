@@ -43,6 +43,12 @@ const EN = {
   'RESTABLECER TECLAS': 'RESET KEYS',
   'MISIÓN CUMPLIDA': 'MISSION COMPLETE',
   'SEGUIR VOLANDO': 'KEEP FLYING',
+  'VUELO LIBRE': 'FREE FLIGHT',
+  'Vuelo libre': 'Free flight',
+  'Sin misión: aparece un blanco al azar y, al destruirlo, otro. Para probar las aeronaves y las armas.':
+    'No mission: a random target appears and, once destroyed, another one. For trying out the aircraft and weapons.',
+  'Los enemigos disparan según la dificultad ({d}).': 'Enemies fight back according to the difficulty ({d}).',
+  'Blancos destruidos': 'Targets destroyed',
   'REPETIR MISIÓN': 'REPLAY MISSION',
   'COORDINADA · ': 'JOINT · ',
   'MISIONES · {a}': 'MISSIONS · {a}',

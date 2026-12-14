@@ -26,6 +26,9 @@ function spawnSpec(spec) {
   if (spec.make === 'tank') makeTank(ux, spec.z, spec.rot * MX);
   else if (spec.make === 'truck') makeTruck(ux, spec.z, spec.rot * MX);
   else if (spec.make === 'squad') makeSquad(ux, spec.z, spec.n);
+  else if (spec.make === 'aa') makeAA(ux, spec.z, spec.rot * MX);
+  else if (spec.make === 'sam') makeSAM(ux, spec.z, spec.rot * MX);
+  else if (spec.make === 'heli') makeHeli(ux, spec.z, spec.rot * MX);
   const made = targets.slice(n0);
   for (const t of made) {
     Object.assign(t, { grp: spec.grp, site: spec.site, home: t.group.position.clone(), spec });
@@ -127,7 +130,7 @@ const baseUnderAttack = () =>
   );
 
 function eventsStep(dt) {
-  if (!MISSION || missionDone || events.n >= EV_MAX) return;
+  if (!MISSION || MISSION.free || missionDone || events.n >= EV_MAX) return;
   if ((events.t -= dt) > 0) return;
   events.t = (EV_EVERY[0] + Math.random() * (EV_EVERY[1] - EV_EVERY[0])) * D().rate;
   const done = !events.counter && missionTime > 200 && Math.random() < 0.4 ? (counterattack(), true) : reinforce();

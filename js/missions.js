@@ -114,6 +114,16 @@ const ph = (phase, o) => ({ ...o, primary: true, phase });
 // phases: misión coordinada por fases. Cada fase recomienda una aeronave (aircraft), sin obligar:
 // se puede hacer todo con una o relevarse en la base con T. Una fase se cumple con sus objetivos
 // (ph(n, …)). El Black Hawk solo despega al llegar a la fase de rescate y con la zona despejada.
+// vuelo libre (modo de pruebas, ver freeflight.js): uno por escenario; no salen en la lista de misiones
+const freeMission = scenario => ({
+  id: 'libre-' + scenario,
+  scenario,
+  free: true,
+  name: 'Vuelo libre',
+  desc: 'Sin misión: aparece un blanco al azar y, al destruirlo, otro. Para probar las aeronaves y las armas.',
+  groups: [],
+  objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
+});
 const MISSIONS = [
   {
     id: 'escorpion',
@@ -253,6 +263,7 @@ const MISSIONS = [
     groups: ['compoundA', 'compoundB', 'aa', 'squads', 'tanksW', 'helis'],
     objectives: [pri(O.hostages), pri(O.aa), O.barracks, O.troops, O.tanks, O.helis],
   },
+  ...['desierto', 'selva', 'nieve'].map(freeMission),
 ];
 const PARAMS = new URLSearchParams(location.hash.slice(1));
 const AIRCRAFT = PARAMS.get('a') === 'a10' ? 'a10' : 'apache';
