@@ -591,6 +591,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomIdx = Math.min(ZOOMS.length - 1, zoomIdx + 1);
   if (/^Digit[1-3]$/.test(e.code)) selectRocket(+e.code.slice(5) - 1);
   if (e.code === 'Tab') selectRocket((rocketSel + 1) % ROCKETS.length);
+  if (e.code === 'KeyT' && canSwap()) swapAircraft();
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('wheel', e => { if (paused) return; zoomIdx = THREE.MathUtils.clamp(zoomIdx + Math.sign(e.deltaY), 0, ZOOMS.length - 1); }, { passive: true });
@@ -1102,13 +1103,15 @@ function damageArea(p, radius, amount) {
     if (d < radius && p.y < t.h + radius) damage(t, amount * (1 - Math.max(0, d) / radius * 0.6));
   }
 }
-function destroyTarget(t) {
+// quiet: sin explosión, avisos ni fuego (al restaurar una misión tras cambiar de aeronave)
+function destroyTarget(t, quiet = false) {
   t.alive = false;
   t.mark.visible = false;
   if (t.kind === 'rehén') {                                         // fuego amigo
     t.state = 'lost'; t.mark.visible = false;
     t.group.rotation.x = Math.PI / 2; t.group.position.y = 0.18;
     t.group.traverse(o => { if (o.isMesh) o.material = deadMat; });
+    if (quiet) return;
     flashMsg('REHÉN ABATIDO', C.red, 2.5);
     beep(300, 0.4, 'sawtooth', 0.04, 120);
     return;
@@ -1119,18 +1122,20 @@ function destroyTarget(t) {
     t.group.rotation.x = Math.random() < 0.5 ? -Math.PI / 2 : Math.PI / 2;
     t.group.position.y = 0.18;
     t.group.traverse(o => { if (o.isMesh) o.material = deadMat; });
+    if (quiet) return;
     _p.copy(t.group.position).setY(0.5);
     for (let i = 0; i < 6; i++) emit(smoke, _p, _v.set(rv(1.5), 1 + Math.random() * 1.5, rv(1.5)), 0.8, 0.5, 1.6, 0.5, [0.75, 0.66, 0.5]);
     return;
   }
-  t.burn = t.burnTime ?? 10;
+  t.burn = quiet ? 0 : t.burnTime ?? 10;
   t.group.traverse(o => { if (o.isMesh) o.material = charred; });
   if (t.obstacle) t.obstacle.h = t.kind === 'edificio' ? 1.8 : t.h * 0.4;
   if (t.kind === 'edificio') { t.group.scale.y = 0.38; t.flag.visible = false; }
   else if (t.kind === 'refinería') t.group.scale.y = 0.45;
-  else if (t.kind === 'radar') { t.dish.rotation.set(1.1, 0, 0.5); t.dish.position.set(2, 1.5, 2.5); flashMsg('RADAR DESTRUIDO · ANTIAÉREOS SIN GUÍA', C.grn, 4); }
+  else if (t.kind === 'radar') { t.dish.rotation.set(1.1, 0, 0.5); t.dish.position.set(2, 1.5, 2.5); if (!quiet) flashMsg('RADAR DESTRUIDO · ANTIAÉREOS SIN GUÍA', C.grn, 4); }
   if (t.turret) { t.turret.rotation.set(rv(0.5), rv(1.5), rv(0.4)); t.turret.position.y += 0.6; }
   if (!t.obstacle) t.group.rotation.z += rv(0.08);
+  if (quiet) return;
   _p.copy(t.group.position).setY(Math.min(t.fireY ?? 1.2, 4));
   explode(_p, t.boom ?? (t.kind === 'camión' ? 1.2 : 1.6), false);
   if (t.kind === 'refinería') damageArea(_p, 10, 100);                // reacción en cadena entre depósitos
@@ -1546,7 +1551,7 @@ const AMMO_MAX = A10 ? { gun: 1150, hydra: 28, hellfire: 6, bomb: 10 } : { gun: 
 // GAU-8: proyectiles explosivos de 30 mm, con metralla al impactar (splash: radio y daño)
 const GUN = A10 ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 } : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.5, splashR: 2.4, splash: 11 };   // M230 de 30 mm, también explosivo
 const ammo = { ...AMMO_MAX };
-let rocketSel = 0, gunCd = 0, rocketCd = 0, podSide = 1, shake = 0, kills = 0, lockTarget = null, rearming = false, rearmAcc = 0;
+let rocketSel = 0, gunCd = 0, rocketCd = 0, podSide = 1, shake = 0, kills = 0, lockTarget = null, rearming = false, rearmAcc = 0, atBase = false;
 function selectRocket(i) { if (i !== rocketSel) { rocketSel = i; beep(660, 0.06, 'square', 0.04, 880); } }
 
 // geometrías y materiales compartidos
@@ -1822,6 +1827,7 @@ function weaponsStep(dt) {
   const onPad = !S.dead && (A10
     ? S.onGround && S.speed < 1 && onRunwayAt(S.pos.x, S.pos.z)
     : Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < 7 && S.pos.y < P.minAlt + 0.6 && S.vel.length() < 3);
+  atBase = onPad;
   rearming = onPad && (S.armor < 100 || Object.keys(AMMO_MAX).some(k => ammo[k] < AMMO_MAX[k]));
   if (rearming) {
     S.armor = Math.min(100, S.armor + (A10 ? 45 : 20) * dt);                     // y reparación
@@ -2146,11 +2152,12 @@ function drawToast() {
   else if (hostRunning) { msg = 'EMBARCANDO REHENES'; color = C.grn; }
   else if (aboard) { msg = `${aboard} REHENES A BORDO · LLÉVALOS A LA BASE`; color = C.grn; }
   else if (A10 && outOfZone) { msg = 'FUERA DE ZONA · VIRANDO'; color = C.yel; }
-  else if (A10 && S.onGround && S.speed < ROTATE_SPEED && !rearming) { msg = S.speed < 1 ? 'EN PISTA · R ACELERA · S DESPEGA' : `RODANDO · DESPEGUE A ${ROTATE_SPEED * 3.6 | 0} km/h`; color = C.yel; }
+  else if (A10 && S.onGround && S.speed < ROTATE_SPEED && !rearming) { msg = S.speed < 1 ? `EN PISTA · R ACELERA · S DESPEGA${canSwap() ? ' · T APACHE' : ''}` : `RODANDO · DESPEGUE A ${ROTATE_SPEED * 3.6 | 0} km/h`; color = C.yel; }
   else if (A10 && overRunway && !S.onGround && S.pos.y < 20 && S.speed > LAND_SPEED) { msg = `DEMASIADO RÁPIDO · ATERRIZA A MENOS DE ${LAND_SPEED * 3.6 | 0} km/h (F)`; color = C.yel; }
   else if (S.armor < 30) { msg = 'BLINDAJE CRÍTICO · VUELVE A LA BASE'; color = C.red; }
   else if (threat) { msg = 'AMENAZA ANTIAÉREA'; color = C.red; }
-  else if (rearming) { msg = 'REARMANDO'; color = C.grn; }
+  else if (rearming) { msg = `REARMANDO${canSwap() ? ` · T CAMBIA A ${OTHER_NAME}` : ''}`; color = C.grn; }
+  else if (canSwap()) { msg = `EN BASE · T CAMBIA A ${OTHER_NAME}`; color = C.grn; }
   else if (ammo[sel.id] <= 0 && ammo.gun <= 0) { msg = 'SIN MUNICIÓN · VUELVE A LA BASE'; color = C.red; }
   else if (ammo[sel.id] <= 0) { msg = `SIN ${sel.name}`; color = C.red; }
   const key = msg + color;
@@ -2255,6 +2262,7 @@ const KEYS_HTML = `<table class="keys">
   <tr><td>O</td><td>Objetivos de la misión</td></tr>
   <tr><td>M</td><td>Zoom del mapa</td></tr>
   <tr><td>C</td><td>Cámara: cenital / cenital orientada / persecución</td></tr>
+  <tr><td>T</td><td>En la base: cambiar de aeronave (Apache ⇄ A-10) y seguir la misión</td></tr>
   <tr><td>Z · + − · rueda</td><td>Zoom de la cámara</td></tr>
   <tr><td>Esc</td><td>Pausa y menú</td></tr></table>`;
 const HELP_HTML = `<div class="help">
@@ -2490,13 +2498,46 @@ function checkMission(dt) {
   if (endTimer > 0 && (endTimer -= dt) <= 0) openMenu('end', 'end');
 }
 
+// ---- Cambio de aeronave en la base ----
+// Posado en la base (o parado en la pista con el A-10), T cambia al otro aparato para seguir la misión.
+// La aeronave define física, modelo y armas, así que la página se recarga con la otra y el mismo
+// despliegue (#s=); el estado de la misión viaja en sessionStorage y se restaura al cargar.
+const HANDOVER_KEY = 'apache-a10:handover';
+const OTHER = A10 ? 'apache' : 'a10', OTHER_NAME = A10 ? 'APACHE' : 'A-10';
+let handedOver = false;
+const canSwap = () => !!MISSION && !MISSION.aircraft && atBase && !aboard && !missionDone && !S.dead && !menuMode;
+function swapAircraft() {
+  const state = {
+    id: MISSION.id, seed: LAYOUT_SEED, missionTime, kills, rescued, losses,
+    targets: targets.map(t => ({ alive: t.alive, state: t.state, x: t.group.position.x, z: t.group.position.z })),
+  };
+  sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
+  startMission(MISSION.id, OTHER, LAYOUT_SEED);
+}
+{
+  const raw = sessionStorage.getItem(HANDOVER_KEY);
+  sessionStorage.removeItem(HANDOVER_KEY);
+  const st = raw && JSON.parse(raw);
+  if (st && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED && st.targets.length === targets.length) {
+    st.targets.forEach((s, i) => {
+      const t = targets[i];
+      if (t.speed && s.alive) t.group.position.x = s.x, t.group.position.z = s.z;   // camiones en marcha
+      if (t.kind === 'rehén' && s.state === 'rescued') { t.state = 'rescued'; t.alive = false; t.group.visible = false; t.mark.visible = false; }
+      else if (!s.alive) destroyTarget(t, true);
+    });
+    ({ missionTime, kills, rescued, losses } = st);
+    handedOver = true;
+    flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${A10 ? 'A-10' : 'APACHE'}`, C.yel, 3);
+  }
+}
+
 // Solo la aeronave proyecta sombra: el escenario y los objetivos la reciben pero no la arrojan
 // (más limpio de ver y el mapa de sombras apenas cuesta).
 scene.traverse(o => { if (o.isMesh || o.isInstancedMesh) o.castShadow = false; });
 heli.traverse(o => { if (o.isMesh) o.castShadow = true; });
 applySettings();
 if (!MISSION) openMenu('title');
-else flashMsg(MISSION.name.toUpperCase(), C.yel, 3);
+else if (!handedOver) flashMsg(MISSION.name.toUpperCase(), C.yel, 3);
 
 let titleT = 0, titleFrame = 0;
 // ================================================================ BUCLE PRINCIPAL

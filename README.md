@@ -17,6 +17,8 @@ Pilota un helicóptero **AH-64 Apache** o un avión **A-10 Thunderbolt II**. Cum
 | Rearme | Posado en el helipuerto | Parado en la pista |
 | Rescate de rehenes | Sí (hasta 8 a bordo) | No |
 
+En las misiones abiertas a las dos aeronaves puedes cambiar de una a otra en la base (posado en el helipuerto o parado en la pista) con la tecla **T**. La misión sigue donde estaba.
+
 ## Misiones
 
 Hay 10 misiones repartidas en tres escenarios. Algunas son exclusivas de una aeronave.
@@ -45,6 +47,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 | O | Objetivos y mapa de la misión | |
 | M | Zoom del minimapa | |
 | C | Cámara: persecución / cenital / cenital orientada | |
+| T | En la base: cambiar de aeronave y seguir la misión | |
 | Z · + − · rueda | Zoom de la cámara | |
 | Esc | Pausa y menú | |
 
