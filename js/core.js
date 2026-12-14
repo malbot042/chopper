@@ -5,7 +5,7 @@
 // ================================================================ AJUSTES GUARDADOS (localStorage)
 // crt: 0-5 · time: 0 amanecer, 1 día, 2 atardecer, 3 noche · quality: 0 baja, 1 media, 2 alta
 const settings = Object.assign(
-  { crt: 0, time: 1, quality: 0, sound: true, autoQ: true },
+  { crt: 0, time: 1, quality: 0, sound: true, autoQ: true, attHold: false }, // attHold: F-14, actitud mantenida (flight.js)
   (() => {
     try {
       return JSON.parse(localStorage.getItem('apache-a10:settings')) || {};

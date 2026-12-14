@@ -191,7 +191,7 @@ function barrelRoll(dt) {
   if (rollT === 0) S.roll = 0; // acaba nivelado
   return true;
 }
-// F-14 con teclado: la actitud se mantiene. A/D llevan el alabeo y W/S la subida o bajada a un valor
+// F-14 con teclado y la opción «actitud mantenida» (settings.attHold, por defecto no): la actitud se mantiene. A/D llevan el alabeo y W/S la subida o bajada a un valor
 // que se conserva al soltar (holdRoll, holdVy); se corrige pulsando hacia el otro lado, que se para en
 // nivelado (hay que soltar y volver a pulsar para pasar al otro lado), y L (nivelar) lo devuelve
 // suave a vuelo recto y horizontal. El mando y el táctil (sticks que vuelven al centro) se suman encima.
@@ -280,7 +280,7 @@ function stepPlane(dt) {
   }
   const BANK = 1.15; // ~65° de alabeo máximo
   if (F14) {
-    ({ turn, lift } = attitudeHold(dt, BANK));
+    if (settings.attHold) ({ turn, lift } = attitudeHold(dt, BANK));
     if (outOfZone) {
       // vuelve a la zona virando solo y, al entrar, sigue nivelado
       holdRoll = 0;
