@@ -10,8 +10,19 @@ const camPos = new THREE.Vector3(START.x, 60, START.z + 20),
   camLook = START.clone();
 let camYaw = 0;
 const shortTurn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from)); // giro más corto
+// en táctil (pantalla pequeña) se ve con el mayor ángulo posible: objetivo más abierto y la cámara
+// algo más lejos, para tener más terreno a la vista alrededor de la aeronave
+const TOUCH_FOV = 72,
+  TOUCH_FOV_PORTRAIT = 88,
+  TOUCH_ZOOM = 1.2;
 function updateCamera(dt) {
-  zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx], 4, dt);
+  const touch = document.body.classList.contains('touch');
+  const fov = touch ? (innerHeight > innerWidth ? TOUCH_FOV_PORTRAIT : TOUCH_FOV) : 50;
+  if (camera.fov !== fov) {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+  zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
   camYaw += shortTurn(camYaw, camMode ? S.yaw : 0) * (1 - Math.exp(-(camMode === 2 ? 2.2 : camMode ? 2 : 3) * dt));
   let desired, target, k, viewFar;
   if (camMode === 2) {
@@ -22,7 +33,7 @@ function updateCamera(dt) {
       up = (A10 ? 8 : 6) * zoom;
     desired = new THREE.Vector3(S.pos.x - dirX * dist, S.pos.y + up, S.pos.z - dirZ * dist);
     desired.y = Math.max(desired.y, groundHeightAt(desired.x, desired.z, 1) + 3);
-    target = new THREE.Vector3(S.pos.x + dirX * 45, S.pos.y - 9, S.pos.z + dirZ * 45);
+    target = new THREE.Vector3(S.pos.x + dirX * 45, S.pos.y - (touch ? 20 : 9), S.pos.z + dirZ * 45); // en táctil, más suelo y menos cielo
     viewFar = 3000; // se ve hasta el horizonte
     k = 8;
   } else {
