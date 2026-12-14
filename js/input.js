@@ -180,9 +180,9 @@ const axis = (v, a) => THREE.MathUtils.clamp(v + a, -1, 1);
 const dz = v => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85); // zona muerta
 
 // ---- Controles táctiles ----
-// A la derecha, encima del minimapa, el stick de dirección (arriba acelera, los lados giran; en el
-// A-10 arriba es más potencia) y, encima de él, la barra vertical de altura (arriba sube, abajo baja;
-// al soltarla vuelve al centro). A la izquierda, FUEGO. El arma se elige tocando su ficha; el resto
+// A la derecha, encima del minimapa, el stick y, encima de él, la barra vertical (al soltarla vuelve
+// al centro). Apache: el stick avanza (arriba) y gira; la barra sube y baja. A-10: el stick es la
+// palanca (los lados viran, arriba sube y abajo baja) y la barra, la velocidad. A la izquierda, FUEGO. El arma se elige tocando su ficha; el resto
 // (cámara, zoom, T, pausa) está en la ventana del mapa, que se abre tocando el minimapa.
 // Aparecen la primera vez que se toca la pantalla (o si el dispositivo es táctil).
 const touchEl = document.getElementById('touch'),
@@ -190,6 +190,8 @@ const touchEl = document.getElementById('touch'),
   knobEl = stickEl.querySelector('.knob'),
   altEl = touchEl.querySelector('.alt'),
   altKnob = altEl.querySelector('.knob');
+// en el A-10 la barra es la velocidad: + y − en vez de ▲ ▼
+if (AIRCRAFT === 'a10') [altEl.querySelector('.up').textContent, altEl.querySelector('.dn').textContent] = ['+', '−'];
 const enableTouch = () => document.body.classList.add('touch');
 if (matchMedia('(pointer: coarse)').matches) enableTouch();
 addEventListener('touchstart', enableTouch, { passive: true, once: true });
@@ -204,7 +206,9 @@ function moveStick(e) {
   knobEl.style.transform = `translate(${x * R * 0.7}px, ${y * R * 0.7}px)`;
   const dx = dz(x),
     dy = dz(y);
-  Object.assign(analog, { thr: -dy, turn: -dx }); // en las dos aeronaves: dirección y velocidad/potencia
+  // Apache: arriba avanza, los lados giran · A-10: palanca de vuelo, los lados viran y arriba/abajo sube/baja
+  if (AIRCRAFT === 'a10') Object.assign(analog, { turn: -dx, lift: -dy });
+  else Object.assign(analog, { thr: -dy, turn: -dx });
 }
 stickEl.addEventListener('pointerdown', e => {
   stickId = e.pointerId;
@@ -217,7 +221,7 @@ const releaseStick = e => {
   if (e.pointerId !== stickId) return;
   stickId = null;
   knobEl.style.transform = '';
-  Object.assign(analog, { thr: 0, turn: 0 });
+  Object.assign(analog, AIRCRAFT === 'a10' ? { turn: 0, lift: 0 } : { thr: 0, turn: 0 });
 };
 stickEl.addEventListener('pointerup', releaseStick);
 stickEl.addEventListener('pointercancel', releaseStick);
@@ -228,7 +232,8 @@ function moveAlt(e) {
     H = r.height / 2 - 23;
   const y = THREE.MathUtils.clamp((e.clientY - r.top - r.height / 2) / H, -1, 1);
   altKnob.style.transform = `translateY(${y * H}px)`;
-  analog.lift = -dz(y);
+  // Apache: altura · A-10: velocidad (arriba acelera, abajo frena; al soltarla mantiene la velocidad)
+  analog[AIRCRAFT === 'a10' ? 'thr' : 'lift'] = -dz(y);
 }
 altEl.addEventListener('pointerdown', e => {
   altId = e.pointerId;
@@ -241,7 +246,7 @@ const releaseAlt = e => {
   if (e.pointerId !== altId) return;
   altId = null;
   altKnob.style.transform = '';
-  analog.lift = 0;
+  analog[AIRCRAFT === 'a10' ? 'thr' : 'lift'] = 0;
 };
 altEl.addEventListener('pointerup', releaseAlt);
 altEl.addEventListener('pointercancel', releaseAlt);
