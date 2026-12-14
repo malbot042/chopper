@@ -69,7 +69,7 @@ const helpHtmlEN = () => `<div class="help">
 <p><b>Weapons.</b> The cannon and the rockets hit where the reticles on the ground are. The Hellfire and the Maverick lock on by themselves to the target ahead of you (red diamond).</p>
 <p><b>Threats.</b> <b>AA guns</b> reach any altitude; destroy the <b>radar</b> and they lose accuracy. <b>Tanks</b> only hit you if you fly low; <b>infantry</b>, up close.</p>
 <p><b>SAM missiles.</b> Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.</p>
-<p><b>Auto quality.</b> If the frame rate drops below 40 fps, the game lowers the resolution and the vegetation, and restores them when there is headroom. Turn it off in Options.</p>
+<p><b>Auto quality.</b> If the frame rate drops below 50 fps, the game lowers the resolution and the vegetation, and restores them when there is headroom. Turn it off in Options.</p>
 <p><b>Radio.</b> Important alerts are spoken over the radio (the browser's speech synthesis); turn it off in Options › RADIO VOICE.</p>
 <p><b>Weather.</b> Wind makes rockets and bombs drift (the reticles account for it). Visibility is poor in storms: get closer or use the thermal camera.</p>
 <p><b>Damage.</b> With little armor left the engine loses power. If the Apache runs out of armor in the air, it autorotates: set it down gently on flat ground and the crew survives.</p>

@@ -109,6 +109,7 @@ function applyQuality() {
   const Q = QUALITY[settings.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio, Q.dpr) * AUTO_Q[autoQ.level].dpr);
   renderer.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+  for (const m of vegMeshes) m.castShadow = Q.vegShadow; // árboles sin sombra en BAJA
   if (sun.shadow.mapSize.x !== Q.shadow) {
     sun.shadow.mapSize.set(Q.shadow, Q.shadow);
     sun.shadow.map?.dispose();
@@ -128,9 +129,9 @@ const AUTO_Q = [
   { dpr: 0.65, veg: 0.6 },
   { dpr: 0.5, veg: 0.35 },
 ];
-const AUTO_LOW = 40,
-  AUTO_HIGH = 56,
-  AUTO_WIN = 3; // s por medición
+const AUTO_LOW = 50, // por debajo, se nota en la respuesta de los mandos: se baja antes
+  AUTO_HIGH = 58,
+  AUTO_WIN = 2; // s por medición
 const autoQ = { level: 0, t: 0, frames: 0, good: 0, warm: 3 };
 function setAutoLevel(l) {
   autoQ.level = l;

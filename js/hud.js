@@ -86,7 +86,62 @@ function drawWeaponsHud() {
 }
 
 // --- instrumentos: cinta de altitud, velocímetro y brújula ---
+$('inst').width = PLANE ? 372 : 292; // los aviones llevan además el horizonte artificial
 const inst = hiDPI($('inst'));
+// horizonte artificial (aviones): cielo y tierra que giran con el alabeo y se desplazan con el
+// cabeceo, escala de alabeo arriba (0°, ±30°, ±60°) con su índice y el símbolo fijo del avión
+function drawHorizon(ctx, x, y, r) {
+  const roll = THREE.MathUtils.euclideanModulo(S.roll + Math.PI, Math.PI * 2) - Math.PI, // el tonel da la vuelta
+    pitchPx = THREE.MathUtils.clamp(S.pitch * 70, -r * 0.7, r * 0.7);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.translate(x, y);
+  ctx.rotate(roll); // alabeo a la izquierda (positivo): el horizonte gira en sentido horario
+  ctx.fillStyle = '#3f7fb8';
+  ctx.fillRect(-r * 2, -r * 2 + pitchPx, r * 4, r * 2);
+  ctx.fillStyle = '#7a5a32';
+  ctx.fillRect(-r * 2, pitchPx, r * 4, r * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(-r * 2, pitchPx - 1, r * 4, 2);
+  // escalera de cabeceo cada 10°
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (const k of [-2, -1, 1, 2]) ctx.fillRect(-(k % 2 ? 7 : 12), pitchPx - k * 12, k % 2 ? 14 : 24, 1);
+  ctx.restore();
+  // escala de alabeo fija arriba y el índice que gira con el horizonte
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = C.txt;
+  for (const d of [-60, -30, 0, 30, 60]) {
+    ctx.save();
+    ctx.rotate((d * Math.PI) / 180);
+    ctx.fillRect(-1, -r + 1, 2, d ? 5 : 7);
+    ctx.restore();
+  }
+  ctx.rotate(roll);
+  ctx.fillStyle = C.yel;
+  ctx.beginPath();
+  ctx.moveTo(0, -r + 9);
+  ctx.lineTo(-4, -r + 15);
+  ctx.lineTo(4, -r + 15);
+  ctx.fill();
+  ctx.restore();
+  // avión fijo y aro
+  ctx.strokeStyle = C.yel;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x - 20, y);
+  ctx.lineTo(x - 8, y);
+  ctx.lineTo(x - 4, y + 4);
+  ctx.moveTo(x + 20, y);
+  ctx.lineTo(x + 8, y);
+  ctx.lineTo(x + 4, y + 4);
+  ctx.stroke();
+  ctx.fillStyle = C.yel;
+  ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+  arc(ctx, x, y, r, 0, Math.PI * 2, 'rgba(0,0,0,.6)', 3);
+}
 function arc(ctx, x, y, r, a0, a1, color, width) {
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
@@ -165,9 +220,11 @@ function drawInstruments(alt, speed, hdg) {
   ctx.font = '9px ui-monospace, monospace';
   ctx.fillText('km/h', sx, sy + 31);
 
+  if (PLANE) drawHorizon(ctx, 292, h / 2, 36);
+
   // blindaje: escudo y barra por segmentos (verde → amarillo → rojo)
   {
-    const ax = 268,
+    const ax = PLANE ? 348 : 268,
       atop = 26,
       abot = h - 6,
       segs = 10,

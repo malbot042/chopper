@@ -168,7 +168,7 @@ function drawAirHud() {
   airHud.style.display = show ? 'block' : 'none';
   if (!show) return onTargetCue(false);
   // tamaño del lienzo al de la ventana, nítido en HiDPI
-  const r = Math.min(devicePixelRatio || 1, 2);
+  const r = settings.quality ? Math.min(devicePixelRatio || 1, 1.5) : 1; // en BAJA, a resolución CSS
   if (AH.w !== innerWidth || AH.h !== innerHeight || AH.r !== r) {
     Object.assign(AH, { w: innerWidth, h: innerHeight, r });
     airHud.width = innerWidth * r;

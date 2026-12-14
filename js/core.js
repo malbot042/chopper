@@ -5,7 +5,7 @@
 // ================================================================ AJUSTES GUARDADOS (localStorage)
 // crt: 0-5 · time: 0 amanecer, 1 día, 2 atardecer, 3 noche · quality: 0 baja, 1 media, 2 alta
 const settings = Object.assign(
-  { crt: 0, time: 1, quality: 1, sound: true, autoQ: true },
+  { crt: 0, time: 1, quality: 0, sound: true, autoQ: true },
   (() => {
     try {
       return JSON.parse(localStorage.getItem('apache-a10:settings')) || {};
@@ -19,6 +19,13 @@ if ('night' in settings) {
   delete settings.night;
 } // ajuste antiguo día/noche
 if (typeof settings.crt !== 'number') settings.crt = settings.crt ? 3 : 0; // ajustes antiguos (sí/no)
+// gráficos ligeros por defecto (con la GPU cargada los mandos respondían tarde): una sola vez, también
+// a quien ya tenía otra calidad guardada; luego se puede volver a subir en Opciones
+if ((settings.gfxRev ?? 0) < 1) {
+  settings.quality = 0;
+  settings.autoQ = true;
+  settings.gfxRev = 1;
+}
 const saveSettings = () => {
   try {
     localStorage.setItem('apache-a10:settings', JSON.stringify(settings));
@@ -26,11 +33,12 @@ const saveSettings = () => {
 };
 
 // Calidad gráfica: lo que más cuesta a la GPU es la resolución interna (dpr), el mapa de sombras
-// y que la vegetación proyecte sombra. El antialiasing solo cambia al recargar la página.
+// y que la vegetación proyecte sombra (vegShadow). El antialiasing solo cambia al recargar la página.
+// Por defecto, BAJA.
 const QUALITY = [
-  { name: 'BAJA', dpr: 1, shadow: 1024, soft: false, aa: false },
-  { name: 'MEDIA', dpr: 1.25, shadow: 2048, soft: false, aa: true },
-  { name: 'ALTA', dpr: 2, shadow: 2048, soft: true, aa: true },
+  { name: 'BAJA', dpr: 1, shadow: 1024, soft: false, aa: false, vegShadow: false },
+  { name: 'MEDIA', dpr: 1.25, shadow: 2048, soft: false, aa: true, vegShadow: true },
+  { name: 'ALTA', dpr: 2, shadow: 2048, soft: true, aa: true, vegShadow: true },
 ];
 settings.quality = THREE.MathUtils.clamp(settings.quality | 0, 0, 2);
 
