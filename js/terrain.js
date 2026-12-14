@@ -199,6 +199,7 @@ const _o = new THREE.Object3D();
 // las zonas fuera de cámara y del volumen de sombras, en vez de dibujar siempre todo el mapa.
 const TILE = 400,
   NT = Math.ceil(WORLD / TILE);
+const instancedAll = []; // todas las piezas repetidas (la calidad automática puede aclararlas)
 const tileOf = (x, z) =>
   Math.min(NT - 1, Math.floor((x + WORLD / 2) / TILE)) * NT + Math.min(NT - 1, Math.floor((z + WORLD / 2) / TILE));
 function instancedTiles(parts, lists, { castShadow = true, receiveShadow = false } = {}) {
@@ -212,8 +213,10 @@ function instancedTiles(parts, lists, { castShadow = true, receiveShadow = false
       m.computeBoundingSphere();
       m.castShadow = castShadow;
       m.receiveShadow = receiveShadow;
+      m.userData.full = list.length;
       scene.add(m);
       meshes.push(m);
+      instancedAll.push(m);
     }
   }
   return meshes;

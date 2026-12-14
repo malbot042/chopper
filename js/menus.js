@@ -53,6 +53,7 @@ const HELP_HTML = `<div class="help">
 <p><b>Armas.</b> El cañón y los cohetes impactan en las retículas del suelo. El Hellfire y el Maverick fijan solos el blanco que tengas delante (rombo rojo).</p>
 <p><b>Amenazas.</b> Los <b>antiaéreos</b> alcanzan a cualquier altura; destruye el <b>radar</b> y perderán precisión. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.</p>
 <p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (X)</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
+<p><b>Calidad automática.</b> Si los fps bajan de 40, el juego rebaja la resolución y la vegetación, y las recupera cuando va sobrado. Se desactiva en Opciones.</p>
 <p><b>Radio.</b> Los avisos importantes se oyen por radio (síntesis de voz del navegador); se desactiva en Opciones › VOZ DE RADIO.</p>
 <p><b>Meteorología.</b> Con viento, los cohetes y las bombas derivan (las retículas lo corrigen). En las tormentas se ve poco: acércate más o usa la cámara térmica.</p>
 <p><b>Averías.</b> Con poco blindaje el motor pierde potencia. Si el Apache se queda sin blindaje en el aire, entra en autorrotación: pósalo despacio en llano y la tripulación se salva.</p>
@@ -173,11 +174,20 @@ function pages() {
           () => setQuality((settings.quality + 1) % 3),
         ],
         [
+          `CALIDAD AUTOMÁTICA <span class="val">${settings.autoQ ? (autoQ.level ? `SÍ · REBAJADA ${autoQ.level}` : 'SÍ') : 'NO'}</span>`,
+          () => {
+            settings.autoQ = !settings.autoQ;
+            if (!settings.autoQ) setAutoLevel(0);
+            saveSettings();
+            go('options', 3);
+          },
+        ],
+        [
           `SONIDO <span class="val">${settings.sound ? 'SÍ' : 'NO'}</span>`,
           () => {
             settings.sound = !settings.sound;
             applySettings();
-            go('options', 3);
+            go('options', 4);
           },
         ],
         [`DIFICULTAD <span class="val">${D().name}</span>`, () => setDiff((settings.diff + 1) % 3)],
@@ -186,7 +196,7 @@ function pages() {
           () => {
             settings.weather = (settings.weather + 1) % 3;
             applySettings();
-            go('options', 5);
+            go('options', 6);
           },
         ],
         [
@@ -195,7 +205,7 @@ function pages() {
             settings.voice = !settings.voice;
             saveSettings();
             if (!settings.voice) radioStop();
-            go('options', 6);
+            go('options', 7);
           },
         ],
         ['VOLVER', () => go('main', 2)],
@@ -222,7 +232,7 @@ function setQuality(v) {
 function setDiff(v) {
   settings.diff = v;
   saveSettings();
-  go('options', 4);
+  go('options', 5);
 }
 function setTime(v) {
   settings.time = (v + 4) % 4;
@@ -309,6 +319,8 @@ function closeMenu() {
   menuMode = null;
   paused = false;
   menuEl.classList.remove('show');
+  autoQ.warm = 2;
+  autoQ.t = autoQ.frames = 0;
   document.body.classList.remove('in-menu');
   if (audio && settings.sound) audio.resume();
 }

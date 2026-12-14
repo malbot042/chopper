@@ -107,7 +107,7 @@ function applyTimeOfDay(i) {
 }
 function applyQuality() {
   const Q = QUALITY[settings.quality];
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.dpr));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.dpr) * AUTO_Q[autoQ.level].dpr);
   renderer.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   if (sun.shadow.mapSize.x !== Q.shadow) {
     sun.shadow.mapSize.set(Q.shadow, Q.shadow);
@@ -117,6 +117,48 @@ function applyQuality() {
   scene.traverse(o => {
     if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true));
   }); // recompilar sombras
+}
+// ---------------------------------------------------------------- CALIDAD AUTOMÁTICA
+// Si en vuelo los fps se quedan por debajo de AUTO_LOW, se baja un escalón (primero la resolución,
+// luego la densidad de vegetación y rocas); si se recuperan con holgura un buen rato, se sube.
+// No cambia el ajuste guardado: solo rebaja sobre él. Se desactiva en Opciones.
+const AUTO_Q = [
+  { dpr: 1, veg: 1 },
+  { dpr: 0.8, veg: 1 },
+  { dpr: 0.65, veg: 0.6 },
+  { dpr: 0.5, veg: 0.35 },
+];
+const AUTO_LOW = 40,
+  AUTO_HIGH = 56,
+  AUTO_WIN = 3; // s por medición
+const autoQ = { level: 0, t: 0, frames: 0, good: 0, warm: 3 };
+function setAutoLevel(l) {
+  autoQ.level = l;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[settings.quality].dpr) * AUTO_Q[l].dpr);
+  for (const m of instancedAll) m.count = Math.ceil(m.userData.full * AUTO_Q[l].veg);
+}
+// se llama una vez por fotograma en vuelo (no en pausa ni en menús)
+function autoQualityStep(dt) {
+  if (!settings.autoQ || document.hidden) return;
+  if (autoQ.warm > 0) {
+    autoQ.warm -= dt; // tras reanudar, los primeros fotogramas no cuentan (compilación de shaders)
+    return;
+  }
+  autoQ.t += dt;
+  autoQ.frames++;
+  if (autoQ.t < AUTO_WIN) return;
+  const fps = autoQ.frames / autoQ.t;
+  autoQ.t = autoQ.frames = 0;
+  if (fps < AUTO_LOW && autoQ.level < AUTO_Q.length - 1) {
+    setAutoLevel(autoQ.level + 1);
+    autoQ.good = 0;
+    flashMsg(`${Math.round(fps)} FPS · CALIDAD REDUCIDA`, C.yel, 1.5);
+  } else if (fps > AUTO_HIGH && autoQ.level > 0) {
+    if (++autoQ.good >= 4) {
+      setAutoLevel(autoQ.level - 1); // 12 s seguidos con holgura: se recupera un escalón
+      autoQ.good = 0;
+    }
+  } else autoQ.good = 0;
 }
 function applySettings() {
   saveSettings();
