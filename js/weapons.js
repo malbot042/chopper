@@ -691,18 +691,8 @@ function updateFX(dt) {
       camMode === 2 ? THREE.MathUtils.clamp(camera.position.distanceTo(r.position) / (PLANE ? 85 : 60), 1, 2.6) : 1,
     );
   }
-  // F-14: la mira del cañón va en el aire, no en el suelo: sobre el punto de adelanto del caza más
-  // cercano a la línea de tiro (roja si la ráfaga va a acertar) o, sin blanco, flotando por delante
-  if (F14) {
-    const air = gunAirTarget(_p);
-    if (!air) predictGunAt(PIPPER_FREE / BULLET_SPEED, _p);
-    gunReticle.visible = !S.dead;
-    gunReticle.position.copy(_p);
-    gunReticle.quaternion.copy(camera.quaternion);
-    gunReticle.material.depthTest = outlineMat.depthTest = false;
-    reticleMat.color.set(air?.hit ? '#ff4a3a' : '#fff36a');
-    gunReticle.scale.setScalar(THREE.MathUtils.clamp(camera.position.distanceTo(_p) / 85, 1, 14));
-  }
+  // F-14: sin retículas 3D; su puntería (pipper, cruz, buscador y LOCK) la dibuja el HUD 2D (airhud.js)
+  if (F14) gunReticle.visible = false;
   const selId = ROCKETS[rocketSel].id,
     isHellfire = !gunSel && (selId === 'hellfire' || !!AAM[selId]); // guiados: Hellfire/Maverick y aire-aire
   const newLock = isHellfire && ammo[selId] > 0 ? findLock() : null;
@@ -710,7 +700,7 @@ function updateFX(dt) {
   lockTarget = newLock;
   rocketReticle.visible = !gunSel && !isHellfire && rocketHit && !S.dead; // solo la del arma elegida
   gunReticle.visible &&= gunSel;
-  lockRing.visible = !!lockTarget;
+  lockRing.visible = !!lockTarget && !F14;
   if (lockTarget) {
     const air = lockTarget.air;
     lockRing.position.set(

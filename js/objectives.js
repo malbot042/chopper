@@ -453,11 +453,17 @@ document.body.appendChild(prefMark);
 const prefLabel = prefMark.querySelector('span'),
   _pm = new THREE.Vector3();
 function updatePrefMark() {
-  const pp = S.dead || objOpen ? null : prefPoint();
+  // el F-14 marca los cazas en su HUD (airhud.js)
+  const pp = S.dead || objOpen || F14 ? null : prefPoint();
   prefMark.style.display = pp ? 'block' : 'none';
   if (!pp) return;
-  const top = Math.max(...prefUnits().map(t => t.h ?? 2));
-  placeMark(prefMark, _pm.set(pp.x, groundHeightAt(pp.x, pp.z, 0) + top + 4, pp.z));
+  const units = prefUnits(),
+    top = Math.max(...units.map(t => t.h ?? 2));
+  // blancos en vuelo: sobre ellos, no sobre el suelo de debajo
+  const y = units.every(t => t.air)
+    ? units.reduce((a, t) => a + t.group.position.y, 0) / units.length + top + 4
+    : groundHeightAt(pp.x, pp.z, 0) + top + 4;
+  placeMark(prefMark, _pm.set(pp.x, y, pp.z));
   prefLabel.textContent = fmtDist(pp.dist);
 }
 // coloca un marcador de pantalla sobre un punto 3D o, si queda fuera de la vista, como flecha en el borde
