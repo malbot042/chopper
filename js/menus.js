@@ -52,6 +52,7 @@ const HELP_HTML = `<div class="help">
 <p><b>Armas.</b> El cañón y los cohetes impactan en las retículas del suelo. El Hellfire y el Maverick fijan solos el blanco que tengas delante (rombo rojo).</p>
 <p><b>Amenazas.</b> Los <b>antiaéreos</b> alcanzan a cualquier altura; destruye el <b>radar</b> y perderán precisión. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.</p>
 <p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (X)</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
+<p><b>Civiles.</b> Los coches de los pueblos y los propios pueblos no son objetivo: dañarlos te quita la estrella de misión limpia.</p>
 <p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
 <p><b>Rehenes.</b> Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.</p>
 <p><b>Misiones coordinadas.</b> Por fases, cada una con una aeronave recomendada: el A-10 contra las SAM, el radar y los antiaéreos; el Apache contra los blindados y la zona de recogida; después sale el Black Hawk. Puedes hacerlo todo con una sola o relevarte en la base (T).</p></div>`;
@@ -73,7 +74,7 @@ function statsHtml() {
   const r = rating ?? missionRating();
   return `<div class="stars">${starsTxt(r.stars)}</div>
   <div class="crit"><span class="ok">★ Misión cumplida</span>
-  <span class="${r.clean ? 'ok' : ''}">★ Limpia: sin derribos ni rehenes perdidos, menos de ${CLEAN_DMG} de daño (${Math.round(dmgTaken)})</span>
+  <span class="${r.clean ? 'ok' : ''}">★ Limpia: sin derribos, rehenes perdidos ni daños civiles, menos de ${CLEAN_DMG} de daño (${Math.round(dmgTaken)})</span>
   <span class="${r.complete ? 'ok' : ''}">★ Completa: todos los objetivos secundarios</span></div>
   <table class="keys stats">
   <tr><td>Tiempo</td><td>${fmtTime(missionTime)}${newRecord ? ' · <b>¡RÉCORD!</b>' : ''}</td></tr>
@@ -81,7 +82,8 @@ function statsHtml() {
   <tr><td>Destruidos</td><td>${kills}</td></tr>
   <tr><td>Secundarios</td><td>${sec.filter(o => objectiveStatus(o).done).length} / ${sec.length}</td></tr>
   ${hs.length ? `<tr><td>Rehenes a salvo</td><td>${rescued} / ${hs.length}</td></tr>` : ''}
-  <tr><td>Derribos</td><td>${losses}</td></tr></table>`;
+  <tr><td>Derribos</td><td>${losses}</td></tr>
+  <tr><td>Daños civiles</td><td>${civHits} vehículos · ${collateral} ataques en pueblos</td></tr></table>`;
 }
 // marca de misión cumplida en la lista: ✓, mejor tiempo y dificultad superada
 function recordTag(id, aircraft) {

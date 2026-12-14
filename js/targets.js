@@ -478,7 +478,11 @@ function destroyTarget(t, quiet = false) {
     beep(300, 0.4, 'sawtooth', 0.04, 120);
     return;
   }
-  kills++;
+  if (t.kind === 'civil') {
+    // regla de enfrentamiento rota (civilians.js)
+    civHits++;
+    if (!quiet) civilianAlert('¡VEHÍCULO CIVIL DESTRUIDO!');
+  } else kills++;
   if (t.kind === 'soldado') {
     // cae al suelo
     t.mark.visible = false;

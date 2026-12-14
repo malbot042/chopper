@@ -37,6 +37,7 @@ renderer.setAnimationLoop(() => {
     hostRunning = hostagesStep(STEP);
     bhStep(STEP);
     eventsStep(STEP);
+    civiliansStep(STEP);
     acc -= STEP;
   }
 

@@ -502,13 +502,13 @@ function drawObjectives(dt) {
 }
 let newRecord = false,
   rating = null;
-// Valoración al cumplir la misión: ★ cumplida · ★ limpia (sin derribos, sin rehenes perdidos y con
-// menos de CLEAN_DMG de daño recibido) · ★ completa (todos los objetivos secundarios)
+// Valoración al cumplir la misión: ★ cumplida · ★ limpia (sin derribos, sin rehenes perdidos, sin
+// daños civiles y con menos de CLEAN_DMG de daño recibido) · ★ completa (todos los secundarios)
 const CLEAN_DMG = 100;
 function missionRating() {
   const sec = objectivesOf(MISSION).filter(o => !o.primary && objectiveStatus(o).total);
   const lostH = targets.filter(t => t.kind === 'rehén' && !t.alive && t.state !== 'rescued').length;
-  const clean = losses === 0 && lostH === 0 && dmgTaken < CLEAN_DMG;
+  const clean = losses === 0 && lostH === 0 && dmgTaken < CLEAN_DMG && civHits + collateral === 0;
   const complete = sec.every(o => objectiveStatus(o).done);
   return { stars: 1 + clean + complete, clean, complete, lostH };
 }
@@ -574,6 +574,8 @@ function swapAircraft() {
     rescued,
     losses,
     dmgTaken,
+    civHits,
+    collateral,
     // refuerzos aparecidos: se recrean en la otra aeronave, con su posición actual
     events: {
       t: events.t,
@@ -611,6 +613,8 @@ function swapAircraft() {
     });
     ({ missionTime, kills, rescued, losses } = st);
     dmgTaken = st.dmgTaken ?? 0;
+    civHits = st.civHits ?? 0;
+    collateral = st.collateral ?? 0;
     handedOver = true;
     if (st.prefSite != null) setPref(st.prefSite);
     flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${A10 ? 'A-10' : 'APACHE'}`, C.yel, 3);

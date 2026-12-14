@@ -271,6 +271,7 @@ function fireRocket() {
 }
 
 function explode(p, power, doDamage = true) {
+  if (doDamage) checkCollateral(p); // nuestras armas: ¿dentro de un pueblo?
   const n = Math.round(30 * power);
   for (let i = 0; i < n; i++) {
     randomDir(_v).multiplyScalar((4 + Math.random() * 8) * power);
@@ -336,7 +337,7 @@ function findLock() {
   let best = null,
     bestScore = Infinity;
   for (const t of targets) {
-    if (!t.alive || t.kind === 'soldado' || t.kind === 'rehén') continue;
+    if (!t.alive || t.kind === 'soldado' || t.kind === 'rehén' || t.kind === 'civil') continue;
     const dx = t.group.position.x - S.pos.x,
       dz = t.group.position.z - S.pos.z,
       d = Math.hypot(dx, dz);
