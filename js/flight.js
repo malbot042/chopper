@@ -165,6 +165,14 @@ let rollT = 0,
   rollDir = 0,
   rollCd = 0;
 const rolling = () => rollT > 0;
+// F-14: alas de flecha variable. Despacio (despegue, aterrizaje, virajes lentos) se abren; al ganar
+// velocidad se pliegan hacia atrás sobre los estabilizadores. wingOpen: 1 abiertas, 0 plegadas.
+let wingOpen = 1;
+function wingSweep(dt) {
+  const want = 1 - THREE.MathUtils.clamp((S.speed - 48) / 34, 0, 1);
+  wingOpen += THREE.MathUtils.clamp(want - wingOpen, -0.6 * dt, 0.6 * dt); // tardan ~1,7 s de un extremo a otro
+  for (const { wing, s } of f14Wings) wing.rotation.y = s * (0.3 - 0.85 * (1 - wingOpen));
+}
 function barrelRoll(dt) {
   rollCd -= dt;
   if (rollT <= 0 && rollCd <= 0 && (held('KeyQ') || held('KeyE')) && !S.dead) {
@@ -186,6 +194,7 @@ function barrelRoll(dt) {
 }
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
+  if (F14) wingSweep(dt);
   const thr = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.thr);
   let turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
   const lift = axis((held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0), analog.lift); // como una palanca: S tira (sube), W empuja (baja)
@@ -230,7 +239,7 @@ function stepPlane(dt) {
     S.yawVel = 0; // en el tonel mantiene el rumbo
   else {
     S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, 1.6, dt); // alabeo progresivo: el viraje entra y sale suave
-    S.yawVel = (S.roll / BANK) * P.yawMax;
+    S.yawVel = (S.roll / BANK) * P.yawMax * (F14 ? 0.9 + 0.25 * wingOpen : 1); // alas abiertas: vira mejor
   }
   S.yaw += S.yawVel * dt;
   fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));

@@ -348,6 +348,8 @@ function buildF14() {
   const burner = new THREE.MeshBasicMaterial({ color: '#ff9a3a' });
   const put = (geo, mat, x, y, z) => add(geo, mat, x, y, z, g);
   const flat = (pts, depth, mat, y) => planform(pts, depth, mat, y, g);
+  const wings = [];
+  g.userData.wings = wings;
   // morro: radomo en punta, sonda y fuselaje delantero algo aplastado
   put(alongZ(new THREE.ConeGeometry(0.42, 1.7, 16)).rotateY(Math.PI), light, 0, 0.12, -7.05);
   put(alongZ(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 4)), darkG, 0, 0.12, -8.15);
@@ -377,18 +379,23 @@ function buildF14() {
     put(new THREE.BoxGeometry(0.8, 0.7, 0.05), darkG, s * 1.3, -0.25, -2.42);
     put(alongZ(new THREE.CylinderGeometry(0.4, 0.5, 0.8, 16)), nozzle, s * 1.3, -0.3, 5.0);
     put(new THREE.CircleGeometry(0.34, 16), burner, s * 1.3, -0.3, 5.41);
-    // alas largas en flecha (aquí, abiertas a medias)
-    flat(
+    // alas largas de flecha variable: giran sobre su pivote en el guante (ver wingSweep, en flight.js)
+    const wing = new THREE.Group();
+    wing.position.set(s * 1.9, 0, 0.4);
+    g.add(wing);
+    planform(
       [
-        [s * 1.9, -0.6],
-        [s * 7.4, 2.6],
-        [s * 7.5, 3.2],
-        [s * 1.9, 1.5],
+        [0, -1.0],
+        [s * 5.5, 2.2],
+        [s * 5.6, 2.8],
+        [0, 1.1],
       ],
       0.1,
       light,
       0.02,
+      wing,
     );
+    wings.push({ wing, s });
     // estabilizadores grandes, más atrás que las toberas
     flat(
       [
@@ -432,6 +439,7 @@ if (AIRCRAFT === 'a10') {
   body.clear();
   body.add(buildF14());
 }
+const f14Wings = F14 ? body.children[0].userData.wings : [];
 // un A-10 aparcado junto a la pista
 const parkedA10 = buildA10();
 parkedA10.position.set(RW.x - MX * 16, 1.1, RW.z + 70);
