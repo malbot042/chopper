@@ -214,7 +214,24 @@ function dropFlares() {
     if (!m.tgt && !m.decoy && m.pos.distanceTo(S.pos) < 900 && Math.random() < D().flare)
       m.decoy = flares[flares.length - 1];
 }
+// en táctil las bengalas salen solas: una tanda cuando un misil se acerca (a AUTO_FLARE[0] m) y otra
+// si sigue viniendo (a AUTO_FLARE[1] m). Con teclado o mando siguen siendo manuales (X).
+const AUTO_FLARE = [480, 220];
+function autoFlares() {
+  if (!document.body.classList.contains('touch') || S.dead || ammo.flare <= 0) return;
+  for (const m of samMissiles) {
+    if (m.tgt || m.decoy) continue;
+    const n = m.autoN ?? 0;
+    if (n < AUTO_FLARE.length && m.pos.distanceTo(S.pos) < AUTO_FLARE[n]) {
+      m.autoN = n + 1;
+      flareCd = 0;
+      dropFlares();
+      return;
+    }
+  }
+}
 function samStep(dt) {
+  autoFlares();
   flareCd -= dt;
   for (let i = flares.length - 1; i >= 0; i--) {
     const f = flares[i];
