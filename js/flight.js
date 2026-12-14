@@ -156,9 +156,9 @@ const GEAR_Y = 1.1,
   LAND_SPEED = P.land ?? 42;
 let outOfZone = false,
   overRunway = false;
-// F-14: tonel (Q a la derecha, E a la izquierda). Una vuelta completa sobre su eje que acaba nivelado,
-// con un desplazamiento lateral y un par de bengalas: las balas y los misiles enemigos fallan más
-// mientras dura (enemies.js, rolling()).
+// F-14: tonel (Q a la izquierda, E a la derecha). Una vuelta completa sobre su eje que acaba nivelado,
+// con un desplazamiento lateral: las balas enemigas fallan más mientras dura y, con bengalas (X) en el
+// aire, los misiles se van tras ellas (enemies.js, rolling()).
 const ROLL_TIME = 1.1,
   ROLL_CD = 1.2; // s que dura y espera tras acabar
 let rollT = 0,
@@ -176,10 +176,9 @@ function wingSweep(dt) {
 function barrelRoll(dt) {
   rollCd -= dt;
   if (rollT <= 0 && rollCd <= 0 && (held('KeyQ') || held('KeyE')) && !S.dead) {
-    rollDir = held('KeyQ') ? -1 : 1; // alabeo negativo = hacia la derecha
+    rollDir = held('KeyQ') ? 1 : -1; // Q a la izquierda (alabeo positivo), E a la derecha
     rollT = ROLL_TIME;
     rollCd = ROLL_TIME + ROLL_CD;
-    dropFlares();
     noise(0.4, 0.08, 1200, 300);
   }
   if (rollT <= 0) return false;
@@ -187,7 +186,7 @@ function barrelRoll(dt) {
   const k = 1 - rollT / ROLL_TIME,
     e = k * k * (3 - 2 * k); // entra y sale suave
   S.roll = rollDir * Math.PI * 2 * e;
-  // se desplaza hacia el lado del giro (derecha con Q)
+  // se desplaza hacia el lado del giro
   S.pos.addScaledVector(right, -rollDir * 16 * Math.sin(Math.PI * k) * dt);
   if (rollT === 0) S.roll = 0; // acaba nivelado
   return true;
