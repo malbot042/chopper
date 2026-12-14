@@ -174,6 +174,39 @@ function predictGun(out) {
   }
   return null;
 }
+// F-14: punto de la ráfaga en el aire, a t segundos de vuelo (misma caída que en weaponsStep)
+function predictGunAt(t, out) {
+  const p = body.localToWorld(out.set(...GUN.muzzle));
+  const v = aimDir(p, true, _sv).multiplyScalar(BULLET_SPEED).add(S.vel);
+  return p.addScaledVector(v, t).setY(p.y - 0.5 * BULLET_DROP * t * t);
+}
+// F-14: caza más cercano a la línea de tiro (para la mira de adelanto) y dónde estará cuando lleguen
+// las balas; hit: dentro de la ayuda de puntería de fireGun, la ráfaga va a por él
+const PIPPER_RANGE = 900,
+  PIPPER_CONE = 0.35,
+  PIPPER_FREE = 350; // m por delante a los que flota la mira sin blanco
+function gunAirTarget(out) {
+  const muzzle = body.localToWorld(_sp.set(...GUN.muzzle));
+  aimDir(muzzle, true, _sv);
+  let best = null,
+    bestA = PIPPER_CONE,
+    bestD = 0;
+  for (const t of targets) {
+    if (!t.alive || !t.air) continue;
+    const d = muzzle.distanceTo(t.group.position);
+    if (d > PIPPER_RANGE) continue;
+    const a = _w.copy(t.group.position).sub(muzzle).normalize().angleTo(_sv);
+    if (a < bestA) ((bestA = a), (best = t), (bestD = d));
+  }
+  if (!best) return null;
+  const tt = bestD / BULLET_SPEED;
+  out.set(
+    best.group.position.x + best.vx * tt,
+    best.group.position.y + (best.vy ?? 0) * tt,
+    best.group.position.z + best.vz * tt,
+  );
+  return { t: best, hit: bestA < 0.12 && bestD < 450 };
+}
 // lo mismo para los cohetes (misma aceleración y caída que en weaponsStep)
 function predictRocket(out) {
   const p = body.localToWorld(_sp.set(0, PLANE ? -0.8 : -0.38, PLANE ? -0.25 : -0.35));
@@ -657,6 +690,18 @@ function updateFX(dt) {
     r.scale.setScalar(
       camMode === 2 ? THREE.MathUtils.clamp(camera.position.distanceTo(r.position) / (PLANE ? 85 : 60), 1, 2.6) : 1,
     );
+  }
+  // F-14: la mira del cañón va en el aire, no en el suelo: sobre el punto de adelanto del caza más
+  // cercano a la línea de tiro (roja si la ráfaga va a acertar) o, sin blanco, flotando por delante
+  if (F14) {
+    const air = gunAirTarget(_p);
+    if (!air) predictGunAt(PIPPER_FREE / BULLET_SPEED, _p);
+    gunReticle.visible = !S.dead;
+    gunReticle.position.copy(_p);
+    gunReticle.quaternion.copy(camera.quaternion);
+    gunReticle.material.depthTest = outlineMat.depthTest = false;
+    reticleMat.color.set(air?.hit ? '#ff4a3a' : '#fff36a');
+    gunReticle.scale.setScalar(THREE.MathUtils.clamp(camera.position.distanceTo(_p) / 85, 1, 14));
   }
   const selId = ROCKETS[rocketSel].id,
     isHellfire = !gunSel && (selId === 'hellfire' || !!AAM[selId]); // guiados: Hellfire/Maverick y aire-aire

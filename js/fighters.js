@@ -7,6 +7,9 @@
 // vertical. Patrulla en círculo hasta que el F-14 despega y se acerca; entonces lo persigue apuntando
 // por delante de él, le dispara ráfagas de cañón de cerca y misiles de lejos (los esquivan las bengalas,
 // X), y rompe en viraje cerrado (soltando bengalas) si lo tiene a la cola o le llega un misil.
+// Para no quedarse girando en círculo con el F-14 (círculo de Lufbery): la ruptura acaba en un rumbo
+// fijo y no se repite enseguida, tras cruzarse sigue recto unos segundos, y si lleva un rato sin
+// poder apuntarle se aleja en línea recta, trepando, y vuelve a entrar de frente («extender»).
 // La dificultad decide la pericia: lo que viran, cuándo disparan y cuánto aciertan sus bengalas.
 const FIGHTERS = {
   // turn: viraje máximo (rad/s); speed (m/s); missiles: misiles a bordo; mRange: alcance (m);
@@ -166,6 +169,11 @@ function makeFighter(x, z, rot, kind = 'su-27', alt = 120) {
     burst: 0,
     burstT: 0,
     breakDir: 1,
+    breakYaw: 0, // rumbo en que acaba la ruptura
+    breakCd: 0, // espera antes de poder volver a romper por tenerlo a la cola
+    stuckT: 0, // tiempo girando sin poder apuntarle
+    passes: 0, // cruces seguidos sin alejarse
+    extendDist: 0, // distancia a la que deja de alejarse y vuelve
   });
   t.mark.visible = false; // el aro rojo del suelo no tiene sentido a cien metros de altura
   g.position.y = alt;
@@ -211,17 +219,40 @@ function fighterStep(t, dt, safe) {
   const tailed = air && dist < 420 && toAng > 2.3 && S.vel.dot(_fv.set(-dx, 0, -dz)) > 0; // nos tiene a la cola
 
   if ((t.modeT -= dt) <= 0) t.mode = !air || dist > 2600 ? 'patrol' : 'attack'; // fin del viraje o de la pasada
+  t.breakCd -= dt;
   const missile = evadeMissiles(t, sk);
-  if ((missile || (tailed && Math.random() < dt * 0.8 * sk)) && t.mode !== 'break') {
+  // contra un misil rompe siempre; por tenerlo a la cola, solo pasada la espera
+  if (
+    (missile || (tailed && t.breakCd <= 0 && Math.random() < dt * 0.8 * sk)) &&
+    t.mode !== 'break' &&
+    t.mode !== 'extend'
+  ) {
     t.mode = 'break';
-    t.modeT = 2 + Math.random() * 1.5;
+    t.modeT = 4.5; // tope: gira hasta breakYaw y luego sigue recto (ahí el F-14 tiene su ocasión)
     t.breakDir = Math.random() < 0.5 ? -1 : 1;
+    t.breakYaw = t.yaw + t.breakDir * (1.6 + Math.random());
+    t.breakCd = 4 + Math.random() * 2.5;
   }
   if (t.mode === 'attack' && dist < 70) {
-    // se cruzan: pasa de largo un momento en vez de quedarse girando encima
+    // se cruzan: pasa de largo, acelerando, en vez de quedarse girando encima
     t.mode = 'pass';
-    t.modeT = 1.6;
+    t.modeT = 3 + Math.random();
+    t.passes++;
   }
+  // atascado en un viraje sin poder apuntarle: se aleja y vuelve a entrar con distancia
+  if (t.mode === 'attack') {
+    if (dist < 550 && toAng > 1.0) t.stuckT += dt;
+    else t.stuckT = Math.max(0, t.stuckT - dt * 2);
+    // o tras dos cruces seguidos: si no, se quedan cruzándose una y otra vez en el mismo círculo
+    if (t.stuckT > 6 / sk || t.passes >= 2) {
+      t.mode = 'extend';
+      t.modeT = 9;
+      t.stuckT = 0;
+      t.passes = 0;
+      t.extendDist = 650 + Math.random() * 250;
+    }
+  }
+  if (t.mode === 'extend' && dist > t.extendDist) t.modeT = 0; // ya hay distancia: vuelve al ataque
 
   // rumbo y altitud deseados
   let wantYaw = t.yaw,
@@ -242,10 +273,17 @@ function fighterStep(t, dt, safe) {
     wantY = S.pos.y + S.vy * lead;
     if (dist < 220 && toAng < 0.8) wantSpeed = Math.max(f.speed * 0.6, S.speed * 1.05); // a la cola: iguala
   } else if (t.mode === 'break') {
-    wantYaw = t.yaw + t.breakDir * 2;
+    wantYaw = t.breakYaw;
     wantY = gp.y + (t.breakDir > 0 ? 40 : -30);
     turnK = 1.25;
     wantSpeed = f.speed * 1.1;
+  } else if (t.mode === 'pass') {
+    wantSpeed = f.speed * 1.1; // recto (wantYaw = t.yaw) y deprisa
+  } else if (t.mode === 'extend') {
+    // en línea recta lejos del F-14, trepando y a toda velocidad
+    wantYaw = Math.atan2(dx, dz);
+    wantY = gp.y + 50;
+    wantSpeed = f.speed * 1.15;
   }
   // nunca contra el suelo ni fuera del mapa
   const ground = groundHeightAt(gp.x, gp.z, 4);
