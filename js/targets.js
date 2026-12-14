@@ -503,7 +503,7 @@ function destroyTarget(t, quiet = false) {
     t.group.position.y = groundHeightAt(t.group.position.x, t.group.position.z, 0) + 0.9;
     t.mark.position.y = 0.07;
     t.body.rotation.set(0.25, 0, 1.2);
-    t.rotor.rotation.z = 0.4;
+    if (t.rotor) t.rotor.rotation.z = 0.4; // los cazas no tienen rotor
     t.air = false;
   }
   t.burn = quiet ? 0 : (t.burnTime ?? 10);

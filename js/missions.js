@@ -104,6 +104,8 @@ const O = {
   hostages: { label: 'Rescatar a los rehenes', kinds: ['rehén'], rescue: true },
   sam: { label: 'Destruir las lanzaderas SAM', kinds: ['sam'] },
   helis: { label: 'Derribar los helicópteros', kinds: ['helicóptero'] },
+  // combate aéreo (F-14): todos los cazas de todas las oleadas
+  fighters: { label: 'Derribar los cazas enemigos', kinds: ['su-27', 'su-30', 'su-35'], air: true },
   // zona de recogida: ningún enemigo armado cerca de cada grupo de rehenes (ver blackhawk.js)
   lz: { label: 'Despejar la zona de recogida', kinds: ['rehén'], lz: true, icon: 'lz' },
 };
@@ -264,6 +266,50 @@ const MISSIONS = [
     objectives: [pri(O.hostages), pri(O.aa), O.barracks, O.troops, O.tanks, O.helis],
   },
   ...['desierto', 'selva', 'nieve'].map(freeMission),
+  // ---- Combate aéreo (F-14 contra cazas Sukhoi; ver fighters.js) ----
+  // waves: oleadas; cada tipo de caza con cuántos trae en fácil, normal y difícil
+  {
+    id: 'patrulla',
+    scenario: 'desierto',
+    aircraft: ['f14'],
+    air: true,
+    name: 'Patrulla de combate',
+    desc: 'Cazas Su-27 han cruzado la frontera. Despega, intercéptalos y derríbalos antes de que lleguen a la base.',
+    groups: [],
+    waves: [{ 'su-27': [1, 2, 2] }, { 'su-27': [1, 1, 2] }],
+    objectives: [pri(O.fighters)],
+  },
+  {
+    id: 'superioridad',
+    scenario: 'selva',
+    aircraft: ['f14'],
+    air: true,
+    name: 'Superioridad aérea',
+    desc: 'Limpia el cielo sobre la selva: llegan Su-27 y, tras ellos, los Su-30 biplaza, más ágiles y con más misiles.',
+    groups: [],
+    waves: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }, { 'su-27': [1, 1, 1], 'su-30': [0, 1, 1] }],
+    objectives: [pri(O.fighters)],
+  },
+  {
+    id: 'alas-rojas',
+    scenario: 'nieve',
+    aircraft: ['f14'],
+    air: true,
+    name: 'Alas rojas',
+    desc: 'El escuadrón de élite enemigo vuela Su-35. Su-30 de escolta primero; después, los mejores pilotos.',
+    groups: [],
+    waves: [{ 'su-30': [1, 2, 2] }, { 'su-35': [1, 1, 1], 'su-30': [0, 1, 1] }, { 'su-35': [1, 2, 3] }],
+    objectives: [pri(O.fighters)],
+  },
+  // entrenamiento del F-14: como el vuelo libre, pero con cazas, uno tras otro y cada vez mejores
+  ...['desierto', 'selva', 'nieve'].map(sc => ({
+    ...freeMission(sc),
+    id: 'entreno-' + sc,
+    aircraft: ['f14'],
+    air: true,
+    name: 'Entrenamiento',
+    desc: 'Combate aéreo sin fin: aparece un caza y, al derribarlo, otro mejor (Su-27, Su-30, Su-35).',
+  })),
 ];
 const PARAMS = new URLSearchParams(location.hash.slice(1));
 const AIRCRAFT = ['a10', 'f14'].includes(PARAMS.get('a')) ? PARAMS.get('a') : 'apache';
@@ -311,8 +357,12 @@ const GROUP_INFO = {
   radar: 'Radar',
   sam: 'Lanzaderas SAM',
   helis: 'Helicópteros',
+  fighters: 'Cazas',
 };
 const SINGULAR = {
+  'su-27': 'Su-27',
+  'su-30': 'Su-30',
+  'su-35': 'Su-35',
   sam: 'Lanzadera SAM',
   helicóptero: 'Helicóptero',
   tanque: 'Tanque',

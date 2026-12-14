@@ -112,9 +112,10 @@ function drawInstruments(alt, speed, hdg) {
   ctx.fillStyle = low ? C.red : C.yel;
   ctx.fillRect(tx - 5, y, 10, bot - y);
   ctx.fillStyle = C.dim;
-  for (let m = 0; m <= P.maxAlt; m += 10) {
+  const step = P.maxAlt > 120 ? 40 : 10; // F-14: menos marcas en una escala más alta
+  for (let m = 0; m <= P.maxAlt; m += step) {
     const yy = bot - ((bot - top) * m) / P.maxAlt;
-    ctx.fillRect(tx + 6, yy, m % 20 ? 3 : 6, 1);
+    ctx.fillRect(tx + 6, yy, m % (step * 2) ? 3 : 6, 1);
   }
   ctx.fillStyle = low ? C.red : C.yel;
   ctx.beginPath();
@@ -511,6 +512,9 @@ function drawToast() {
   } else if (S.armor < 50) {
     msg = 'MOTOR DAÑADO · MENOS POTENCIA';
     color = C.yel;
+  } else if (bandit) {
+    msg = 'BANDIDO EN COMBATE';
+    color = C.red;
   } else if (threat) {
     msg = 'AMENAZA ANTIAÉREA';
     color = C.red;

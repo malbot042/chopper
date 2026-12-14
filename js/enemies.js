@@ -6,6 +6,7 @@
 Object.assign(S, { armor: 100, dead: false, deadTimer: 0 });
 let hitFlash = 0,
   threat = false,
+  bandit = false, // un caza enemigo en combate (fighters.js)
   warnT = 0,
   losses = 0,
   dmgTaken = 0; // blindaje perdido en toda la misión (para la valoración)
@@ -246,7 +247,7 @@ function samStep(dt) {
   for (let i = samMissiles.length - 1; i >= 0; i--) {
     const m = samMissiles[i];
     m.life -= dt;
-    m.speed = Math.min(110, m.speed + 70 * dt);
+    m.speed = Math.min(m.max ?? 110, m.speed + 70 * dt); // max/turn/dmg: los misiles de los cazas (fighters.js)
     // tgt: misil contra el Black Hawk, que suelta bengalas solo (con éxito según la dificultad)
     const tp = m.tgt ? (m.tgt.alive ? _samTp.copy(m.tgt.pos).setY(m.tgt.pos.y + 1.8) : null) : S.dead ? null : S.pos;
     if (m.tgt && tp && !m.decoy && !m.tried && m.pos.distanceTo(tp) < 140) {
@@ -263,7 +264,7 @@ function samStep(dt) {
       if (Math.random() < D().flare * 0.75) m.decoy = flares[flares.length - 1];
     }
     const goal = m.decoy ? m.decoy.pos : tp;
-    if (goal) m.dir.lerp(_v.copy(goal).sub(m.pos).normalize(), Math.min(1, 1.9 * dt)).normalize();
+    if (goal) m.dir.lerp(_v.copy(goal).sub(m.pos).normalize(), Math.min(1, (m.turn ?? 1.9) * dt)).normalize();
     m.pos.addScaledVector(m.dir, m.speed * dt);
     m.obj.position.copy(m.pos);
     m.obj.lookAt(m.pos.x + m.dir.x, m.pos.y + m.dir.y, m.pos.z + m.dir.z);
@@ -274,7 +275,7 @@ function samStep(dt) {
     const ground = groundHeightAt(m.pos.x, m.pos.z, 0);
     const hit = !m.decoy && tp && m.pos.distanceTo(tp) < 4.5;
     if (hit || m.pos.y < ground + 0.3 || m.life <= 0 || (m.decoy && m.pos.distanceTo(m.decoy.pos) < 4)) {
-      if (hit) m.tgt ? bhHit(40) : hitPlayer(32);
+      if (hit) m.tgt ? bhHit(40) : hitPlayer(m.dmg ?? 32);
       explode(m.pos.clone(), 1.4, false);
       scene.remove(m.obj);
       samMissiles.splice(i, 1);
@@ -291,6 +292,7 @@ const samIncoming = () => !S.dead && samMissiles.some(m => !m.decoy && !m.tgt);
 function enemiesStep(dt) {
   if (S.dead && (S.deadTimer -= dt) <= 0) respawn();
   threat = false;
+  bandit = false;
   const safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS;
   for (const t of targets) {
     if (!t.alive) continue;
@@ -300,6 +302,10 @@ function enemiesStep(dt) {
       dist = Math.hypot(dx, dz),
       dist3 = Math.hypot(dist, S.pos.y);
     const yawTo = Math.atan2(-dx, -dz); // mismo convenio que el rumbo del Apache
+    if (t.fighter) {
+      fighterStep(t, dt);
+      continue;
+    }
     if (t.kind === 'helicóptero') {
       heliStep(t, dt, dist, yawTo, safe);
       continue;

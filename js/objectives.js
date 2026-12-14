@@ -25,9 +25,20 @@ const OBJ_ICON = {
   rehén:
     '<circle cx="13" cy="4.3" r="2.3"/><rect x="10.6" y="6.8" width="4.8" height="5.2" rx="1"/><rect x="10.8" y="11.6" width="1.8" height="4.4"/><rect x="13.4" y="11.6" width="1.8" height="4.4"/><path d="M10.8 7.6 L7 1.2 L8.3 0.5 L12 6.6Z M15.2 7.6 L19 1.2 L17.7 0.5 L14 6.6Z"/>',
 };
+// caza visto desde arriba (morro a la derecha), el mismo para los tres Sukhoi
+OBJ_ICON['su-27'] =
+  OBJ_ICON['su-30'] =
+  OBJ_ICON['su-35'] =
+    '<path d="M1 8 L6 6.4 H19 L25 8 L19 9.6 H6Z"/><path d="M8.5 6.4 L13.5 1 H15.5 L13 6.4Z M8.5 9.6 L13.5 15 H15.5 L13 9.6Z"/><path d="M2 7.2 L1 3.5 H3 L5.5 6.6Z M2 8.8 L1 12.5 H3 L5.5 9.4Z"/>';
 function objectiveStatus(o) {
   if (o.free) return { list: [], total: kills, count: kills, done: false }; // vuelo libre: no se acaba
   const list = targets.filter(t => o.kinds.includes(t.kind));
+  if (o.air) {
+    // combate aéreo: los cazas llegan por oleadas; cuenta el total de todas (fighters.js)
+    const dead = list.filter(t => !t.alive).length,
+      total = airTotal();
+    return { list, total, count: dead, done: total > 0 && dead >= total };
+  }
   if (o.lz) {
     // una por grupo de rehenes: despejada si ya no queda nadie esperando o no hay enemigos armados cerca
     const sites = [...new Set(list.map(t => t.site))].map(site => {

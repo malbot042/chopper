@@ -51,7 +51,7 @@ function applyWeather() {
   const st = STORMS[MISSION?.scenario ?? 'desierto'];
   if (WX.kind === 2) {
     const c = new THREE.Color(st.fog).lerp(scene.background, 0.35);
-    scene.fog = new THREE.Fog(c, 25, PLANE ? 330 : 240);
+    scene.fog = new THREE.Fog(c, 25, F14 ? 520 : PLANE ? 330 : 240);
     scene.background.copy(c);
     document.body.style.background = c.getStyle();
     wxMat.color.set(st.part);

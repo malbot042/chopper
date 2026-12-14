@@ -447,7 +447,7 @@ function weaponsStep(dt) {
   // camiones que circulan por la carretera
   simTick++;
   for (const t of targets) {
-    if (!t.alive || !t.speed) continue;
+    if (!t.alive || !t.speed || t.fighter) continue; // los cazas vuelan solos (fighters.js)
     if (t.mover) {
       moverStep(t, dt); // refuerzos en marcha (events.js)
       continue;

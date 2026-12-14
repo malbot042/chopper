@@ -178,6 +178,28 @@ const EN = {
   Radar: 'Radar',
   'Lanzaderas SAM': 'SAM launchers',
   Helicópteros: 'Helicopters',
+  Cazas: 'Fighters',
+  // combate aéreo (F-14)
+  'COMBATE AÉREO': 'AIR COMBAT',
+  ENTRENAMIENTO: 'TRAINING',
+  Entrenamiento: 'Training',
+  'F-14 Tomcat contra cazas Su-27, Su-30 y Su-35. Fija el blanco con el misil elegido y dispara; X suelta bengalas contra sus misiles.':
+    'F-14 Tomcat against Su-27, Su-30 and Su-35 fighters. Lock on with the selected missile and fire; X drops flares against their missiles.',
+  'Patrulla de combate': 'Combat air patrol',
+  'Cazas Su-27 han cruzado la frontera. Despega, intercéptalos y derríbalos antes de que lleguen a la base.':
+    'Su-27 fighters have crossed the border. Take off, intercept them and shoot them down before they reach the base.',
+  'Superioridad aérea': 'Air superiority',
+  'Limpia el cielo sobre la selva: llegan Su-27 y, tras ellos, los Su-30 biplaza, más ágiles y con más misiles.':
+    'Clear the skies over the jungle: Su-27s first, then the two-seat Su-30s, more agile and carrying more missiles.',
+  'Alas rojas': 'Red wings',
+  'El escuadrón de élite enemigo vuela Su-35. Su-30 de escolta primero; después, los mejores pilotos.':
+    'The enemy elite squadron flies Su-35s. Su-30 escorts first; then their best pilots.',
+  'Combate aéreo sin fin: aparece un caza y, al derribarlo, otro mejor (Su-27, Su-30, Su-35).':
+    'Endless air combat: a fighter appears and, when you shoot it down, a better one (Su-27, Su-30, Su-35).',
+  'Derribar los cazas enemigos': 'Shoot down the enemy fighters',
+  'BANDIDO EN COMBATE': 'BANDIT ENGAGED',
+  CONTACTO: 'CONTACT',
+  'NUEVOS CONTACTOS': 'NEW CONTACTS',
   'Lanzadera SAM': 'SAM launcher',
   Helicóptero: 'Helicopter',
   Tanque: 'Tank',

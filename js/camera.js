@@ -33,7 +33,12 @@ function updateCamera(dt) {
       up = (PLANE ? 8 : 6) * zoom;
     desired = new THREE.Vector3(S.pos.x - dirX * dist, S.pos.y + up, S.pos.z - dirZ * dist);
     desired.y = Math.max(desired.y, groundHeightAt(desired.x, desired.z, 1) + 3);
-    target = new THREE.Vector3(S.pos.x + dirX * 45, S.pos.y - (touch ? 20 : 9), S.pos.z + dirZ * 45); // en táctil, más suelo y menos cielo
+    // F-14: mira casi al horizonte (el combate es en el aire)
+    target = new THREE.Vector3(
+      S.pos.x + dirX * 45,
+      S.pos.y - (F14 ? (touch ? 8 : 3) : touch ? 20 : 9),
+      S.pos.z + dirZ * 45,
+    ); // en táctil, más suelo y menos cielo
     viewFar = 3000; // se ve hasta el horizonte
     k = 8;
   } else {

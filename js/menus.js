@@ -111,6 +111,22 @@ function recordTag(id) {
   )[0];
   return r ? `<span class="rec">${starsTxt(r.stars ?? 1)} ${fmtTime(r.time)} · ${tr(DIFFS[r.diff].name)}</span>` : '';
 }
+// misiones de ataque (Apache / A-10) y de combate aéreo (F-14), sin las de vuelo libre y entrenamiento
+const groundMissions = () => MISSIONS.filter(m => !m.free && !m.air),
+  airMissions = () => MISSIONS.filter(m => !m.free && m.air);
+// de la ficha de una misión, vuelta a su lista, con ella resaltada
+const backFromBrief = () =>
+  briefMission.air
+    ? go('air', airMissions().indexOf(briefMission))
+    : go('missions', groundMissions().indexOf(briefMission));
+// abre la ficha de una misión
+function openBrief(m) {
+  briefMission = m;
+  menuAircraft = aircraftOf(m)[0];
+  briefSeed = (Math.random() * 2 ** 31) | 0;
+  briefPref = null;
+  go('brief');
+}
 function pages() {
   const pause = menuMode === 'pause';
   return {
@@ -138,6 +154,7 @@ function pages() {
       : {
           items: [
             [tr('MISIONES'), () => go('missions')],
+            [tr('COMBATE AÉREO'), () => go('air')],
             [tr('VUELO LIBRE'), () => go('free')],
             [tr('OPCIONES'), () => go('options')],
             [tr('AYUDA'), () => go('help')],
@@ -146,22 +163,33 @@ function pages() {
         },
     missions: {
       title: tr('MISIONES'),
-      items: MISSIONS.filter(m => !m.free)
+      items: groundMissions()
         .map((m, i) => [
           `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${m.phases ? tr('COORDINADA · ') : ''}${tr(SCENARIOS[m.scenario].name)} · ${aircraftOf(
             m,
           )
             .map(a => AIRCRAFT_INFO[a].short)
             .join(' / ')}</span>`,
-          () => {
-            briefMission = m;
-            menuAircraft = aircraftOf(m)[0];
-            briefSeed = (Math.random() * 2 ** 31) | 0;
-            briefPref = null;
-            go('brief');
-          },
+          () => openBrief(m),
         ])
-        .concat([[tr('VOLVER'), () => go('aircraft')]]),
+        .concat([[tr('VOLVER'), () => go('main', 0)]]),
+    },
+    // combate aéreo: las misiones del F-14 y el entrenamiento (un caza tras otro), en cada escenario
+    air: {
+      title: tr('COMBATE AÉREO'),
+      html: `<p class="bdesc">${tr('F-14 Tomcat contra cazas Su-27, Su-30 y Su-35. Fija el blanco con el misil elegido y dispara; X suelta bengalas contra sus misiles.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })}</p>`,
+      items: airMissions()
+        .map((m, i) => [
+          `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${tr(SCENARIOS[m.scenario].name)} · F-14</span>`,
+          () => openBrief(m),
+        ])
+        .concat(
+          MISSIONS.filter(m => m.free && m.air).map(m => [
+            `${tr('ENTRENAMIENTO')} <span class="val">${tr(SCENARIOS[m.scenario].name)}</span>`,
+            () => startMission(m.id, 'f14'),
+          ]),
+        )
+        .concat([[tr('VOLVER'), () => go('main', 1)]]),
     },
     brief: briefMission && {
       html: briefHtml(briefMission, menuAircraft, false),
@@ -180,21 +208,21 @@ function pages() {
           `${tr('DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
           () => startMission(briefMission.id, a, briefSeed, briefPref),
         ]),
-        [tr('VOLVER'), () => go('missions', MISSIONS.filter(m => !m.free).indexOf(briefMission))],
+        [tr('VOLVER'), backFromBrief],
       ],
     },
     // vuelo libre: escenario y aeronave, y a volar
     free: {
       title: tr('VUELO LIBRE'),
       html: `<p class="bdesc">${tr('Sin misión: aparece un blanco al azar y, al destruirlo, otro. Para probar las aeronaves y las armas.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })}</p>`,
-      items: MISSIONS.filter(m => m.free)
+      items: MISSIONS.filter(m => m.free && !m.air)
         .flatMap(m =>
-          ['apache', 'a10', 'f14'].map(a => [
+          ['apache', 'a10'].map(a => [
             `${tr(SCENARIOS[m.scenario].name)} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
             () => startMission(m.id, a),
           ]),
         )
-        .concat([[tr('VOLVER'), () => go('main', 1)]]),
+        .concat([[tr('VOLVER'), () => go('main', 2)]]),
     },
     options: {
       title: tr('OPCIONES'),
@@ -252,13 +280,13 @@ function pages() {
             go('options', 8);
           },
         ],
-        [tr('VOLVER'), () => go('main', 2)],
+        [tr('VOLVER'), () => go('main', 3)],
       ],
     },
     help: {
       title: tr('AYUDA'),
       html: isEN() ? helpHtmlEN() : helpHtml(),
-      items: [[tr('VOLVER'), () => go('main', 3)]],
+      items: [[tr('VOLVER'), () => go('main', 4)]],
     },
     // reasignar teclas: una columna por grupo; Intro (o clic) en una acción y luego la tecla nueva
     keys: {
@@ -280,7 +308,7 @@ function pages() {
             go('keys', ACTIONS.length);
           },
         ],
-        [tr('VOLVER'), () => go('main', 4)],
+        [tr('VOLVER'), () => go('main', 5)],
       ],
     },
     end: {
@@ -391,7 +419,7 @@ function menuKey(e) {
     beep(660, 0.04, 'square', 0.03);
   } else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) activate();
   else if (e.code === 'Escape') {
-    if (menuPage === 'brief') go('missions', MISSIONS.filter(m => !m.free).indexOf(briefMission));
+    if (menuPage === 'brief') backFromBrief();
     else if (!['main', 'end'].includes(menuPage)) go('main');
     else if (menuMode === 'pause') closeMenu();
   }

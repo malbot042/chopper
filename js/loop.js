@@ -29,6 +29,7 @@ renderer.setAnimationLoop(() => {
   }
   checkMission(dt);
   freeStep(dt);
+  wavesStep(dt);
   autoQualityStep(dt);
   drawObjectives(dt);
   acc += dt;

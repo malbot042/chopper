@@ -33,6 +33,12 @@ function freePoint() {
   return { x: THREE.MathUtils.clamp(S.pos.x, -lim, lim), z: Math.min(S.pos.z - 500, BASE.z - 400) };
 }
 function spawnFree() {
+  if (MISSION.air) {
+    // entrenamiento del F-14: un caza enemigo cada vez (fighters.js)
+    free.site = trainingFighter().site;
+    beep(660, 0.12, 'triangle', 0.04, 880);
+    return;
+  }
   const total = FREE_TYPES.reduce((a, f) => a + f.w, 0);
   let r = Math.random() * total,
     type = FREE_TYPES[0];
