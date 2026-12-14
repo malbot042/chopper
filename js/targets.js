@@ -483,7 +483,7 @@ function destroyTarget(t, quiet = false) {
     // regla de enfrentamiento rota (civilians.js)
     civHits++;
     if (!quiet) civilianAlert('¡VEHÍCULO CIVIL DESTRUIDO!');
-  } else kills++;
+  } else if (!baseKill) kills++; // lo que derriba la defensa de la base no cuenta como tuyo
   if (t.kind === 'soldado') {
     // cae al suelo
     t.mark.visible = false;

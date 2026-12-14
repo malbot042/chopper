@@ -591,7 +591,11 @@ function weaponsStep(dt) {
     let t = near ?? hitTarget(r.pos, 0.4);
     if (t && AAM[r.type] && !t.air) t = null; // aire-aire: no sirven contra blancos de tierra
     if (t || r.pos.y <= ground + 0.05 || r.age > (AAM[r.type]?.life ?? 7)) {
-      if (t && AAM[r.type]) damage(t, AAM[r.type].dmg);
+      if (t && AAM[r.type]) {
+        baseKill = !!r.base; // misil de la defensa de la base (basedefense.js): el derribo no es tuyo
+        damage(t, AAM[r.type].dmg);
+        baseKill = false;
+      }
       if (t && (r.type === 'hellfire' || r.type === 'bomb')) damage(t, 400); // impacto directo: destruye un tanque
       explode(r.pos, { hellfire: 1.8, bomblet: 0.65, bomb: 2.6, aim54: 1.4 }[r.type] ?? 1, !AAM[r.type]); // los aire-aire solo dañan al caza alcanzado: ni metralla ni daño en tierra
       scene.remove(r.obj);

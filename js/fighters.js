@@ -253,6 +253,13 @@ function fighterStep(t, dt, safe) {
     }
   }
   if (t.mode === 'extend' && dist > t.extendDist) t.modeT = 0; // ya hay distancia: vuelve al ataque
+  // escudo de la base (basedefense.js): no entran en la burbuja de sus SAM y antiaéreos; salen de ella
+  const baseD = Math.hypot(gp.x - BASE.x, gp.z - BASE.z);
+  if (baseD < BASE_SHIELD_R && t.mode !== 'avoid' && t.mode !== 'break') {
+    t.mode = 'avoid';
+    t.modeT = 10;
+  }
+  if (t.mode === 'avoid' && baseD > BASE_SHIELD_R + 250) t.modeT = 0;
 
   // rumbo y altitud deseados
   let wantYaw = t.yaw,
@@ -279,6 +286,12 @@ function fighterStep(t, dt, safe) {
     wantSpeed = f.speed * 1.1;
   } else if (t.mode === 'pass') {
     wantSpeed = f.speed * 1.1; // recto (wantYaw = t.yaw) y deprisa
+  } else if (t.mode === 'avoid') {
+    // lejos de la base, trepando y deprisa
+    wantYaw = Math.atan2(BASE.x - gp.x, BASE.z - gp.z);
+    wantY = gp.y + 30;
+    wantSpeed = f.speed * 1.1;
+    turnK = 1.15;
   } else if (t.mode === 'extend') {
     // en línea recta lejos del F-14, trepando y a toda velocidad
     wantYaw = Math.atan2(dx, dz);
@@ -366,10 +379,19 @@ function fighterPoint(dMin, dMax) {
   // por delante del F-14 (o hacia el norte si aún está en la pista)
   const ax = S.onGround ? 0 : -Math.sin(a),
     az = S.onGround ? -1 : -Math.cos(a);
-  return {
-    x: THREE.MathUtils.clamp(S.pos.x + ax * d, -lim, lim),
-    z: THREE.MathUtils.clamp(S.pos.z + az * d, -lim, lim),
-  };
+  let x = S.pos.x + ax * d,
+    z = S.pos.z + az * d;
+  // nunca bajo el paraguas de la base (basedefense.js): se aleja de ella hasta quedar fuera
+  const bx = x - BASE.x,
+    bz = z - BASE.z,
+    bd = Math.hypot(bx, bz),
+    min = BASE_SHIELD_R + 600;
+  if (bd < min) {
+    const k = min / (bd || 1);
+    x = BASE.x + (bd ? bx * k : 0);
+    z = BASE.z + (bd ? bz * k : -min);
+  }
+  return { x: THREE.MathUtils.clamp(x, -lim, lim), z: THREE.MathUtils.clamp(z, -lim, lim) };
 }
 function spawnFighters(list) {
   const p = fighterPoint(1300, 1700),

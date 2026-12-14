@@ -13,7 +13,9 @@ const airHud = document.createElement('canvas');
 airHud.id = 'airHud';
 document.body.appendChild(airHud);
 const AH = { ctx: airHud.getContext('2d'), w: 0, h: 0, r: 1 };
-const HUD_GRN = '#6dff7a',
+// simbología propia en cian: se distingue sobre el cielo, la arena, la selva y la nieve (el verde
+// clásico de HUD se perdía en la selva); el rojo, para los cazas y cuando la ráfaga va a acertar
+const HUD_OWN = '#3cf2ff',
   HUD_RED = '#ff4a3a';
 const _ah = new THREE.Vector3(),
   _ah2 = new THREE.Vector3();
@@ -25,15 +27,71 @@ function toScreen(p) {
   return { nx: _ah.x, ny: _ah.y, behind, x: ((_ah.x + 1) / 2) * AH.w, y: ((1 - _ah.y) / 2) * AH.h };
 }
 // trazo con borde oscuro para que se lea sobre el cielo claro y sobre el suelo
-function hudStroke(ctx, color, width, draw) {
+function hudStroke(ctx, color, width, draw, glow = 0) {
   ctx.beginPath();
   draw();
-  ctx.strokeStyle = 'rgba(0,0,0,.55)';
-  ctx.lineWidth = width + 2;
+  ctx.strokeStyle = 'rgba(0,0,0,.6)';
+  ctx.lineWidth = width + (glow ? 3 : 2);
   ctx.stroke();
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
+  if (glow) ((ctx.shadowColor = color), (ctx.shadowBlur = glow));
   ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+// retículo del cañón: anillo con cuatro marcas hacia fuera, punto central y, con un caza cerca, un arco
+// exterior que se acorta con la distancia (completo a 0 m, vacío al límite de la mira) con la marca del
+// alcance eficaz (450 m). Contorno negro y brillo para leerse sobre el cielo, la arena o la selva.
+const SIGHT_R = 20;
+function gunSight(ctx, x, y, c, dist) {
+  const R = SIGHT_R,
+    TAU = Math.PI * 2;
+  ctx.lineCap = 'round';
+  hudStroke(ctx, c, 2.5, () => ctx.arc(x, y, R, 0, TAU), 6);
+  hudStroke(
+    ctx,
+    c,
+    2.5,
+    () => {
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.moveTo(x + Math.cos(a) * (R + 4), y + Math.sin(a) * (R + 4));
+        ctx.lineTo(x + Math.cos(a) * (R + 13), y + Math.sin(a) * (R + 13));
+      }
+    },
+    6,
+  );
+  // marcas pequeñas cada 30° dentro del anillo
+  hudStroke(ctx, c, 1.5, () => {
+    for (let i = 0; i < 12; i++) {
+      if (i % 3 === 0) continue;
+      const a = (i * Math.PI) / 6;
+      ctx.moveTo(x + Math.cos(a) * (R - 5), y + Math.sin(a) * (R - 5));
+      ctx.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R);
+    }
+  });
+  // punto central con borde
+  ctx.beginPath();
+  ctx.arc(x, y, 3, 0, TAU);
+  ctx.fillStyle = 'rgba(0,0,0,.7)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y, 2, 0, TAU);
+  ctx.fillStyle = c;
+  ctx.fill();
+  if (dist !== null) {
+    // arco de distancia desde las 12 en sentido horario, y marca del alcance eficaz
+    const f = THREE.MathUtils.clamp(1 - dist / PIPPER_RANGE, 0, 1),
+      a0 = -Math.PI / 2,
+      Ra = R + 8;
+    if (f > 0) hudStroke(ctx, c, 4, () => ctx.arc(x, y, Ra, a0, a0 + f * TAU), 6);
+    const ae = a0 + (1 - 450 / PIPPER_RANGE) * TAU;
+    hudStroke(ctx, c, 2, () => {
+      ctx.moveTo(x + Math.cos(ae) * (Ra - 4), y + Math.sin(ae) * (Ra - 4));
+      ctx.lineTo(x + Math.cos(ae) * (Ra + 5), y + Math.sin(ae) * (Ra + 5));
+    });
+  }
+  ctx.lineCap = 'butt';
 }
 function hudText(ctx, text, x, y, color) {
   ctx.fillStyle = 'rgba(0,0,0,.7)';
@@ -111,38 +169,27 @@ function drawAirHud() {
   if (gunSel) {
     const air = gunAirTarget(_ah2);
     if (air) {
-      // pipper: círculo con punto en el punto de adelanto
+      // pipper en el punto de adelanto, con el arco de distancia al caza
       const s = toScreen(_ah2);
       if (s.behind) return;
-      const c = air.hit ? HUD_RED : HUD_GRN;
-      hudStroke(ctx, c, 2, () => ctx.arc(s.x, s.y, 14, 0, Math.PI * 2));
-      ctx.fillStyle = c;
-      ctx.fillRect(s.x - 2, s.y - 2, 4, 4);
+      const c = air.hit ? HUD_RED : HUD_OWN,
+        d = S.pos.distanceTo(air.t.group.position);
+      gunSight(ctx, s.x, s.y, c, d);
       // línea del blanco al pipper: hacia dónde llevar el morro
       const ts = toScreen(air.t.group.position);
       const dx = s.x - ts.x,
         dy = s.y - ts.y,
         L = Math.hypot(dx, dy);
-      if (!ts.behind && L > 30)
-        hudStroke(ctx, c, 1, () => {
-          ctx.moveTo(ts.x + (dx / L) * 13, ts.y + (dy / L) * 13);
-          ctx.lineTo(s.x - (dx / L) * 15, s.y - (dy / L) * 15);
+      if (!ts.behind && L > 50)
+        hudStroke(ctx, c, 1.5, () => {
+          ctx.moveTo(ts.x + (dx / L) * 14, ts.y + (dy / L) * 14);
+          ctx.lineTo(s.x - (dx / L) * 34, s.y - (dy / L) * 34);
         });
     } else {
-      // cruz del cañón en la línea de tiro
+      // sin blanco: el mismo retículo en la línea de tiro, sin arco de distancia
       const s = toScreen(predictGunAt(PIPPER_FREE / BULLET_SPEED, _ah2));
       if (s.behind) return;
-      hudStroke(ctx, HUD_GRN, 2, () => {
-        for (const [ax, ay] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          ctx.moveTo(s.x + ax * 4, s.y + ay * 4);
-          ctx.lineTo(s.x + ax * 11, s.y + ay * 11);
-        }
-      });
+      gunSight(ctx, s.x, s.y, HUD_OWN, null);
     }
     return;
   }
@@ -160,7 +207,7 @@ function drawAirHud() {
   if (s.behind) return;
   const R = AH.h * (0.06 + 0.2 * m.cone);
   ctx.setLineDash(lockTarget ? [] : [7, 6]);
-  hudStroke(ctx, lockTarget ? HUD_RED : HUD_GRN, 1.5, () => ctx.arc(s.x, s.y, R, 0, Math.PI * 2));
+  hudStroke(ctx, lockTarget ? HUD_RED : HUD_OWN, 1.5, () => ctx.arc(s.x, s.y, R, 0, Math.PI * 2));
   ctx.setLineDash([]);
-  hudText(ctx, ROCKETS[rocketSel].name.split(' ')[0], s.x, s.y + R + 12, lockTarget ? HUD_RED : HUD_GRN);
+  hudText(ctx, ROCKETS[rocketSel].name.split(' ')[0], s.x, s.y + R + 12, lockTarget ? HUD_RED : HUD_OWN);
 }
