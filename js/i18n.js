@@ -230,6 +230,7 @@ const EN = {
   'Girar a la izquierda': 'Turn left',
   'F-14: nivelar el avión': 'F-14: level the aircraft',
   NIVELANDO: 'LEVELING',
+  MANUAL: 'MANUAL',
   'F-14: ACTITUD MANTENIDA': 'F-14: ATTITUDE HOLD',
   NIVELAR: 'LEVEL',
   'Girar a la derecha': 'Turn right',

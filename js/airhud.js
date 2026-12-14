@@ -238,8 +238,8 @@ function drawAirHud() {
 // actitud mantenida (flight.js, attitudeHold): arriba, el alabeo y la subida o bajada que el avión
 // conserva aunque se suelten las teclas, y la tecla que lo nivela
 function drawAttitudeHold(ctx) {
-  if (S.onGround || (!holdRoll && !holdVy)) return;
-  const parts = [];
+  if (S.onGround || (!manualOn && !holdRoll && !holdVy)) return;
+  const parts = [tr('MANUAL')];
   if (holdRoll) parts.push(`${holdRoll > 0 ? '◄' : '►'} ${Math.round(Math.abs((holdRoll * 180) / Math.PI))}°`);
   if (holdVy) parts.push(`${holdVy > 0 ? '▲' : '▼'} ${Math.round(Math.abs(holdVy))} m/s`);
   parts.push(leveling ? tr('NIVELANDO') : `${keyLabel('level')} ${tr('NIVELAR')}`);

@@ -195,6 +195,10 @@ function barrelRoll(dt) {
 // que se conserva al soltar (holdRoll, holdVy); se corrige pulsando hacia el otro lado, que se para en
 // nivelado (hay que soltar y volver a pulsar para pasar al otro lado), y L (nivelar) lo devuelve
 // suave a vuelo recto y horizontal. El mando y el táctil (sticks que vuelven al centro) se suman encima.
+// Mayús pulsada o Bloq Mayús activo: modo manual aunque la opción esté en no. Al entrar congela la
+// actitud que lleva; al salir, vuelve al modo automático (nivelado al soltar).
+const manualMode = () => F14 && (settings.attHold || held('ShiftLeft', 'ShiftRight') || capsOn);
+let manualOn = false;
 const HOLD_ROLL_RATE = 1.3, // rad/s de alabeo con la tecla pulsada
   HOLD_CLIMB_RATE = 0.9; // fracción de la subida máxima por segundo
 let holdRoll = 0,
@@ -280,7 +284,17 @@ function stepPlane(dt) {
   }
   const BANK = 1.15; // ~65° de alabeo máximo
   if (F14) {
-    if (settings.attHold) ({ turn, lift } = attitudeHold(dt, BANK));
+    const man = manualMode();
+    if (man && !manualOn) {
+      holdRoll = rolling() ? 0 : THREE.MathUtils.clamp(S.roll, -BANK, BANK);
+      holdVy = THREE.MathUtils.clamp(S.vy, -P.climbMax, P.climbMax);
+      rollDetent = vyDetent = false;
+    } else if (!man && manualOn) {
+      holdRoll = holdVy = 0;
+      leveling = false;
+    }
+    manualOn = man;
+    if (man) ({ turn, lift } = attitudeHold(dt, BANK));
     if (outOfZone) {
       // vuelve a la zona virando solo y, al entrar, sigue nivelado
       holdRoll = 0;

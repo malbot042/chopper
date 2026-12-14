@@ -130,7 +130,11 @@ const keyName = code =>
 const keyLabel = id => keyName(keyOf(id)); // para los textos: «T CAMBIA», «bengalas (X)»…
 let rebinding = null; // acción esperando su tecla nueva (página TECLADO)
 
+// Bloq Mayús: se lee del propio evento (F-14: con él activo, o Mayús pulsada, vuela en modo manual)
+let capsOn = false;
+const readCaps = e => (capsOn = e.getModifierState?.('CapsLock') ?? capsOn);
 addEventListener('keydown', e => {
+  readCaps(e);
   if (rebinding) {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -178,7 +182,7 @@ function act(code, shift = false) {
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomIdx = Math.min(ZOOMS.length - 1, zoomIdx + 1);
   // 0 cañón · 1 2 3 armas del soporte · Tab las recorre todas (cañón incluido)
   if (e.code === 'Digit0' || e.code === 'Numpad0') selectWeapon(0);
-  if (/^(Digit|Numpad)[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1));
+  if (/^Digit[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
   if (e.code === 'Tab')
     selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
   if (e.code === 'KeyT' && canSwap()) swapAircraft();
@@ -186,6 +190,7 @@ function act(code, shift = false) {
   if (e.code === 'KeyV') toggleFlir();
 }
 addEventListener('keyup', e => {
+  readCaps(e);
   const c = canon(e.code); // se suelta la acción de esa tecla (no la tecla de fábrica, que puede ser de otra)
   if (c) keys.delete(c);
 });

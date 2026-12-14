@@ -15,6 +15,19 @@ const shortTurn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - fr
 const TOUCH_FOV = 72,
   TOUCH_FOV_PORTRAIT = 88,
   TOUCH_ZOOM = 1.2;
+// teclado numérico (mantenida): mirar alrededor en la cámara de persecución; al soltar vuelve al frente.
+// Ángulo respecto al morro, positivo a la izquierda (mismo convenio que el rumbo).
+const LOOK_KEYS = [
+  ['Numpad8', 0],
+  ['Numpad7', Math.PI / 4],
+  ['Numpad9', -Math.PI / 4],
+  ['Numpad4', Math.PI / 2],
+  ['Numpad6', -Math.PI / 2],
+  ['Numpad1', (3 * Math.PI) / 4],
+  ['Numpad3', (-3 * Math.PI) / 4],
+  ['Numpad2', Math.PI],
+];
+let lookOff = 0;
 function updateCamera(dt) {
   const touch = document.body.classList.contains('touch');
   const fov = touch ? (innerHeight > innerWidth ? TOUCH_FOV_PORTRAIT : TOUCH_FOV) : 50;
@@ -25,10 +38,13 @@ function updateCamera(dt) {
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
   camYaw += shortTurn(camYaw, camMode ? S.yaw : 0) * (1 - Math.exp(-(camMode === 2 ? 2.2 : camMode ? 2 : 3) * dt));
   let desired, target, k, viewFar;
+  const look = LOOK_KEYS.find(([k]) => held(k))?.[1] ?? 0;
+  lookOff += shortTurn(lookOff, look) * (1 - Math.exp(-6 * dt));
   if (camMode === 2) {
-    // persecución: detrás y algo por encima, mirando por delante y un poco hacia abajo
-    const dirX = -Math.sin(camYaw),
-      dirZ = -Math.cos(camYaw),
+    // persecución: detrás y algo por encima, mirando por delante y un poco hacia abajo (o hacia donde
+    // se mire con el teclado numérico: la cámara se pone al otro lado de la aeronave)
+    const dirX = -Math.sin(camYaw + lookOff),
+      dirZ = -Math.cos(camYaw + lookOff),
       dist = (PLANE ? 26 : 16) * zoom,
       up = (PLANE ? 8 : 6) * zoom;
     desired = new THREE.Vector3(S.pos.x - dirX * dist, S.pos.y + up, S.pos.z - dirZ * dist);
