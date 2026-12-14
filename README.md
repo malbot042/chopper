@@ -32,6 +32,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 - **Campo de batalla:** mide 2,4 × 2,4 km, con varios pueblos, ríos o lagos según el escenario. La base propia está al sur, a más de medio kilómetro del frente.
 - **Despliegue aleatorio:** en cada partida los grupos enemigos aparecen en sitios distintos y repartidos por todo el frente.
 - **Ficha de la misión:** en el menú, cada misión tiene una ficha con el mapa del despliegue que encontrarás al despegar. Cada grupo aparece con su icono, su nombre y sus unidades. En pleno juego, la tecla O muestra el mismo mapa con el estado real.
+- **Objetivo preferente:** en el mapa de la tecla O, un clic sobre un grupo enemigo lo marca en azul, también en sus aros del suelo. El minimapa traza una línea hacia él con el rumbo y la distancia, la brújula muestra una marca azul en ese rumbo y los misiles guiados (Hellfire o Maverick) lo fijan antes que a otros blancos. Otro clic lo quita, y se anula solo cuando el grupo queda destruido.
 
 ## Controles
 
@@ -46,6 +47,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 | 0 | Cañón | Cañón |
 | 1 2 3 | Hydra · Hellfire · racimo | Hydra · Maverick · MK-82 |
 | O | Objetivos y mapa de la misión | |
+| Clic en el mapa (O) | Marcar un grupo enemigo como objetivo preferente | |
 | M | Zoom del minimapa | |
 | C | Cámara: persecución / cenital / cenital orientada | |
 | T | En la base: cambiar de aeronave y seguir la misión | |

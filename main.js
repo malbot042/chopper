@@ -2971,10 +2971,11 @@ function main(THREE) {
       const dx = t.group.position.x - S.pos.x,
         dz = t.group.position.z - S.pos.z,
         d = Math.hypot(dx, dz);
-      if (d > (A10 ? 280 : 150) || d < 8) continue;
+      const pref = t.site === prefSite; // el preferente se fija antes, más lejos y más de lado
+      if (d > (A10 ? 280 : 150) * (pref ? 1.3 : 1) || d < 8) continue;
       const ang = Math.acos(THREE.MathUtils.clamp((dx * fwd.x + dz * fwd.z) / d, -1, 1));
-      if (ang > 0.55) continue;
-      const score = d * (1 + ang * 3);
+      if (ang > (pref ? 0.8 : 0.55)) continue;
+      const score = d * (1 + ang * 3) * (pref ? 0.1 : 1);
       if (score < bestScore) {
         bestScore = score;
         best = t;
@@ -3456,6 +3457,20 @@ function main(THREE) {
       ctx.fillStyle = col;
       ctx.fillText(l, Math.sin(a) * (cr - 15), -Math.cos(a) * (cr - 15));
     });
+    const pp = prefPoint();
+    if (pp) {
+      // marca azul en la rosa: el rumbo hacia el objetivo preferente
+      ctx.save();
+      ctx.rotate((pp.brg * Math.PI) / 180);
+      ctx.fillStyle = PREF_COL;
+      ctx.beginPath();
+      ctx.moveTo(0, -cr + 1);
+      ctx.lineTo(5, -cr - 6);
+      ctx.lineTo(-5, -cr - 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.rotate(-S.yaw);
     ctx.fillStyle = C.yel;
     ctx.beginPath();
@@ -3581,6 +3596,34 @@ function main(THREE) {
         ctx.lineWidth = 1;
         ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
       }
+    }
+    // objetivo preferente: línea azul hacia él (hasta el borde si queda fuera) con rumbo y distancia
+    checkPref();
+    const pp = prefPoint();
+    if (pp && !S.dead) {
+      let [qx, qy] = toMM(pp.x, pp.z);
+      const ddx = qx - MM / 2,
+        ddy = qy - MM / 2,
+        dl = Math.hypot(ddx, ddy),
+        inside = dl < MM / 2 - 8;
+      if (!inside) ((qx = MM / 2 + (ddx / dl) * (MM / 2 - 8)), (qy = MM / 2 + (ddy / dl) * (MM / 2 - 8)));
+      ctx.strokeStyle = PREF_COL;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(MM / 2, MM / 2);
+      ctx.lineTo(qx, qy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(qx, qy, inside ? 6 : 3.5, 0, 7);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.font = 'bold 8px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = PREF_COL;
+      ctx.fillText(`${Math.round(pp.brg).toString().padStart(3, '0')}° ${fmtDist(pp.dist)}`, MM - 3, MM - 14);
+      ctx.textAlign = 'left';
     }
     // base: si queda fuera, una flecha verde en el borde señala hacia ella
     let [bx, by] = toMM(BASE.x, BASE.z);
@@ -3868,6 +3911,7 @@ function main(THREE) {
   <tr><td>Tab</td><td>Siguiente arma (Mayús+Tab: anterior)</td></tr>
   <tr><td>0 · 1 2 3</td><td>Cañón · armas del soporte</td></tr>
   <tr><td>O</td><td>Objetivos de la misión</td></tr>
+  <tr><td>Clic en el mapa (O)</td><td>Objetivo preferente: rumbo en minimapa y brújula, prioridad de los misiles</td></tr>
   <tr><td>M</td><td>Zoom del mapa</td></tr>
   <tr><td>C</td><td>Cámara: cenital / cenital orientada / persecución</td></tr>
   <tr><td>T</td><td>En la base: cambiar de aeronave (Apache ⇄ A-10) y seguir la misión</td></tr>
@@ -4270,7 +4314,20 @@ function main(THREE) {
           put(e.site, e.grp, { kind: e.kind, x: e.x * mx, z: e.z, alive: true, host: e.kind === 'rehén' });
       }
     let pending = false;
-    for (const { grp, units } of bySite.values()) {
+    if (live) mapHits = [];
+    const pp = live ? prefPoint() : null;
+    if (pp && !S.dead) {
+      // rumbo hacia el objetivo preferente
+      g.setLineDash([8, 6]);
+      g.strokeStyle = PREF_COL;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(px(S.pos.x), pz(S.pos.z));
+      g.lineTo(px(pp.x), pz(pp.z));
+      g.stroke();
+      g.setLineDash([]);
+    }
+    for (const [site, { grp, units }] of bySite) {
       const alive = units.filter(u => u.alive),
         main = units.find(u => !u.host) ?? units[0];
       const isPri = prim.has(main.kind) || units.some(u => !u.host && prim.has(u.kind)),
@@ -4288,9 +4345,17 @@ function main(THREE) {
       g.arc(cx, cy, 15, 0, 7);
       g.fillStyle = 'rgba(0,0,0,.55)';
       g.fill();
-      g.lineWidth = 2.5;
-      g.strokeStyle = hasHost ? MAPCOL.host : col;
+      const pref = live && site === prefSite;
+      g.lineWidth = pref ? 4 : 2.5;
+      g.strokeStyle = pref ? PREF_COL : hasHost ? MAPCOL.host : col;
       g.stroke();
+      if (pref) {
+        g.beginPath();
+        g.arc(cx, cy, 21, 0, 7);
+        g.lineWidth = 2;
+        g.stroke();
+      }
+      if (live && alive.some(u => !u.host)) mapHits.push({ site, x: cx, y: cy });
       if (!drawIcon(g, main.kind, col, cx, cy, 24)) pending = true;
       // cuenta solo las unidades del tipo principal del grupo (los cuarteles no cuentan a sus guardias)
       const mains = units.filter(u => u.kind === main.kind),
@@ -4299,7 +4364,7 @@ function main(THREE) {
       const name = n === 1 ? (SINGULAR[main.kind] ?? GROUP_INFO[grp]) : GROUP_INFO[grp];
       const txt = !left ? `${name} ✓` : `${name}${n > 1 ? ` ×${live ? left : n}` : ''}`;
       const tx = Math.min(cv.width - g.measureText(txt).width / 2 - 4, Math.max(g.measureText(txt).width / 2 + 4, cx));
-      label(txt, tx, cy + 29, !left ? 'rgba(255,255,255,.5)' : col);
+      label(txt, tx, cy + (pref ? 35 : 29), pref ? PREF_COL : !left ? 'rgba(255,255,255,.5)' : col);
       if (hasHost) label(`${alive.filter(u => u.host).length} rehenes`, tx, cy + 43, MAPCOL.host);
     }
     if (pending && !cv._retry) {
@@ -4336,7 +4401,81 @@ function main(THREE) {
     g.fillStyle = 'rgba(255,255,255,.6)';
     g.fillRect(10, cv.height - 14, 200 * k, 2);
     g.fillText('200 m', 14 + 200 * k, cv.height - 10);
+    if (live) {
+      g.textAlign = 'right';
+      g.fillStyle = PREF_COL;
+      g.fillText(
+        prefSite === null ? 'clic en un objetivo: preferente' : 'clic de nuevo: quitar preferente',
+        cv.width - 10,
+        cv.height - 10,
+      );
+    }
   }
+  // ---- Objetivo preferente ----
+  // En el mapa de la tecla O, un clic sobre un grupo enemigo lo marca como preferente (en azul): el
+  // minimapa y la brújula señalan su rumbo y distancia, y los misiles guiados lo eligen antes que otros.
+  const PREF_COL = '#4aa3ff';
+  const prefRingMat = new THREE.MeshBasicMaterial({
+    color: PREF_COL,
+    transparent: true,
+    opacity: 0.95,
+    depthWrite: false,
+  });
+  let prefSite = null,
+    mapHits = [];
+  const prefUnits = () =>
+    prefSite === null ? [] : targets.filter(t => t.site === prefSite && t.alive && t.kind !== 'rehén');
+  // centro de lo que queda del grupo preferente, con rumbo (grados, 0 = norte) y distancia desde la aeronave
+  function prefPoint() {
+    const list = prefUnits();
+    if (!list.length) return null;
+    const x = list.reduce((a, t) => a + t.group.position.x, 0) / list.length,
+      z = list.reduce((a, t) => a + t.group.position.z, 0) / list.length;
+    const dx = x - S.pos.x,
+      dz = z - S.pos.z;
+    return { x, z, dist: Math.hypot(dx, dz), brg: ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360 };
+  }
+  const fmtDist = d => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`);
+  function setPref(site) {
+    for (const t of targets) if (t.markMat0) ((t.mark.material = t.markMat0), (t.markMat0 = null));
+    prefSite = site === prefSite ? null : site;
+    for (const t of prefUnits()) ((t.markMat0 = t.mark.material), (t.mark.material = prefRingMat));
+    const pp = prefPoint();
+    if (pp) {
+      const t = prefUnits()[0];
+      flashMsg(
+        `PREFERENTE: ${GROUP_INFO[t.grp].toUpperCase()} · RUMBO ${Math.round(pp.brg).toString().padStart(3, '0')}° · ${fmtDist(pp.dist)}`,
+        PREF_COL,
+        3,
+      );
+    } else if (site !== null) flashMsg('SIN OBJETIVO PREFERENTE', C.yel, 1.5);
+    beep(880, 0.06, 'triangle', 0.04, 1100);
+  }
+  // se anula sola cuando el grupo queda destruido
+  function checkPref() {
+    if (prefSite !== null && !prefUnits().length) {
+      prefSite = null;
+      flashMsg('OBJETIVO PREFERENTE DESTRUIDO', C.grn, 2.5);
+    }
+  }
+  objPanel.addEventListener('pointerdown', e => {
+    const cv = e.target.closest('canvas.mmap');
+    if (!cv || !MISSION) return;
+    const r = cv.getBoundingClientRect(),
+      x = ((e.clientX - r.left) * cv.width) / r.width,
+      y = ((e.clientY - r.top) * cv.height) / r.height;
+    let best = null,
+      bestD = 26;
+    for (const h of mapHits) {
+      const d = Math.hypot(h.x - x, h.y - y);
+      if (d < bestD) ((bestD = d), (best = h));
+    }
+    if (best) {
+      setPref(best.site);
+      objT = 0;
+    }
+  });
+
   let briefMission = null;
   function drawObjectives(dt) {
     objPanel.classList.toggle('show', objOpen && !!MISSION && !menuMode);
@@ -4378,6 +4517,7 @@ function main(THREE) {
     const state = {
       id: MISSION.id,
       seed: LAYOUT_SEED,
+      prefSite,
       missionTime,
       kills,
       rescued,
@@ -4404,6 +4544,7 @@ function main(THREE) {
       });
       ({ missionTime, kills, rescued, losses } = st);
       handedOver = true;
+      if (st.prefSite != null) setPref(st.prefSite);
       flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${A10 ? 'A-10' : 'APACHE'}`, C.yel, 3);
     }
   }
