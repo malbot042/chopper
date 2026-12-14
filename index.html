@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apache · A-10</title>
+<meta name="theme-color" content="#2f3624">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #8fb3c9; font-family: ui-monospace, monospace; color: #fff; }
   canvas { display: block; }
@@ -106,9 +110,6 @@
   b { color: #ffd76a; }
   .dim { opacity: .6; }
 </style>
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js" } }
-</script>
 </head>
 <body>
 <div id="panel">
@@ -127,6 +128,8 @@
   <div class="menu-hint">↑ ↓ elegir · ← → ajustar · Enter aceptar · Esc volver</div>
 </div></div>
 <div id="crt"></div>
+<!-- three.js va incluido (global THREE): el juego funciona sin conexión y abriendo el fichero -->
+<script src="vendor/three.min.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

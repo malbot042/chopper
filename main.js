@@ -26,19 +26,31 @@
 //  Unidades: 1 unidad ≈ 1,5 m en los modelos; distancias del mapa en metros de juego.
 //  Ejes: el morro de las aeronaves apunta a -Z (norte). La base propia está al sur (+Z).
 //
-//  Se carga como script clásico (no módulo) para que funcione abriendo index.html con file://;
-//  three.js llega desde el CDN mediante import() dinámico y el importmap de index.html.
+//  Se carga como script clásico (no módulo) para que funcione abriendo index.html con file://.
+//  three.js va incluido en vendor/three.min.js (global THREE), así que no hace falta conexión;
+//  si faltara, se intenta traer del CDN. Servido por http(s), sw.js guarda todo en caché para
+//  poder jugar sin conexión (y la página se puede instalar como aplicación).
 // =============================================================================
 'use strict';
 
-import('three').then(main).catch(err => {
+const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+(window.THREE ? Promise.resolve(window.THREE) : import(THREE_CDN)).then(main).catch(err => {
   console.error(err);
   document.body.insertAdjacentHTML(
     'beforeend',
     `<div style="position:fixed;inset:0;display:grid;place-items:center;color:#ffd76a;font:16px ui-monospace,monospace;text-align:center">
-    No se pudo cargar three.js desde el CDN.<br>Comprueba la conexión a Internet y recarga la página.</div>`,
+    No se pudo cargar three.js.<br>Falta vendor/three.min.js y no hay conexión con el CDN.</div>`,
   );
 });
+// manifiesto (instalar como aplicación) y caché sin conexión: solo servido por http(s), no con file://
+if (location.protocol.startsWith('http')) {
+  document.head.insertAdjacentHTML('beforeend', '<link rel="manifest" href="manifest.webmanifest">');
+}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  addEventListener('load', () =>
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('sin modo offline:', err)),
+  );
+}
 
 function main(THREE) {
   // ================================================================ AJUSTES GUARDADOS (localStorage)

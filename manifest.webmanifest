@@ -1,0 +1,17 @@
+{
+  "name": "Apache · A-10",
+  "short_name": "Apache A-10",
+  "description": "Juego arcade de ataque aéreo con un AH-64 Apache o un A-10 Thunderbolt II.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1b1f16",
+  "theme_color": "#2f3624",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -62,11 +62,20 @@ Las opciones se guardan en el navegador.
 
 ## Ejecutar en local
 
-No hace falta compilar ni instalar nada: abre `index.html` en el navegador. three.js se carga desde el CDN de jsDelivr, así que se necesita conexión a Internet.
+No hace falta compilar ni instalar nada: abre `index.html` en el navegador. three.js va incluido en `vendor/three.min.js`, así que funciona sin conexión.
+
+## Jugar sin conexión
+
+- **Desde los ficheros:** descarga o clona el repositorio y abre `index.html`. No necesita Internet.
+- **Desde GitHub Pages:** la primera visita guarda el juego en la caché del navegador con un service worker (`sw.js`). Las siguientes funcionan aunque no haya conexión, y las actualizaciones publicadas se ven en la visita posterior.
+- **Como aplicación:** desde Chrome o Edge puedes instalarlo con el botón «Instalar» de la barra de direcciones. Se abre a pantalla completa con su icono.
 
 ## Estructura
 
 - `index.html`: HTML y CSS (HUD, menús, modo CRT).
+- `vendor/three.min.js`: three.js 0.180 (licencia MIT) como script clásico, con el objeto global `THREE`.
+- `sw.js` y `manifest.webmanifest`: modo sin conexión e instalación como aplicación.
+- `favicon.ico` e `icons/`: el icono, generado a partir de `icons/icon.svg`.
 - `main.js`: todo el juego. La cabecera del fichero tiene un índice de sus 19 secciones: escenarios, aeronaves, vuelo, armas, enemigos, HUD, menús y bucle principal.
 
 Puedes abrir directamente una misión con la URL, por ejemplo `index.html#m=escorpion&a=a10`. Añade `&s=<número>` para repetir siempre el mismo despliegue.
