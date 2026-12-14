@@ -463,6 +463,7 @@ function damageArea(p, radius, amount) {
 // quiet: sin explosión, avisos ni fuego (al restaurar una misión tras cambiar de aeronave)
 function destroyTarget(t, quiet = false) {
   t.alive = false;
+  if (t.fighter) airDown++; // cazas derribados (fighters.js): cuentan aunque se cambie de aeronave
   t.mark.visible = false;
   if (t.kind === 'rehén') {
     // fuego amigo

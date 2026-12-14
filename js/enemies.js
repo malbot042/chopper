@@ -311,7 +311,7 @@ function enemiesStep(dt) {
       dist3 = Math.hypot(dist, S.pos.y);
     const yawTo = Math.atan2(-dx, -dz); // mismo convenio que el rumbo del Apache
     if (t.fighter) {
-      fighterStep(t, dt);
+      fighterStep(t, dt, safe);
       continue;
     }
     if (t.kind === 'helicóptero') {

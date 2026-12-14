@@ -267,6 +267,35 @@ const MISSIONS = [
     groups: ['compoundA', 'compoundB', 'aa', 'squads', 'tanksW', 'helis'],
     objectives: [pri(O.hostages), pri(O.aa), O.barracks, O.troops, O.tanks, O.helis],
   },
+  // coordinadas con fase aérea: el F-14 limpia primero el cielo de cazas; después atacan los demás
+  {
+    id: 'cielo-cerrado',
+    scenario: 'desierto',
+    name: 'Cielo cerrado',
+    desc: 'Cazas enemigos protegen sus defensas. El F-14 se hace con el cielo; luego el A-10 rompe las defensas antiaéreas y el Apache acaba con los blindados.',
+    groups: ['sam', 'radar', 'aa', 'tanksN', 'tanksW', 'squads'],
+    waves: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
+    phases: [
+      { aircraft: 'f14', name: 'Superioridad aérea', order: 'DERRIBA LOS CAZAS ENEMIGOS' },
+      { aircraft: 'a10', name: 'Defensas antiaéreas', order: 'DESTRUYE LAS SAM, EL RADAR Y LOS ANTIAÉREOS' },
+      { aircraft: 'apache', name: 'Blindados', order: 'DESTRUYE LOS TANQUES' },
+    ],
+    objectives: [ph(1, O.fighters), ph(2, O.sam), ph(2, O.radar), ph(2, O.aa), ph(3, O.tanks), O.troops],
+  },
+  {
+    id: 'paso-norte',
+    scenario: 'nieve',
+    name: 'Paso del norte',
+    desc: 'Un convoy cruza el paso nevado bajo un paraguas de Su-30 y Su-35. Sin cazas en el aire, el A-10 y el Apache caen sobre el convoy y sus helicópteros.',
+    groups: ['convoy', 'road', 'tanksN', 'aa', 'helis', 'squads'],
+    waves: [{ 'su-30': [1, 1, 2] }, { 'su-35': [1, 1, 2] }],
+    phases: [
+      { aircraft: 'f14', name: 'Escolta de cazas', order: 'DERRIBA LOS CAZAS ENEMIGOS' },
+      { aircraft: 'a10', name: 'Convoy', order: 'DESTRUYE LOS CAMIONES Y LOS TANQUES' },
+      { aircraft: 'apache', name: 'Helicópteros', order: 'DERRIBA LOS HELICÓPTEROS Y LOS ANTIAÉREOS' },
+    ],
+    objectives: [ph(1, O.fighters), ph(2, O.trucks), ph(2, O.tanks), ph(3, O.helis), ph(3, O.aa), O.troops],
+  },
   ...['desierto', 'selva', 'nieve'].map(freeMission),
   // ---- Combate aéreo (F-14 contra cazas Sukhoi; ver fighters.js) ----
   // waves: oleadas; cada tipo de caza con cuántos trae en fácil, normal y difícil

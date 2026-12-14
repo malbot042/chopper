@@ -200,6 +200,17 @@ const EN = {
   'BANDIDO EN COMBATE': 'BANDIT ENGAGED',
   CONTACTO: 'CONTACT',
   'NUEVOS CONTACTOS': 'NEW CONTACTS',
+  'Cielo cerrado': 'Closed skies',
+  'Cazas enemigos protegen sus defensas. El F-14 se hace con el cielo; luego el A-10 rompe las defensas antiaéreas y el Apache acaba con los blindados.':
+    'Enemy fighters guard their defenses. The F-14 takes the sky; then the A-10 breaks the air defenses and the Apache finishes off the armor.',
+  'Paso del norte': 'Northern pass',
+  'Un convoy cruza el paso nevado bajo un paraguas de Su-30 y Su-35. Sin cazas en el aire, el A-10 y el Apache caen sobre el convoy y sus helicópteros.':
+    'A convoy crosses the snowy pass under an umbrella of Su-30s and Su-35s. With the fighters gone, the A-10 and the Apache fall on the convoy and its helicopters.',
+  'Escolta de cazas': 'Fighter escort',
+  'DERRIBA LOS CAZAS ENEMIGOS': 'SHOOT DOWN THE ENEMY FIGHTERS',
+  'DESTRUYE LOS TANQUES': 'DESTROY THE TANKS',
+  'DESTRUYE LOS CAMIONES Y LOS TANQUES': 'DESTROY THE TRUCKS AND THE TANKS',
+  'DERRIBA LOS HELICÓPTEROS Y LOS ANTIAÉREOS': 'SHOOT DOWN THE HELICOPTERS AND THE AA GUNS',
   'Lanzadera SAM': 'SAM launcher',
   Helicóptero: 'Helicopter',
   Tanque: 'Tank',

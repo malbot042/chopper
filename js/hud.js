@@ -522,10 +522,10 @@ function drawToast() {
     msg = 'BASE BAJO ATAQUE · NO SE PUEDE REARMAR';
     color = C.red;
   } else if (rearming) {
-    msg = `REARMANDO${canSwap() ? ` · ${keyLabel('swap')} CAMBIA A ${OTHER_NAME}` : ''}`;
+    msg = `REARMANDO${canSwap() ? ` · ${keyLabel('swap')} CAMBIA A ${otherName()}` : ''}`;
     color = C.grn;
   } else if (canSwap()) {
-    msg = `EN BASE · ${keyLabel('swap')} CAMBIA A ${OTHER_NAME}`;
+    msg = `EN BASE · ${keyLabel('swap')} CAMBIA A ${otherName()}`;
     color = C.grn;
   } else if (ammo[sel.id] <= 0 && ammo.gun <= 0) {
     msg = 'SIN MUNICIÓN · VUELVE A LA BASE';

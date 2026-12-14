@@ -35,7 +35,7 @@ function objectiveStatus(o) {
   const list = targets.filter(t => o.kinds.includes(t.kind));
   if (o.air) {
     // combate aéreo: los cazas llegan por oleadas; cuenta el total de todas (fighters.js)
-    const dead = list.filter(t => !t.alive).length,
+    const dead = airDown,
       total = airTotal();
     return { list, total, count: dead, done: total > 0 && dead >= total };
   }
@@ -79,7 +79,7 @@ let phaseReached = MISSION?.phases ? phaseNow() : -1;
 const phaseOf = () => MISSION?.phases?.[Math.min(phaseReached, MISSION.phases.length - 1)];
 // aeronave recomendada para la fase actual (null: cualquiera); es una recomendación, no obligatoria
 const phaseAircraft = () => (phaseReached < MISSION.phases.length ? phaseOf().aircraft : null);
-const AC_SHORT = { apache: 'APACHE', a10: 'A-10' };
+const AC_SHORT = { apache: 'APACHE', a10: 'A-10', f14: 'F-14' };
 function phaseMsg() {
   const p = phaseOf(),
     n = Math.min(phaseReached, MISSION.phases.length - 1) + 1;
@@ -209,7 +209,7 @@ function drawMissionMap(cv, m, a, live) {
     bz = BASE0.z;
   g.fillStyle = '#4a4844';
   g.fillRect(px(bx) - 1.5, 0, 3, pz(bz - 40));
-  if (live ? a === 'a10' : aircraftOf(m).includes('a10')) {
+  if (live ? PLANE : aircraftOf(m).some(x => x !== 'apache')) {
     g.fillStyle = '#2f2e2b';
     g.fillRect(px(bx + mx * 100) - 2, pz(bz - 10 - RW.len / 2), 4, RW.len * k);
   }
@@ -579,8 +579,15 @@ function checkMission(dt) {
 // La aeronave define física, modelo y armas, así que la página se recarga con la otra y el mismo
 // despliegue (#s=); el estado de la misión viaja en sessionStorage y se restaura al cargar.
 const HANDOVER_KEY = 'apache-a10:handover';
-const OTHER = PLANE ? 'apache' : 'a10',
-  OTHER_NAME = PLANE ? 'APACHE' : 'A-10';
+// T cambia a la aeronave que recomienda la fase en curso o, si ya es esta, a la siguiente de la misión
+function otherAircraft() {
+  const list = aircraftOf(MISSION),
+    rec = MISSION.phases?.[phaseNow()]?.aircraft;
+  if (rec && rec !== AIRCRAFT && list.includes(rec)) return rec;
+  const next = list[(list.indexOf(AIRCRAFT) + 1) % list.length];
+  return next === AIRCRAFT ? (PLANE ? 'apache' : 'a10') : next;
+}
+const otherName = () => AIRCRAFT_INFO[otherAircraft()].short;
 let handedOver = false;
 // no mientras el Black Hawk lleva rehenes: el cambio recarga la página y se perderían
 const canSwap = () =>
@@ -607,10 +614,14 @@ function swapAircraft() {
         return u ? { ...sp, x: u.group.position.x, z: u.group.position.z, rot: u.group.rotation.y } : sp;
       }),
     },
-    targets: targets.map(t => ({ alive: t.alive, state: t.state, x: t.group.position.x, z: t.group.position.z })),
+    targets: targets
+      .filter(t => !t.fighter)
+      .map(t => ({ alive: t.alive, state: t.state, x: t.group.position.x, z: t.group.position.z })),
+    // combate aéreo: oleada, derribos y los cazas que siguen en el aire (se recrean en la otra aeronave)
+    air: { i: waves.i, down: airDown, alive: targets.filter(t => t.fighter && t.alive).map(t => t.kind) },
   };
   sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
-  startMission(MISSION.id, OTHER, LAYOUT_SEED);
+  startMission(MISSION.id, otherAircraft(), LAYOUT_SEED);
 }
 {
   const raw = sessionStorage.getItem(HANDOVER_KEY);
@@ -637,8 +648,13 @@ function swapAircraft() {
     civHits = st.civHits ?? 0;
     collateral = st.collateral ?? 0;
     handedOver = true;
-    if (st.prefSite != null) setPref(st.prefSite);
-    flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${PLANE ? 'A-10' : 'APACHE'}`, C.yel, 3);
+    if (st.air) {
+      waves.i = st.air.i;
+      airDown = st.air.down;
+      if (st.air.alive.length) waves.site = spawnFighters(st.air.alive)[0].site;
+    }
+    if (st.prefSite != null && targets.some(t => t.site === st.prefSite)) setPref(st.prefSite);
+    flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}`, C.yel, 3);
   }
 }
 // objetivo preferente elegido en la ficha antes de despegar (#p=)

@@ -21,7 +21,9 @@ const AIRCRAFT_INFO = {
   },
 };
 // aeronaves con las que se puede despegar en una misión (en la propia misión se cambia con T en la base)
-const aircraftOf = m => m.aircraft ?? (m.phases?.[0].aircraft === 'a10' ? ['a10', 'apache'] : ['apache', 'a10']);
+// aeronaves de una misión: las que fija, o las de sus fases en orden (la primera, recomendada) y las demás
+const aircraftOf = m =>
+  m.aircraft ?? [...new Set([...(m.phases ?? []).map(p => p.aircraft).filter(Boolean), 'apache', 'a10'])];
 // cada despegue trae un despliegue nuevo, salvo que la ficha ya haya fijado uno (seed)
 // pref: sitio del objetivo preferente elegido en la ficha (opcional)
 const startMission = (id, a = AIRCRAFT, seed = (Math.random() * 2 ** 31) | 0, pref = null) => {

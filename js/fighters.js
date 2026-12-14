@@ -195,11 +195,11 @@ function evadeMissiles(t, sk) {
 }
 
 const _fv = new THREE.Vector3();
-function fighterStep(t, dt) {
+function fighterStep(t, dt, safe) {
   const gp = t.group.position,
     f = t.fighter,
     sk = skill();
-  const air = !S.dead && !S.onGround;
+  const air = !S.dead && !S.onGround && !safe; // en la base (o posado) no atacan
   const dx = S.pos.x - gp.x,
     dy = S.pos.y - gp.y,
     dz = S.pos.z - gp.z,
@@ -318,6 +318,7 @@ function fighterMissile(t) {
 // MISSION.waves: lista de oleadas; cada una, { tipo: [fácil, normal, difícil] }. Al derribar una oleada
 // aparece la siguiente, lejos y por delante. Total de cazas: airTotal() (cuenta para el objetivo).
 const waves = { i: 0, site: null, t: 2 };
+let airDown = 0; // cazas derribados en la misión (sobrevive al cambio de aeronave, ver objectives.js)
 const waveCount = w => Object.values(w).reduce((a, n) => a + (n[settings.diff] ?? n[1]), 0);
 const airTotal = (m = MISSION) => (m?.waves ?? []).reduce((a, w) => a + waveCount(w), 0);
 function fighterPoint(dMin, dMax) {
