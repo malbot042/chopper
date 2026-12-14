@@ -82,21 +82,22 @@
   /* Controles táctiles: solo en pantallas táctiles y en vuelo */
   #touch { display: none; position: fixed; inset: 0; z-index: 12; pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; }
   body.touch:not(.at-title):not(.in-menu) #touch { display: block; }
-  /* de izquierda a derecha: barra de altura, stick de dirección y fuego */
-  #touch .alt { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: calc(var(--panelH, 120px) + 18px); width: 58px;
-                height: min(230px, calc(100vh - var(--panelH, 120px) - 60px)); border-radius: 29px; pointer-events: auto;
+  /* a la derecha, encima del minimapa: stick de dirección y, encima, la barra de altura; a la izquierda, fuego */
+  #touch .stick { position: absolute; right: var(--panelR, 16px); bottom: calc(var(--panelH, 120px) + 8px); width: 110px; height: 110px; border-radius: 50%;
+                  background: rgba(10, 14, 9, .35); border: 2px solid rgba(255, 215, 106, .35); pointer-events: auto; touch-action: none; }
+  #touch .stick .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%;
+                        background: rgba(255, 215, 106, .45); border: 2px solid rgba(255, 215, 106, .8); }
+  #touch .alt { position: absolute; right: calc(var(--panelR, 16px) + 27px); bottom: calc(var(--panelH, 120px) + 128px); width: 56px;
+                height: clamp(80px, calc(100vh - var(--panelH, 120px) - 196px), 200px); /* deja sitio al aviso de arriba */ border-radius: 28px; pointer-events: auto;
                 background: rgba(10, 14, 9, .35); border: 2px solid rgba(255, 215, 106, .35); touch-action: none; }
   #touch .alt span { position: absolute; left: 0; right: 0; text-align: center; color: rgba(255, 215, 106, .6); font-size: 13px; }
-  #touch .alt .up { top: 8px; } #touch .alt .dn { bottom: 8px; }
-  #touch .alt .knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%;
+  #touch .alt .up { top: 6px; } #touch .alt .dn { bottom: 6px; }
+  #touch .alt .knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%;
                       background: rgba(255, 215, 106, .45); border: 2px solid rgba(255, 215, 106, .8); }
-  #touch .stick { position: absolute; left: calc(max(16px, env(safe-area-inset-left)) + 76px); bottom: calc(var(--panelH, 120px) + 18px); width: 116px; height: 116px; border-radius: 50%;
-                  background: rgba(10, 14, 9, .35); border: 2px solid rgba(255, 215, 106, .35); pointer-events: auto; touch-action: none; }
-  #touch .stick .knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%;
-                        background: rgba(255, 215, 106, .45); border: 2px solid rgba(255, 215, 106, .8); }
+  body.touch #toast { max-width: calc(100vw - 24px); white-space: normal; text-align: center; font-size: 11px; letter-spacing: 1px; box-sizing: border-box; }
   #touch button { pointer-events: auto; font: inherit; touch-action: none; }
-  #touch button.fire { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: calc(var(--panelH, 120px) + 18px); width: 104px; height: 104px;
-                       border-radius: 50%; font-size: 15px; letter-spacing: 1px; color: #ff8a6a; background: rgba(10, 14, 9, .45); border: 2px solid rgba(255, 120, 90, .6); }
+  #touch button.fire { position: absolute; left: max(var(--panelL, 18px), env(safe-area-inset-left)); bottom: calc(var(--panelH, 120px) + 8px); width: 78px; height: 78px;
+                       border-radius: 50%; font-size: 13px; letter-spacing: 1px; color: #ff8a6a; background: rgba(10, 14, 9, .45); border: 2px solid rgba(255, 120, 90, .6); }
   #touch button.fire.on { background: rgba(255, 120, 90, .35); color: #fff; }
   /* objetivos (tecla O) */
   #objPanel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -54%); width: min(780px, 94vw); padding: 16px 20px; display: none; pointer-events: none; font-size: 13px; z-index: 15;

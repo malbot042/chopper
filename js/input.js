@@ -180,10 +180,10 @@ const axis = (v, a) => THREE.MathUtils.clamp(v + a, -1, 1);
 const dz = v => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85); // zona muerta
 
 // ---- Controles táctiles ----
-// De izquierda a derecha: barra vertical de altura (arriba sube, abajo baja; al soltarla vuelve al
-// centro), stick de dirección (arriba acelera, los lados giran; en el A-10 arriba es más potencia) y
-// FUEGO. El arma se elige tocando su ficha; el resto (cámara, zoom, T, pausa) está en la ventana del
-// mapa, que se abre tocando el minimapa.
+// A la derecha, encima del minimapa, el stick de dirección (arriba acelera, los lados giran; en el
+// A-10 arriba es más potencia) y, encima de él, la barra vertical de altura (arriba sube, abajo baja;
+// al soltarla vuelve al centro). A la izquierda, FUEGO. El arma se elige tocando su ficha; el resto
+// (cámara, zoom, T, pausa) está en la ventana del mapa, que se abre tocando el minimapa.
 // Aparecen la primera vez que se toca la pantalla (o si el dispositivo es táctil).
 const touchEl = document.getElementById('touch'),
   stickEl = touchEl.querySelector('.stick'),

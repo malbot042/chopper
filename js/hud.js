@@ -541,6 +541,10 @@ function fitPanel() {
   const s = Math.min(1, (innerWidth - 16) / panelEl.offsetWidth, (innerHeight * 0.26) / panelEl.offsetHeight);
   panelEl.style.transform = `translateX(-50%) scale(${s})`;
   document.body.style.setProperty('--panelH', `${Math.ceil(panelEl.offsetHeight * s) + 10}px`);
+  // bordes del panel: los controles táctiles van encima (stick y altura sobre el minimapa, fuego a la izquierda)
+  const r = panelEl.getBoundingClientRect();
+  document.body.style.setProperty('--panelR', `${Math.max(8, Math.round(innerWidth - r.right))}px`);
+  document.body.style.setProperty('--panelL', `${Math.max(8, Math.round(r.left))}px`);
 }
 addEventListener('resize', fitPanel);
 fitPanel();
