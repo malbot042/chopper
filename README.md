@@ -2,30 +2,33 @@
 
 Juego arcade de ataque aéreo en el navegador, hecho con [three.js](https://threejs.org/).
 
-Pilota un helicóptero **AH-64 Apache** o un avión **A-10 Thunderbolt II**. Cumple misiones en el desierto, la selva y la tundra helada: destruye blindados, antiaéreos y radares, y escolta al Black Hawk que rescata a los rehenes.
+Pilota un helicóptero **AH-64 Apache**, un avión **A-10 Thunderbolt II** o un caza **F-14 Tomcat**. Cumple misiones en el desierto, la selva y la tundra helada: destruye blindados, antiaéreos y radares, escolta al Black Hawk que rescata a los rehenes y gánale el cielo a los Su-27, Su-30 y Su-35.
 
 **▶ Jugar:** https://malbot042.github.io/chopper/
 
 ## Aeronaves
 
-| | AH-64 Apache | A-10 Thunderbolt II |
-|---|---|---|
-| Vuelo | Estacionario, avance y desplazamiento lateral | Ala fija, siempre en movimiento |
-| Cañón | M230 de 30 mm | GAU-8 de 30 mm |
-| Armas | Hydra 70, Hellfire guiado, racimo | Hydra 70, Maverick guiado, bombas MK-82 |
-| Despegue y aterrizaje | En cualquier sitio llano | Solo en la pista, partiendo de parado |
-| Rearme | Posado en el helipuerto | Parado en la pista |
-| Rescate de rehenes | Escolta al Black Hawk aliado | Escolta al Black Hawk aliado |
+| | AH-64 Apache | A-10 Thunderbolt II | F-14 Tomcat |
+|---|---|---|---|
+| Papel | Ataque a tierra | Ataque a tierra | Combate aéreo |
+| Vuelo | Estacionario, avance y desplazamiento lateral | Ala fija, siempre en movimiento | Ala de flecha variable, rápido y ágil; techo de 1000 m |
+| Cañón | M230 de 30 mm | GAU-8 de 30 mm | M61 Vulcan de 20 mm |
+| Armas | Hydra 70, Hellfire guiado, racimo | Hydra 70, Maverick guiado, bombas MK-82 | Misiles aire-aire AIM-9 Sidewinder, AIM-7 Sparrow y AIM-54 Phoenix |
+| Despegue y aterrizaje | En cualquier sitio llano | Solo en la pista, partiendo de parado | Solo en la pista, partiendo de parado |
+| Rearme | Posado en el helipuerto | Parado en la pista | Parado en la pista |
 
-En las misiones abiertas a las dos aeronaves puedes cambiar de una a otra en la base (posado en el helipuerto o parado en la pista) con la tecla **T**. La misión sigue donde estaba.
+En las misiones abiertas a varias aeronaves puedes cambiar en la base (posado en el helipuerto o parado en la pista) con la tecla **T**: pasa a la que recomienda la fase en curso o a la siguiente. La misión sigue donde estaba.
+
+**F-14:** sus tres misiles son **solo aire-aire** (no sirven contra blancos de tierra; el cañón sí dispara a todo). Cada uno fija dentro de su alcance y su cono: el Sidewinder de cerca y con un cono amplio, el Sparrow a media distancia y el Phoenix muy lejos pero bien centrado; el blanco fijado lleva un aro rojo. Las **alas** se abren despacio (despegue, aterrizaje, virajes lentos, en los que vira mejor) y se pliegan hacia atrás al ganar velocidad. **Q / E** hacen un **tonel** a la izquierda o a la derecha: una vuelta completa sobre su eje que acaba nivelado y lo desplaza a un lado; mientras dura, las balas enemigas fallan más y, con **bengalas (X)** en el aire, los misiles se van tras ellas.
 
 ## Misiones
 
-Hay 12 misiones repartidas en tres escenarios. Tres son exclusivas del A-10 y dos son coordinadas.
+Hay 14 misiones de ataque a tierra repartidas en tres escenarios (tres son exclusivas del A-10 y cuatro, coordinadas) y 3 de combate aéreo para el F-14.
 
-- **Desierto:** Operación Escorpión, Rescate en el desierto, Operación Tenaza (coordinada), Fuego en la refinería, Caza del convoy.
+- **Desierto:** Operación Escorpión, Rescate en el desierto, Operación Tenaza (coordinada), Fuego en la refinería, Caza del convoy, Cielo cerrado (coordinada, con fase aérea).
 - **Selva:** Río Negro, La aldea, Nido de víboras.
-- **Tundra helada:** Ojo polar, Aurora (coordinada), Martillo de hielo, Ventisca.
+- **Tundra helada:** Ojo polar, Aurora (coordinada), Martillo de hielo, Ventisca, Paso del norte (coordinada, con fase aérea).
+- **Combate aéreo** (menú principal, solo F-14): Patrulla de combate (desierto), Superioridad aérea (selva) y Alas rojas (tundra), y **Entrenamiento** en cada escenario.
 
 Cada misión tiene objetivos principales, que hay que cumplir para completarla, y secundarios.
 
@@ -41,29 +44,31 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 - **Daños por sistemas:** por debajo del 50 % de blindaje el motor pierde potencia (menos velocidad y ascenso); por debajo del 30 % la aeronave echa humo. Si el Apache se queda sin blindaje con algo de altura, el motor se para y entra en **autorrotación**: cae despacio y, si lo posas lento y en suelo llano, la tripulación se salva y no cuenta como derribo.
 - **Reglas de enfrentamiento:** por los pueblos circulan coches civiles (puntos blancos en el minimapa, sin aro rojo) y los pueblos no son objetivo. Destruir un coche o hacer estallar munición dentro de un pueblo cuenta como daño civil: salta un aviso y pierdes la estrella de misión limpia. Los misiles guiados no fijan coches civiles.
 - **Valoración:** al cumplir una misión recibes de 1 a 3 estrellas: ★ cumplida, ★ limpia (sin derribos, sin rehenes perdidos, sin daños civiles y con menos de 100 de daño recibido) y ★ completa (todos los objetivos secundarios).
-- **Vuelo libre** (menú principal): modo de pruebas sin misión, en cualquier escenario y con cualquier aeronave. Aparece un grupo enemigo al azar (tanques, antiaéreo, SAM, helicóptero, camiones o infantería) a unos cientos de metros, marcado como objetivo preferente; al destruirlo aparece otro. Disparan según la dificultad, que también decide cuántas unidades trae cada grupo.
-- **Misiones:** el menú las lista todas, sin elegir antes la aeronave; en la ficha se despega con el Apache o con el A-10 (con las que admita la misión) y en la base se puede cambiar de una a otra (T).
+- **Vuelo libre** (menú principal): modo de pruebas sin misión, en cualquier escenario y con cualquier aeronave. Aparece un grupo enemigo al azar (tanques, antiaéreo, SAM, helicóptero, camiones o infantería) a unos cientos de metros, marcado como objetivo preferente; al destruirlo aparece otro. Disparan según la dificultad, que también decide cuántas unidades trae cada grupo. Con el F-14 solo hay blancos aéreos: es el entrenamiento.
+- **Combate aéreo:** los cazas enemigos (**Su-27**, **Su-30** biplaza con canards y **Su-35**, cada uno más ágil, resistente y con más misiles) patrullan hasta que despegas; entonces te persiguen apuntando por delante, disparan el cañón de cerca y misiles de lejos (bengalas, X), y rompen en viraje cerrado soltando bengalas si los tienes a la cola o les llega un misil. La dificultad decide su pericia: cuánto viran, cada cuánto disparan y cuánto aciertan sus bengalas. En las misiones llegan por **oleadas**; en el **entrenamiento**, uno tras otro, cada vez mejores (Su-27, Su-30, Su-35). Mientras hay uno en combate, el aviso es «BANDIDO EN COMBATE».
+- **Misiones coordinadas con fase aérea** (Cielo cerrado, Paso del norte): en la fase 1 el **F-14** derriba los cazas enemigos; después el A-10 y el Apache atacan en tierra. Los cazas atacan a cualquier aeronave que despegue, así que conviene empezar por el F-14 y relevarse en la base (T). Los derribos y las oleadas se conservan al cambiar de aeronave.
+- **Misiones:** el menú las lista todas, sin elegir antes la aeronave; en la ficha se despega con cualquiera de las que admita la misión y en la base se puede cambiar (T).
 - **Progreso:** la lista de misiones muestra el mejor resultado de cada una (estrellas, tiempo y dificultad superada), con cualquier aeronave. Se guarda en el navegador.
 
-- **Campo de batalla:** mide 2,4 × 2,4 km, con varios pueblos, ríos o lagos según el escenario. La base propia está al sur, a más de medio kilómetro del frente.
+- **Campo de batalla:** el frente terrestre mide 2,4 × 2,4 km, con varios pueblos, ríos o lagos según el escenario, dentro de un espacio aéreo de 4 × 4 km para el combate aéreo. La base propia está al sur, a más de medio kilómetro del frente.
 - **Despliegue aleatorio:** en cada partida los grupos enemigos aparecen en sitios distintos y repartidos por todo el frente.
 - **Ficha de la misión:** en el menú, cada misión tiene una ficha con el mapa del despliegue que encontrarás al despegar. Cada grupo aparece con su icono, su nombre y sus unidades. En pleno juego, la tecla O muestra el mismo mapa con el estado real.
 - **Objetivo preferente:** en la ficha del menú (antes de despegar) o en el mapa de la tecla O, un clic sobre un grupo enemigo lo marca en azul, también en sus aros del suelo, y un rombo azul lo señala en pantalla (o una flecha en el borde si queda fuera de la vista). El minimapa traza una línea hacia él con el rumbo y la distancia, la brújula muestra una marca azul en ese rumbo y los misiles guiados (Hellfire o Maverick) lo fijan antes que a otros blancos. Otro clic lo quita, y se anula solo cuando el grupo queda destruido.
 
 ## Controles
 
-| Tecla | Apache | A-10 |
+| Tecla | Apache | A-10 y F-14 |
 |---|---|---|
 | W / S | Avanzar / frenar | Bajar / subir |
 | R / F · AvPág / RePág | Subir / bajar | Acelerar / frenar |
 | A / D | Girar | Virar (alabeo) |
-| Q / E | Desplazamiento lateral | — |
+| Q / E | Desplazamiento lateral | F-14: tonel a la izquierda / a la derecha |
 | Espacio | Disparar el arma seleccionada | Disparar el arma seleccionada |
 | Tab · Mayús+Tab | Siguiente / anterior arma | Siguiente / anterior arma |
 | X | Bengalas | Bengalas |
 | V | Cámara térmica (FLIR): blanco caliente / negro caliente / normal | |
 | 0 | Cañón | Cañón |
-| 1 2 3 | Hydra · Hellfire · racimo | Hydra · Maverick · MK-82 |
+| 1 2 3 | Hydra · Hellfire · racimo | A-10: Hydra · Maverick · MK-82 · F-14: Sidewinder · Sparrow · Phoenix |
 | O | Objetivos y mapa de la misión | |
 | Clic en el mapa (O) | Marcar un grupo enemigo como objetivo preferente | |
 | M | Zoom del minimapa | |
@@ -89,7 +94,7 @@ En los menús: cruceta o stick para moverse, A para aceptar y B para volver.
 
 **Reasignar teclas:** en *Teclado* (menú principal o pausa), cada acción en su columna (Vuelo, Armas, Vista, Misión): elígela, pulsa la tecla nueva (Esc cancela) y queda guardada; si otra acción la usaba, se intercambian. *Restablecer teclas* vuelve a las de fábrica. Esc, las flechas, AvPág/RePág, + − y la rueda no se reasignan. En móvil esta página no aparece.
 
-**Pantalla táctil:** aparecen controles en pantalla al tocarla. A la derecha, encima del minimapa, el **stick** y, encima, la **barra vertical**; a la izquierda, **FUEGO**. En el Apache el stick avanza (arriba) y gira, y la barra sube y baja (al soltarla mantiene la altura). En el A-10 el stick es la palanca de vuelo (los lados viran, arriba sube y abajo baja) y la barra es la velocidad (+ acelera, − frena; al soltarla la mantiene). El arma se elige tocando su ficha en el panel inferior. Las **bengalas se lanzan solas** cuando se acerca un misil (también se pueden lanzar tocando su ficha). Se ve con un ángulo más abierto que en el ordenador.
+**Pantalla táctil:** aparecen controles en pantalla al tocarla. A la derecha, encima del minimapa, el **stick** y, encima, la **barra vertical**; a la izquierda, **FUEGO**. En el Apache el stick avanza (arriba) y gira, y la barra sube y baja (al soltarla mantiene la altura). En el A-10 y el F-14 el stick es la palanca de vuelo (los lados viran, arriba sube y abajo baja) y la barra es la velocidad (+ acelera, − frena; al soltarla la mantiene). El arma se elige tocando su ficha en el panel inferior. Las **bengalas se lanzan solas** cuando se acerca un misil (también se pueden lanzar tocando su ficha). Se ve con un ángulo más abierto que en el ordenador.
 
 **Ventana del mapa:** tocando (o pulsando) el minimapa se abre el mapa de la misión a pantalla completa, con el juego en pausa: los objetivos y su progreso, y los botones de cambiar de aeronave (T), cámara, zoom, cámara térmica y pausa. Tocar un complejo lo marca como objetivo preferente; SEGUIR (o Esc) vuelve al vuelo.
 
@@ -120,11 +125,11 @@ No hace falta compilar ni instalar nada: abre `index.html` en el navegador. thre
 - `sw.js` y `manifest.webmanifest`: modo sin conexión e instalación como aplicación.
 - `favicon.ico` e `icons/`: el icono, generado a partir de `icons/icon.svg`.
 - `js/`: el juego, repartido por secciones en scripts clásicos que comparten el ámbito global (así funciona abriendo `index.html` con `file://`, sin compilar). `index.html` los carga en este orden:
-  `boot` (comprobaciones, manifiesto y service worker, con el índice general en la cabecera), `core` (ajustes, render y escena), `i18n` (idiomas), `missions`, `terrain`, `aircraft`, `input` (teclado, mando y táctil), `flight`, `fx` (audio y partículas), `targets`, `enemies` (IA, misiles SAM y bengalas), `secondary`, `blackhawk` (el UH-60 aliado del rescate), `events` (refuerzos y contraataque), `freeflight` (vuelo libre), `weapons`, `camera`, `hud`, `daylight`, `menus`, `objectives`, `mapwin` (ventana del mapa) y `loop` (bucle principal).
+  `boot` (comprobaciones, manifiesto y service worker, con el índice general en la cabecera), `core` (ajustes, render y escena), `i18n` (idiomas), `missions`, `terrain`, `aircraft`, `input` (teclado, mando y táctil), `flight`, `fx` (audio y partículas), `targets`, `enemies` (IA, misiles SAM y bengalas), `fighters` (cazas Su-27/30/35, oleadas y entrenamiento), `secondary`, `blackhawk` (el UH-60 aliado del rescate), `events` (refuerzos y contraataque), `freeflight` (vuelo libre), `weapons`, `camera`, `hud`, `daylight`, `menus`, `objectives`, `mapwin` (ventana del mapa) y `loop` (bucle principal).
   Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
 - `tools/sw-version.mjs` y `.githooks/pre-commit`: ponen al día la versión de caché y la lista de ficheros de `sw.js` en cada commit.
 
-Puedes abrir directamente una misión con la URL, por ejemplo `index.html#m=escorpion&a=a10`. Añade `&s=<número>` para repetir siempre el mismo despliegue.
+Puedes abrir directamente una misión con la URL, por ejemplo `index.html#m=escorpion&a=a10` o `index.html#m=patrulla&a=f14`. Añade `&s=<número>` para repetir siempre el mismo despliegue.
 
 ## Formato del código
 
