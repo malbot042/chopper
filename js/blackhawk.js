@@ -82,6 +82,7 @@ const bh = {
   aboard: [],
   timer: 0,
   ang: 0,
+  fireT: 0,
 };
 function bhReset() {
   Object.assign(bh, { hp: BH_HP, alive: true, state: 'base', site: null, aboard: [], timer: 0, spin: 0, yaw: 0 });
@@ -181,6 +182,8 @@ function bhThreats(dt) {
 function bhHit(dmg) {
   if (!bh.alive) return;
   bh.hp -= dmg * D().dmg;
+  if (bh.fireT <= 0) beep(420, 0.12, 'sawtooth', 0.03);
+  bh.fireT = 2; // «bajo fuego» durante 2 s desde el último impacto
   for (let i = 0; i < 4; i++)
     emit(
       fire,
@@ -212,6 +215,7 @@ function bhDown() {
 let bhSmokeT = 0;
 function bhStep(dt) {
   const p = bh.pos;
+  bh.fireT -= dt;
   if (bh.state === 'down') {
     // cae girando y arde en el suelo; luego sale otro de la base
     const gh = groundHeightAt(p.x, p.z, 0);
@@ -329,6 +333,26 @@ function bhStep(dt) {
     bh.rotor.rotation.y += dt * 26 * bh.spin;
     bh.tail.rotation.x += dt * 40 * bh.spin;
   }
+}
+// marcador en pantalla: rombo blanco sobre el Black Hawk (o flecha en el borde), con su blindaje
+const bhMark = document.createElement('div');
+bhMark.id = 'bhMark';
+bhMark.innerHTML = '<i></i><span></span><b><u></u></b>';
+document.body.appendChild(bhMark);
+const bhMarkLabel = bhMark.querySelector('span'),
+  bhMarkBar = bhMark.querySelector('u'),
+  _bhm = new THREE.Vector3();
+function updateBhMark() {
+  const show = bh.alive && bh.state !== 'base' && !objOpen && !S.dead;
+  bhMark.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  placeMark(bhMark, _bhm.copy(bh.pos).setY(bh.pos.y + 6));
+  const hp = Math.max(0, bh.hp) / BH_HP;
+  bhMark.classList.toggle('fire', bh.fireT > 0);
+  bhMark.classList.toggle('blink', bh.fireT > 0 && Math.sin(performance.now() / 90) > 0);
+  bhMarkLabel.textContent = `UH-60 ${Math.round(hp * 100)}%`;
+  bhMarkBar.style.width = `${hp * 100}%`;
+  bhMark.style.setProperty('--hp', hp > 0.6 ? '#8fe07a' : hp > 0.3 ? '#ffd76a' : '#ff5a4a');
 }
 // estado para el HUD (aviso del centro superior), o '' si no hay nada que contar
 function bhStatus() {

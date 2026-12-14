@@ -82,5 +82,6 @@ renderer.setAnimationLoop(() => {
   const hdg = ((((-S.yaw * 180) / Math.PI) % 360) + 360) % 360;
   drawPanel(alt, speed, hdg);
   updatePrefMark();
+  updateBhMark();
   renderer.render(scene, camera);
 });

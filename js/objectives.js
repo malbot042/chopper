@@ -436,7 +436,12 @@ function updatePrefMark() {
   prefMark.style.display = pp ? 'block' : 'none';
   if (!pp) return;
   const top = Math.max(...prefUnits().map(t => t.h ?? 2));
-  _pm.set(pp.x, groundHeightAt(pp.x, pp.z, 0) + top + 4, pp.z).project(camera);
+  placeMark(prefMark, _pm.set(pp.x, groundHeightAt(pp.x, pp.z, 0) + top + 4, pp.z));
+  prefLabel.textContent = fmtDist(pp.dist);
+}
+// coloca un marcador de pantalla sobre un punto 3D o, si queda fuera de la vista, como flecha en el borde
+function placeMark(el, p) {
+  _pm.copy(p).project(camera);
   const behind = _pm.z > 1,
     W = innerWidth,
     H = innerHeight;
@@ -450,11 +455,11 @@ function updatePrefMark() {
     sx *= k;
     sy *= k;
   }
-  prefMark.classList.toggle('edge', off);
-  prefMark.style.left = `${((sx + 1) / 2) * W}px`;
-  prefMark.style.top = `${((1 - sy) / 2) * H}px`;
-  prefMark.firstChild.style.transform = off ? `rotate(${Math.atan2(-sy, sx) + Math.PI / 2}rad)` : '';
-  prefLabel.textContent = fmtDist(pp.dist);
+  el.classList.toggle('edge', off);
+  el.style.left = `${((sx + 1) / 2) * W}px`;
+  el.style.top = `${((1 - sy) / 2) * H}px`;
+  el.firstChild.style.transform = off ? `rotate(${Math.atan2(-sy, sx) + Math.PI / 2}rad)` : '';
+  return off;
 }
 // clic en el mapa de la ficha del menú: elige el preferente con el que se despegará
 menuBody.addEventListener('pointerdown', e => {

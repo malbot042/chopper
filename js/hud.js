@@ -461,6 +461,9 @@ function drawToast() {
   } else if (samIncoming()) {
     msg = ammo.flare > 0 ? '¡MISIL! · X BENGALAS' : '¡MISIL! · SIN BENGALAS · ESQUIVA';
     color = C.red;
+  } else if (bh.alive && bh.fireT > 0) {
+    msg = `¡BLACK HAWK BAJO FUEGO! · BLINDAJE ${Math.max(0, Math.round((bh.hp / BH_HP) * 100))}%`;
+    color = C.red;
   } else if (msgT > 0) {
     msg = msgText;
     color = msgColor;

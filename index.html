@@ -102,6 +102,18 @@
   #prefMark.edge i { width: 0; height: 0; border: 12px solid transparent; border-bottom: 20px solid #4aa3ff; border-top: 0;
                      box-shadow: none; filter: drop-shadow(0 0 2px #000); }
   body.at-title #prefMark { display: none !important; }
+  /* Black Hawk aliado: rombo blanco con su blindaje; rojo y parpadeando si le disparan */
+  #bhMark { position: fixed; z-index: 9; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center;
+            color: #e8f4ff; font: bold 11px ui-monospace, monospace; text-shadow: 0 0 3px #000, 0 0 3px #000; --c: #e8f4ff; }
+  #bhMark i { display: block; width: 12px; height: 12px; margin: 0 auto 4px; border: 3px solid var(--c); transform: rotate(45deg);
+              box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+  #bhMark.edge i { width: 0; height: 0; border: 10px solid transparent; border-bottom: 16px solid var(--c); border-top: 0; box-shadow: none;
+                   filter: drop-shadow(0 0 2px #000); }
+  #bhMark b { display: block; width: 46px; height: 5px; margin: 3px auto 0; background: rgba(0,0,0,.55); border: 1px solid rgba(0,0,0,.7); }
+  #bhMark b u { display: block; height: 100%; background: var(--hp, #8fe07a); }
+  #bhMark.fire { --c: #ff5a4a; color: #ff8a7a; }
+  #bhMark.fire.blink i { opacity: .25; }
+  body.at-title #bhMark { display: none !important; }
   .brief { display: flex; gap: 22px; align-items: flex-start; }
   .btext { flex: 1; min-width: 0; }
   .bdesc { font-size: 13px; line-height: 1.45; opacity: .85; margin: 8px 0 4px; }
