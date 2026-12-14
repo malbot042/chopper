@@ -48,7 +48,8 @@ const SCENARIOS = {
     patch: ['rgba(30,55,22,0.35)', 'rgba(115,92,58,0.25)'],
     rock: '#5f6152',
     veg: 'jungle',
-    vegN: 4000,
+    vegN: 2200, // menos árboles y algo mayores (vegScale): la misma selva cerrada con menos carga
+    vegScale: 1.25,
     mm: '#3f5a2a',
     mmTree: '#1f3a1c',
     bld: ['#8a6a4a', '#7a5c3e', '#9c7f5c', '#5e4a34'],

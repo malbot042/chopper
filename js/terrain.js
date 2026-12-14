@@ -308,7 +308,7 @@ const vegLists = Array.from({ length: NT * NT }, () => []);
 let nVeg = 0;
 for (let i = 0; i < SC.vegN * 3 && nVeg < SC.vegN * 1.5; i++) {
   const [x, z] = scatter(nVeg < SC.vegN),
-    s = 0.8 + rnd() * 0.45,
+    s = (0.8 + rnd() * 0.45) * (SC.vegScale ?? 1),
     ry = rnd() * 6;
   if (inTown(x * MX, z, 6) || nearBase(x, z) || Math.abs(x - BASE.x) < 7 || inWater(x, z, 3)) continue;
   _o.position.set(x, 0, z);
@@ -319,4 +319,34 @@ for (let i = 0; i < SC.vegN * 3 && nVeg < SC.vegN * 1.5; i++) {
   nVeg++;
   obstacles.push({ x, z, hw: VEG.hw * s, hd: VEG.hw * s, h: VEG.h * s, tree: true });
 }
-const vegMeshes = instancedTiles(VEG.parts, vegLists);
+// Las piezas de cada árbol (tronco y copas) se funden en una sola geometría con el color en los
+// vértices: una malla repetida por casilla en vez de una por pieza (hasta 7 en la palmera). Menos
+// llamadas de dibujo, también en la pasada de sombras.
+function mergeParts(parts) {
+  const pos = [],
+    nor = [],
+    col = [];
+  for (const p of parts) {
+    const g = (p.geo.index ? p.geo.toNonIndexed() : p.geo.clone()).applyMatrix4(p.m);
+    const a = g.attributes.position,
+      n = g.attributes.normal,
+      c = p.mat.color; // ya en espacio lineal, como los colores de vértice
+    for (let i = 0; i < a.count; i++) {
+      pos.push(a.getX(i), a.getY(i), a.getZ(i));
+      nor.push(n.getX(i), n.getY(i), n.getZ(i));
+      col.push(c.r, c.g, c.b);
+    }
+    g.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeBoundingSphere();
+  return {
+    geo,
+    mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }),
+    m: null,
+  };
+}
+const vegMeshes = instancedTiles([mergeParts(VEG.parts)], vegLists);
