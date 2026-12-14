@@ -385,6 +385,23 @@ function drawMinimap() {
     ctx.fillText(`${Math.round(pp.brg).toString().padStart(3, '0')}° ${fmtDist(pp.dist)}`, MM - 3, MM - 14);
     ctx.textAlign = 'left';
   }
+  // Black Hawk aliado: rombo blanco (solo en misiones con rehenes)
+  if (bh.alive && bh.state !== 'base') {
+    const [x, y] = toMM(bh.pos.x, bh.pos.z);
+    if (x > -4 && y > -4 && x < MM + 4 && y < MM + 4) {
+      ctx.fillStyle = '#e8f4ff';
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 4.5);
+      ctx.lineTo(x + 4.5, y);
+      ctx.lineTo(x, y + 4.5);
+      ctx.lineTo(x - 4.5, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
   // base: si queda fuera, una flecha verde en el borde señala hacia ella
   const [bx, by] = toMM(BASE.x, BASE.z);
   const inside = bx > 6 && by > 6 && bx < MM - 6 && by < MM - 6;
@@ -447,12 +464,12 @@ function drawToast() {
   } else if (msgT > 0) {
     msg = msgText;
     color = msgColor;
-  } else if (hostRunning) {
-    msg = 'EMBARCANDO REHENES';
-    color = C.grn;
-  } else if (aboard) {
-    msg = `${aboard} REHENES A BORDO · LLÉVALOS A LA BASE`;
-    color = C.grn;
+  } else if (relayMsg()) {
+    msg = relayMsg();
+    color = C.yel;
+  } else if (bhStatus()) {
+    msg = bhStatus();
+    color = bh.state === 'holding' ? C.yel : C.grn;
   } else if (A10 && outOfZone) {
     msg = 'FUERA DE ZONA · VIRANDO';
     color = C.yel;

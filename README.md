@@ -2,7 +2,7 @@
 
 Juego arcade de ataque aéreo en el navegador, hecho con [three.js](https://threejs.org/).
 
-Pilota un helicóptero **AH-64 Apache** o un avión **A-10 Thunderbolt II**. Cumple misiones en el desierto, la selva y la tundra helada: destruye blindados, antiaéreos y radares, y rescata rehenes.
+Pilota un helicóptero **AH-64 Apache** o un avión **A-10 Thunderbolt II**. Cumple misiones en el desierto, la selva y la tundra helada: destruye blindados, antiaéreos y radares, y escolta al Black Hawk que rescata a los rehenes.
 
 **▶ Jugar:** https://malbot042.github.io/chopper/
 
@@ -15,21 +15,23 @@ Pilota un helicóptero **AH-64 Apache** o un avión **A-10 Thunderbolt II**. Cum
 | Armas | Hydra 70, Hellfire guiado, racimo | Hydra 70, Maverick guiado, bombas MK-82 |
 | Despegue y aterrizaje | En cualquier sitio llano | Solo en la pista, partiendo de parado |
 | Rearme | Posado en el helipuerto | Parado en la pista |
-| Rescate de rehenes | Sí (hasta 8 a bordo) | No |
+| Rescate de rehenes | Escolta al Black Hawk aliado | Escolta al Black Hawk aliado |
 
 En las misiones abiertas a las dos aeronaves puedes cambiar de una a otra en la base (posado en el helipuerto o parado en la pista) con la tecla **T**. La misión sigue donde estaba.
 
 ## Misiones
 
-Hay 10 misiones repartidas en tres escenarios. Algunas son exclusivas de una aeronave.
+Hay 12 misiones repartidas en tres escenarios. Tres son exclusivas del A-10 y dos son coordinadas.
 
-- **Desierto:** Operación Escorpión, Rescate en el desierto, Fuego en la refinería, Caza del convoy.
+- **Desierto:** Operación Escorpión, Rescate en el desierto, Operación Tenaza (coordinada), Fuego en la refinería, Caza del convoy.
 - **Selva:** Río Negro, La aldea, Nido de víboras.
-- **Tundra helada:** Ojo polar, Martillo de hielo, Ventisca.
+- **Tundra helada:** Ojo polar, Aurora (coordinada), Martillo de hielo, Ventisca.
 
 Cada misión tiene objetivos principales, que hay que cumplir para completarla, y secundarios.
 
 - **Enemigos:** tanques, camiones, antiaéreos, infantería, cuarteles, refinerías y radares; lanzaderas **SAM**, cuyos misiles te persiguen hasta que los desvías con **bengalas (X)**; **helicópteros** que patrullan y, al verte, te rodean y disparan; y **convoyes** que recorren su ruta de ida y vuelta.
+- **Misiones coordinadas:** se juegan por fases, cada una con su aeronave. En la fase 1 el **A-10** destruye las lanzaderas SAM, el radar y los antiaéreos. Cuando la cumples, vuelve a la base y pulsa **T** para relevarlo por el **Apache**, que en la fase 2 limpia los blindados y la **zona de recogida** (ningún enemigo armado cerca de los rehenes). En la fase 3 el Black Hawk sale a por los rehenes, y lo puedes escoltar con cualquiera de los dos. La misión empieza siempre con el A-10. La ficha y el panel de objetivos (O) agrupan los objetivos por fases, y el aviso superior recuerda la orden de la fase o el relevo pendiente.
+- **Rescate de rehenes:** ni el Apache ni el A-10 llevan pasajeros; los recoge un **UH-60 Black Hawk** aliado que controla el juego. Cuando eliminas a los enemigos armados que rodean un grupo de rehenes, el Black Hawk despega de su helipuerto en la base, aterriza junto a ellos, los sube a bordo y vuelve. Antiaéreos, lanzaderas SAM, helicópteros, tanques e infantería le disparan por el camino: escóltalo. Si la zona vuelve a tener enemigos, espera dando vueltas; si lo derriban, se pierden los rehenes a bordo y sale otro de la base al cabo de 40 segundos. Aparece en el minimapa como un rombo blanco y en el mapa (O) con su ruta.
 - **Progreso:** las misiones cumplidas quedan marcadas en la lista con ✓, el mejor tiempo de cada aeronave y la dificultad superada. Se guardan en el navegador.
 
 - **Campo de batalla:** mide 2,4 × 2,4 km, con varios pueblos, ríos o lagos según el escenario. La base propia está al sur, a más de medio kilómetro del frente.
@@ -101,7 +103,7 @@ No hace falta compilar ni instalar nada: abre `index.html` en el navegador. thre
 - `sw.js` y `manifest.webmanifest`: modo sin conexión e instalación como aplicación.
 - `favicon.ico` e `icons/`: el icono, generado a partir de `icons/icon.svg`.
 - `js/`: el juego, repartido por secciones en scripts clásicos que comparten el ámbito global (así funciona abriendo `index.html` con `file://`, sin compilar). `index.html` los carga en este orden:
-  `boot` (comprobaciones, manifiesto y service worker, con el índice general en la cabecera), `core` (ajustes, render y escena), `missions`, `terrain`, `aircraft`, `input` (teclado, mando y táctil), `flight`, `fx` (audio y partículas), `targets`, `enemies` (IA, misiles SAM y bengalas), `secondary`, `weapons`, `camera`, `hud`, `daylight`, `menus`, `objectives` y `loop` (bucle principal).
+  `boot` (comprobaciones, manifiesto y service worker, con el índice general en la cabecera), `core` (ajustes, render y escena), `missions`, `terrain`, `aircraft`, `input` (teclado, mando y táctil), `flight`, `fx` (audio y partículas), `targets`, `enemies` (IA, misiles SAM y bengalas), `secondary`, `blackhawk` (el UH-60 aliado del rescate), `weapons`, `camera`, `hud`, `daylight`, `menus`, `objectives` y `loop` (bucle principal).
   Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
 - `tools/sw-version.mjs` y `.githooks/pre-commit`: ponen al día la versión de caché y la lista de ficheros de `sw.js` en cada commit.
 

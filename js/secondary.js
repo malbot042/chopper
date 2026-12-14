@@ -294,9 +294,9 @@ for (const e of LAYOUT.entries) {
 }
 
 // ---- rescate ----
-const CAPACITY = 8;
-let aboard = 0,
-  rescued = 0,
+// Los rehenes los recoge el Black Hawk aliado (js/blackhawk.js): cuando aterriza junto a ellos,
+// corren a la puerta y suben a bordo.
+let rescued = 0,
   msgText = '',
   msgColor = '',
   msgT = 0;
@@ -309,22 +309,22 @@ const radarUp = () => targets.some(t => t.kind === 'radar' && t.alive);
 
 function hostagesStep(dt) {
   msgT -= dt;
-  const landed = !S.dead && S.pos.y < P.minAlt + 0.6 && S.vel.length() < 3 && groundHeightAt(S.pos.x, S.pos.z, 0) === 0;
   let running = 0;
+  const loading = bh.state === 'loading';
   for (const t of targets) {
     if (t.kind !== 'rehén' || !t.alive) continue;
     const gp = t.group.position,
-      dx = S.pos.x - gp.x,
-      dz = S.pos.z - gp.z,
+      dx = bh.pos.x - gp.x,
+      dz = bh.pos.z - gp.z,
       dist = Math.hypot(dx, dz);
     if (t.state === 'waiting') {
       t.walk += dt * 6; // agita los brazos
       t.arms[0].rotation.z = -2.6 + Math.sin(t.walk) * 0.35;
       t.arms[1].rotation.z = 2.6 - Math.sin(t.walk) * 0.35;
-      if (landed && dist < 16 && aboard + running < CAPACITY) t.state = 'running';
+      if (loading && t.site === bh.site) t.state = 'running';
     }
     if (t.state === 'running') {
-      if (!landed) {
+      if (!loading) {
         t.state = 'waiting';
         continue;
       }
@@ -337,25 +337,13 @@ function hostagesStep(dt) {
       t.legs[1].rotation.x = -Math.sin(t.walk) * 0.7;
       t.arms[0].rotation.z = -0.3;
       t.arms[1].rotation.z = 0.3;
-      if (dist < 2.3) {
+      if (dist < 2.6) {
         t.state = 'aboard';
         t.group.visible = false;
-        aboard++;
-        beep(660 + aboard * 60, 0.08, 'triangle', 0.05);
+        bh.aboard.push(t);
+        beep(660 + bh.aboard.length * 60, 0.08, 'triangle', 0.05);
       }
     }
-  }
-  // entrega en el helipuerto
-  if (aboard > 0 && landed && Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < 7) {
-    for (const t of targets)
-      if (t.kind === 'rehén' && t.state === 'aboard') {
-        t.state = 'rescued';
-        t.alive = false;
-      }
-    rescued += aboard;
-    flashMsg(`${aboard} REHENES A SALVO`, C.grn, 3);
-    [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.3, 'triangle', 0.05), i * 90));
-    aboard = 0;
   }
   return running;
 }

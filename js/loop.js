@@ -35,6 +35,7 @@ renderer.setAnimationLoop(() => {
     weaponsStep(STEP);
     enemiesStep(STEP);
     hostRunning = hostagesStep(STEP);
+    bhStep(STEP);
     acc -= STEP;
   }
 

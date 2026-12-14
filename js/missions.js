@@ -104,9 +104,17 @@ const O = {
   hostages: { label: 'Rescatar a los rehenes', kinds: ['rehén'], rescue: true },
   sam: { label: 'Destruir las lanzaderas SAM', kinds: ['sam'] },
   helis: { label: 'Derribar los helicópteros', kinds: ['helicóptero'] },
+  // zona de recogida: ningún enemigo armado cerca de cada grupo de rehenes (ver blackhawk.js)
+  lz: { label: 'Despejar la zona de recogida', kinds: ['rehén'], lz: true, icon: 'lz' },
 };
 const pri = o => ({ ...o, primary: true });
-// aircraft: qué aeronaves pueden volarla (por defecto las dos). Sin rehenes para el A-10.
+// objetivo de una fase de misión coordinada (siempre principal)
+const ph = (phase, o) => ({ ...o, primary: true, phase });
+// aircraft: qué aeronaves pueden volarla (por defecto las dos).
+// phases: misión coordinada por fases. Cada fase la vuela una aeronave (aircraft) y se cumple al
+// cumplir sus objetivos (ph(n, …)); para pasar a la siguiente se vuelve a la base y se releva al
+// otro aparato con T. La fase de rescate (sin aeronave) la vuela cualquiera de los dos: el Black
+// Hawk solo despega cuando se llega a ella y la zona de recogida está despejada.
 const MISSIONS = [
   {
     id: 'escorpion',
@@ -130,11 +138,32 @@ const MISSIONS = [
   {
     id: 'rescate',
     scenario: 'desierto',
-    aircraft: ['apache'],
     name: 'Rescate en el desierto',
-    desc: 'Dos complejos enemigos retienen a civiles. Aterriza junto a ellos, súbelos a bordo y tráelos a la base.',
+    desc: 'Dos complejos enemigos retienen a civiles. Despeja cada complejo y escolta al Black Hawk que irá a por ellos.',
     groups: ['compoundA', 'compoundB', 'squads', 'aa', 'tanksW'],
     objectives: [pri(O.hostages), O.barracks, O.aa, O.troops, O.tanks],
+  },
+  {
+    id: 'tenaza',
+    scenario: 'desierto',
+    name: 'Operación Tenaza',
+    desc: 'Rehenes retenidos bajo un paraguas de misiles y blindados. El A-10 abre paso contra las defensas antiaéreas; después el Apache limpia la zona de recogida para el Black Hawk.',
+    groups: ['sam', 'radar', 'aa', 'tanksN', 'tanksW', 'compoundA', 'compoundB', 'squads'],
+    phases: [
+      { aircraft: 'a10', name: 'Defensas antiaéreas', order: 'DESTRUYE LAS SAM, EL RADAR Y LOS ANTIAÉREOS' },
+      { aircraft: 'apache', name: 'Blindados y zona de recogida', order: 'DESTRUYE LOS TANQUES Y DESPEJA LA ZONA' },
+      { aircraft: null, name: 'Rescate', order: 'ESCOLTA AL BLACK HAWK' },
+    ],
+    objectives: [
+      ph(1, O.sam),
+      ph(1, O.radar),
+      ph(1, O.aa),
+      ph(2, O.tanks),
+      ph(2, O.lz),
+      ph(3, O.hostages),
+      O.troops,
+      O.barracks,
+    ],
   },
   {
     id: 'refineria',
@@ -164,7 +193,6 @@ const MISSIONS = [
   {
     id: 'aldea',
     scenario: 'selva',
-    aircraft: ['apache'],
     name: 'La aldea',
     desc: 'Cooperantes secuestrados en dos campamentos ocultos bajo los árboles. Ve a por ellos volando bajo.',
     groups: ['compoundA', 'compoundB', 'squads', 'aa'],
@@ -188,6 +216,28 @@ const MISSIONS = [
     objectives: [pri(O.radar), pri(O.refinery), O.aa, O.tanks, O.troops, O.sam, O.helis],
   },
   {
+    id: 'aurora',
+    scenario: 'nieve',
+    name: 'Aurora',
+    desc: 'Una expedición prisionera en la tundra, vigilada por lanzaderas SAM, helicópteros y blindados. Coordina el A-10 y el Apache para que el Black Hawk pueda llegar.',
+    groups: ['sam', 'radar', 'aa', 'tanksW', 'compoundA', 'squads', 'helis'],
+    phases: [
+      { aircraft: 'a10', name: 'Defensas antiaéreas', order: 'DESTRUYE LAS SAM, EL RADAR Y LOS ANTIAÉREOS' },
+      { aircraft: 'apache', name: 'Blindados, helicópteros y zona', order: 'LIMPIA BLINDADOS, HELICÓPTEROS Y LA ZONA' },
+      { aircraft: null, name: 'Rescate', order: 'ESCOLTA AL BLACK HAWK' },
+    ],
+    objectives: [
+      ph(1, O.sam),
+      ph(1, O.radar),
+      ph(1, O.aa),
+      ph(2, O.tanks),
+      ph(2, O.helis),
+      ph(2, O.lz),
+      ph(3, O.hostages),
+      O.troops,
+    ],
+  },
+  {
     id: 'martillo',
     scenario: 'nieve',
     aircraft: ['a10'],
@@ -199,7 +249,6 @@ const MISSIONS = [
   {
     id: 'ventisca',
     scenario: 'nieve',
-    aircraft: ['apache'],
     name: 'Ventisca',
     desc: 'Una expedición científica ha caído prisionera. Rescátala y neutraliza la defensa antiaérea.',
     groups: ['compoundA', 'compoundB', 'aa', 'squads', 'tanksW', 'helis'],
@@ -212,8 +261,8 @@ const A10 = AIRCRAFT === 'a10';
 const MISSION = MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
 const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
   MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste
-// objetivos que cuentan para una aeronave (el A-10 no puede rescatar rehenes)
-const objectivesOf = (m, a = AIRCRAFT) => m.objectives.filter(o => !(o.rescue && a === 'a10'));
+// objetivos que cuentan para una aeronave (hoy, todos: el rescate lo hace el Black Hawk aliado)
+const objectivesOf = m => m.objectives;
 const BASE = { x: BASE0.x * MX, z: BASE0.z };
 const RW = { x: BASE.x + MX * 100, z: BASE.z - 10, len: 360, w: 14 }; // pista del A-10
 

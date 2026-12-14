@@ -22,11 +22,16 @@ const angleTo = (a, target, maxStep) => {
 };
 const angleDiff = (a, b) => Math.abs(THREE.MathUtils.euclideanModulo(a - b + Math.PI, Math.PI * 2) - Math.PI);
 
-function enemyShoot(from, speed, spread, dmg, shell = false) {
+// tgt: otro blanco ({ pos, vel, alive }, el Black Hawk aliado); por defecto, tu aeronave
+function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null) {
   const b = enemyBullets.find(b => b.life <= 0);
   if (!b) return;
-  const tt = from.distanceTo(S.pos) / speed; // apunta adelantándose a tu movimiento
-  _v.set(S.pos.x + S.vel.x * tt * 0.8, S.pos.y + S.vy * tt * 0.8 + 0.3, S.pos.z + S.vel.z * tt * 0.8)
+  const tp = tgt ? tgt.pos : S.pos,
+    vx = tgt ? tgt.vel.x : S.vel.x,
+    vy = tgt ? tgt.vel.y : S.vy,
+    vz = tgt ? tgt.vel.z : S.vel.z;
+  const tt = from.distanceTo(tp) / speed; // apunta adelantándose al movimiento del blanco
+  _v.set(tp.x + vx * tt * 0.8, tp.y + vy * tt * 0.8 + (tgt ? 1.8 : 0.3), tp.z + vz * tt * 0.8)
     .sub(from)
     .normalize();
   _v.x += rv(spread);
@@ -38,6 +43,7 @@ function enemyShoot(from, speed, spread, dmg, shell = false) {
   b.life = tt + 0.8;
   b.dmg = dmg;
   b.shell = shell;
+  b.tgt = tgt;
   b.m.visible = true;
   emit(fire, from, _v.set(0, 0, 0), 0.06, shell ? 2.2 : 0.8, 0.3, 1, [1, 0.8, 0.4]);
 }
@@ -56,13 +62,6 @@ function hitPlayer(dmg) {
     S.dead = true;
     S.deadTimer = 4;
     losses++;
-    for (const t of targets)
-      if (t.kind === 'rehén' && t.state === 'aboard') {
-        t.state = 'lost';
-        t.alive = false;
-      }
-    if (aboard) flashMsg(`${aboard} REHENES PERDIDOS`, C.red, 3);
-    aboard = 0;
     explode(S.pos.clone(), 2.2, false);
     heli.visible = false;
     S.vel.set(0, 0, 0);
@@ -131,7 +130,8 @@ const samMissiles = [],
   flares = [];
 let flareCd = 0,
   samWarnT = 0;
-function launchSam(src) {
+const _samTp = new THREE.Vector3();
+function launchSam(src, tgt = null) {
   src.updateMatrixWorld(true);
   const pos = src.getWorldPosition(new THREE.Vector3());
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(src.getWorldQuaternion(new THREE.Quaternion()));
@@ -140,7 +140,7 @@ function launchSam(src) {
   samMissileMesh(obj);
   obj.position.copy(pos);
   scene.add(obj);
-  samMissiles.push({ obj, pos, dir, speed: 30, life: 11, decoy: null });
+  samMissiles.push({ obj, pos, dir, speed: 30, life: 11, decoy: null, tgt });
   noise(0.6, 0.12, 700, 200);
   for (let i = 0; i < 10; i++) emit(smoke, pos, _v.set(rv(4), rv(2) + 1, rv(4)), 1.5, 1.2, 4, 0.6, [0.85, 0.84, 0.8]);
 }
@@ -158,7 +158,8 @@ function dropFlares() {
   }
   noise(0.25, 0.09, 2200, 500);
   for (const m of samMissiles)
-    if (!m.decoy && m.pos.distanceTo(S.pos) < 900 && Math.random() < D().flare) m.decoy = flares[flares.length - 1];
+    if (!m.tgt && !m.decoy && m.pos.distanceTo(S.pos) < 900 && Math.random() < D().flare)
+      m.decoy = flares[flares.length - 1];
 }
 function samStep(dt) {
   flareCd -= dt;
@@ -176,7 +177,22 @@ function samStep(dt) {
     const m = samMissiles[i];
     m.life -= dt;
     m.speed = Math.min(110, m.speed + 70 * dt);
-    const goal = m.decoy ? m.decoy.pos : S.dead ? null : S.pos;
+    // tgt: misil contra el Black Hawk, que suelta bengalas solo (con éxito según la dificultad)
+    const tp = m.tgt ? (m.tgt.alive ? _samTp.copy(m.tgt.pos).setY(m.tgt.pos.y + 1.8) : null) : S.dead ? null : S.pos;
+    if (m.tgt && tp && !m.decoy && !m.tried && m.pos.distanceTo(tp) < 140) {
+      m.tried = true;
+      for (const k of [-1, 1])
+        flares.push({
+          pos: tp.clone(),
+          vel: m.tgt.vel
+            .clone()
+            .multiplyScalar(0.4)
+            .add(_v.set(k * 7, -3, rv(4))),
+          life: 3.2,
+        });
+      if (Math.random() < D().flare * 0.75) m.decoy = flares[flares.length - 1];
+    }
+    const goal = m.decoy ? m.decoy.pos : tp;
     if (goal) m.dir.lerp(_v.copy(goal).sub(m.pos).normalize(), Math.min(1, 1.9 * dt)).normalize();
     m.pos.addScaledVector(m.dir, m.speed * dt);
     m.obj.position.copy(m.pos);
@@ -186,21 +202,21 @@ function samStep(dt) {
     emit(smoke, _p, _v.set(rv(0.5), rv(0.5) + 0.3, rv(0.5)), 2.2, 0.7, 3, 0.55, [0.92, 0.91, 0.88]);
     emit(fire, _p, _v.copy(m.dir).multiplyScalar(-10), 0.08, 1, 0.3, 1, [1, 0.85, 0.5], [1, 0.4, 0.1]);
     const ground = groundHeightAt(m.pos.x, m.pos.z, 0);
-    const hit = !m.decoy && !S.dead && m.pos.distanceTo(S.pos) < 4.5;
+    const hit = !m.decoy && tp && m.pos.distanceTo(tp) < 4.5;
     if (hit || m.pos.y < ground + 0.3 || m.life <= 0 || (m.decoy && m.pos.distanceTo(m.decoy.pos) < 4)) {
-      if (hit) hitPlayer(32);
+      if (hit) m.tgt ? bhHit(40) : hitPlayer(32);
       explode(m.pos.clone(), 1.4, false);
       scene.remove(m.obj);
       samMissiles.splice(i, 1);
     }
   }
   // aviso: pitido rápido mientras un misil te persigue
-  if (samMissiles.some(m => !m.decoy) && !S.dead && (samWarnT -= dt) <= 0) {
+  if (samMissiles.some(m => !m.decoy && !m.tgt) && !S.dead && (samWarnT -= dt) <= 0) {
     samWarnT = 0.22;
     beep(1600, 0.06, 'square', 0.035);
   }
 }
-const samIncoming = () => !S.dead && samMissiles.some(m => !m.decoy);
+const samIncoming = () => !S.dead && samMissiles.some(m => !m.decoy && !m.tgt);
 
 function enemiesStep(dt) {
   if (S.dead && (S.deadTimer -= dt) <= 0) respawn();
@@ -325,7 +341,11 @@ function enemiesStep(dt) {
     const p = b.m.position;
     p.addScaledVector(b.vel, dt);
     b.m.lookAt(p.x + b.vel.x, p.y + b.vel.y, p.z + b.vel.z);
-    if (!S.dead && p.distanceToSquared(S.pos) < (b.shell ? 2.6 : 2.0) ** 2) {
+    if (b.tgt && b.tgt.alive && p.distanceToSquared(_w.copy(b.tgt.pos).setY(b.tgt.pos.y + 1.8)) < 3.4 ** 2) {
+      bhHit(b.dmg);
+      if (b.shell) explode(p, 0.6, false);
+      b.life = 0;
+    } else if (!b.tgt && !S.dead && p.distanceToSquared(S.pos) < (b.shell ? 2.6 : 2.0) ** 2) {
       hitPlayer(b.dmg);
       if (b.shell) explode(p, 0.6, false);
       b.life = 0;

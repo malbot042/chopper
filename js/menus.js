@@ -7,18 +7,20 @@ const AIRCRAFT_INFO = {
   apache: {
     name: 'AH-64 APACHE',
     short: 'APACHE',
-    desc: 'Helicóptero de ataque. Vuelo estacionario, cañón de 30 mm, Hydra, Hellfire y racimo. Puede aterrizar y rescatar rehenes.',
+    desc: 'Helicóptero de ataque. Vuelo estacionario, cañón de 30 mm, Hydra, Hellfire y racimo. Escolta al Black Hawk en los rescates.',
   },
   a10: {
     name: 'A-10 THUNDERBOLT II',
     short: 'A-10',
-    desc: 'Avión de apoyo cercano. Rápido y blindado, cañón GAU-8, Maverick y bombas. No puede aterrizar fuera de la pista ni rescatar rehenes.',
+    desc: 'Avión de apoyo cercano. Rápido y blindado, cañón GAU-8, Maverick y bombas. Solo aterriza en la pista.',
   },
 };
 const missionsFor = a => MISSIONS.filter(m => (m.aircraft ?? ['apache', 'a10']).includes(a));
 // cada despegue trae un despliegue nuevo, salvo que la ficha ya haya fijado uno (seed)
 // pref: sitio del objetivo preferente elegido en la ficha (opcional)
-const startMission = (id, a = AIRCRAFT, seed = (Math.random() * 2 ** 31) | 0, pref = null) => {
+// sin aeronave: la de siempre, o la de la primera fase en una misión coordinada
+const startMission = (id, a = null, seed = (Math.random() * 2 ** 31) | 0, pref = null) => {
+  a ??= MISSIONS.find(m => m.id === id)?.phases?.[0].aircraft ?? AIRCRAFT;
   location.hash = `m=${id}&a=${a}&s=${seed}${pref !== null ? `&p=${pref}` : ''}`;
   location.reload();
 };
@@ -53,7 +55,8 @@ const HELP_HTML = `<div class="help">
 <p><b>Amenazas.</b> Los <b>antiaéreos</b> alcanzan a cualquier altura; destruye el <b>radar</b> y perderán precisión. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.</p>
 <p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (X)</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
 <p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
-<p><b>Rehenes</b> (solo Apache). Aterriza junto a ellos: suben a bordo, hasta 8. Llévalos al helipuerto. Cuidado con el fuego amigo.</p></div>`;
+<p><b>Rehenes.</b> Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.</p>
+<p><b>Misiones coordinadas.</b> Por fases: el A-10 destruye las SAM, el radar y los antiaéreos; vuelve a la base y releva al Apache (T), que limpia los blindados y la zona de recogida; entonces sale el Black Hawk.</p></div>`;
 
 const menuEl = $('menu'),
   menuBody = $('menuBody');
@@ -74,7 +77,7 @@ function statsHtml() {
   <tr><td>Dificultad</td><td>${D().name}</td></tr>
   <tr><td>Destruidos</td><td>${kills}</td></tr>
   <tr><td>Secundarios</td><td>${sec.filter(o => objectiveStatus(o).done).length} / ${sec.length}</td></tr>
-  ${AIRCRAFT === 'apache' && hs.length ? `<tr><td>Rehenes a salvo</td><td>${rescued} / ${hs.length}</td></tr>` : ''}
+  ${hs.length ? `<tr><td>Rehenes a salvo</td><td>${rescued} / ${hs.length}</td></tr>` : ''}
   <tr><td>Derribos</td><td>${losses}</td></tr></table>`;
 }
 // marca de misión cumplida en la lista: ✓, mejor tiempo y dificultad superada
@@ -129,7 +132,7 @@ function pages() {
       title: `MISIONES · ${AIRCRAFT_INFO[menuAircraft].short}`,
       items: missionsFor(menuAircraft)
         .map((m, i) => [
-          `<b>${i + 1}. ${m.name}${recordTag(m.id, menuAircraft)}</b><span class="scn">${SCENARIOS[m.scenario].name}</span>`,
+          `<b>${i + 1}. ${m.name}${recordTag(m.id, m.phases ? 'coop' : menuAircraft)}</b><span class="scn">${m.phases ? 'COORDINADA · ' : ''}${SCENARIOS[m.scenario].name}</span>`,
           () => {
             briefMission = m;
             briefSeed = (Math.random() * 2 ** 31) | 0;
@@ -143,7 +146,10 @@ function pages() {
       html: briefHtml(briefMission, menuAircraft, false),
       after: () => drawMissionMap(menuBody.querySelector('canvas'), briefMission, menuAircraft, false),
       items: [
-        ['DESPEGAR', () => startMission(briefMission.id, menuAircraft, briefSeed, briefPref)],
+        [
+          'DESPEGAR',
+          () => startMission(briefMission.id, briefMission.phases ? null : menuAircraft, briefSeed, briefPref),
+        ],
         ['VOLVER', () => go('missions', missionsFor(menuAircraft).indexOf(briefMission))],
       ],
     },

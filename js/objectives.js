@@ -21,11 +21,23 @@ const OBJ_ICON = {
     '<rect x="1" y="7" width="8" height="9" rx="1.5"/><rect x="10" y="9" width="7" height="7" rx="1.5"/><rect x="19" y="1" width="3.5" height="15"/><rect x="17.5" y="5" width="6.5" height="1"/><rect x="17.5" y="10" width="6.5" height="1"/>',
   radar:
     '<path d="M4 1 A9 7 0 0 0 22 1 Z"/><rect x="12" y="7" width="2" height="5"/><path d="M8 16 L12 11.5 L14 11.5 L18 16Z"/>',
+  lz: '<circle cx="13" cy="8" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="4" width="1.8" height="8"/><rect x="15.2" y="4" width="1.8" height="8"/><rect x="10" y="7.1" width="6" height="1.8"/>',
   rehén:
     '<circle cx="13" cy="4.3" r="2.3"/><rect x="10.6" y="6.8" width="4.8" height="5.2" rx="1"/><rect x="10.8" y="11.6" width="1.8" height="4.4"/><rect x="13.4" y="11.6" width="1.8" height="4.4"/><path d="M10.8 7.6 L7 1.2 L8.3 0.5 L12 6.6Z M15.2 7.6 L19 1.2 L17.7 0.5 L14 6.6Z"/>',
 };
 function objectiveStatus(o) {
   const list = targets.filter(t => o.kinds.includes(t.kind));
+  if (o.lz) {
+    // una por grupo de rehenes: despejada si ya no queda nadie esperando o no hay enemigos armados cerca
+    const sites = [...new Set(list.map(t => t.site))].map(site => {
+      const wait = list.filter(t => t.site === site && t.alive && (t.state === 'waiting' || t.state === 'running'));
+      const x = wait.reduce((a, t) => a + t.group.position.x, 0) / (wait.length || 1),
+        z = wait.reduce((a, t) => a + t.group.position.z, 0) / (wait.length || 1);
+      return { site, clear: !wait.length || !hostileNear(x, z) };
+    });
+    const ok = sites.filter(s => s.clear).length;
+    return { list: [], sites, total: sites.length, count: ok, done: sites.length > 0 && ok === sites.length };
+  }
   if (o.rescue) {
     const ok = list.filter(t => t.state === 'rescued').length,
       open = list.filter(t => ['waiting', 'running', 'aboard'].includes(t.state)).length;
@@ -34,6 +46,43 @@ function objectiveStatus(o) {
   const dead = list.filter(t => !t.alive).length;
   return { list, total: list.length, count: dead, done: list.length > 0 && dead === list.length };
 }
+// ---- Misiones coordinadas por fases ----
+// fase en curso (índice 0…): la primera con objetivos sin cumplir; phases.length si están todas
+function phaseNow(m = MISSION) {
+  if (!m?.phases) return -1;
+  for (let i = 0; i < m.phases.length; i++)
+    if (
+      m.objectives
+        .filter(o => o.phase === i + 1)
+        .some(o => {
+          const st = objectiveStatus(o);
+          return st.total && !st.done;
+        })
+    )
+      return i;
+  return m.phases.length;
+}
+// la fase más avanzada alcanzada (no retrocede si, por ejemplo, un helicóptero vuelve a la zona)
+let phaseReached = MISSION?.phases ? phaseNow() : -1;
+const phaseOf = () => MISSION?.phases?.[Math.min(phaseReached, MISSION.phases.length - 1)];
+// aeronave que pide la fase actual (null: cualquiera)
+const phaseAircraft = () => (phaseReached < MISSION.phases.length ? phaseOf().aircraft : null);
+const AC_SHORT = { apache: 'APACHE', a10: 'A-10' };
+function phaseMsg() {
+  const p = phaseOf(),
+    n = Math.min(phaseReached, MISSION.phases.length - 1) + 1;
+  return `FASE ${n} · ${p.aircraft ? AC_SHORT[p.aircraft] + ': ' : ''}${p.order}`;
+}
+// aviso de relevo: la fase la vuela la otra aeronave
+function relayMsg() {
+  if (!MISSION?.phases || missionDone) return '';
+  const a = phaseAircraft();
+  if (!a || a === AIRCRAFT) return '';
+  return canSwap()
+    ? `FASE ${phaseReached + 1} · T RELEVO DEL ${AC_SHORT[a]}`
+    : `FASE ${phaseReached + 1} · VUELVE A LA BASE · RELEVO DEL ${AC_SHORT[a]}`;
+}
+
 const objPanel = $('objPanel');
 let objOpen = false,
   objT = 0;
@@ -45,33 +94,50 @@ function briefHtml(m, a, live) {
     let st;
     if (live) st = objectiveStatus(o);
     else {
-      const n = briefLayout(m)
-        .entries.filter(e => o.kinds.includes(e.kind))
-        .reduce((a, e) => a + e.n, 0);
+      const es = briefLayout(m).entries.filter(e => o.kinds.includes(e.kind));
+      const n = o.lz ? new Set(es.map(e => e.site)).size : es.reduce((a, e) => a + e.n, 0);
       st = { total: n, count: 0, list: [], done: false };
     }
     if (!st.total) return '';
-    const pips = st.list
-      .map(
-        t =>
-          `<i class="${o.rescue ? { waiting: 'host', running: 'host', aboard: 'aboard', rescued: 'ok', lost: 'dead' }[t.state] : t.alive ? '' : 'dead'}"></i>`,
-      )
-      .join('');
-    return `<div class="obj ${st.done ? 'done' : ''} ${o.primary ? '' : 'sec'}"><svg viewBox="0 0 26 16">${OBJ_ICON[o.kinds[0]]}</svg>
+    // una marca por unidad (rehenes según su estado) o, en la zona de recogida, por grupo de rehenes
+    const pips = st.sites
+      ? st.sites.map(x => `<i class="${x.clear ? 'ok' : ''}"></i>`).join('')
+      : st.list
+          .map(
+            t =>
+              `<i class="${o.rescue ? { waiting: 'host', running: 'host', aboard: 'aboard', rescued: 'ok', lost: 'dead' }[t.state] : t.alive ? '' : 'dead'}"></i>`,
+          )
+          .join('');
+    return `<div class="obj ${st.done ? 'done' : ''} ${o.primary ? '' : 'sec'}"><svg viewBox="0 0 26 16">${OBJ_ICON[o.icon ?? o.kinds[0]]}</svg>
     <span>${o.label}</span><b>${st.done ? '✓' : live ? `${st.count}/${st.total}` : `×${st.total}`}</b>${live ? `<div class="icons">${pips}</div>` : ''}</div>`;
   };
+  // misión coordinada: los principales, agrupados por fases (la actual resaltada, las cumplidas en verde)
+  const cur = live ? phaseNow(m) : 0;
+  const primaries = m.phases
+    ? m.phases
+        .map((p, i) => {
+          const cls = live && i < cur ? 'ok' : live && i === cur ? 'cur' : '';
+          const who = p.aircraft ? AIRCRAFT_INFO[p.aircraft].short : 'A-10 o APACHE';
+          return `<div class="objhead ${cls}">FASE ${i + 1} · ${who} · ${p.name.toUpperCase()}${cls === 'ok' ? ' ✓' : ''}</div>${objs
+            .filter(o => o.phase === i + 1)
+            .map(row)
+            .join('')}`;
+        })
+        .join('')
+    : `<div class="objhead">PRINCIPALES</div>${objs
+        .filter(o => o.primary)
+        .map(row)
+        .join('')}`;
+  const who = m.phases ? 'COORDINADA · A-10 Y APACHE' : AIRCRAFT_INFO[a].name;
   return `<div class="brief"><div class="btext">
-  <div class="mname">${m.name}</div><div class="mdesc">${sc.name} · ${AIRCRAFT_INFO[a].name}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
+  <div class="mname">${m.name}</div><div class="mdesc">${sc.name} · ${who}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
   <p class="bdesc">${m.desc}</p>
-  <div class="objhead">PRINCIPALES</div>${objs
-    .filter(o => o.primary)
-    .map(row)
-    .join('')}
+  ${primaries}
   <div class="objhead">SECUNDARIOS</div>${objs
     .filter(o => !o.primary)
     .map(row)
     .join('')}
-  <div class="legend"><i style="background:#ff5a4a"></i>principal <i style="background:#ffb84a"></i>secundario ${a === 'apache' ? '<i style="background:#6fe3ff"></i>rehenes ' : ''}<i style="background:#8fe07a"></i>base</div>
+  <div class="legend"><i style="background:#ff5a4a"></i>principal <i style="background:#ffb84a"></i>secundario ${objectivesOf(m).some(o => o.rescue) ? '<i style="background:#6fe3ff"></i>rehenes <i style="background:#e8f4ff"></i>UH-60 ' : ''}<i style="background:#8fe07a"></i>base</div>
 </div><canvas class="mmap" width="640" height="640"></canvas></div>`;
 }
 // despliegue que enseña la ficha del menú: el de la semilla con la que se despegará
@@ -169,13 +235,12 @@ function drawMissionMap(cv, m, a, live) {
     for (const t of targets) {
       if (t.site === undefined) continue;
       const host = t.kind === 'rehén';
-      if (host && (a === 'a10' || t.state === 'aboard')) continue;
+      if (host && t.state === 'aboard') continue;
       const alive = host ? t.state === 'waiting' || t.state === 'running' : t.alive;
       put(t.site, t.grp, { kind: t.kind, x: t.group.position.x, z: t.group.position.z, alive, host });
     }
   else
     for (const e of briefLayout(m).entries) {
-      if (e.kind === 'rehén' && a === 'a10') continue;
       for (let i = 0; i < e.n; i++)
         put(e.site, e.grp, { kind: e.kind, x: e.x * mx, z: e.z, alive: true, host: e.kind === 'rehén' });
     }
@@ -251,6 +316,30 @@ function drawMissionMap(cv, m, a, live) {
       drawMissionMap(cv, m, a, live);
       cv._retry = false;
     }, 120);
+  }
+  if (live && bh.alive && targets.some(t => t.kind === 'rehén')) {
+    // Black Hawk aliado: punto blanco y, si va a por rehenes, línea hasta la zona de aterrizaje
+    if (bh.site !== null) {
+      g.setLineDash([3, 5]);
+      g.strokeStyle = 'rgba(232,244,255,.7)';
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.moveTo(px(bh.pos.x), pz(bh.pos.z));
+      const dest = bh.state === 'return' ? BH_PAD : bh.lz;
+      g.lineTo(px(dest.x), pz(dest.z));
+      g.stroke();
+      g.setLineDash([]);
+    }
+    g.fillStyle = '#e8f4ff';
+    g.strokeStyle = '#000';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(px(bh.pos.x), pz(bh.pos.z), 6, 0, 7);
+    g.fill();
+    g.stroke();
+    g.font = 'bold 10px ui-monospace, monospace';
+    g.textAlign = 'center';
+    g.fillText('UH-60', px(bh.pos.x), pz(bh.pos.z) - 10);
   }
   if (live && !S.dead) {
     // nuestra aeronave
@@ -412,6 +501,24 @@ let newRecord = false;
 function checkMission(dt) {
   if (!MISSION) return;
   missionTime += dt;
+  // misión coordinada: al cumplir una fase, aviso y orden de la siguiente
+  if (MISSION.phases && !missionDone) {
+    const now = phaseNow();
+    if (now > phaseReached) {
+      phaseReached = now;
+      if (now < MISSION.phases.length) {
+        const next = phaseOf().aircraft;
+        flashMsg(
+          next && next !== AIRCRAFT
+            ? `FASE ${now} CUMPLIDA · VUELVE A LA BASE Y RELEVA AL ${AC_SHORT[next]} (T)`
+            : `FASE ${now} CUMPLIDA · ${phaseMsg()}`,
+          C.grn,
+          5,
+        );
+        [659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.25, 'triangle', 0.05), i * 110));
+      }
+    }
+  }
   if (
     !missionDone &&
     objectivesOf(MISSION)
@@ -423,7 +530,7 @@ function checkMission(dt) {
   ) {
     missionDone = true;
     endTimer = 3.5;
-    newRecord = recordMission(MISSION.id, AIRCRAFT, missionTime, settings.diff);
+    newRecord = recordMission(MISSION.id, MISSION.phases ? 'coop' : AIRCRAFT, missionTime, settings.diff);
     flashMsg('MISIÓN CUMPLIDA', C.grn, 3.5);
     [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'triangle', 0.05), i * 120));
   }
@@ -438,7 +545,17 @@ const HANDOVER_KEY = 'apache-a10:handover';
 const OTHER = A10 ? 'apache' : 'a10',
   OTHER_NAME = A10 ? 'APACHE' : 'A-10';
 let handedOver = false;
-const canSwap = () => !!MISSION && !MISSION.aircraft && atBase && !aboard && !missionDone && !S.dead && !menuMode;
+// no mientras el Black Hawk lleva rehenes: el cambio recarga la página y se perderían
+// en las coordinadas, solo cuando la fase la vuela el otro aparato (o en la de rescate, libre)
+const canSwap = () =>
+  !!MISSION &&
+  !MISSION.aircraft &&
+  atBase &&
+  !bh.aboard.length &&
+  !missionDone &&
+  !S.dead &&
+  !menuMode &&
+  (!MISSION.phases || phaseAircraft() !== AIRCRAFT);
 function swapAircraft() {
   const state = {
     id: MISSION.id,
@@ -489,6 +606,9 @@ heli.traverse(o => {
 applySettings();
 if (!MISSION) openMenu('title');
 else if (!handedOver) flashMsg(MISSION.name.toUpperCase(), C.yel, 3);
+// misión coordinada: fase alcanzada ya con el estado restaurado tras un relevo, y su orden al despegar
+if (MISSION?.phases) phaseReached = phaseNow();
+if (MISSION?.phases) setTimeout(() => flashMsg(phaseMsg(), C.yel, 5), handedOver ? 3200 : 3000);
 
 let titleT = 0,
   titleFrame = 0;
