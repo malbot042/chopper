@@ -51,6 +51,7 @@ let gunSel = true,
   lockTarget = null,
   rearming = false,
   rearmAcc = 0,
+  readyT = 0, // aviones: tiempo parados en pista sin nada que rearmar
   atBase = false;
 // i: 0 cañón, 1..3 armas del soporte
 function selectWeapon(i) {
@@ -594,6 +595,16 @@ function weaponsStep(dt) {
       beep(520, 0.05, 'triangle', 0.03, 700);
     }
   }
+  // aviones: terminado el rearme y la reparación (o si no hacían falta), a la cabecera de la pista,
+  // en posición de despegue
+  if (PLANE && onPad && !rearming && !baseUnderAttack()) {
+    if ((readyT += dt) > 1 && S.pos.distanceTo(START) > 3) {
+      S.pos.copy(START);
+      S.yaw = S.roll = S.pitch = S.speed = S.vy = 0;
+      S.vel.set(0, 0, 0);
+      flashMsg('LISTO PARA DESPEGAR', C.grn, 2.5);
+    }
+  } else readyT = 0;
 }
 
 const hitEl = document.getElementById('hit');
