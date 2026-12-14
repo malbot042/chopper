@@ -18,6 +18,7 @@
   .sep { width: 1px; align-self: stretch; background: rgba(255, 215, 106, .18); }
   #inst, #minimap { display: block; }
   #weapons { display: flex; gap: 6px; }
+  #weapons .tile { pointer-events: auto; cursor: pointer; touch-action: none; }
   .tile { position: relative; width: 54px; height: 86px; border: 1px solid rgba(255, 255, 255, .15); border-radius: 8px; background: rgba(0, 0, 0, .25);
           display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0 7px; box-sizing: border-box;
           color: #e9e4cf; transition: border-color .15s, background .1s; }
@@ -194,7 +195,6 @@
   <div class="stick"><div class="knob"></div></div>
   <div class="pad">
     <button data-hold="KeyR">▲</button><button data-hold="KeyF">▼</button>
-    <button data-press="Tab">ARMA</button><button data-press="KeyX">BENG</button>
     <button data-hold="Space" class="fire">FUEGO</button>
   </div>
 </div>

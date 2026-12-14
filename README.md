@@ -84,7 +84,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 
 En los menús: cruceta o stick para moverse, A para aceptar y B para volver.
 
-**Pantalla táctil:** aparecen controles en pantalla al tocarla. El stick de la izquierda hace de W/A/S/D (en el A-10, de palanca). A la derecha están ▲▼ (subir/bajar o potencia), ARMA, BENG y FUEGO. Se ve con un ángulo más abierto que en el ordenador.
+**Pantalla táctil:** aparecen controles en pantalla al tocarla. El stick de la izquierda hace de W/A/S/D (en el A-10, de palanca). A la derecha están ▲▼ (subir/bajar o potencia) y FUEGO. El arma se elige tocando su ficha en el panel inferior (la de bengalas las lanza). Se ve con un ángulo más abierto que en el ordenador.
 
 **Ventana del mapa:** tocando (o pulsando) el minimapa se abre el mapa de la misión a pantalla completa, con el juego en pausa: los objetivos y su progreso, y los botones de cambiar de aeronave (T), cámara, zoom, cámara térmica y pausa. Tocar un complejo lo marca como objetivo preferente; SEGUIR (o Esc) vuelve al vuelo.
 

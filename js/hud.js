@@ -46,6 +46,12 @@ for (const [k, key] of [['gun', '0'], ...ROCKETS.map((r, i) => [r.id, String(i +
   el.className = 'tile';
   el.innerHTML = `<span class="key">${key}</span><svg viewBox="0 0 30 36">${ICONS[k]}</svg><span class="n"></span><span class="bar"><i></i></span>`;
   $('weapons').appendChild(el);
+  // tocar (o pulsar) la ficha elige esa arma; la de bengalas las lanza
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    unlockAudio();
+    if (!paused) act(k === 'flare' ? 'KeyX' : `Digit${key}`);
+  });
   tiles[k] = { el, n: el.querySelector('.n'), bar: el.querySelector('.bar i'), last: '' };
 }
 function drawWeaponsHud() {
