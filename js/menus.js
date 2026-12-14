@@ -49,7 +49,7 @@ const keysFixed = () =>
     .join('')}</table>`;
 const helpHtml = () => `<div class="help">
 <p><b>Misión.</b> Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>${keyLabel('obj')}</b> para verlos.</p>
-<p><b>Base.</b> Al sur, amurallada y fuera del alcance enemigo. Posa el Apache en el helipuerto, o aterriza el A-10 en la pista y detente, para <b>rearmar y reparar</b>. El A-10 despega y aterriza siempre en la pista. Los aviones no bajan de 20 m salvo en la pista y su aproximación (marca roja en la cinta de altitud). La defienden dos lanzadores SAM y cuatro antiaéreos propios que derriban cazas y helicópteros enemigos; los cazas no se atreven a entrar en su paraguas (unos 850 m), así que es tu refugio en apuros.</p>
+<p><b>Base.</b> Al sur, amurallada y fuera del alcance enemigo. Posa el Apache en el helipuerto, o aterriza el A-10 en la pista y detente, para <b>rearmar y reparar</b>. El A-10 despega y aterriza siempre en la pista. La defienden dos lanzadores SAM y cuatro antiaéreos propios que derriban cazas y helicópteros enemigos; los cazas no se atreven a entrar en su paraguas (unos 850 m), así que es tu refugio en apuros.</p>
 <p><b>Armas.</b> El cañón y los cohetes impactan en las retículas del suelo. El Hellfire y el Maverick fijan solos el blanco que tengas delante (rombo rojo).</p>
 <p><b>Amenazas.</b> Los <b>antiaéreos</b> alcanzan a cualquier altura; destruye el <b>radar</b> y perderán precisión. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.</p>
 <p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (${keyLabel('flares')})</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
@@ -70,7 +70,7 @@ ${
 
 const helpHtmlEN = () => `<div class="help">
 <p><b>Mission.</b> Complete the <b>primary</b> objectives to finish it; <b>secondary</b> ones add to your rating. Press <b>${keyLabel('obj')}</b> to see them.</p>
-<p><b>Base.</b> To the south, walled and out of enemy range. Set the Apache down on the helipad, or land the A-10 on the runway and stop, to <b>rearm and repair</b>. The A-10 always takes off and lands on the runway. Planes can't go below 20 m except over the runway and its approach (red mark on the altitude tape). Two friendly SAM launchers and four AA guns defend it and shoot down enemy fighters and helicopters; fighters won't enter their umbrella (about 850 m), so it's your refuge when in trouble.</p>
+<p><b>Base.</b> To the south, walled and out of enemy range. Set the Apache down on the helipad, or land the A-10 on the runway and stop, to <b>rearm and repair</b>. The A-10 always takes off and lands on the runway. Two friendly SAM launchers and four AA guns defend it and shoot down enemy fighters and helicopters; fighters won't enter their umbrella (about 850 m), so it's your refuge when in trouble.</p>
 <p><b>Weapons.</b> The cannon and the rockets hit where the reticles on the ground are. The Hellfire and the Maverick lock on by themselves to the target ahead of you (red diamond).</p>
 <p><b>Threats.</b> <b>AA guns</b> reach any altitude; destroy the <b>radar</b> and they lose accuracy. <b>Tanks</b> only hit you if you fly low; <b>infantry</b>, up close.</p>
 <p><b>SAM missiles.</b> Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.</p>

@@ -172,11 +172,6 @@ function drawInstruments(alt, speed, hdg) {
     const yy = bot - ((bot - top) * m) / P.maxAlt;
     ctx.fillRect(tx + 6, yy, m % (step * 2) ? 3 : 6, 1);
   }
-  if (PLANE) {
-    // aviones: altura mínima de vuelo fuera de la pista (flight.js, MIN_FLIGHT)
-    ctx.fillStyle = C.red;
-    ctx.fillRect(tx - 7, bot - ((bot - top) * MIN_FLIGHT) / P.maxAlt - 1, 14, 2);
-  }
   ctx.fillStyle = low ? C.red : C.yel;
   ctx.beginPath();
   ctx.moveTo(tx + 7, y);
