@@ -90,9 +90,6 @@ function step(dt) {
       thr: c(S.vel.dot(fwd) / (P.accel / P.drag)),
       turn: c(S.yawVel / P.yawMax),
       lift: c((S.vy * 3) / P.climb),
-      dThr: false,
-      dTurn: false,
-      dLift: false,
     });
   } else if (!man && manualOn) {
     HH.thr = HH.turn = HH.lift = 0;
@@ -216,8 +213,7 @@ function barrelRoll(dt) {
 // teclas. En manual (opción settings.attHold, Mayús pulsada o Bloq Mayús activo) lo que se marca se
 // conserva al soltar: en los aviones el alabeo (A/D) y la subida o bajada (W/S) (holdRoll, holdVy);
 // en el Apache el avance (W/S), el giro (A/D) y la subida o bajada (R/F) (HH). Se corrige pulsando
-// hacia el otro lado, que se para en cero (hay que soltar y volver a pulsar para pasar al otro lado),
-// y L lo nivela o estabiliza suave. Al entrar congela lo que lleva; al salir, vuelve al automático.
+// hacia el otro lado, de seguido (pasa por el cero sin pararse), y L lo nivela o estabiliza suave. Al entrar congela lo que lleva; al salir, vuelve al automático.
 // El mando y el táctil (sticks que vuelven al centro) se suman encima. En táctil, nunca (la opción
 // ni se ofrece).
 const manualMode = () => !isTouch() && (settings.attHold || held('ShiftLeft', 'ShiftRight') || capsOn);
@@ -227,24 +223,16 @@ const HOLD_ROLL_RATE = 1.3, // rad/s de alabeo con la tecla pulsada
 let holdRoll = 0,
   holdVy = 0,
   leveling = false,
-  levelPrev = false,
-  rollDetent = false,
-  vyDetent = false;
-// mueve v con la tecla (dir) a ritmo rate; al cruzar el cero contra la tecla se queda en 0 hasta soltar
-function holdAxis(v, dir, rate, max, detent) {
-  if (!dir) return [v, false];
-  if (detent) return [v, true];
-  const n = THREE.MathUtils.clamp(v + dir * rate, -max, max);
-  if (v !== 0 && Math.sign(n) !== Math.sign(v)) return [0, true]; // nivelado: tope
-  return [n, false];
-}
+  levelPrev = false;
+// mueve v con la tecla (dir) a ritmo rate, de seguido: pasa por el cero sin pararse
+const holdAxis = (v, dir, rate, max) => THREE.MathUtils.clamp(v + dir * rate, -max, max);
 function attitudeHold(dt, BANK) {
   const kTurn = (held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0),
     kLift = (held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0);
   levelKey(holdRoll || holdVy);
   if (kTurn || kLift) leveling = false;
-  [holdRoll, rollDetent] = holdAxis(holdRoll, kTurn, HOLD_ROLL_RATE * dt, BANK, rollDetent);
-  [holdVy, vyDetent] = holdAxis(holdVy, kLift, HOLD_CLIMB_RATE * P.climbMax * dt, P.climbMax, vyDetent);
+  holdRoll = holdAxis(holdRoll, kTurn, HOLD_ROLL_RATE * dt, BANK);
+  holdVy = holdAxis(holdVy, kLift, HOLD_CLIMB_RATE * P.climbMax * dt, P.climbMax);
   if (leveling) {
     const toward = (v, r) => (Math.abs(v) <= r ? 0 : v - Math.sign(v) * r);
     holdRoll = toward(holdRoll, 1.6 * dt);
@@ -257,7 +245,7 @@ function attitudeHold(dt, BANK) {
   };
 }
 // Apache en manual: avance, giro y subida como fracción (-1…1) de lo máximo
-const HH = { thr: 0, turn: 0, lift: 0, dThr: false, dTurn: false, dLift: false };
+const HH = { thr: 0, turn: 0, lift: 0 };
 const towardZero = (v, r) => (Math.abs(v) <= r ? 0 : v - Math.sign(v) * r);
 function levelKey(any) {
   const lv = held('KeyL');
@@ -273,9 +261,9 @@ function heliHold(dt) {
     kLift = (held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0);
   levelKey(HH.thr || HH.turn || HH.lift);
   if (kThr || kTurn || kLift) leveling = false;
-  [HH.thr, HH.dThr] = holdAxis(HH.thr, kThr, 0.8 * dt, 1, HH.dThr);
-  [HH.turn, HH.dTurn] = holdAxis(HH.turn, kTurn, 1.2 * dt, 1, HH.dTurn);
-  [HH.lift, HH.dLift] = holdAxis(HH.lift, kLift, 1.0 * dt, 1, HH.dLift);
+  HH.thr = holdAxis(HH.thr, kThr, 0.8 * dt, 1);
+  HH.turn = holdAxis(HH.turn, kTurn, 1.2 * dt, 1);
+  HH.lift = holdAxis(HH.lift, kLift, 1.0 * dt, 1);
   if (leveling) {
     HH.thr = towardZero(HH.thr, 1.2 * dt);
     HH.turn = towardZero(HH.turn, 1.5 * dt);
@@ -366,7 +354,6 @@ function stepPlane(dt) {
     if (man && !manualOn) {
       holdRoll = rolling() ? 0 : THREE.MathUtils.clamp(S.roll, -BANK, BANK);
       holdVy = THREE.MathUtils.clamp(S.vy, -P.climbMax, P.climbMax);
-      rollDetent = vyDetent = false;
     } else if (!man && manualOn) {
       holdRoll = holdVy = 0;
       leveling = false;
