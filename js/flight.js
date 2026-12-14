@@ -96,14 +96,18 @@ function step(dt) {
   // límites por eje local
   let vf = S.vel.dot(fwd),
     vs = S.vel.dot(right);
-  vf = THREE.MathUtils.clamp(vf, -P.reverseMax, P.maxSpeed);
+  vf = THREE.MathUtils.clamp(vf, -P.reverseMax, P.maxSpeed * Math.max(engine(), 0.55));
   vs = THREE.MathUtils.clamp(vs, -P.strafeMax, P.strafeMax);
   S.vel.copy(fwd).multiplyScalar(vf).addScaledVector(right, vs);
 
   // altitud
-  S.vy += lift * P.climb * dt;
-  S.vy -= S.vy * 3 * dt;
-  S.vy = THREE.MathUtils.clamp(S.vy, -P.climbMax, P.climbMax);
+  if (S.autorot)
+    S.vy = THREE.MathUtils.damp(S.vy, lift < 0 ? -9 : -5.5, 1.5, dt); // cae; F baja más rápido
+  else {
+    S.vy += (lift > 0 ? lift * engine() : lift) * P.climb * dt;
+    S.vy -= S.vy * 3 * dt;
+    S.vy = THREE.MathUtils.clamp(S.vy, -P.climbMax, P.climbMax);
+  }
 
   const next = S.pos.clone().addScaledVector(S.vel, dt);
   next.y += S.vy * dt;
@@ -123,6 +127,11 @@ function step(dt) {
   }
   const floor = groundHeightAt(next.x, next.z) + P.minAlt;
   if (next.y < floor) {
+    // autorrotación: toma de tierra; despacio y sobre suelo llano se salva, si no, se estrella
+    if (S.autorot) {
+      if (Math.hypot(S.vel.x, S.vel.z) < 9 && groundHeightAt(next.x, next.z, 3) === 0) emergencyLanding();
+      else playerDown();
+    }
     next.y = floor;
     S.vy = Math.max(0, S.vy);
   }
@@ -177,7 +186,7 @@ function stepPlane(dt) {
     return;
   }
 
-  S.speed = THREE.MathUtils.clamp(S.speed + thr * P.accel * dt, P.minSpeed, P.maxSpeed);
+  S.speed = THREE.MathUtils.clamp(S.speed + thr * P.accel * engine() * dt, P.minSpeed, P.maxSpeed * engine());
   // fuera de la zona de operaciones, vira solo hacia el centro
   const edge = WORLD / 2 - 70;
   outOfZone = Math.abs(S.pos.x) > edge || Math.abs(S.pos.z) > edge;
@@ -193,7 +202,7 @@ function stepPlane(dt) {
   fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
   right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
   S.vel.copy(fwd).multiplyScalar(S.speed);
-  S.vy = THREE.MathUtils.damp(S.vy, lift * P.climbMax, 2.5, dt);
+  S.vy = THREE.MathUtils.damp(S.vy, (lift > 0 ? lift * engine() : lift) * P.climbMax, 2.5, dt);
 
   const next = S.pos.clone().addScaledVector(S.vel, dt);
   next.y += S.vy * dt;

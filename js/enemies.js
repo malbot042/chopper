@@ -59,19 +59,70 @@ function hitPlayer(dmg) {
   noise(0.09, 0.14, 4500, 1200);
   for (let i = 0; i < 5; i++)
     emit(fire, S.pos, randomDir(_v).multiplyScalar(8).add(S.vel), 0.25, 0.4, 0.1, 1, [1, 0.9, 0.5], [1, 0.4, 0.1], 15);
-  if (S.armor <= 0) {
+  if (S.armor <= 0 && !S.autorot) {
     S.armor = 0;
-    S.dead = true;
-    S.deadTimer = 4;
-    losses++;
-    explode(S.pos.clone(), 2.2, false);
-    heli.visible = false;
-    S.vel.set(0, 0, 0);
-    S.vy = 0;
+    // Apache con altura: el motor se para pero el rotor sigue girando (autorrotación); hay que posarlo
+    if (!A10 && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > 8) {
+      S.autorot = true;
+      flashMsg('¡MOTOR PARADO! AUTORROTACIÓN · POSA EL APACHE DESPACIO', C.red, 4);
+      [880, 660, 440].forEach((f, i) => setTimeout(() => beep(f, 0.2, 'square', 0.05), i * 150));
+    } else playerDown();
   }
 }
+// derribado: explota y cuenta como derribo
+function playerDown() {
+  S.autorot = false;
+  S.ditched = false;
+  S.armor = 0;
+  S.dead = true;
+  S.deadTimer = 4;
+  losses++;
+  explode(S.pos.clone(), 2.2, false);
+  heli.visible = false;
+  S.vel.set(0, 0, 0);
+  S.vy = 0;
+}
+// autorrotación con éxito: el Apache queda en tierra, inservible, pero la tripulación se salva
+// (no cuenta como derribo)
+function emergencyLanding() {
+  S.autorot = false;
+  S.ditched = true;
+  S.dead = true;
+  S.deadTimer = 4;
+  S.vel.set(0, 0, 0);
+  S.vy = 0;
+  flashMsg('ATERRIZAJE DE EMERGENCIA · TRIPULACIÓN A SALVO', C.grn, 4);
+  beep(523, 0.3, 'triangle', 0.05);
+}
+// motor dañado: por debajo del 50 % de blindaje pierde potencia (hasta un 40 % menos a 0)
+const engine = () => (S.autorot ? 0 : S.armor >= 50 ? 1 : 0.6 + (S.armor / 50) * 0.4);
+let damageSmokeT = 0;
+// humo de avería: gris por debajo del 30 % de blindaje, negro y denso en autorrotación
+function damageFx(dt) {
+  if (S.dead || (S.armor >= 30 && !S.autorot) || (damageSmokeT -= dt) > 0) return;
+  const k = S.autorot ? 1 : 1 - S.armor / 30;
+  damageSmokeT = 0.09 - k * 0.05;
+  heli.updateMatrixWorld();
+  body.localToWorld(_w.set(0, 1.2, A10 ? 3 : 1));
+  const c = 0.45 - k * 0.3;
+  emit(smoke, _w, _v.set(rv(1), 1.5, rv(1)).addScaledVector(S.vel, 0.2), 1.6 + k, 1 + k, 3 + k * 2, 0.6, [c, c, c]);
+  if (k > 0.5 && Math.random() < 0.3)
+    emit(fire, _w, _v.set(rv(1), 1, rv(1)), 0.2, 0.8, 0.3, 1, [1, 0.8, 0.4], [1, 0.3, 0.1]);
+}
 function respawn() {
-  Object.assign(S, { dead: false, armor: 100, vy: 0, yaw: 0, yawVel: 0, pitch: 0, roll: 0, speed: 0, onGround: A10 });
+  Object.assign(S, {
+    dead: false,
+    autorot: false,
+    ditched: false,
+    armor: 100,
+    vy: 0,
+    yaw: 0,
+    yawVel: 0,
+    pitch: 0,
+    roll: 0,
+    speed: 0,
+    onGround: A10,
+  });
   S.pos.copy(START);
   S.vel.set(0, 0, 0);
   Object.assign(ammo, AMMO_MAX);
@@ -330,6 +381,7 @@ function enemiesStep(dt) {
     }
   }
   samStep(dt);
+  damageFx(dt);
   // aviso sonoro de radar antiaéreo
   if (threat && (warnT -= dt) <= 0) {
     warnT = 0.9;

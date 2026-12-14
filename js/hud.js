@@ -461,8 +461,8 @@ function drawToast() {
   let msg = '',
     color = C.yel;
   if (S.dead) {
-    msg = 'DERRIBADO';
-    color = C.red;
+    msg = S.ditched ? 'ATERRIZAJE DE EMERGENCIA · TRIPULACIÓN A SALVO' : 'DERRIBADO';
+    color = S.ditched ? C.grn : C.red;
   } else if (samIncoming()) {
     msg = ammo.flare > 0 ? '¡MISIL! · X BENGALAS' : '¡MISIL! · SIN BENGALAS · ESQUIVA';
     color = C.red;
@@ -490,9 +490,15 @@ function drawToast() {
   } else if (A10 && overRunway && !S.onGround && S.pos.y < 20 && S.speed > LAND_SPEED) {
     msg = `DEMASIADO RÁPIDO · ATERRIZA A MENOS DE ${(LAND_SPEED * 3.6) | 0} km/h (F)`;
     color = C.yel;
-  } else if (S.armor < 30) {
-    msg = 'BLINDAJE CRÍTICO · VUELVE A LA BASE';
+  } else if (S.autorot) {
+    msg = 'AUTORROTACIÓN · POSA EL APACHE DESPACIO EN LLANO';
     color = C.red;
+  } else if (S.armor < 30) {
+    msg = 'BLINDAJE CRÍTICO · MOTOR DAÑADO · VUELVE A LA BASE';
+    color = C.red;
+  } else if (S.armor < 50) {
+    msg = 'MOTOR DAÑADO · MENOS POTENCIA';
+    color = C.yel;
   } else if (threat) {
     msg = 'AMENAZA ANTIAÉREA';
     color = C.red;
