@@ -266,8 +266,9 @@ const MISSIONS = [
   ...['desierto', 'selva', 'nieve'].map(freeMission),
 ];
 const PARAMS = new URLSearchParams(location.hash.slice(1));
-const AIRCRAFT = PARAMS.get('a') === 'a10' ? 'a10' : 'apache';
-const A10 = AIRCRAFT === 'a10';
+const AIRCRAFT = ['a10', 'f14'].includes(PARAMS.get('a')) ? PARAMS.get('a') : 'apache';
+const PLANE = AIRCRAFT !== 'apache'; // avión (A-10 o F-14): despega de la pista y siempre avanza
+const F14 = AIRCRAFT === 'f14'; // caza: combate aéreo (ver fighters.js)
 const MISSION = MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
 const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
   MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste

@@ -308,9 +308,47 @@ function buildA10() {
   g.traverse(o => (o.castShadow = true));
   return g;
 }
+// ---- F-14 Tomcat (morro hacia -Z): morro largo, cabina en tándem, alas en flecha, dos motores
+// separados con el «túnel» entre ellos y dos derivas algo abiertas ----
+function buildF14() {
+  const g = new THREE.Group();
+  const grey = new THREE.MeshStandardMaterial({ color: '#9aa3a8', roughness: 0.65, metalness: 0.25 });
+  const grey2 = new THREE.MeshStandardMaterial({ color: '#848d93', roughness: 0.7, metalness: 0.25 });
+  const darkG = new THREE.MeshStandardMaterial({ color: '#33383b', roughness: 0.6, metalness: 0.4 });
+  const put = (geo, mat, x, y, z) => add(geo, mat, x, y, z, g);
+  // fuselaje delantero con radomo y cabina
+  put(alongZ(new THREE.CylinderGeometry(0.55, 0.72, 4.2, 14)), grey, 0, 0.1, -3.2);
+  put(alongZ(new THREE.ConeGeometry(0.55, 2.0, 14)).rotateY(Math.PI), grey2, 0, 0.1, -6.3);
+  put(new THREE.SphereGeometry(0.5, 16, 10), glass, 0, 0.62, -3.6).scale.set(0.9, 0.75, 2.3);
+  // fuselaje central ancho y plano (los motores van a los lados)
+  put(new THREE.BoxGeometry(2.6, 0.55, 5.2), grey, 0, 0, 0.9);
+  for (const s of [-1, 1]) {
+    // tomas de aire, góndolas de motor y toberas
+    put(new THREE.BoxGeometry(0.85, 0.9, 1.4), grey2, s * 1.15, -0.15, -1.2);
+    put(alongZ(new THREE.CylinderGeometry(0.5, 0.5, 5.6, 14)), grey, s * 1.15, -0.15, 1.5);
+    put(alongZ(new THREE.CylinderGeometry(0.42, 0.5, 0.7, 14)), darkG, s * 1.15, -0.15, 4.6);
+    // derivas algo abiertas hacia fuera
+    const fin = put(new THREE.BoxGeometry(0.12, 2.0, 1.7), grey2, s * 1.15, 1.05, 3.6);
+    fin.rotation.z = -s * 0.12;
+    // estabilizadores horizontales
+    put(new THREE.BoxGeometry(2.0, 0.1, 1.5), grey2, s * 2.2, -0.15, 4.0).rotation.y = s * 0.35;
+    // guantes y alas en flecha
+    const wing = put(new THREE.BoxGeometry(4.6, 0.12, 1.5), grey2, s * 3.6, 0, 0.6);
+    wing.rotation.y = s * 0.45;
+    put(new THREE.BoxGeometry(1.6, 0.14, 2.4), grey, s * 1.6, 0.02, -0.3).rotation.y = s * 0.6;
+    // misiles bajo el fuselaje y en los guantes
+    put(alongZ(new THREE.CapsuleGeometry(0.12, 1.6, 4, 8)), rocketBodyMat, s * 0.55, -0.42, 0.2);
+    put(alongZ(new THREE.CapsuleGeometry(0.1, 1.3, 4, 8)), rocketBodyMat, s * 1.9, -0.25, -0.6);
+  }
+  g.traverse(o => (o.castShadow = true));
+  return g;
+}
 if (AIRCRAFT === 'a10') {
   body.clear();
   body.add(buildA10());
+} else if (F14) {
+  body.clear();
+  body.add(buildF14());
 }
 // un A-10 aparcado junto a la pista
 const parkedA10 = buildA10();

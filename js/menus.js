@@ -9,6 +9,11 @@ const AIRCRAFT_INFO = {
     short: 'APACHE',
     desc: 'Helicóptero de ataque. Vuelo estacionario, cañón de 30 mm, Hydra, Hellfire y racimo. Escolta al Black Hawk en los rescates.',
   },
+  f14: {
+    name: 'F-14 TOMCAT',
+    short: 'F-14',
+    desc: 'Caza embarcado de ala variable. Combate aéreo: cañón M61, Sidewinder, Sparrow y Phoenix contra cazas Sukhoi.',
+  },
   a10: {
     name: 'A-10 THUNDERBOLT II',
     short: 'A-10',
@@ -184,7 +189,7 @@ function pages() {
       html: `<p class="bdesc">${tr('Sin misión: aparece un blanco al azar y, al destruirlo, otro. Para probar las aeronaves y las armas.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })}</p>`,
       items: MISSIONS.filter(m => m.free)
         .flatMap(m =>
-          ['apache', 'a10'].map(a => [
+          ['apache', 'a10', 'f14'].map(a => [
             `${tr(SCENARIOS[m.scenario].name)} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
             () => startMission(m.id, a),
           ]),

@@ -34,7 +34,7 @@ const targetRingGeos = {},
     depthWrite: false,
   });
 function targetRing(r) {
-  const w = A10 ? 0.9 : 0.6,
+  const w = PLANE ? 0.9 : 0.6,
     key = r.toFixed(1);
   targetRingGeos[key] ??= new THREE.RingGeometry(r + 1.2, r + 1.2 + w, 40);
   const m = new THREE.Mesh(targetRingGeos[key], targetRingMat);
@@ -372,8 +372,8 @@ function makeHeli(x, z, rot) {
 }
 // Soldado: patrulla cerca de su posición y dispara al helicóptero si lo tiene a tiro
 // marcador en el suelo bajo cada soldado vivo, visible desde cualquier altura
-const soldierMarkGeo = new THREE.RingGeometry(A10 ? 2.0 : 1.3, A10 ? 2.7 : 1.8, 24);
-const soldierFillGeo = new THREE.CircleGeometry(A10 ? 2.0 : 1.3, 24);
+const soldierMarkGeo = new THREE.RingGeometry(PLANE ? 2.0 : 1.3, PLANE ? 2.7 : 1.8, 24);
+const soldierFillGeo = new THREE.CircleGeometry(PLANE ? 2.0 : 1.3, 24);
 const soldierFillMat = new THREE.MeshBasicMaterial({
   color: '#ff4a3a',
   transparent: true,

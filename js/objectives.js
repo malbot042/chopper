@@ -568,8 +568,8 @@ function checkMission(dt) {
 // La aeronave define física, modelo y armas, así que la página se recarga con la otra y el mismo
 // despliegue (#s=); el estado de la misión viaja en sessionStorage y se restaura al cargar.
 const HANDOVER_KEY = 'apache-a10:handover';
-const OTHER = A10 ? 'apache' : 'a10',
-  OTHER_NAME = A10 ? 'APACHE' : 'A-10';
+const OTHER = PLANE ? 'apache' : 'a10',
+  OTHER_NAME = PLANE ? 'APACHE' : 'A-10';
 let handedOver = false;
 // no mientras el Black Hawk lleva rehenes: el cambio recarga la página y se perderían
 const canSwap = () =>
@@ -627,7 +627,7 @@ function swapAircraft() {
     collateral = st.collateral ?? 0;
     handedOver = true;
     if (st.prefSite != null) setPref(st.prefSite);
-    flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${A10 ? 'A-10' : 'APACHE'}`, C.yel, 3);
+    flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${PLANE ? 'A-10' : 'APACHE'}`, C.yel, 3);
   }
 }
 // objetivo preferente elegido en la ficha antes de despegar (#p=)

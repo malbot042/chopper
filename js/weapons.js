@@ -3,25 +3,42 @@
 'use strict';
 
 // ================================================================ ARMAS
-// en el A-10 el misil guiado (Maverick) usa la lógica del Hellfire
-const ROCKETS = A10
+// en el A-10 el misil guiado (Maverick) usa la lógica del Hellfire; los del F-14 son aire-aire
+const ROCKETS = F14
   ? [
-      { id: 'hydra', name: 'HYDRA 70', cooldown: 0.09 },
-      { id: 'hellfire', name: 'MAVERICK', cooldown: 0.8 },
-      { id: 'bomb', name: 'MK-82', cooldown: 0.35 },
+      { id: 'aim9', name: 'AIM-9 SIDEWINDER', cooldown: 0.6 },
+      { id: 'aim7', name: 'AIM-7 SPARROW', cooldown: 1.0 },
+      { id: 'aim54', name: 'AIM-54 PHOENIX', cooldown: 1.5 },
     ]
-  : [
-      { id: 'hydra', name: 'HYDRA 70', cooldown: 0.11 },
-      { id: 'hellfire', name: 'HELLFIRE', cooldown: 0.9 },
-      { id: 'cluster', name: 'RACIMO', cooldown: 1.0 },
-    ];
-const AMMO_MAX = A10
-  ? { gun: 1150, hydra: 28, hellfire: 6, bomb: 10, flare: 30 }
-  : { gun: 1200, hydra: 38, hellfire: 8, cluster: 6, flare: 20 };
+  : PLANE
+    ? [
+        { id: 'hydra', name: 'HYDRA 70', cooldown: 0.09 },
+        { id: 'hellfire', name: 'MAVERICK', cooldown: 0.8 },
+        { id: 'bomb', name: 'MK-82', cooldown: 0.35 },
+      ]
+    : [
+        { id: 'hydra', name: 'HYDRA 70', cooldown: 0.11 },
+        { id: 'hellfire', name: 'HELLFIRE', cooldown: 0.9 },
+        { id: 'cluster', name: 'RACIMO', cooldown: 1.0 },
+      ];
+const AMMO_MAX = F14
+  ? { gun: 675, aim9: 4, aim7: 4, aim54: 2, flare: 30 }
+  : PLANE
+    ? { gun: 1150, hydra: 28, hellfire: 6, bomb: 10, flare: 30 }
+    : { gun: 1200, hydra: 38, hellfire: 8, cluster: 6, flare: 20 };
 // GAU-8: proyectiles explosivos de 30 mm, con metralla al impactar (splash: radio y daño)
-const GUN = A10
-  ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 }
-  : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.5, splashR: 2.4, splash: 11 }; // M230 de 30 mm, también explosivo
+const GUN = F14
+  ? { rate: 40, dmg: 6, muzzle: [-0.5, 0.1, -5.0], hitR: 0.9, splashR: 1.5, splash: 4 } // M61 Vulcan de 20 mm
+  : PLANE
+    ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 }
+    : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.5, splashR: 2.4, splash: 11 }; // M230 de 30 mm, también explosivo
+// misiles aire-aire del F-14: alcance de fijación (m), cono (rad), velocidad máxima (m/s), giro (1/s),
+// vida (s) y daño. Se guían solos al blanco fijado; los cazas enemigos pueden desviarlos con bengalas.
+const AAM = {
+  aim9: { range: 700, cone: 0.5, max: 190, turn: 6.5, life: 5, dmg: 260 },
+  aim7: { range: 1200, cone: 0.3, max: 210, turn: 4, life: 8, dmg: 320 },
+  aim54: { range: 1900, cone: 0.18, max: 230, turn: 2.6, life: 13, dmg: 420 },
+};
 const ammo = { ...AMMO_MAX };
 // arma seleccionada: gunSel = cañón; si no, ROCKETS[rocketSel]. Espacio dispara la seleccionada.
 let gunSel = true,
@@ -72,7 +89,7 @@ const reticleMat = new THREE.MeshBasicMaterial({
 const outlineMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.55, depthTest: false });
 for (const m of [reticleMat, outlineMat])
   Object.assign(m, { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-const RS = A10 ? 1.8 : 1.15; // el A-10 vuela más alto: retículas mayores
+const RS = PLANE ? 1.8 : 1.15; // el A-10 vuela más alto: retículas mayores
 const gunReticle = new THREE.Mesh(new THREE.RingGeometry(0.85 * RS, 1.2 * RS, 32), reticleMat);
 const rocketReticle = new THREE.Mesh(new THREE.RingGeometry(1.55 * RS, 1.95 * RS, 4), reticleMat.clone());
 rocketReticle.material.opacity = 0.8;
@@ -119,8 +136,13 @@ let craterNext = 0;
 //    ≈17° A-10); así el impacto cae en el suelo por delante de la aeronave en pantalla, nunca tapado por ella.
 const DEG = Math.PI / 180;
 const aimAheadDist = gun =>
-  gun ? (A10 ? 34 + S.pos.y * 0.8 : 16 + S.pos.y * 0.55) : A10 ? 50 + S.pos.y * 0.9 : 26 + S.pos.y * 0.6;
+  gun ? (PLANE ? 34 + S.pos.y * 0.8 : 16 + S.pos.y * 0.55) : PLANE ? 50 + S.pos.y * 0.9 : 26 + S.pos.y * 0.6;
 function aimDir(from, gun, out) {
+  if (F14)
+    return out
+      .copy(fwd)
+      .setY(Math.sin(S.pitch) * 2)
+      .normalize(); // caza: por donde apunta el morro
   if (camMode !== 2) {
     const d = aimAheadDist(gun);
     return out
@@ -130,11 +152,11 @@ function aimDir(from, gun, out) {
   }
   const h = Math.max(0, S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0));
   const dive =
-    (A10 ? THREE.MathUtils.clamp(5 + h * 0.08, 5, 9) : THREE.MathUtils.clamp(6 + h * 0.1, 6, 11)) - (gun ? 0 : 1);
+    (PLANE ? THREE.MathUtils.clamp(5 + h * 0.08, 5, 9) : THREE.MathUtils.clamp(6 + h * 0.1, 6, 11)) - (gun ? 0 : 1);
   const c = Math.cos(dive * DEG);
   return out.set(fwd.x * c, -Math.sin(dive * DEG), fwd.z * c);
 }
-const BULLET_SPEED = 160,
+const BULLET_SPEED = F14 ? 280 : 160,
   BULLET_LIFE = 1.6,
   BULLET_DROP = 6,
   SIM_DT = 1 / 120;
@@ -154,7 +176,7 @@ function predictGun(out) {
 }
 // lo mismo para los cohetes (misma aceleración y caída que en weaponsStep)
 function predictRocket(out) {
-  const p = body.localToWorld(_sp.set(0, A10 ? -0.8 : -0.38, A10 ? -0.25 : -0.35));
+  const p = body.localToWorld(_sp.set(0, PLANE ? -0.8 : -0.38, PLANE ? -0.25 : -0.35));
   const dir = aimDir(p, false, _sv);
   let speed = 25 + Math.max(0, S.vel.dot(fwd));
   for (let t = 0; t < 7; t += SIM_DT) {
@@ -176,11 +198,11 @@ function fireGun() {
   aimDir(muzzle, true, _v);
   // ayuda contra helicópteros: si hay uno cerca de la línea de tiro, la ráfaga va a por él
   let best = null,
-    bestA = 0.2;
+    bestA = F14 ? 0.12 : 0.2;
   for (const t of targets) {
     if (!t.alive || !t.air) continue;
     const d = muzzle.distanceTo(t.group.position);
-    if (d > 320) continue;
+    if (d > (F14 ? 450 : 320)) continue;
     const a = _w.copy(t.group.position).sub(muzzle).normalize().angleTo(_v);
     if (a < bestA) ((bestA = a), (best = t));
   }
@@ -188,7 +210,7 @@ function fireGun() {
     const tt = muzzle.distanceTo(best.group.position) / BULLET_SPEED;
     _v.set(
       best.group.position.x + best.vx * tt,
-      best.group.position.y + 3 * tt * tt,
+      best.group.position.y + (best.vy ?? 0) * tt + 3 * tt * tt,
       best.group.position.z + best.vz * tt,
     )
       .sub(muzzle)
@@ -208,12 +230,18 @@ function fireGun() {
 
 function launch(type, pos, dir, speed, target = null) {
   const geo =
-    type === 'hellfire' ? missileGeo : type === 'bomblet' ? bombletGeo : type === 'bomb' ? bombGeo : rocketGeo;
+    type === 'hellfire' || AAM[type]
+      ? missileGeo
+      : type === 'bomblet'
+        ? bombletGeo
+        : type === 'bomb'
+          ? bombGeo
+          : rocketGeo;
   const obj = new THREE.Group();
   obj.add(new THREE.Mesh(geo, rocketMat));
   if (type !== 'bomblet' && type !== 'bomb') {
     const g = new THREE.Mesh(glowGeo, glowMat);
-    g.position.z = type === 'hellfire' ? 0.95 : 0.65;
+    g.position.z = type === 'hellfire' || AAM[type] ? 0.95 : 0.65;
     obj.add(g);
   }
   obj.position.copy(pos);
@@ -244,11 +272,13 @@ function fireRocket() {
   heli.updateMatrixWorld();
   podSide = -podSide;
   const pod = body.localToWorld(
-    A10
-      ? new THREE.Vector3(podSide * { hydra: 4.6, hellfire: 3.6, bomb: 2.6 }[type], -0.8, -0.25)
-      : type === 'hellfire'
-        ? new THREE.Vector3(podSide * 1.05, -0.42, -0.4)
-        : new THREE.Vector3(podSide * 1.6, -0.38, -0.35),
+    F14
+      ? new THREE.Vector3(podSide * (type === 'aim9' ? 1.9 : 0.55), -0.45, -0.4)
+      : PLANE
+        ? new THREE.Vector3(podSide * { hydra: 4.6, hellfire: 3.6, bomb: 2.6 }[type], -0.8, -0.25)
+        : type === 'hellfire'
+          ? new THREE.Vector3(podSide * 1.05, -0.42, -0.4)
+          : new THREE.Vector3(podSide * 1.6, -0.38, -0.35),
   );
   if (type === 'bomb') {
     // la bomba cae con la inercia del avión
@@ -261,13 +291,21 @@ function fireRocket() {
   }
   const dir = aimDir(pod, false, new THREE.Vector3());
   const vf = S.vel.dot(fwd);
-  launch(type, pod, dir, 25 + Math.max(0, vf), type === 'hellfire' ? lockTarget : null);
+  // aire-aire: sale en la dirección del avión (con su velocidad) hacia el blanco fijado, si lo hay
+  if (AAM[type]) dir.copy(fwd).setY(Math.sin(S.pitch)).normalize();
+  launch(
+    type,
+    pod,
+    dir,
+    AAM[type] ? S.speed + 20 : 25 + Math.max(0, vf),
+    type === 'hellfire' || AAM[type] ? lockTarget : null,
+  );
   ammo[type]--;
   rocketCd = ROCKETS[rocketSel].cooldown;
   for (let i = 0; i < 6; i++)
     emit(smoke, pod, _v.set(rv(2), rv(1), rv(2)).add(S.vel), 0.8, 0.8, 2.5, 0.5, [0.8, 0.8, 0.78]);
-  noise(type === 'hellfire' ? 0.7 : 0.35, 0.18, 3000, 400);
-  if (type === 'hellfire') beep(220, 0.4, 'sawtooth', 0.03, 110);
+  noise(type === 'hellfire' || AAM[type] ? 0.7 : 0.35, 0.18, 3000, 400);
+  if (type === 'hellfire' || AAM[type]) beep(220, 0.4, 'sawtooth', 0.03, 110);
 }
 
 function explode(p, power, doDamage = true) {
@@ -333,7 +371,26 @@ function explode(p, power, doDamage = true) {
   if (doDamage) damageArea(p, 2.5 + 2.2 * power, 60 * power);
 }
 
+// F-14: blanco aéreo más centrado dentro del alcance y del cono del misil elegido (en 3D)
+function findAirLock(type) {
+  const m = AAM[type];
+  let best = null,
+    bestScore = Infinity;
+  for (const t of targets) {
+    if (!t.alive || !t.air) continue;
+    _w.copy(t.group.position).sub(S.pos);
+    const d = _w.length();
+    if (d > m.range || d < 30) continue;
+    const ang = Math.acos(THREE.MathUtils.clamp((_w.x * fwd.x + _w.z * fwd.z) / Math.hypot(_w.x, _w.z), -1, 1));
+    const elev = Math.abs(Math.atan2(_w.y, Math.hypot(_w.x, _w.z)));
+    if (ang > m.cone || elev > 0.6) continue;
+    const score = d * (1 + ang * 4);
+    if (score < bestScore) ((bestScore = score), (best = t));
+  }
+  return best;
+}
 function findLock() {
+  if (F14) return gunSel ? null : findAirLock(ROCKETS[rocketSel].id);
   let best = null,
     bestScore = Infinity;
   for (const t of targets) {
@@ -342,7 +399,7 @@ function findLock() {
       dz = t.group.position.z - S.pos.z,
       d = Math.hypot(dx, dz);
     const pref = t.site === prefSite; // el preferente se fija antes, más lejos y más de lado
-    if (d > (A10 ? 280 : 150) * (pref ? 1.3 : 1) || d < 8) continue;
+    if (d > (PLANE ? 280 : 150) * (pref ? 1.3 : 1) || d < 8) continue;
     const ang = Math.acos(THREE.MathUtils.clamp((dx * fwd.x + dz * fwd.z) / d, -1, 1));
     if (ang > (pref ? 0.8 : 0.55)) continue;
     const score = d * (1 + ang * 3) * (pref ? 0.1 : 1);
@@ -424,7 +481,7 @@ function weaponsStep(dt) {
         p.y = gh + 0.1;
         for (let i = 0; i < 2; i++)
           emit(smoke, p, _v.set(rv(1.5), 1.5 + Math.random() * 2, rv(1.5)), 0.7, 0.5, 1.8, 0.5, [0.78, 0.68, 0.5]);
-        emit(fire, p, _v.set(0, 0, 0), A10 ? 0.12 : 0.06, A10 ? 2.2 : 0.9, 0.3, 0.8, [1, 0.8, 0.4]);
+        emit(fire, p, _v.set(0, 0, 0), PLANE ? 0.12 : 0.06, PLANE ? 2.2 : 0.9, 0.3, 0.8, [1, 0.8, 0.4]);
         damageArea(p, GUN.splashR, GUN.splash);
       }
       b.life = 0;
@@ -441,7 +498,19 @@ function weaponsStep(dt) {
       r.pos.addScaledVector(r.vel, dt).addScaledVector(wind, WIND_DRIFT * dt); // el viento arrastra
       if (r.type === 'bomb') r.obj.lookAt(r.pos.x + r.vel.x, r.pos.y + r.vel.y, r.pos.z + r.vel.z);
     } else {
-      if (r.type === 'hellfire') {
+      if (AAM[r.type]) {
+        // aire-aire: acelera hasta su máxima y gira hacia el punto de intercepción del blanco
+        const m = AAM[r.type];
+        r.speed = Math.min(m.max, r.speed + 120 * dt);
+        if (r.target?.alive && r.age > 0.15) {
+          const tp = r.target.group.position,
+            tt = tp.distanceTo(r.pos) / r.speed;
+          _v.set(tp.x + (r.target.vx ?? 0) * tt, tp.y + (r.target.vy ?? 0) * tt, tp.z + (r.target.vz ?? 0) * tt)
+            .sub(r.pos)
+            .normalize();
+          r.dir.lerp(_v, Math.min(1, m.turn * dt)).normalize();
+        }
+      } else if (r.type === 'hellfire') {
         r.speed = Math.max(r.speed, Math.min(95, r.speed + 60 * dt));
         if (r.target?.alive && r.age > 0.2) {
           const aim = _v
@@ -484,10 +553,17 @@ function weaponsStep(dt) {
       rockets.splice(i, 1);
       continue;
     }
-    const t = hitTarget(r.pos, 0.4);
-    if (t || r.pos.y <= ground + 0.05 || r.age > 7) {
+    // espoleta de proximidad de los aire-aire: estalla a pocos metros del blanco
+    const near = AAM[r.type] && r.target?.alive && r.target.group.position.distanceTo(r.pos) < 7 ? r.target : null;
+    const t = near ?? hitTarget(r.pos, 0.4);
+    if (t || r.pos.y <= ground + 0.05 || r.age > (AAM[r.type]?.life ?? 7)) {
+      if (t && AAM[r.type]) damage(t, AAM[r.type].dmg);
       if (t && (r.type === 'hellfire' || r.type === 'bomb')) damage(t, 400); // impacto directo: destruye un tanque
-      explode(r.pos, { hellfire: 1.8, bomblet: 0.65, bomb: 2.6 }[r.type] ?? 1);
+      explode(
+        r.pos,
+        { hellfire: 1.8, bomblet: 0.65, bomb: 2.6, aim54: 1.4 }[r.type] ?? 1,
+        !AAM[r.type] || r.pos.y - ground < 12,
+      ); // en el aire no daña el suelo
       scene.remove(r.obj);
       rockets.splice(i, 1);
     }
@@ -496,16 +572,16 @@ function weaponsStep(dt) {
   // rearme en el helipuerto
   const onPad =
     !S.dead &&
-    (A10
+    (PLANE
       ? S.onGround && S.speed < 1 && onRunwayAt(S.pos.x, S.pos.z)
       : Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < 7 && S.pos.y < P.minAlt + 0.6 && S.vel.length() < 3);
   atBase = onPad;
   rearming = onPad && !baseUnderAttack() && (S.armor < 100 || Object.keys(AMMO_MAX).some(k => ammo[k] < AMMO_MAX[k]));
   if (rearming) {
-    S.armor = Math.min(100, S.armor + (A10 ? 45 : 20) * dt); // y reparación
+    S.armor = Math.min(100, S.armor + (PLANE ? 45 : 20) * dt); // y reparación
     rearmAcc += dt;
-    ammo.gun = Math.min(AMMO_MAX.gun, ammo.gun + (A10 ? 900 : 500) * dt);
-    if (rearmAcc > (A10 ? 0.07 : 0.15)) {
+    ammo.gun = Math.min(AMMO_MAX.gun, ammo.gun + (PLANE ? 900 : 500) * dt);
+    if (rearmAcc > (PLANE ? 0.07 : 0.15)) {
       rearmAcc = 0;
       for (const id of [...ROCKETS.map(r => r.id), 'flare']) if (ammo[id] < AMMO_MAX[id]) ammo[id]++;
       beep(520, 0.05, 'triangle', 0.03, 700);
@@ -582,24 +658,32 @@ function updateFX(dt) {
     outlineMat.depthTest = camMode === 2;
     r.rotation.set(-Math.PI / 2, 0, r === rocketReticle ? -S.yaw : 0);
     r.scale.setScalar(
-      camMode === 2 ? THREE.MathUtils.clamp(camera.position.distanceTo(r.position) / (A10 ? 85 : 60), 1, 2.6) : 1,
+      camMode === 2 ? THREE.MathUtils.clamp(camera.position.distanceTo(r.position) / (PLANE ? 85 : 60), 1, 2.6) : 1,
     );
   }
-  const isHellfire = !gunSel && ROCKETS[rocketSel].id === 'hellfire';
-  const newLock = isHellfire && ammo.hellfire > 0 ? findLock() : null;
+  const selId = ROCKETS[rocketSel].id,
+    isHellfire = !gunSel && (selId === 'hellfire' || !!AAM[selId]); // guiados: Hellfire/Maverick y aire-aire
+  const newLock = isHellfire && ammo[selId] > 0 ? findLock() : null;
   if (newLock && newLock !== lockTarget) beep(1200, 0.05, 'sine', 0.05);
   lockTarget = newLock;
   rocketReticle.visible = !gunSel && !isHellfire && rocketHit && !S.dead; // solo la del arma elegida
   gunReticle.visible &&= gunSel;
   lockRing.visible = !!lockTarget;
   if (lockTarget) {
-    lockRing.position.set(lockTarget.group.position.x, 0.15, lockTarget.group.position.z);
+    const air = lockTarget.air;
+    lockRing.position.set(
+      lockTarget.group.position.x,
+      air ? lockTarget.group.position.y : 0.15,
+      lockTarget.group.position.z,
+    );
+    // sobre un blanco aéreo, el aro mira a la cámara
+    if (air) lockRing.quaternion.copy(camera.quaternion);
+    else lockRing.rotation.set(-Math.PI / 2, 0, lockRing.rotation.z);
     lockRing.rotation.z += dt * 2;
     lockRing.scale.setScalar(1 + Math.sin(performance.now() / 120) * 0.06);
   }
 
   // rotor: el sonido sube con el esfuerzo
   if (rotorFilter)
-    rotorFilter.frequency.value =
-      AIRCRAFT === 'a10' ? 260 + S.speed * 9 : 180 + S.vel.length() * 4 + Math.abs(S.vy) * 10;
+    rotorFilter.frequency.value = PLANE ? 260 + S.speed * 9 : 180 + S.vel.length() * 4 + Math.abs(S.vy) * 10;
 }

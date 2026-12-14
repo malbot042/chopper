@@ -7,8 +7,10 @@
 // A-10 (stepPlane): siempre avanza, el alabeo manda el viraje, despega y aterriza en la pista.
 // Colisiones: cajas alineadas (obstacles) indexadas en una rejilla; groundHeightAt() da la altura
 // del obstáculo más alto bajo un punto.
-const P =
-  AIRCRAFT === 'a10'
+const P = F14
+  ? // F-14: rápido, ágil y alto; necesita más carrera para despegar y aterriza más rápido
+    { accel: 30, minSpeed: 36, maxSpeed: 95, yawMax: 1.0, climbMax: 30, minAlt: 3, maxAlt: 240, rotate: 38, land: 52 }
+  : AIRCRAFT === 'a10'
     ? { accel: 22, minSpeed: 24, maxSpeed: 70, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 90 }
     : {
         accel: 40,
@@ -24,12 +26,11 @@ const P =
         minAlt: 1.5,
         maxAlt: 60,
       };
-const START =
-  AIRCRAFT === 'a10' ? new THREE.Vector3(RW.x, 1.1, RW.z + RW.len / 2 - 12) : new THREE.Vector3(BASE.x, 1.5, BASE.z);
+const START = PLANE ? new THREE.Vector3(RW.x, 1.1, RW.z + RW.len / 2 - 12) : new THREE.Vector3(BASE.x, 1.5, BASE.z);
 const S = {
   pos: START.clone(),
   speed: 0,
-  onGround: AIRCRAFT === 'a10',
+  onGround: PLANE,
   vel: new THREE.Vector3(),
   vy: 0,
   yaw: 0,
@@ -75,7 +76,7 @@ const fwd = new THREE.Vector3(),
   right = new THREE.Vector3();
 function step(dt) {
   if (S.dead) return;
-  if (AIRCRAFT === 'a10') return stepPlane(dt);
+  if (PLANE) return stepPlane(dt);
   const thr = axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
   const turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
   const side = axis((held('KeyE') ? 1 : 0) - (held('KeyQ') ? 1 : 0), analog.side);
@@ -151,8 +152,8 @@ function step(dt) {
 // Despega y aterriza en la pista: parte de parado, rueda hasta la velocidad de rotación y sube;
 // para aterrizar, baja sobre la pista despacio, toca tierra y frena hasta pararse.
 const GEAR_Y = 1.1,
-  ROTATE_SPEED = 28,
-  LAND_SPEED = 42;
+  ROTATE_SPEED = P.rotate ?? 28,
+  LAND_SPEED = P.land ?? 42;
 let outOfZone = false,
   overRunway = false;
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;

@@ -74,6 +74,8 @@ const EN = {
     'Attack helicopter. Hovers; 30 mm cannon, Hydra rockets, Hellfire and cluster rockets. Escorts the Black Hawk on rescues.',
   'Avión de apoyo cercano. Rápido y blindado, cañón GAU-8, Maverick y bombas. Solo aterriza en la pista.':
     'Close air support jet. Fast and armored; GAU-8 cannon, Mavericks and bombs. Only lands on the runway.',
+  'Caza embarcado de ala variable. Combate aéreo: cañón M61, Sidewinder, Sparrow y Phoenix contra cazas Sukhoi.':
+    'Variable-sweep carrier fighter. Air combat: M61 cannon, Sidewinder, Sparrow and Phoenix against Sukhoi fighters.',
   // fin de misión
   'Misión cumplida': 'Mission complete',
   'Limpia: sin derribos, rehenes perdidos ni daños civiles, menos de {n} de daño ({d})':

@@ -29,8 +29,8 @@ function updateCamera(dt) {
     // persecución: detrás y algo por encima, mirando por delante y un poco hacia abajo
     const dirX = -Math.sin(camYaw),
       dirZ = -Math.cos(camYaw),
-      dist = (A10 ? 26 : 16) * zoom,
-      up = (A10 ? 8 : 6) * zoom;
+      dist = (PLANE ? 26 : 16) * zoom,
+      up = (PLANE ? 8 : 6) * zoom;
     desired = new THREE.Vector3(S.pos.x - dirX * dist, S.pos.y + up, S.pos.z - dirZ * dist);
     desired.y = Math.max(desired.y, groundHeightAt(desired.x, desired.z, 1) + 3);
     target = new THREE.Vector3(S.pos.x + dirX * 45, S.pos.y - (touch ? 20 : 9), S.pos.z + dirZ * 45); // en táctil, más suelo y menos cielo
@@ -38,7 +38,7 @@ function updateCamera(dt) {
     k = 8;
   } else {
     const ahead = S.vel.clone().multiplyScalar(0.35).addScaledVector(fwd, 4); // mirar hacia donde vamos y apuntamos
-    const height = (A10 ? 46 + S.pos.y * 0.5 : 34 + S.pos.y * 0.7) * zoom,
+    const height = (PLANE ? 46 + S.pos.y * 0.5 : 34 + S.pos.y * 0.7) * zoom,
       back = height * 0.38;
     target = new THREE.Vector3(S.pos.x + ahead.x, S.pos.y * 0.5, S.pos.z + ahead.z);
     desired = new THREE.Vector3(target.x + Math.sin(camYaw) * back, height, target.z + Math.cos(camYaw) * back);

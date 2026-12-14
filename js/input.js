@@ -215,7 +215,7 @@ const touchEl = document.getElementById('touch'),
   altEl = touchEl.querySelector('.alt'),
   altKnob = altEl.querySelector('.knob');
 // en el A-10 la barra es la velocidad: + y − en vez de ▲ ▼
-if (AIRCRAFT === 'a10') [altEl.querySelector('.up').textContent, altEl.querySelector('.dn').textContent] = ['+', '−'];
+if (PLANE) [altEl.querySelector('.up').textContent, altEl.querySelector('.dn').textContent] = ['+', '−'];
 const enableTouch = () => document.body.classList.add('touch');
 if (matchMedia('(pointer: coarse)').matches) enableTouch();
 addEventListener('touchstart', enableTouch, { passive: true, once: true });
@@ -231,7 +231,7 @@ function moveStick(e) {
   const dx = dz(x),
     dy = dz(y);
   // Apache: arriba avanza, los lados giran · A-10: palanca de vuelo, los lados viran y arriba/abajo sube/baja
-  if (AIRCRAFT === 'a10') Object.assign(analog, { turn: -dx, lift: -dy });
+  if (PLANE) Object.assign(analog, { turn: -dx, lift: -dy });
   else Object.assign(analog, { thr: -dy, turn: -dx });
 }
 stickEl.addEventListener('pointerdown', e => {
@@ -245,7 +245,7 @@ const releaseStick = e => {
   if (e.pointerId !== stickId) return;
   stickId = null;
   knobEl.style.transform = '';
-  Object.assign(analog, AIRCRAFT === 'a10' ? { turn: 0, lift: 0 } : { thr: 0, turn: 0 });
+  Object.assign(analog, PLANE ? { turn: 0, lift: 0 } : { thr: 0, turn: 0 });
 };
 stickEl.addEventListener('pointerup', releaseStick);
 stickEl.addEventListener('pointercancel', releaseStick);
@@ -257,7 +257,7 @@ function moveAlt(e) {
   const y = THREE.MathUtils.clamp((e.clientY - r.top - r.height / 2) / H, -1, 1);
   altKnob.style.transform = `translateY(${y * H}px)`;
   // Apache: altura · A-10: velocidad (arriba acelera, abajo frena; al soltarla mantiene la velocidad)
-  analog[AIRCRAFT === 'a10' ? 'thr' : 'lift'] = -dz(y);
+  analog[PLANE ? 'thr' : 'lift'] = -dz(y);
 }
 altEl.addEventListener('pointerdown', e => {
   altId = e.pointerId;
@@ -270,7 +270,7 @@ const releaseAlt = e => {
   if (e.pointerId !== altId) return;
   altId = null;
   altKnob.style.transform = '';
-  analog[AIRCRAFT === 'a10' ? 'thr' : 'lift'] = 0;
+  analog[PLANE ? 'thr' : 'lift'] = 0;
 };
 altEl.addEventListener('pointerup', releaseAlt);
 altEl.addEventListener('pointercancel', releaseAlt);
@@ -349,7 +349,7 @@ function pollPad(dt) {
     padDir = d;
     vkeys.delete('Space');
   } else if (padUsed) {
-    if (AIRCRAFT === 'a10') {
+    if (PLANE) {
       Object.assign(analog, { turn: -ax[0], lift: ax[1], thr: -ax[3], side: 0 });
     } else Object.assign(analog, { thr: -ax[1], turn: -ax[0], side: ax[2], lift: -ax[3] });
     for (const i in PAD_BTN) if (down(i)) press(PAD_BTN[i]);

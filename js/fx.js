@@ -27,9 +27,9 @@ function unlockAudio() {
     const am = audio.createGain();
     am.gain.value = 0.5;
     const lfo = audio.createOscillator();
-    lfo.frequency.value = AIRCRAFT === 'a10' ? 45 : 16;
+    lfo.frequency.value = PLANE ? 45 : 16;
     const depth = audio.createGain();
-    depth.gain.value = AIRCRAFT === 'a10' ? 0.06 : 0.45;
+    depth.gain.value = PLANE ? 0.06 : 0.45;
     lfo.connect(depth).connect(am.gain);
     const vol = audio.createGain();
     vol.gain.value = 0.22;

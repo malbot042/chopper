@@ -31,6 +31,12 @@ const ICONS = {
   gun: [4, 12, 20].map(x => `<path d="M${x} 32 V15 Q${x + 3} 3 ${x + 6} 15 V32 Z"/>`).join(''),
   hydra: rocketSvg(9, 4, 3, 31) + rocketSvg(21, 4, 3, 31),
   hellfire: rocketSvg(15, 7, 2, 31) + '<path d="M11.5 13 l-4 6 h4z M18.5 13 l4 6 h-4z"/>',
+  // aire-aire: con aletas delanteras (Sidewinder), medianas (Sparrow) o grandes (Phoenix)
+  aim9: rocketSvg(15, 3, 2, 31) + '<path d="M12 9 l-3 4 h3z M18 9 l3 4 h-3z M11.5 26 l-4 6 h4z M18.5 26 l4 6 h-4z"/>',
+  aim7:
+    rocketSvg(15, 4, 2.2, 31) +
+    '<path d="M11.5 14 l-4 6 h4z M18.5 14 l4 6 h-4z M11.5 26 l-3 5 h3z M18.5 26 l3 5 h-3z"/>',
+  aim54: rocketSvg(15, 3, 3, 31) + '<path d="M11 12 l-5 8 h5z M19 12 l5 8 h-5z M11 25 l-5 7 h5z M19 25 l5 7 h-5z"/>',
   bomb: '<path d="M15 2 Q21.5 7 21.5 15 V23 Q21.5 28 15 29 Q8.5 28 8.5 23 V15 Q8.5 7 15 2Z"/><path d="M9.5 27 L6 34 H24 L20.5 27Z"/>',
   flare:
     '<circle cx="15" cy="8" r="5"/><path d="M15 13 L8 33 M15 13 L15 34 M15 13 L22 33" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
@@ -63,7 +69,7 @@ function drawWeaponsHud() {
     const cls = [
       'tile',
       k === sel && 'sel',
-      k === 'hellfire' && k === sel && lockTarget && 'lock',
+      (k === 'hellfire' || k.startsWith('aim')) && k === sel && lockTarget && 'lock',
       left <= 0 && 'empty',
       firing && 'firing',
       rearming && 'rearm',
@@ -484,16 +490,16 @@ function drawToast() {
   } else if (bhStatus()) {
     msg = bhStatus();
     color = bh.state === 'holding' ? C.yel : C.grn;
-  } else if (A10 && outOfZone) {
+  } else if (PLANE && outOfZone) {
     msg = 'FUERA DE ZONA · VIRANDO';
     color = C.yel;
-  } else if (A10 && S.onGround && S.speed < ROTATE_SPEED && !rearming) {
+  } else if (PLANE && S.onGround && S.speed < ROTATE_SPEED && !rearming) {
     msg =
       S.speed < 1
         ? `EN PISTA · ${keyLabel('up')} ACELERA · ${keyLabel('back')} DESPEGA${canSwap() ? ` · ${keyLabel('swap')} APACHE` : ''}`
         : `RODANDO · DESPEGUE A ${(ROTATE_SPEED * 3.6) | 0} km/h`;
     color = C.yel;
-  } else if (A10 && overRunway && !S.onGround && S.pos.y < 20 && S.speed > LAND_SPEED) {
+  } else if (PLANE && overRunway && !S.onGround && S.pos.y < 20 && S.speed > LAND_SPEED) {
     msg = `DEMASIADO RÁPIDO · ATERRIZA A MENOS DE ${(LAND_SPEED * 3.6) | 0} km/h (F)`;
     color = C.yel;
   } else if (S.autorot) {

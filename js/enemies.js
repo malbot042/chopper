@@ -62,7 +62,7 @@ function hitPlayer(dmg) {
   if (S.armor <= 0 && !S.autorot) {
     S.armor = 0;
     // Apache con altura: el motor se para pero el rotor sigue girando (autorrotación); hay que posarlo
-    if (!A10 && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > 8) {
+    if (!PLANE && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > 8) {
       S.autorot = true;
       flashMsg('¡MOTOR PARADO! AUTORROTACIÓN · POSA EL APACHE DESPACIO', C.red, 4);
       [880, 660, 440].forEach((f, i) => setTimeout(() => beep(f, 0.2, 'square', 0.05), i * 150));
@@ -103,7 +103,7 @@ function damageFx(dt) {
   const k = S.autorot ? 1 : 1 - S.armor / 30;
   damageSmokeT = 0.09 - k * 0.05;
   heli.updateMatrixWorld();
-  body.localToWorld(_w.set(0, 1.2, A10 ? 3 : 1));
+  body.localToWorld(_w.set(0, 1.2, PLANE ? 3 : 1));
   const c = 0.45 - k * 0.3;
   emit(smoke, _w, _v.set(rv(1), 1.5, rv(1)).addScaledVector(S.vel, 0.2), 1.6 + k, 1 + k, 3 + k * 2, 0.6, [c, c, c]);
   if (k > 0.5 && Math.random() < 0.3)
@@ -121,7 +121,7 @@ function respawn() {
     pitch: 0,
     roll: 0,
     speed: 0,
-    onGround: A10,
+    onGround: PLANE,
   });
   S.pos.copy(START);
   S.vel.set(0, 0, 0);

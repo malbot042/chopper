@@ -46,7 +46,7 @@ renderer.setAnimationLoop(() => {
   heli.position.copy(S.pos);
   heli.rotation.y = S.yaw;
   body.rotation.set(S.pitch, 0, S.roll);
-  body.position.y = A10 ? 0 : Math.sin(performance.now() / 400) * 0.06; // ligero balanceo en vuelo estacionario
+  body.position.y = PLANE ? 0 : Math.sin(performance.now() / 400) * 0.06; // ligero balanceo en vuelo estacionario
   S.rotorSpin += dt * 28;
   rotor.rotation.y = S.rotorSpin;
   tailRotor.rotation.x = S.rotorSpin * 1.6;
@@ -57,7 +57,7 @@ renderer.setAnimationLoop(() => {
   const alt = S.pos.y - gh;
 
   // polvo si vuela bajo
-  if (!A10 && alt < 9 && !S.dead)
+  if (!PLANE && alt < 9 && !S.dead)
     for (let n = 0; n < 3; n++) {
       const i = (dustIdx = (dustIdx + 1) % DUST),
         a = Math.random() * 6.28;
