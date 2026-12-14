@@ -249,7 +249,7 @@ function fighterStep(t, dt) {
   }
   // nunca contra el suelo ni fuera del mapa
   const ground = groundHeightAt(gp.x, gp.z, 4);
-  wantY = THREE.MathUtils.clamp(wantY, ground + 30, 230);
+  wantY = THREE.MathUtils.clamp(wantY, ground + 30, 950); // techo algo por debajo del del F-14 (1000 m)
   const edge = WORLD / 2 - 140;
   if (Math.abs(gp.x) > edge || Math.abs(gp.z) > edge) wantYaw = Math.atan2(gp.x, gp.z);
 
@@ -258,7 +258,7 @@ function fighterStep(t, dt) {
   const yawRate = THREE.MathUtils.clamp(dYaw * 2, -turnMax, turnMax);
   t.yaw += yawRate * dt;
   t.speed = THREE.MathUtils.damp(t.speed, wantSpeed, 0.8, dt);
-  t.vy = THREE.MathUtils.damp(t.vy, THREE.MathUtils.clamp((wantY - gp.y) * 0.8, -26, 26), 1.5, dt);
+  t.vy = THREE.MathUtils.damp(t.vy, THREE.MathUtils.clamp((wantY - gp.y) * 0.8, -55, 55), 1.5, dt);
   t.vx = -Math.sin(t.yaw) * t.speed;
   t.vz = -Math.cos(t.yaw) * t.speed;
   gp.x += t.vx * dt;

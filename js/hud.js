@@ -112,7 +112,7 @@ function drawInstruments(alt, speed, hdg) {
   ctx.fillStyle = low ? C.red : C.yel;
   ctx.fillRect(tx - 5, y, 10, bot - y);
   ctx.fillStyle = C.dim;
-  const step = P.maxAlt > 120 ? 40 : 10; // F-14: menos marcas en una escala más alta
+  const step = P.maxAlt > 500 ? 100 : P.maxAlt > 120 ? 40 : 10; // F-14: menos marcas en una escala más alta
   for (let m = 0; m <= P.maxAlt; m += step) {
     const yy = bot - ((bot - top) * m) / P.maxAlt;
     ctx.fillRect(tx + 6, yy, m % (step * 2) ? 3 : 6, 1);

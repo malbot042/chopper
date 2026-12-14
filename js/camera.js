@@ -47,7 +47,7 @@ function updateCamera(dt) {
       back = height * 0.38;
     target = new THREE.Vector3(S.pos.x + ahead.x, S.pos.y * 0.5, S.pos.z + ahead.z);
     desired = new THREE.Vector3(target.x + Math.sin(camYaw) * back, height, target.z + Math.cos(camYaw) * back);
-    viewFar = 420 * zoom; // mirando hacia abajo basta con menos
+    viewFar = Math.max(420 * zoom, height * 1.8); // mirando hacia abajo basta con menos (salvo muy alto)
     k = 3;
   }
   const far = Math.round(viewFar); // plano lejano: lo que queda más allá no se dibuja
