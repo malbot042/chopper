@@ -9,10 +9,118 @@
 const keys = new Set(),
   vkeys = new Set(); // teclas mantenidas por el mando o la pantalla táctil
 const analog = { thr: 0, turn: 0, side: 0, lift: 0 }; // -1…1
+
+// ---- Teclas reasignables (Opciones › TECLADO) ----
+// Cada acción tiene una tecla «canónica» (la de fábrica), que es la que lee el resto del juego. Al
+// pulsar una tecla se traduce a la canónica de la acción que la tiene asignada; la tecla de fábrica
+// de una acción reasignada deja de hacer nada (salvo que otra acción la use). Las flechas, AvPág/RePág
+// y + − siguen funcionando como alternativas de vuelo y zoom.
+const ACTIONS = [
+  ['fwd', 'KeyW', 'vuelo', 'Apache: avanzar · A-10: bajar el morro'],
+  ['back', 'KeyS', 'vuelo', 'Apache: frenar · A-10: subir el morro'],
+  ['left', 'KeyA', 'vuelo', 'Girar a la izquierda'],
+  ['right', 'KeyD', 'vuelo', 'Girar a la derecha'],
+  ['up', 'KeyR', 'vuelo', 'Apache: subir · A-10: acelerar'],
+  ['down', 'KeyF', 'vuelo', 'Apache: bajar · A-10: frenar'],
+  ['strafeL', 'KeyQ', 'vuelo', 'Desplazarse a la izquierda (Apache)'],
+  ['strafeR', 'KeyE', 'vuelo', 'Desplazarse a la derecha (Apache)'],
+  ['fire', 'Space', 'armas', 'Disparar'],
+  ['next', 'Tab', 'armas', 'Siguiente arma (Mayús: anterior)'],
+  ['gun', 'Digit0', 'armas', 'Cañón'],
+  ['w1', 'Digit1', 'armas', 'Arma 1 del soporte'],
+  ['w2', 'Digit2', 'armas', 'Arma 2 del soporte'],
+  ['w3', 'Digit3', 'armas', 'Arma 3 del soporte'],
+  ['flares', 'KeyX', 'armas', 'Bengalas'],
+  ['cam', 'KeyC', 'vista', 'Cambiar de cámara'],
+  ['zoom', 'KeyZ', 'vista', 'Zoom de la cámara'],
+  ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
+  ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa'],
+  ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
+  ['swap', 'KeyT', 'mision', 'En la base: cambiar de aeronave'],
+].map(([id, code, group, label]) => ({ id, code, group, label }));
+const KEY_GROUPS = { vuelo: 'VUELO', armas: 'ARMAS', vista: 'VISTA', mision: 'MISIÓN' };
+const ACTION = Object.fromEntries(ACTIONS.map(a => [a.id, a]));
+const DEFAULT_CODES = new Set(ACTIONS.map(a => a.code));
+settings.keys ??= {};
+const keyOf = id => settings.keys[id] ?? ACTION[id].code; // tecla asignada a la acción
+let keyMap = new Map(); // tecla física → tecla canónica
+function buildKeyMap() {
+  keyMap = new Map(ACTIONS.map(a => [keyOf(a.id), a.code]));
+}
+buildKeyMap();
+// null: tecla de fábrica de una acción que ahora está en otra tecla
+const canon = code => keyMap.get(code) ?? (DEFAULT_CODES.has(code) ? null : code);
+// asigna la tecla a la acción; si otra acción la tenía, se intercambian
+function bindKey(id, code) {
+  const old = keyOf(id),
+    other = ACTIONS.find(a => a.id !== id && keyOf(a.id) === code);
+  if (other) settings.keys[other.id] = old;
+  settings.keys[id] = code;
+  for (const a of ACTIONS) if (settings.keys[a.id] === a.code) delete settings.keys[a.id];
+  buildKeyMap();
+  saveSettings();
+}
+function resetKeys() {
+  settings.keys = {};
+  buildKeyMap();
+  saveSettings();
+}
+// nombre legible de una tecla: KeyW → W, Digit1 → 1, Space → ESPACIO…
+const KEY_NAMES = {
+  Space: 'ESPACIO',
+  Tab: 'TAB',
+  Enter: 'INTRO',
+  Backspace: 'RETROCESO',
+  ShiftLeft: 'MAYÚS IZQ.',
+  ShiftRight: 'MAYÚS DER.',
+  ControlLeft: 'CTRL IZQ.',
+  ControlRight: 'CTRL DER.',
+  AltLeft: 'ALT',
+  AltRight: 'ALT GR',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  PageUp: 'REPÁG',
+  PageDown: 'AVPÁG',
+  CapsLock: 'BLOQ MAYÚS',
+  Semicolon: 'Ñ',
+  Comma: ',',
+  Period: '.',
+  Slash: '-',
+  Minus: "'",
+  Equal: '¡',
+  BracketLeft: '`',
+  BracketRight: '+',
+  Quote: '´',
+  Backslash: 'Ç',
+  IntlBackslash: '<',
+};
+const keyName = code =>
+  KEY_NAMES[code] ??
+  code
+    .replace(/^Key|^Digit/, '')
+    .replace(/^Numpad/, 'NUM ')
+    .toUpperCase();
+const keyLabel = id => keyName(keyOf(id)); // para los textos: «T CAMBIA», «bengalas (X)»…
+let rebinding = null; // acción esperando su tecla nueva (página TECLADO)
+
 addEventListener('keydown', e => {
+  if (rebinding) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!e.repeat) finishRebind(e.code);
+    return;
+  }
   if (e.code.startsWith('Arrow') || ['Space', 'Enter', 'NumpadEnter', 'Tab'].includes(e.code)) e.preventDefault();
-  if (!menuMode && e.code !== 'Escape') keys.add(e.code);
-  if (!e.repeat) press(e.code, e.shiftKey);
+  if (menuMode) {
+    if (!e.repeat) press(e.code, e.shiftKey); // en los menús, las teclas tal cual
+    return;
+  }
+  const code = e.code === 'Escape' ? 'Escape' : canon(e.code);
+  if (!code) return;
+  if (code !== 'Escape') keys.add(code);
+  if (!e.repeat) press(code, e.shiftKey);
 });
 // una pulsación (teclado, mando o pantalla): navega el menú o ejecuta la acción en vuelo
 function press(code, shift = false) {
@@ -52,7 +160,10 @@ function act(code, shift = false) {
   if (e.code === 'KeyX') dropFlares();
   if (e.code === 'KeyV') toggleFlir();
 }
-addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('keyup', e => {
+  const c = canon(e.code); // se suelta la acción de esa tecla (no la tecla de fábrica, que puede ser de otra)
+  if (c) keys.delete(c);
+});
 addEventListener(
   'wheel',
   e => {

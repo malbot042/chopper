@@ -78,7 +78,7 @@ function relayMsg() {
   if (!MISSION?.phases || missionDone || !canSwap()) return '';
   const a = phaseAircraft();
   if (!a || a === AIRCRAFT) return '';
-  return `FASE ${phaseReached + 1} · RECOMENDADO EL ${AC_SHORT[a]} · T CAMBIA`;
+  return `FASE ${phaseReached + 1} · RECOMENDADO EL ${AC_SHORT[a]} · ${keyLabel('swap')} CAMBIA`;
 }
 
 const objPanel = $('objPanel');
@@ -525,7 +525,7 @@ function checkMission(dt) {
         const next = phaseOf().aircraft;
         flashMsg(
           next && next !== AIRCRAFT
-            ? `FASE ${now} CUMPLIDA · RECOMENDADO: RELEVO DEL ${AC_SHORT[next]} EN LA BASE (T)`
+            ? `FASE ${now} CUMPLIDA · RECOMENDADO: RELEVO DEL ${AC_SHORT[next]} EN LA BASE (${keyLabel('swap')})`
             : `FASE ${now} CUMPLIDA · ${phaseMsg()}`,
           C.grn,
           5,

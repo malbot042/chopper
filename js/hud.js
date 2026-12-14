@@ -490,7 +490,7 @@ function drawToast() {
   } else if (A10 && S.onGround && S.speed < ROTATE_SPEED && !rearming) {
     msg =
       S.speed < 1
-        ? `EN PISTA · R ACELERA · S DESPEGA${canSwap() ? ' · T APACHE' : ''}`
+        ? `EN PISTA · ${keyLabel('up')} ACELERA · ${keyLabel('back')} DESPEGA${canSwap() ? ` · ${keyLabel('swap')} APACHE` : ''}`
         : `RODANDO · DESPEGUE A ${(ROTATE_SPEED * 3.6) | 0} km/h`;
     color = C.yel;
   } else if (A10 && overRunway && !S.onGround && S.pos.y < 20 && S.speed > LAND_SPEED) {
@@ -512,10 +512,10 @@ function drawToast() {
     msg = 'BASE BAJO ATAQUE · NO SE PUEDE REARMAR';
     color = C.red;
   } else if (rearming) {
-    msg = `REARMANDO${canSwap() ? ` · T CAMBIA A ${OTHER_NAME}` : ''}`;
+    msg = `REARMANDO${canSwap() ? ` · ${keyLabel('swap')} CAMBIA A ${OTHER_NAME}` : ''}`;
     color = C.grn;
   } else if (canSwap()) {
-    msg = `EN BASE · T CAMBIA A ${OTHER_NAME}`;
+    msg = `EN BASE · ${keyLabel('swap')} CAMBIA A ${OTHER_NAME}`;
     color = C.grn;
   } else if (ammo[sel.id] <= 0 && ammo.gun <= 0) {
     msg = 'SIN MUNICIÓN · VUELVE A LA BASE';

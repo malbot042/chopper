@@ -161,6 +161,21 @@
   .legend { margin-top: 12px; font-size: 11px; opacity: .75; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-left: 6px; }
   #menu[data-page=brief] .menu-box { width: min(820px, 94vw); }
+  /* TECLADO: una columna por grupo de acciones */
+  #menu[data-page=keys] .menu-box { width: min(1040px, 96vw); }
+  #menu.title[data-page=keys] .brand { display: none; }
+  #menu[data-page=keys] .items { flex-direction: row; }
+  #menu[data-page=keys] .items .item { flex: 1; justify-content: center; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 14px; }
+  .col { display: flex; flex-direction: column; gap: 5px; }
+  .col h3 { margin: 0 0 2px; font-size: 12px; letter-spacing: 4px; color: #ffd76a; opacity: .8; }
+  .item.bind { font-size: 12px; letter-spacing: 0; padding: 6px 10px; flex-wrap: nowrap; align-items: center; }
+  .item.bind kbd { font: inherit; font-weight: bold; color: #ffd76a; white-space: nowrap; padding: 2px 7px; border-radius: 5px;
+                   border: 1px solid rgba(255, 215, 106, .4); }
+  .item.bind.wait kbd { animation: blink .8s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  table.keys.fixed { margin-top: 12px; font-size: 12px; opacity: .8; }
+  body.touch .menu-hint { display: none; }
   #menu[data-page=brief] .brand { display: none; }
   #menu[data-page=brief] .items { flex-direction: row; }
   #menu[data-page=brief] .item { flex: 1; justify-content: center; }

@@ -28,32 +28,19 @@ const toTitle = () => {
 };
 const fmtTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
-const KEYS_HTML = `<table class="keys">
-<tr><td>W / S</td><td>Apache: avanzar / frenar · A-10: bajar / subir</td></tr>
-<tr><td>A / D</td><td>Girar</td></tr>
-<tr><td>Q / E</td><td>Desplazamiento lateral (solo Apache)</td></tr>
-<tr><td>R / F · AvPág / RePág</td><td>Apache: subir / bajar · A-10: acelerar / frenar</td></tr>
-<tr><td>Espacio</td><td>Disparar el arma seleccionada</td></tr>
-<tr><td>Tab</td><td>Siguiente arma (Mayús+Tab: anterior)</td></tr>
-<tr><td>V</td><td>Cámara térmica (FLIR): blanco caliente / negro caliente / normal</td></tr>
-<tr><td>X</td><td>Bengalas: desvían los misiles SAM que te persiguen</td></tr>
-<tr><td>0 · 1 2 3</td><td>Cañón · armas del soporte</td></tr>
-<tr><td>O</td><td>Objetivos de la misión</td></tr>
-<tr><td>Clic en el mapa (O)</td><td>Objetivo preferente: rumbo en minimapa y brújula, prioridad de los misiles</td></tr>
-<tr><td>M</td><td>Zoom del mapa</td></tr>
-<tr><td>C</td><td>Cámara: cenital / cenital orientada / persecución</td></tr>
-<tr><td>T</td><td>En la base: cambiar de aeronave (Apache ⇄ A-10) y seguir la misión</td></tr>
-<tr><td>Z · + − · rueda</td><td>Zoom de la cámara</td></tr>
+// teclas que no se reasignan (debajo de las columnas de la página TECLADO)
+const keysFixed = () => `<table class="keys fixed">
 <tr><td>Esc</td><td>Pausa y menú</td></tr>
-<tr><td>Mando</td><td>Sticks vuelo · RT fuego · LB RB arma · A bengalas · B cambio · Y cámara · Start pausa</td></tr>
-<tr><td>Táctil</td><td>Barra de altura · stick de dirección · FUEGO; tocar una ficha elige el arma; las bengalas salen solas</td></tr>
-<tr><td>Minimapa</td><td>Tocarlo abre el mapa (en pausa), con cámara, zoom, FLIR, T y pausa</td></tr></table>`;
-const HELP_HTML = `<div class="help">
-<p><b>Misión.</b> Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>O</b> para verlos.</p>
+<tr><td>Flechas · AvPág / RePág</td><td>Alternativas a avanzar/girar y subir/bajar</td></tr>
+<tr><td>+ − · rueda</td><td>Zoom de la cámara</td></tr>
+<tr><td>Clic en el mapa (${keyLabel('obj')})</td><td>Objetivo preferente</td></tr>
+<tr><td>Mando</td><td>Sticks vuelo · RT fuego · LB RB arma · A bengalas · B cambio · Y cámara · Start pausa</td></tr></table>`;
+const helpHtml = () => `<div class="help">
+<p><b>Misión.</b> Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>${keyLabel('obj')}</b> para verlos.</p>
 <p><b>Base.</b> Al sur, amurallada y fuera del alcance enemigo. Posa el Apache en el helipuerto, o aterriza el A-10 en la pista y detente, para <b>rearmar y reparar</b>. El A-10 despega y aterriza siempre en la pista.</p>
 <p><b>Armas.</b> El cañón y los cohetes impactan en las retículas del suelo. El Hellfire y el Maverick fijan solos el blanco que tengas delante (rombo rojo).</p>
 <p><b>Amenazas.</b> Los <b>antiaéreos</b> alcanzan a cualquier altura; destruye el <b>radar</b> y perderán precisión. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.</p>
-<p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (X)</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
+<p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (${keyLabel('flares')})</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
 <p><b>Calidad automática.</b> Si los fps bajan de 40, el juego rebaja la resolución y la vegetación, y las recupera cuando va sobrado. Se desactiva en Opciones.</p>
 <p><b>Radio.</b> Los avisos importantes se oyen por radio (síntesis de voz del navegador); se desactiva en Opciones › VOZ DE RADIO.</p>
 <p><b>Meteorología.</b> Con viento, los cohetes y las bombas derivan (las retículas lo corrigen). En las tormentas se ve poco: acércate más o usa la cámara térmica.</p>
@@ -61,7 +48,7 @@ const HELP_HTML = `<div class="help">
 <p><b>Civiles.</b> Los coches de los pueblos y los propios pueblos no son objetivo: dañarlos te quita la estrella de misión limpia.</p>
 <p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
 <p><b>Rehenes.</b> Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.</p>
-<p><b>Misiones coordinadas.</b> Por fases, cada una con una aeronave recomendada: el A-10 contra las SAM, el radar y los antiaéreos; el Apache contra los blindados y la zona de recogida; después sale el Black Hawk. Puedes hacerlo todo con una sola o relevarte en la base (T).</p></div>`;
+<p><b>Misiones coordinadas.</b> Por fases, cada una con una aeronave recomendada: el A-10 contra las SAM, el radar y los antiaéreos; el Apache contra los blindados y la zona de recogida; después sale el Black Hawk. Puedes hacerlo todo con una sola o relevarte en la base (${keyLabel('swap')}).</p></div>`;
 
 const menuEl = $('menu'),
   menuBody = $('menuBody');
@@ -113,7 +100,7 @@ function pages() {
             ],
             ['OPCIONES', () => go('options')],
             ['AYUDA', () => go('help')],
-            ['TECLADO', () => go('keys')],
+            ...(isTouch() ? [] : [['TECLADO', () => go('keys')]]),
             ['REINICIAR MISIÓN', () => startMission(MISSION.id)],
             ['MENÚ PRINCIPAL', toTitle],
           ],
@@ -123,7 +110,7 @@ function pages() {
             ['MISIONES', () => go('aircraft')],
             ['OPCIONES', () => go('options')],
             ['AYUDA', () => go('help')],
-            ['TECLADO', () => go('keys')],
+            ...(isTouch() ? [] : [['TECLADO', () => go('keys')]]),
           ],
         },
     aircraft: {
@@ -212,8 +199,30 @@ function pages() {
         ['VOLVER', () => go('main', 2)],
       ],
     },
-    help: { title: 'AYUDA', html: HELP_HTML, items: [['VOLVER', () => go('main', 2)]] },
-    keys: { title: 'TECLADO', html: KEYS_HTML, items: [['VOLVER', () => go('main', 3)]] },
+    help: { title: 'AYUDA', html: helpHtml(), items: [['VOLVER', () => go('main', 2)]] },
+    // reasignar teclas: una columna por grupo; Intro (o clic) en una acción y luego la tecla nueva
+    keys: {
+      title: 'TECLADO',
+      cols: Object.entries(KEY_GROUPS).map(([g, name]) => ({
+        name,
+        items: ACTIONS.filter(a => a.group === g).map(a => [
+          `<span>${a.label}</span><kbd>${rebinding === a.id ? 'PULSA UNA TECLA' : keyLabel(a.id)}</kbd>`,
+          () => startRebind(a.id),
+          'bind' + (rebinding === a.id ? ' wait' : ''),
+        ]),
+      })),
+      html: keysFixed(),
+      items: [
+        [
+          'RESTABLECER TECLAS',
+          () => {
+            resetKeys();
+            go('keys', ACTIONS.length);
+          },
+        ],
+        ['VOLVER', () => go('main', 3)],
+      ],
+    },
     end: {
       title: 'MISIÓN CUMPLIDA',
       html: MISSION ? statsHtml() : '',
@@ -245,15 +254,31 @@ function setCrt(v) {
   applySettings();
   go('options', 0);
 }
+const isTouch = () => document.body.classList.contains('touch');
+// columnas de la página (p.cols): menuCols guarda dónde empieza y acaba cada una, para ← →
+let menuCols = [];
 function go(page, focus = 0) {
   menuPage = page;
   const p = pages()[page];
-  menuItems = p.items;
+  const cols = p.cols ?? [];
+  menuItems = cols.flatMap(c => c.items).concat(p.items);
+  menuCols = [];
+  let n = 0;
+  for (const c of cols) menuCols.push([n, (n += c.items.length)]);
   menuFocus = Math.min(focus, menuItems.length - 1);
+  const btn = (it, i) => `<button class="item ${it[2] ?? ''}" data-i="${i}">${it[0]}</button>`;
   menuBody.innerHTML =
     (p.title ? `<h2>${p.title}</h2>` : '') +
+    (cols.length
+      ? `<div class="cols">${cols
+          .map(
+            (c, k) =>
+              `<div class="col"><h3>${c.name}</h3>${c.items.map((it, i) => btn(it, menuCols[k][0] + i)).join('')}</div>`,
+          )
+          .join('')}</div>`
+      : '') +
     (p.html ?? '') +
-    `<div class="items">${menuItems.map((it, i) => `<button class="item ${it[2] ?? ''}" data-i="${i}">${it[0]}</button>`).join('')}</div>`;
+    `<div class="items">${p.items.map((it, i) => btn(it, n + i)).join('')}</div>`;
   menuEl.dataset.page = page;
   p.after?.();
   paintFocus();
@@ -288,6 +313,18 @@ function menuKey(e) {
     menuFocus = (menuFocus + 1) % menuItems.length;
     paintFocus();
     beep(520, 0.03, 'square', 0.03);
+  } else if (
+    menuCols.length &&
+    menuFocus < menuCols.at(-1)[1] &&
+    ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)
+  ) {
+    // ← →: a la misma fila de la columna de al lado
+    const k = menuCols.findIndex(([a, b]) => menuFocus >= a && menuFocus < b),
+      row = menuFocus - menuCols[k][0],
+      to = menuCols[(k + (['ArrowRight', 'KeyD'].includes(e.code) ? 1 : menuCols.length - 1)) % menuCols.length];
+    menuFocus = Math.min(to[0] + row, to[1] - 1);
+    paintFocus();
+    beep(520, 0.03, 'square', 0.03);
   } else if (menuPage === 'options' && menuFocus < 3 && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
     const d = ['ArrowRight', 'KeyD'].includes(e.code) ? 1 : -1;
     [setCrt, setTime, setQuality][menuFocus]([settings.crt, settings.time, settings.quality][menuFocus] + d);
@@ -300,6 +337,20 @@ function menuKey(e) {
     else if (menuMode === 'pause') closeMenu();
   }
   menuBody.querySelector('.item.focus')?.scrollIntoView({ block: 'nearest' });
+}
+// reasignación: la acción espera la siguiente tecla (input.js la intercepta y llama a finishRebind)
+function startRebind(id) {
+  rebinding = id;
+  go('keys', menuFocus);
+}
+function finishRebind(code) {
+  const id = rebinding;
+  rebinding = null;
+  if (code !== 'Escape') {
+    bindKey(id, code);
+    beep(1100, 0.05, 'triangle', 0.04);
+  }
+  go('keys', menuFocus);
 }
 function openMenu(mode, page = 'main') {
   menuMode = mode;
