@@ -200,6 +200,7 @@ const EN = {
   'BANDIDO EN COMBATE': 'BANDIT ENGAGED',
   CONTACTO: 'CONTACT',
   'NUEVOS CONTACTOS': 'NEW CONTACTS',
+  'Con el F-14, solo cazas enemigos.': 'With the F-14, enemy fighters only.',
   'Cielo cerrado': 'Closed skies',
   'Cazas enemigos protegen sus defensas. El F-14 se hace con el cielo; luego el A-10 rompe las defensas antiaéreas y el Apache acaba con los blindados.':
     'Enemy fighters guard their defenses. The F-14 takes the sky; then the A-10 breaks the air defenses and the Apache finishes off the armor.',

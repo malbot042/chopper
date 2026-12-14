@@ -555,15 +555,12 @@ function weaponsStep(dt) {
     }
     // espoleta de proximidad de los aire-aire: estalla a pocos metros del blanco
     const near = AAM[r.type] && r.target?.alive && r.target.group.position.distanceTo(r.pos) < 7 ? r.target : null;
-    const t = near ?? hitTarget(r.pos, 0.4);
+    let t = near ?? hitTarget(r.pos, 0.4);
+    if (t && AAM[r.type] && !t.air) t = null; // aire-aire: no sirven contra blancos de tierra
     if (t || r.pos.y <= ground + 0.05 || r.age > (AAM[r.type]?.life ?? 7)) {
       if (t && AAM[r.type]) damage(t, AAM[r.type].dmg);
       if (t && (r.type === 'hellfire' || r.type === 'bomb')) damage(t, 400); // impacto directo: destruye un tanque
-      explode(
-        r.pos,
-        { hellfire: 1.8, bomblet: 0.65, bomb: 2.6, aim54: 1.4 }[r.type] ?? 1,
-        !AAM[r.type] || r.pos.y - ground < 12,
-      ); // en el aire no daña el suelo
+      explode(r.pos, { hellfire: 1.8, bomblet: 0.65, bomb: 2.6, aim54: 1.4 }[r.type] ?? 1, !AAM[r.type]); // los aire-aire solo dañan al caza alcanzado: ni metralla ni daño en tierra
       scene.remove(r.obj);
       rockets.splice(i, 1);
     }

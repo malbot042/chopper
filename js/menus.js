@@ -216,12 +216,13 @@ function pages() {
     // vuelo libre: escenario y aeronave, y a volar
     free: {
       title: tr('VUELO LIBRE'),
-      html: `<p class="bdesc">${tr('Sin misión: aparece un blanco al azar y, al destruirlo, otro. Para probar las aeronaves y las armas.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })}</p>`,
+      html: `<p class="bdesc">${tr('Sin misión: aparece un blanco al azar y, al destruirlo, otro. Para probar las aeronaves y las armas.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })} ${tr('Con el F-14, solo cazas enemigos.')}</p>`,
+      // el F-14 solo tiene blancos aéreos: su vuelo libre es el de cazas (entreno-…)
       items: MISSIONS.filter(m => m.free && !m.air)
         .flatMap(m =>
-          ['apache', 'a10'].map(a => [
+          ['apache', 'a10', 'f14'].map(a => [
             `${tr(SCENARIOS[m.scenario].name)} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
-            () => startMission(m.id, a),
+            () => startMission(a === 'f14' ? 'entreno-' + m.scenario : m.id, a),
           ]),
         )
         .concat([[tr('VOLVER'), () => go('main', 2)]]),
