@@ -13,10 +13,26 @@ const airHud = document.createElement('canvas');
 airHud.id = 'airHud';
 document.body.appendChild(airHud);
 const AH = { ctx: airHud.getContext('2d'), w: 0, h: 0, r: 1 };
-// simbología propia en cian: se distingue sobre el cielo, la arena, la selva y la nieve (el verde
-// clásico de HUD se perdía en la selva); el rojo, para los cazas y cuando la ráfaga va a acertar
-const HUD_OWN = '#3cf2ff',
+// toda la simbología en rojo, con contorno negro y brillo para leerse sobre cualquier fondo (y con la
+// cámara térmica: index.html deja este lienzo fuera de su filtro). En el punto de mira (la ráfaga va a
+// acertar o hay un misil fijado) parpadea y suena un pitido (onTargetCue).
+const HUD_OWN = '#ff3b30',
   HUD_RED = '#ff4a3a';
+const blinkOn = () => ((performance.now() / 70) | 0) % 2 === 0; // ~7 Hz
+// pitido al entrar en el punto de mira y, mientras siga, cada medio segundo; al fijar un misil el primer
+// pitido ya lo da weapons.js
+const cue = { on: false, next: 0 };
+function onTargetCue(on, missile) {
+  const now = performance.now();
+  if (on && !cue.on) {
+    if (!missile) beep(1500, 0.07, 'square', 0.04);
+    cue.next = now + 500;
+  } else if (on && now >= cue.next) {
+    beep(1500, 0.05, 'square', 0.03);
+    cue.next = now + 500;
+  }
+  cue.on = on;
+}
 const _ah = new THREE.Vector3(),
   _ah2 = new THREE.Vector3();
 
@@ -134,8 +150,9 @@ function drawTargetBox(ctx, t) {
   hudStroke(ctx, HUD_RED, 2, () => ctx.rect(s.x - B, s.y - B, B * 2, B * 2));
   hudText(ctx, fmtDist(d), s.x, s.y + (t === lockTarget ? 32 : B + 11), HUD_RED);
   if (t === lockTarget) {
-    // fijado: rombo alrededor del cuadrado, que late, y LOCK
-    const R = 21 + Math.sin(performance.now() / 110) * 1.5;
+    // fijado: rombo alrededor del cuadrado, que parpadea, y LOCK
+    if (!blinkOn()) return;
+    const R = 21;
     hudStroke(ctx, HUD_RED, 2, () => {
       for (let i = 0; i <= 4; i++) {
         const q = (i * Math.PI) / 2;
@@ -149,7 +166,7 @@ function drawTargetBox(ctx, t) {
 function drawAirHud() {
   const show = F14 && !S.dead && !menuMode && !mapOpen;
   airHud.style.display = show ? 'block' : 'none';
-  if (!show) return;
+  if (!show) return onTargetCue(false);
   // tamaño del lienzo al de la ventana, nítido en HiDPI
   const r = Math.min(devicePixelRatio || 1, 2);
   if (AH.w !== innerWidth || AH.h !== innerHeight || AH.r !== r) {
@@ -166,15 +183,17 @@ function drawAirHud() {
 
   for (const t of targets) if (t.alive && t.air) drawTargetBox(ctx, t);
   drawAttitudeHold(ctx);
+  const air = gunSel ? gunAirTarget(_ah2) : null;
+  onTargetCue(gunSel ? !!air?.hit : !!lockTarget, !gunSel);
 
   if (gunSel) {
-    const air = gunAirTarget(_ah2);
     if (air) {
       // pipper en el punto de adelanto, con el arco de distancia al caza
       const s = toScreen(_ah2);
       if (s.behind) return;
       const c = air.hit ? HUD_RED : HUD_OWN,
         d = S.pos.distanceTo(air.t.group.position);
+      if (air.hit) ctx.globalAlpha = blinkOn() ? 1 : 0.2; // en el punto de mira: parpadea
       gunSight(ctx, s.x, s.y, c, d);
       // línea del blanco al pipper: hacia dónde llevar el morro
       const ts = toScreen(air.t.group.position);
@@ -186,6 +205,7 @@ function drawAirHud() {
           ctx.moveTo(ts.x + (dx / L) * 14, ts.y + (dy / L) * 14);
           ctx.lineTo(s.x - (dx / L) * 34, s.y - (dy / L) * 34);
         });
+      ctx.globalAlpha = 1;
     } else {
       // sin blanco: el mismo retículo en la línea de tiro, sin arco de distancia
       const s = toScreen(predictGunAt(PIPPER_FREE / BULLET_SPEED, _ah2));
@@ -207,10 +227,12 @@ function drawAirHud() {
   );
   if (s.behind) return;
   const R = AH.h * (0.06 + 0.2 * m.cone);
+  if (lockTarget) ctx.globalAlpha = blinkOn() ? 1 : 0.2;
   ctx.setLineDash(lockTarget ? [] : [7, 6]);
   hudStroke(ctx, lockTarget ? HUD_RED : HUD_OWN, 1.5, () => ctx.arc(s.x, s.y, R, 0, Math.PI * 2));
   ctx.setLineDash([]);
   hudText(ctx, ROCKETS[rocketSel].name.split(' ')[0], s.x, s.y + R + 12, lockTarget ? HUD_RED : HUD_OWN);
+  ctx.globalAlpha = 1;
 }
 
 // actitud mantenida (flight.js, attitudeHold): arriba, el alabeo y la subida o bajada que el avión

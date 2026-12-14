@@ -126,7 +126,7 @@
   #objPanel canvas.mmap, #menu canvas.mmap { pointer-events: auto; cursor: pointer; }
   /* objetivo preferente: rombo sobre él o flecha en el borde de la pantalla */
   /* F-14: HUD aire-aire (airhud.js), bajo el panel y los marcadores */
-  #airHud { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 8; pointer-events: none; display: none; }
+  #airHud { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9; pointer-events: none; display: none; }
   body.at-title #airHud { display: none !important; }
   #prefMark { position: fixed; z-index: 9; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center;
               color: #4aa3ff; font: bold 12px ui-monospace, monospace; text-shadow: 0 0 3px #000, 0 0 3px #000; }
@@ -148,8 +148,9 @@
   #bhMark.fire.blink i { opacity: .25; }
   body.at-title #bhMark { display: none !important; }
   /* cámara térmica: la escena en blanco y negro (lo caliente se pinta encima, ver flir.js) */
-  body[data-flir="1"] > canvas { filter: grayscale(1) contrast(1.3); }
-  body[data-flir="2"] > canvas { filter: grayscale(1) contrast(1.3) invert(1); }
+  /* el HUD aire-aire (#airHud) queda fuera: sus miras rojas siguen en color sobre la imagen térmica */
+  body[data-flir="1"] > canvas:not(#airHud) { filter: grayscale(1) contrast(1.3); }
+  body[data-flir="2"] > canvas:not(#airHud) { filter: grayscale(1) contrast(1.3) invert(1); }
   #flirLabel { position: fixed; z-index: 9; left: 16px; top: 14px; color: #e8e8e8; font: bold 12px ui-monospace, monospace;
                letter-spacing: 3px; text-shadow: 0 0 3px #000; pointer-events: none; }
   body.at-title #flirLabel { display: none; }
