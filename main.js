@@ -51,9 +51,9 @@ const saveSettings = () => { try { localStorage.setItem('apache-a10:settings', J
 // Calidad gráfica: lo que más cuesta a la GPU es la resolución interna (dpr), el mapa de sombras
 // y que la vegetación proyecte sombra. El antialiasing solo cambia al recargar la página.
 const QUALITY = [
-  { name: 'BAJA',  dpr: 1,    shadow: 1024, soft: false, vegShadow: false, aa: false },
-  { name: 'MEDIA', dpr: 1.25, shadow: 2048, soft: false, vegShadow: true,  aa: true },
-  { name: 'ALTA',  dpr: 2,    shadow: 4096, soft: true,  vegShadow: true,  aa: true },
+  { name: 'BAJA',  dpr: 1,    shadow: 1024, soft: false, aa: false },
+  { name: 'MEDIA', dpr: 1.25, shadow: 2048, soft: false, aa: true },
+  { name: 'ALTA',  dpr: 2,    shadow: 2048, soft: true,  aa: true },
 ];
 settings.quality = THREE.MathUtils.clamp(settings.quality | 0, 0, 2);
 
@@ -82,23 +82,27 @@ Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -11
 scene.add(sun, sun.target);
 
 // ================================================================ ESCENARIOS Y MISIONES (datos)
-// El mapa mide WORLD × WORLD m, con el origen en el centro. El frente enemigo está al norte (z < 250)
-// y la base propia al sur, fuera de su alcance (SAFE_RADIUS).
-const WORLD = 1600;
-const BASE0 = { x: 36, z: 560 };          // base propia al sur, lejos del frente
+// El mapa mide WORLD × WORLD m, con el origen en el centro. La base propia está al sur, cerca del borde;
+// el enemigo se despliega al norte de ENEMY_MAX_Z, a más de medio kilómetro de ella.
+const WORLD = 2400, HALF = WORLD / 2;
+const BASE0 = { x: 36, z: 920 };          // base propia al sur, lejos del frente
+const ENEMY_MAX_Z = BASE0.z - 520;        // nada enemigo más al sur de esta línea
+// pueblos (decorado con colisión; sin mirror aplicado): centro, semiancho, semifondo y nº de casas
+const TOWNS = [{ x: 89, z: -60, hw: 61, hd: 118, n: 40 }, { x: -520, z: -560, hw: 48, hd: 48, n: 18 },
+  { x: 610, z: -780, hw: 44, hd: 56, n: 16 }, { x: -700, z: 180, hw: 40, hd: 40, n: 12 }, { x: 420, z: 250, hw: 36, hd: 36, n: 10 }];
 const SAFE_RADIUS = 150;                  // dentro de esta distancia de la base el enemigo no dispara
 
 // Cada misión despliega unos grupos enemigos y fija sus objetivos (los principales la completan).
 const SCENARIOS = {
   desierto: { name: 'Desierto', mx: 1, sky: '#8fb3c9', hemiGround: '#6b5a3a', ground: '#c9b07a', speck: [150, 60, 1, 0.85, 0.55],
-    patch: ['rgba(110,120,60,0.18)'], rock: '#8b7355', veg: 'palm', vegN: 420, mm: '#8d774c', mmTree: '#6f7a3e',
+    patch: ['rgba(110,120,60,0.18)'], rock: '#8b7355', veg: 'palm', vegN: 800, mm: '#8d774c', mmTree: '#6f7a3e',
     bld: ['#d8cdb4', '#bfae8e', '#e6dcc6', '#a89a80'] },
   selva: { name: 'Selva', mx: -1, sky: '#9dbcae', hemiGround: '#34442a', ground: '#4f6b33', speck: [110, 60, 0.6, 0.85, 0.4],
-    patch: ['rgba(30,55,22,0.35)', 'rgba(115,92,58,0.25)'], rock: '#5f6152', veg: 'jungle', vegN: 2200, mm: '#3f5a2a', mmTree: '#1f3a1c',
+    patch: ['rgba(30,55,22,0.35)', 'rgba(115,92,58,0.25)'], rock: '#5f6152', veg: 'jungle', vegN: 4000, mm: '#3f5a2a', mmTree: '#1f3a1c',
     bld: ['#8a6a4a', '#7a5c3e', '#9c7f5c', '#5e4a34'], river: true },
   nieve: { name: 'Tundra helada', mx: 1, sky: '#c6d4e0', hemiGround: '#8f9aa4', ground: '#e3e9ec', speck: [205, 45, 0.93, 0.96, 1],
-    patch: ['rgba(140,155,170,0.1)', 'rgba(120,128,120,0.07)'], rock: '#727b84', veg: 'pine', vegN: 1100, mm: '#b7c2ca', mmTree: '#3e5a48',
-    bld: ['#7d3b33', '#5f4a3c', '#8c8f93', '#3e4a52'], lakes: [[-330, 330, 80, 50], [330, 260, 70, 45], [-380, -400, 60, 60], [400, -330, 70, 50]] },
+    patch: ['rgba(140,155,170,0.1)', 'rgba(120,128,120,0.07)'], rock: '#727b84', veg: 'pine', vegN: 2000, mm: '#b7c2ca', mmTree: '#3e5a48',
+    bld: ['#7d3b33', '#5f4a3c', '#8c8f93', '#3e4a52'], lakes: [[-480, 520, 100, 64], [520, 420, 90, 58], [-600, -380, 80, 80], [560, -330, 92, 64], [-160, -900, 76, 52], [880, 40, 64, 46], [-940, -120, 70, 90]] },
 };
 const ALL_GROUPS = ['tanksN', 'tanksW', 'convoy', 'road', 'aa', 'squads', 'compoundA', 'compoundB', 'hq', 'refinery', 'radar'];
 const O = {   // objetivos reutilizables
@@ -136,14 +140,90 @@ const AIRCRAFT = PARAMS.get('a') === 'a10' ? 'a10' : 'apache';
 const A10 = AIRCRAFT === 'a10';
 const MISSION = MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
 const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'], MX = SC.mx;   // MX = -1 refleja el despliegue de este a oeste
+// objetivos que cuentan para una aeronave (el A-10 no puede rescatar rehenes)
+const objectivesOf = (m, a = AIRCRAFT) => m.objectives.filter(o => !(o.rescue && a === 'a10'));
 const BASE = { x: BASE0.x * MX, z: BASE0.z };
 const RW = { x: BASE.x + MX * 100, z: BASE.z - 10, len: 360, w: 14 };   // pista del A-10
-function spawn(grp, fn) {                                          // crea un grupo si la misión lo incluye y lo etiqueta
-  const n0 = targets.length;
-  if (has(grp)) fn();
-  for (let i = n0; i < targets.length; i++) Object.assign(targets[i], { grp, home: targets[i].group.position.clone() });
+
+// ---- Despliegue enemigo aleatorio ----
+// Cada partida coloca los grupos de la misión en sitios distintos, repartidos por todo el frente.
+// El despliegue sale solo de (misión, semilla): la ficha del menú lo dibuja con la misma semilla que
+// luego recibe la partida (#s=), así que el mapa de la ficha coincide con lo que encontrarás.
+const LAYOUT_SEED = +PARAMS.get('s') || (Math.random() * 2 ** 31 | 0);
+function mulberry32(a) { return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const riverZ = x => 320 + 45 * Math.sin(x / 130) + 18 * Math.sin(x / 47);
+const waterAt = (sc, x, z, m = 0) => (sc.river && Math.abs(z - riverZ(x)) < 15 + m) ||
+  (sc.lakes ?? []).some(([lx, lz, rx, rz]) => ((x - lx) / (rx + m)) ** 2 + ((z - lz) / (rz + m)) ** 2 < 1);
+const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m && Math.abs(z - t.z) < t.hd + m);
+// qué pone en el mapa cada grupo y cuántas unidades de cada tipo trae
+const GROUP_INFO = {
+  tanksN: 'Blindados', tanksW: 'Blindados', convoy: 'Convoy', road: 'Camiones', aa: 'Antiaéreo', squads: 'Infantería',
+  compoundA: 'Complejo', compoundB: 'Complejo', hq: 'Puesto de mando', refinery: 'Refinería', radar: 'Radar',
+};
+const SINGULAR = { tanque: 'Tanque', camión: 'Camión', antiaéreo: 'Antiaéreo', soldado: 'Soldado', refinería: 'Refinería', radar: 'Radar' };
+// Devuelve una lista de entradas {grp, site, type, kind, n, x, z, rot, speed} en coordenadas sin reflejar
+// (MX se aplica al crearlas) y la lista de sitios {grp, x, z} para rotular el mapa.
+function layoutMission(m, seed) {
+  const R = mulberry32(seed), sc = SCENARIOS[m.scenario], mx = sc.mx;
+  const groups = m.groups, out = [], sites = [];
+  const rr = (a, b) => a + R() * (b - a);
+  const free = (x, z, r, sep) => {
+    if (Math.abs(x) > HALF - 110 || z < -HALF + 110 || z > ENEMY_MAX_Z) return false;
+    if (inTown(x, z, r) || Math.abs(x - BASE0.x) < 14 + r) return false;            // pueblos y carretera
+    if (Math.hypot(x + 54, z + 150) < 8 + r || (x > -100 && x < -56 && Math.abs(z - 12) < 6 + r)) return false;   // torre y depósitos
+    if (waterAt(sc, x * mx, z, r)) return false;
+    return !sep || sites.every(s => Math.hypot(s.x - x, s.z - z) > s.r + sep);
+  };
+  // busca un sitio libre; si el frente está muy lleno, relaja la separación
+  const site = (grp, r, sep) => {
+    for (const k of [1, 0.6, 0.3, 0]) for (let i = 0; i < 300; i++) {
+      const x = rr(-HALF + 110, HALF - 110), z = rr(-HALF + 110, ENEMY_MAX_Z);
+      if (free(x, z, r, sep * k)) { const s = { grp, x, z, r: sep, i: sites.length }; sites.push(s); return s; }
+    }
+    const s = { grp, x: rr(-600, 600), z: rr(-900, 0), r: sep, i: sites.length }; sites.push(s); return s;
+  };
+  const add = (s, type, kind, dx, dz, extra = {}) => out.push({ grp: s.grp, site: s.i, type, kind, n: 1, x: s.x + dx, z: s.z + dz, rot: 0, ...extra });
+  const rot2 = (h, dx, dz) => [dx * Math.cos(h) + dz * Math.sin(h), -dx * Math.sin(h) + dz * Math.cos(h)];
+  for (const grp of groups) {
+    if (grp === 'tanksN' || grp === 'tanksW') {
+      const s = site(grp, 18, 150), h = rr(0, 6.28);
+      const form = grp === 'tanksN' ? [[0, 0], [-14, 12], [14, 12]] : [[-7, 0], [7, 6]];
+      for (const [fx, fz] of form) { const [dx, dz] = rot2(h, fx, fz); add(s, 'tank', 'tanque', dx, dz, { rot: h + (R() - 0.5) * 0.6 }); }
+    } else if (grp === 'convoy') {
+      const s = site(grp, 26, 150), h = rr(0, 6.28);
+      for (let i = -1; i <= 1; i++) { const [dx, dz] = rot2(h, 0, i * 16); add(s, 'truck', 'camión', dx, dz, { rot: h }); }
+    } else if (grp === 'road') {                                     // circulan por la carretera, en los dos sentidos
+      for (let i = 0; i < 3; i++) {
+        const north = i !== 1, z = rr(-HALF + 80, ENEMY_MAX_Z - 40);
+        const s = { grp, x: BASE0.x + (north ? -2 : 2), z, r: 0, i: sites.length }; sites.push(s);
+        add(s, 'truck', 'camión', 0, 0, { rot: north ? 0 : Math.PI, speed: north ? -9 : 9 });
+      }
+    } else if (grp === 'aa') {                                       // tres baterías, cada una por su lado
+      for (let i = 0; i < 3; i++) { const s = site(grp, 8, 110); add(s, 'aa', 'antiaéreo', 0, 0, { rot: rr(0, 6.28) }); }
+    } else if (grp === 'squads') {
+      for (let i = 0; i < 4; i++) { const s = site(grp, 8, 90); add(s, 'squad', 'soldado', 0, 0, { n: 3 + (R() * 3 | 0) }); }
+    } else if (grp === 'compoundA' || grp === 'compoundB') {
+      const s = site(grp, 34, 170);
+      add(s, 'barracks', 'edificio', 0, 0);
+      add(s, 'hostages', 'rehén', 15, 27, { n: 4 });
+      add(s, 'squad', 'soldado', 26, 9, { n: 4 });
+    } else if (grp === 'hq') {
+      const s = site(grp, 26, 150);
+      add(s, 'barracks', 'edificio', 0, 0);
+      add(s, 'squad', 'soldado', -14, 16, { n: 3 });
+    } else if (grp === 'refinery') {
+      const s = site(grp, 30, 170);
+      add(s, 'refinery', 'refinería', 0, 0, { n: 4 });
+    } else if (grp === 'radar') {
+      const s = site(grp, 30, 160);
+      add(s, 'radar', 'radar', 0, 0);
+      add(s, 'aa', 'antiaéreo', 23, -27, { rot: rr(0, 6.28) });
+    }
+  }
+  return { entries: out, sites };
 }
-const has = group => (MISSION?.groups ?? ALL_GROUPS).includes(group);   // en el menú principal se ve todo
+// en el menú principal (sin misión) se ve una ofensiva completa en el desierto, siempre la misma
+const LAYOUT = layoutMission(MISSION ?? { scenario: 'desierto', groups: ALL_GROUPS }, MISSION ? LAYOUT_SEED : 7);
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
@@ -181,7 +261,6 @@ scene.add(ground);
 
 // agua: río (selva) y lagos helados (tundra); son solo decorado
 const WATER = { river: null, lakes: [] };
-const riverZ = x => 320 + 45 * Math.sin(x / 130) + 18 * Math.sin(x / 47);
 if (SC.river) {
   const pts = [];
   for (let x = -WORLD / 2; x <= WORLD / 2; x += 8) pts.push([x, riverZ(x)]);
@@ -200,7 +279,7 @@ for (const [x, z, rx, rz] of SC.lakes ?? []) {
   lake.rotation.x = -Math.PI / 2; lake.scale.set(rx, rz, 1); lake.position.set(x, 0.03, z); lake.receiveShadow = true; scene.add(lake);
   WATER.lakes.push([x, z, rx, rz]);
 }
-const inWater = (x, z, m = 0) => (SC.river && Math.abs(z - riverZ(x)) < 15 + m) || WATER.lakes.some(([lx, lz, rx, rz]) => ((x - lx) / (rx + m)) ** 2 + ((z - lz) / (rz + m)) ** 2 < 1);
+const inWater = (x, z, m = 0) => waterAt(SC, x, z, m);
 
 // carretera (con puente si cruza el río)
 const ROAD_END = BASE.z - 40;
@@ -242,10 +321,11 @@ function building(x, z, w, d, h) {
   roof.position.set(x + w * 0.2, h + 0.3, z - d * 0.2); roof.castShadow = true; scene.add(roof);
   obstacles.push({ x, z, hw: w / 2, hd: d / 2, h });
 }
-// pueblo junto a la carretera
-for (let i = 0; i < 40; i++) {
-  const x = MX * (54 + rnd() * 90), z = -168 + rnd() * 216;
-  building(x, z, 5 + rnd() * 7, 5 + rnd() * 7, 3 + rnd() * 6);
+// pueblos (el primero, junto a la carretera)
+for (const t of TOWNS) for (let i = 0; i < t.n; i++) {
+  const w = 5 + rnd() * 7, d = 5 + rnd() * 7;
+  const x = MX * (t.x + (rnd() * 2 - 1) * (t.hw - w / 2)), z = t.z + (rnd() * 2 - 1) * (t.hd - d / 2);
+  building(x, z, w, d, 3 + rnd() * 6);
 }
 // torre alta y depósitos
 building(MX * -54, -150, 6, 6, 22);
@@ -278,7 +358,7 @@ function instancedTiles(parts, lists, { castShadow = true, receiveShadow = false
   return meshes;
 }
 const rockLists = Array.from({ length: NT * NT }, () => []);
-for (let i = 0; i < 600; i++) {
+for (let i = 0; i < 1100; i++) {
   const x = (rnd() - .5) * WORLD * .97, z = (rnd() - .5) * WORLD * .97, s = 1 + rnd() * 3, sy = 0.5 + rnd() * 0.5, ry = rnd() * 6;
   if (nearBase(x, z) || inWater(x, z, 4)) continue;
   _o.position.set(x, 0.3, z); _o.rotation.set(0, ry, 0); _o.scale.set(s, s * sy, s); _o.updateMatrix();
@@ -304,8 +384,7 @@ const vegLists = Array.from({ length: NT * NT }, () => []);
 let nVeg = 0;
 for (let i = 0; i < SC.vegN * 2 && nVeg < SC.vegN; i++) {
   const x = (rnd() - .5) * WORLD * .97, z = (rnd() - .5) * WORLD * .97, s = 0.8 + rnd() * 0.45, ry = rnd() * 6;
-  const tx = x * MX;                                                // zona del pueblo
-  if ((tx > 28 && tx < 150 && z > -178 && z < 58) || nearBase(x, z) || Math.abs(x - BASE.x) < 7 || inWater(x, z, 3)) continue;
+  if (inTown(x * MX, z, 6) || nearBase(x, z) || Math.abs(x - BASE.x) < 7 || inWater(x, z, 3)) continue;
   _o.position.set(x, 0, z); _o.rotation.set(0, ry, 0); _o.scale.setScalar(s); _o.updateMatrix();
   vegLists[tileOf(x, z)].push(_o.matrix.clone()); nVeg++;
   obstacles.push({ x, z, hw: VEG.hw * s, hd: VEG.hw * s, h: VEG.h * s, tree: true });
@@ -527,7 +606,8 @@ const held = (...c) => c.some(k => keys.has(k));
 const P = AIRCRAFT === 'a10'
   ? { accel: 22, minSpeed: 24, maxSpeed: 70, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 90 }
   : { accel: 40, maxSpeed: 32, reverseMax: 14, strafeMax: 16, drag: 1.2,
-      yawAccel: 3.2, yawMax: 1.5, yawDrag: 3, climb: 32, climbMax: 11, minAlt: 1.5, maxAlt: 60 };
+      yawAccel: 1.3, yawMax: 1.05, yawDrag: 2,   // giro: rapidez al entrar / al soltar (1/s), máximo (rad/s)
+      climb: 32, climbMax: 11, minAlt: 1.5, maxAlt: 60 };
 const START = AIRCRAFT === 'a10' ? new THREE.Vector3(RW.x, 1.1, RW.z + RW.len / 2 - 12) : new THREE.Vector3(BASE.x, 1.5, BASE.z);
 const S = { pos: START.clone(), speed: 0, onGround: AIRCRAFT === 'a10', vel: new THREE.Vector3(), vy: 0, yaw: 0, yawVel: 0, pitch: 0, roll: 0, rotorSpin: 0, crash: 0 };
 // 0 = cenital con el norte fijo, 1 = cenital orientada al rumbo, 2 = persecución (detrás, con horizonte)
@@ -565,9 +645,8 @@ function step(dt) {
   const lift = (held('KeyR', 'PageUp') ? 1 : 0) - (held('KeyF', 'PageDown') ? 1 : 0);
 
   // giro con inercia
-  S.yawVel += turn * P.yawAccel * dt;
-  S.yawVel -= S.yawVel * P.yawDrag * dt * (turn ? 0.3 : 1);
-  S.yawVel = THREE.MathUtils.clamp(S.yawVel, -P.yawMax, P.yawMax);
+  // la velocidad de giro se acerca poco a poco a la deseada: entra y sale del giro con suavidad
+  S.yawVel = THREE.MathUtils.damp(S.yawVel, turn * P.yawMax, turn ? P.yawAccel : P.yawDrag, dt);
   S.yaw += S.yawVel * dt;
 
   fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
@@ -609,7 +688,7 @@ function step(dt) {
 
   // inclinación visual: morro abajo al acelerar, alabeo al girar/desplazarse
   const tgtPitch = -thr * 0.28 - vf / P.maxSpeed * 0.12;
-  const tgtRoll = turn * 0.25 * Math.min(1, Math.abs(vf) / 10 + 0.3) - side * 0.3;
+  const tgtRoll = S.yawVel / P.yawMax * 0.25 * Math.min(1, Math.abs(vf) / 10 + 0.3) - side * 0.3;   // se inclina según el giro real
   S.pitch = THREE.MathUtils.damp(S.pitch, tgtPitch, 4, dt);
   S.roll = THREE.MathUtils.damp(S.roll, tgtRoll, 2.5, dt);
   S.crash = Math.max(0, S.crash - dt);
@@ -808,6 +887,14 @@ const truckMat = new THREE.MeshStandardMaterial({ color: '#6b6e4e', roughness: 0
 const canvasMat = new THREE.MeshStandardMaterial({ color: '#8f8a66', roughness: 1 });
 const trackMat = new THREE.MeshStandardMaterial({ color: '#2a2823', roughness: 1 });
 const charred = new THREE.MeshStandardMaterial({ color: '#1e1c1a', roughness: 1 });
+// detalles de los modelos
+const hubMat = new THREE.MeshStandardMaterial({ color: '#4a4638', roughness: 0.8, metalness: 0.3 });
+const stowMat = new THREE.MeshStandardMaterial({ color: '#5e5a40', roughness: 1 });
+const glassMat = new THREE.MeshStandardMaterial({ color: '#27323a', roughness: 0.15, metalness: 0.6 });
+const lampMat = new THREE.MeshStandardMaterial({ color: '#fff2c0', emissive: '#ffe08a', emissiveIntensity: 0.8 });
+const redLampMat = new THREE.MeshStandardMaterial({ color: '#ff3b2e', emissive: '#ff2a1a', emissiveIntensity: 1.2 });
+const concreteMat = new THREE.MeshStandardMaterial({ color: '#8d8a80', roughness: 1 });
+const drumMat = new THREE.MeshStandardMaterial({ color: '#3f5a6b', roughness: 0.7, metalness: 0.3 });
 const uniformMat = new THREE.MeshStandardMaterial({ color: '#3d3a2c', roughness: 1 });             // oscuro: contrasta con el terreno
 const vestMat = new THREE.MeshStandardMaterial({ color: '#4f4a33', roughness: 1 });
 const skinMat = new THREE.MeshStandardMaterial({ color: '#a37b5c', roughness: 1 });
@@ -824,6 +911,7 @@ function targetRing(r) {
   return m;
 }
 function addTarget(group, x, z, rot, info) {
+  mergeStatic(group, new Set(Object.values(info).filter(v => v?.isObject3D)));
   group.position.set(x, 0, z); group.rotation.y = rot;
   group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   if (!info.mark) { info.mark = targetRing(info.r); group.add(info.mark); }
@@ -832,48 +920,138 @@ function addTarget(group, x, z, rot, info) {
   targets.push(t);
   return t;
 }
+// Los modelos se arman con muchas piezas pequeñas; las fijas se funden en una malla por material y por
+// grupo móvil (casco, torreta, cañones…), así un tanque detallado cuesta unas pocas llamadas de dibujo.
+// keep: piezas que el juego mueve o cambia por separado (banderas, antenas giratorias…).
+function mergeStatic(root, keep) {
+  const parents = [];
+  root.traverse(o => { if (!o.isMesh) parents.push(o); });
+  for (const parent of parents) {
+    const buckets = new Map();
+    for (const c of parent.children) if (c.isMesh && !keep.has(c) && !c.children.length && c.geometry.index) {
+      if (!buckets.has(c.material)) buckets.set(c.material, []);
+      buckets.get(c.material).push(c);
+    }
+    for (const [mat, meshes] of buckets) {
+      if (meshes.length < 2) continue;
+      const pos = [], nor = [], uv = [], idx = [];
+      for (const m of meshes) {
+        m.updateMatrix();
+        const geo = m.geometry.clone().applyMatrix4(m.matrix), base = pos.length / 3;
+        pos.push(...geo.attributes.position.array); nor.push(...geo.attributes.normal.array); uv.push(...geo.attributes.uv.array);
+        for (const i of geo.index.array) idx.push(i + base);
+        geo.dispose(); m.geometry.dispose(); parent.remove(m);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      parent.add(new THREE.Mesh(geo, mat));
+    }
+  }
+}
+// cilindro; axis 'x' o 'z' lo tumba en ese eje
+function cyl(rt, rb, h, seg, mat, x, y, z, parent, axis) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  if (axis === 'x') m.rotation.z = Math.PI / 2; else if (axis === 'z') m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z); parent.add(m); return m;
+}
+// tren de rodaje de un vehículo de cadenas (cadena, guardabarros, ruedas y rueda tractora)
+function tracks(g, halfW, len, y0, mat) {
+  for (const s of [-1, 1]) {
+    box(0.62, 0.72, len, trackMat, s * halfW, 0.4, 0, g);
+    box(0.72, 0.07, len + 0.3, mat, s * halfW, y0, 0, g);
+    const n = Math.round(len / 0.8);
+    for (let i = 0; i < n; i++) cyl(0.27, 0.27, 0.06, 10, hubMat, s * (halfW + 0.33), 0.36, -len / 2 + 0.45 + i * (len - 0.9) / (n - 1), g, 'x');
+    cyl(0.2, 0.2, 0.08, 8, hubMat, s * (halfW + 0.33), 0.55, -len / 2 + 0.1, g, 'x');
+  }
+}
 function box(w, h, d, mat, x, y, z, parent) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); parent.add(m); return m; }
 
 function makeTank(x, z, rot) {
   x *= MX; rot *= MX;
   const g = new THREE.Group();
-  box(2.6, 0.9, 4.6, tankMat2, 0, 0.75, 0, g);
-  for (const s of [-1, 1]) box(0.6, 0.8, 4.8, trackMat, s * 1.45, 0.4, 0, g);
+  box(2.5, 0.72, 4.4, tankMat2, 0, 0.84, 0.1, g);                  // casco
+  box(2.5, 0.5, 0.95, tankMat2, 0, 0.78, -2.4, g).rotation.x = -0.55;   // glacis inclinado
+  tracks(g, 1.42, 4.9, 0.86, tankMat2);
+  for (const s of [-1, 1]) {
+    box(0.5, 0.32, 0.9, stowMat, s * 0.95, 1.36, 1.25, g);           // cajones
+    cyl(0.09, 0.09, 0.32, 6, trackMat, s * 0.7, 0.98, 2.42, g, 'z');  // escapes
+    box(0.24, 0.12, 0.06, lampMat, s * 0.95, 1.08, -2.64, g);         // faros
+  }
+  box(1.6, 0.05, 1.1, trackMat, 0, 1.22, 1.75, g);                  // rejilla del motor
+  cyl(0.22, 0.22, 1.5, 8, stowMat, 0, 1.4, 2.25, g, 'x');           // bidón de cola
   const turret = new THREE.Group(); turret.position.y = 1.2; g.add(turret);
-  box(1.7, 0.7, 2.0, tankMat2, 0, 0.35, 0.2, turret);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3), trackMat);
-  barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.4, -2.1); turret.add(barrel);
-  return addTarget(g, x, z, rot, { kind: 'tanque', hp: 160, r: 2.6, h: 2.2, turret, muzzle: new THREE.Vector3(0, 0.4, -3.7) });
+  box(1.8, 0.62, 2.0, tankMat2, 0, 0.31, 0.15, turret);
+  box(1.5, 0.48, 0.85, tankMat2, 0, 0.3, 1.55, turret);             // cesta trasera
+  box(1.55, 0.3, 0.5, stowMat, 0, 0.66, 1.75, turret);               // equipaje en la cesta
+  box(0.72, 0.52, 0.38, tankMat2, 0, 0.36, -0.95, turret);           // mantelete
+  cyl(0.3, 0.34, 0.26, 10, tankMat2, 0.45, 0.74, 0.35, turret);      // cúpula del jefe
+  cyl(0.24, 0.24, 0.05, 10, trackMat, 0.45, 0.88, 0.35, turret);     // escotilla
+  box(0.06, 0.07, 0.75, trackMat, 0.45, 0.98, 0.05, turret);         // ametralladora
+  box(0.6, 0.05, 0.4, tankMat2, -0.42, 0.64, 0.5, turret);           // escotilla del cargador
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {             // lanzafumígenos
+    const l = cyl(0.06, 0.06, 0.26, 6, trackMat, s * (0.68 + i * 0.12), 0.5, -0.82, turret, 'z'); l.rotation.y = s * 0.5;
+  }
+  box(0.025, 1.7, 0.025, trackMat, -0.62, 1.45, 1.4, turret);        // antena
+  const barrel = cyl(0.11, 0.13, 3.2, 8, trackMat, 0, 0.4, -2.6, turret, 'z');
+  cyl(0.17, 0.17, 0.5, 8, trackMat, 0, 0.4, -2.5, turret, 'z');      // evacuador de humos
+  cyl(0.16, 0.16, 0.3, 8, trackMat, 0, 0.4, -4.1, turret, 'z');      // freno de boca
+  return addTarget(g, x, z, rot, { kind: 'tanque', hp: 160, r: 2.6, h: 2.2, turret, muzzle: new THREE.Vector3(0, 0.4, -4.3) });
 }
 function makeTruck(x, z, rot, speed = 0) {
   x *= MX; rot *= MX;
   const g = new THREE.Group();
-  box(2.2, 1.6, 1.8, truckMat, 0, 1.2, -2.0, g);
-  box(2.4, 2.0, 4.0, canvasMat, 0, 1.6, 1.0, g);
-  box(2.2, 0.4, 6.2, trackMat, 0, 0.45, -0.2, g);
-  for (const zz of [-2.2, 0.4, 2.2]) for (const s of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.35, 10), trackMat);
-    w.rotation.z = Math.PI / 2; w.position.set(s * 1.1, 0.45, zz); g.add(w);
+  box(2.0, 0.32, 6.6, trackMat, 0, 0.66, -0.3, g);                  // chasis
+  box(2.2, 1.45, 1.7, truckMat, 0, 1.55, -2.05, g);                 // cabina
+  box(2.15, 0.8, 0.95, truckMat, 0, 1.15, -3.3, g);                 // capó
+  box(2.04, 0.5, 0.06, glassMat, 0, 1.95, -2.92, g);                // parabrisas
+  for (const s of [-1, 1]) {
+    box(0.06, 0.45, 0.9, glassMat, s * 1.11, 1.95, -2.15, g);       // ventanillas
+    box(0.3, 0.18, 0.05, lampMat, s * 0.78, 1.2, -3.79, g);          // faros
+    box(0.05, 0.32, 0.05, trackMat, s * 1.28, 1.95, -2.85, g);       // retrovisores
+    box(0.5, 0.06, 1.0, truckMat, s * 0.92, 0.95, -3.3, g);          // guardabarros
+    cyl(0.28, 0.28, 0.9, 10, truckMat, s * 1.1, 0.95, -0.75, g, 'z'); // depósitos
   }
-  return addTarget(g, x, z, rot, { kind: 'camión', hp: 50, r: 2.2, h: 2.6, speed });
+  box(1.3, 0.5, 0.05, trackMat, 0, 1.2, -3.79, g);                  // rejilla
+  box(2.4, 0.22, 0.22, trackMat, 0, 0.62, -3.85, g);                // parachoques
+  cyl(0.08, 0.08, 1.5, 6, trackMat, 0.95, 2.4, -1.25, g);            // escape vertical
+  cyl(0.45, 0.45, 0.3, 12, trackMat, 0, 1.0, -1.05, g, 'x');          // rueda de repuesto
+  box(2.42, 0.55, 4.1, truckMat, 0, 1.08, 1.05, g);                  // caja
+  box(2.36, 1.55, 4.0, canvasMat, 0, 2.1, 1.05, g);                  // lona
+  for (let i = 0; i < 5; i++) box(2.44, 0.07, 0.1, stowMat, 0, 2.89, -0.85 + i * 0.95, g);   // arcos de la lona
+  for (const zz of [-2.4, 0.5, 2.3]) for (const s of [-1, 1]) {
+    cyl(0.45, 0.45, 0.36, 12, trackMat, s * 1.05, 0.45, zz, g, 'x');
+    cyl(0.22, 0.22, 0.38, 8, hubMat, s * 1.05, 0.45, zz, g, 'x');
+  }
+  return addTarget(g, x, z, rot, { kind: 'camión', hp: 50, r: 2.2, h: 2.9, speed });
 }
 // Antiaéreo autopropulsado: cuatro cañones que siguen al helicóptero y radar giratorio
 function makeAA(x, z, rot) {
   x *= MX; rot *= MX;
   const g = new THREE.Group();
-  box(2.4, 0.8, 4.2, tankMat2, 0, 0.7, 0, g);
-  for (const s of [-1, 1]) box(0.55, 0.7, 4.4, trackMat, s * 1.3, 0.35, 0, g);
+  box(2.4, 0.78, 4.2, tankMat2, 0, 0.72, 0, g);
+  box(2.4, 0.4, 0.8, tankMat2, 0, 0.7, -2.3, g).rotation.x = -0.5;
+  tracks(g, 1.32, 4.4, 0.78, tankMat2);
+  for (const s of [-1, 1]) { box(0.22, 0.1, 0.06, lampMat, s * 0.9, 0.95, -2.5, g); box(0.5, 0.35, 1.3, stowMat, s * 0.92, 1.28, 1.4, g); }
   const turret = new THREE.Group(); turret.position.y = 1.1; g.add(turret);
   box(2.1, 0.85, 2.0, tankMat2, 0, 0.42, 0.15, turret);
+  box(1.7, 0.3, 1.5, tankMat2, 0, 0.98, 0.35, turret);               // techo
+  for (const s of [-1, 1]) box(0.3, 0.6, 1.2, stowMat, s * 1.18, 0.45, 0.1, turret);   // cajas de munición
+  cyl(0.25, 0.25, 0.06, 10, trackMat, -0.45, 1.15, 0.6, turret);     // escotilla
+  box(0.025, 1.3, 0.025, trackMat, 0.75, 1.6, 1.0, turret);          // antena
   const guns = new THREE.Group(); guns.position.set(0, 0.6, -0.75); turret.add(guns);
+  for (const s of [-1, 1]) box(0.42, 0.42, 0.7, tankMat2, s * 0.5, 0, -0.2, guns);   // cunas de los cañones
   for (const dx of [-0.6, -0.4, 0.4, 0.6]) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.9, 6).rotateX(Math.PI / 2), trackMat);
-    b.position.set(dx, 0, -0.9); guns.add(b);
+    cyl(0.05, 0.06, 1.9, 6, trackMat, dx, 0, -0.9, guns, 'z');
+    cyl(0.075, 0.075, 0.18, 6, trackMat, dx, 0, -1.8, guns, 'z');   // bocachas
   }
-  box(0.08, 0.5, 0.08, trackMat, 0, 1.05, 0.8, turret);
-  const radar = new THREE.Group(); radar.position.set(0, 1.35, 0.8); turret.add(radar);
-  box(1.0, 0.5, 0.06, trackMat, 0, 0, 0, radar);
-  return addTarget(g, x, z, rot, { kind: 'antiaéreo', hp: 110, r: 2.4, h: 2.6, turret, guns, radar, burst: 0, burstT: 0 });
+  box(0.08, 0.5, 0.08, trackMat, 0, 1.25, 0.8, turret);
+  const radar = new THREE.Group(); radar.position.set(0, 1.55, 0.8); turret.add(radar);
+  box(1.1, 0.55, 0.06, trackMat, 0, 0, 0, radar);
+  for (const dx of [-0.35, 0, 0.35]) box(0.04, 0.5, 0.12, hubMat, dx, 0, -0.06, radar);
+  return addTarget(g, x, z, rot, { kind: 'antiaéreo', hp: 110, r: 2.4, h: 2.8, turret, guns, radar, burst: 0, burstT: 0 });
 }
 // Soldado: patrulla cerca de su posición y dispara al helicóptero si lo tiene a tiro
 // marcador en el suelo bajo cada soldado vivo, visible desde cualquier altura
@@ -903,12 +1081,6 @@ function makeSoldier(x, z) {
 function makeSquad(cx, cz, n) { for (let i = 0; i < n; i++) makeSoldier(cx + rv(6), cz + rv(6)); }
 
 // grupo de tanques al norte, convoy en el desierto, camiones por la carretera, antiaéreos y pelotones
-spawn('tanksN', () => { makeTank(-45, -186, 0.3); makeTank(-63, -200, -0.2); makeTank(-27, -208, 0.1); });
-spawn('tanksW', () => { makeTank(-126, -42, 1.5); makeTank(-140, -28, 1.4); });
-spawn('convoy', () => { makeTruck(-108, -96, 0.8); makeTruck(-99, -109, 0.8); makeTruck(-90, -121, 0.8); });
-spawn('road', () => { makeTruck(34, -276, 0, -9); makeTruck(38, 48, Math.PI, 9); makeTruck(34, 192, 0, -9); });
-spawn('aa', () => { makeAA(-7, -236, 0); makeAA(-112, -2, 1.5); makeAA(112, 88, 2.4); });
-spawn('squads', () => { makeSquad(-54, -164, 5); makeSquad(-119, -74, 4); makeSquad(86, 106, 4); makeSquad(-155, -6, 3); });
 
 function hitTarget(p, extra = 0) {
   for (const t of targets) {
@@ -1125,10 +1297,27 @@ function makeBarracks(x, z) {
   x *= MX;
   const g = new THREE.Group();
   box(11, 4.2, 7, wallMat, 0, 2.1, 0, g);
+  box(11.2, 0.45, 7.2, roofMat, 0, 0.22, 0, g);                      // zócalo
   box(11.8, 0.5, 7.8, roofMat, 0, 4.45, 0, g);
-  box(2.2, 2.6, 0.2, roofMat, 0, 1.3, -3.55, g);
-  for (const dx of [-4, -2.5, 2.5, 4]) box(1, 0.8, 0.15, trackMat, dx, 2.6, -3.55, g);
+  box(2.6, 3.0, 0.3, roofMat, 0, 1.5, -3.55, g);                      // marco de la puerta
+  box(2.2, 2.6, 0.12, trackMat, 0, 1.3, -3.66, g);                    // puerta
+  box(3.2, 0.15, 1.3, roofMat, 0, 3.2, -4.1, g);                      // tejadillo
+  box(0.4, 0.2, 0.15, lampMat, 0, 3.0, -3.75, g);                     // farol
+  for (const sz of [-1, 1]) for (const dx of [-4, -2.5, 2.5, 4]) {
+    if (sz > 0 || Math.abs(dx) > 2) {
+      box(1.1, 0.9, 0.12, glassMat, dx, 2.6, sz * 3.55, g);           // ventanas
+      box(1.3, 0.12, 0.25, roofMat, dx, 2.08, sz * 3.6, g);           // alféizar
+    }
+  }
+  for (const sx of [-1, 1]) for (const dz of [-1.5, 1.5]) box(0.12, 0.9, 1.1, glassMat, sx * 5.55, 2.6, dz, g);
+  box(1.6, 0.9, 1.2, steelMat, -3, 5.15, 1.2, g);                     // aire acondicionado
+  cyl(0.35, 0.35, 1.4, 8, roofMat, 3.2, 5.3, -1.6, g);                // chimenea
+  box(0.08, 2.6, 0.08, trackMat, -4.6, 6.0, -2.4, g);                 // mástil de radio
+  for (const y of [5.6, 6.4, 7.1]) box(1.2, 0.04, 0.04, trackMat, -4.6, y, -2.4, g);
   for (let i = -3; i <= 3; i++) box(1.1, 0.6, 0.7, canvasMat, i * 1.15, 0.3, -5.2, g);   // sacos
+  for (let i = -2; i <= 2; i++) box(1.1, 0.5, 0.7, canvasMat, i * 1.15 + 0.5, 0.85, -5.2, g);
+  for (let i = 0; i < 4; i++) cyl(0.32, 0.32, 0.95, 10, drumMat, 6.3 + (i % 2) * 0.7, 0.48, 1 + (i >> 1) * 0.7, g);   // bidones
+  for (let i = 0; i < 3; i++) box(1.2, 0.8, 0.9, stowMat, -6.4, 0.4 + (i === 2 ? 0.8 : 0), -1 + (i % 2) * 1.0, g);  // cajas
   box(0.12, 4, 0.12, trackMat, 4.8, 6.6, 2.8, g);
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.1), flagMat); flag.position.set(5.75, 8, 2.8); g.add(flag);
   const t = addTarget(g, x, z, 0, { kind: 'edificio', hp: 280, r: 4.6, h: 4.8, burnTime: 16, boom: 2, flag });
@@ -1143,12 +1332,25 @@ function makeRefinery(cx, cz) {
     const tank = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 5, 24), steelMat); tank.position.y = 2.5; g.add(tank);
     const top = new THREE.Mesh(new THREE.SphereGeometry(3, 24, 6, 0, Math.PI * 2, 0, Math.PI / 2), steelMat); top.position.y = 5; top.scale.y = 0.25; g.add(top);
     const band = new THREE.Mesh(new THREE.CylinderGeometry(3.05, 3.05, 0.5, 24), rustMat); band.position.y = 3.6; g.add(band);
+    cyl(3.7, 3.9, 0.35, 24, concreteMat, 0, 0.17, 0, g);              // cimiento
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(2.85, 0.05, 4, 32), trackMat); rail.rotation.x = Math.PI / 2; rail.position.y = 5.75; g.add(rail);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; box(0.05, 0.55, 0.05, trackMat, Math.cos(a) * 2.85, 5.5, Math.sin(a) * 2.85, g); }
+    for (const dx of [-0.3, 0.3]) box(0.06, 5.6, 0.06, trackMat, dx, 2.9, -3.12, g);   // escalera
+    for (let y = 0.4; y < 5.6; y += 0.45) box(0.6, 0.04, 0.04, trackMat, 0, y, -3.12, g);
+    cyl(0.3, 0.3, 1.2, 8, rustMat, 2.6, 0.7, 1.6, g, 'x');             // tubería de salida y válvula
+    cyl(0.35, 0.35, 0.12, 8, flagMat, 3.25, 1.2, 1.6, g);
     parts.push(solid(addTarget(g, cx + dx, cz + dz, 0, { kind: 'refinería', hp: 120, r: 3, h: 5.4, burnTime: 30, boom: 2.6, fireY: 5 }), 3, 3));
   }
   const col = new THREE.Group();
   const c = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.2, 15, 16), rustMat); c.position.y = 7.5; col.add(c);
   for (const y of [4, 8, 12]) { const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.2, 16), trackMat); ring.position.y = y; col.add(ring); }
   const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 4, 8), trackMat); stack.position.set(1.8, 13, 0); col.add(stack);
+  for (const y of [4, 8, 12]) { const r = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.04, 4, 20), trackMat); r.rotation.x = Math.PI / 2; r.position.y = y + 0.6; col.add(r); }
+  for (const dx of [-0.25, 0.25]) box(0.06, 14, 0.06, trackMat, dx, 7, -1.25, col);   // escalera
+  for (let y = 0.5; y < 14; y += 0.5) box(0.5, 0.04, 0.04, trackMat, 0, y, -1.25, col);
+  cyl(1.9, 2.1, 0.3, 16, concreteMat, 0, 0.15, 0, col);
+  box(1.2, 1.6, 2.4, steelMat, -2.2, 0.8, 0, col);                      // bomba
+  box(0.3, 0.25, 0.3, redLampMat, 0, 15.15, 0, col);                    // baliza
   parts.push(solid(addTarget(col, cx + 6, cz + 2, 0, { kind: 'refinería', hp: 150, r: 1.8, h: 15, burnTime: 30, boom: 2.2, fireY: 12, flare: true }), 1.5, 1.5));
   // tuberías (decorado)
   for (const p of parts.slice(0, 3)) {
@@ -1172,8 +1374,24 @@ function makeRadar(x, z) {
   const d = new THREE.Mesh(new THREE.SphereGeometry(3.2, 24, 10, 0, Math.PI * 2, 0, 0.9), steelMat);
   d.material = steelMat; d.rotation.x = -Math.PI / 2 - 0.35; d.position.set(0, 1.6, 1.2); d.scale.z = 0.6; dish.add(d);
   box(0.15, 0.15, 2.4, trackMat, 0, 1.6, -0.4, dish);
+  cyl(0.18, 0.12, 0.6, 8, trackMat, 0, 1.6, -1.8, dish, 'z');        // bocina de la antena
+  box(0.9, 0.9, 0.6, roofMat, 0, 0.5, 1.9, dish);                     // contrapeso
+  cyl(0.5, 0.6, 0.5, 10, trackMat, 0, 0.25, 0, dish);                 // pedestal giratorio
+  box(0.25, 0.2, 0.25, redLampMat, 1.5, 9.3, 1.5, g);                 // baliza
+  for (const y of [3, 6]) for (const s of [-1, 1]) {                  // cruces de la celosía
+    const b1 = box(0.1, 3.6, 0.1, trackMat, s * 1.15, y - 1.5, 0, g); b1.rotation.x = 0.7;
+    const b2 = box(0.1, 3.6, 0.1, trackMat, 0, y - 1.5, s * 1.15, g); b2.rotation.z = 0.7;
+  }
+  for (let y = 0.4; y < 9; y += 0.5) box(0.5, 0.04, 0.04, trackMat, 0, y, -1.2, g);   // escalera
+  for (const dx of [-0.25, 0.25]) box(0.05, 9, 0.05, trackMat, dx, 4.5, -1.2, g);
   box(4, 2.6, 3, wallMat, 5, 1.3, 0, g);
   box(4.3, 0.3, 3.3, roofMat, 5, 2.7, 0, g);
+  box(1, 2, 0.1, trackMat, 4, 1, -1.55, g);                           // puerta
+  box(1.2, 0.7, 0.1, glassMat, 6, 1.7, -1.55, g);                     // ventana
+  box(1.1, 0.7, 0.8, steelMat, 6, 3.2, 0.4, g);                       // aire acondicionado
+  box(1.8, 1.2, 1.1, stowMat, 5, 0.6, 2.4, g);                        // generador
+  cyl(0.07, 0.07, 1.2, 6, trackMat, 5.7, 1.6, 2.6, g);                // escape del generador
+  for (let i = 0; i < 3; i++) cyl(0.32, 0.32, 0.95, 10, drumMat, 7.6, 0.48, -0.8 + i * 0.7, g);
   const t = addTarget(g, x, z, 0, { kind: 'radar', hp: 160, r: 3, h: 10, burnTime: 14, boom: 2, dish, fireY: 9 });
   return solid(t, 2, 2);
 }
@@ -1197,11 +1415,14 @@ function makeHostage(x, z) {
 }
 
 // Complejo A: cuartel con rehenes y guardia · Complejo B igual · puesto de mando · refinería · radar
-spawn('compoundA', () => { makeBarracks(-202, -141); for (let i = 0; i < 4; i++) makeHostage(-187 + rv(3), -114 + rv(3)); makeSquad(-176, -132, 4); });
-spawn('compoundB', () => { makeBarracks(184, -285); for (let i = 0; i < 4; i++) makeHostage(166 + rv(3), -258 + rv(3)); makeSquad(158, -276, 4); });
-spawn('hq', () => { makeBarracks(-45, 170); });
-spawn('refinery', () => { makeRefinery(234, -33); });
-spawn('radar', () => { makeRadar(-225, 138); makeAA(-202, 111, 0.6); });
+// despliegue de la misión (ver layoutMission): cada objetivo guarda su grupo, su sitio y su posición inicial
+for (const e of LAYOUT.entries) {
+  const n0 = targets.length;
+  ({ tank: () => makeTank(e.x, e.z, e.rot), truck: () => makeTruck(e.x, e.z, e.rot, e.speed), aa: () => makeAA(e.x, e.z, e.rot),
+     squad: () => makeSquad(e.x, e.z, e.n), barracks: () => makeBarracks(e.x, e.z), refinery: () => makeRefinery(e.x, e.z),
+     radar: () => makeRadar(e.x, e.z), hostages: () => { for (let i = 0; i < e.n; i++) makeHostage(e.x + rv(3), e.z + rv(3)); } })[e.type]();
+  for (let i = n0; i < targets.length; i++) Object.assign(targets[i], { grp: e.grp, site: e.site, home: targets[i].group.position.clone() });
+}
 
 // ---- rescate ----
 const CAPACITY = 8;
@@ -1517,8 +1738,8 @@ function weaponsStep(dt) {
   for (const t of targets) {
     if (!t.alive || !t.speed) continue;
     t.group.position.z += t.speed * dt;
-    if (t.group.position.z > 250) t.group.position.z = -WORLD / 2 + 10;          // no entran en la base
-    if (t.group.position.z < -WORLD / 2 + 10) t.group.position.z = 250;
+    if (t.group.position.z > ENEMY_MAX_Z) t.group.position.z = -HALF + 10;      // no entran en la base
+    if (t.group.position.z < -HALF + 10) t.group.position.z = ENEMY_MAX_Z;
   }
 
   // balas
@@ -1858,6 +2079,26 @@ const mmBase = document.createElement('canvas'); mmBase.width = mmBase.height = 
   for (const o of obstacles) g.fillStyle = o.tree ? SC.mmTree : '#d9cfb6', g.fillRect((o.x - o.hw + W) * k, (o.z - o.hd + W) * k, Math.max(1, o.hw * 2 * k), Math.max(1, o.hd * 2 * k));
   g.strokeStyle = C.grn; g.lineWidth = 2; g.strokeRect((BASE.x - 46 + W) * k, (BASE.z - 40 + W) * k, 92 * k, 80 * k);
 }
+// Iconos de los objetivos (los mismos de la ficha) como imágenes, por color, para los mapas
+const MAPCOL = { pri: '#ff5a4a', sec: '#ffb84a', host: '#6fe3ff', dead: '#3a3a3a' };
+const PRIMARY_KINDS = new Set(MISSION ? objectivesOf(MISSION, AIRCRAFT).filter(o => o.primary).flatMap(o => o.kinds) : []);
+const iconCache = new Map();
+function iconImg(kind, color) {
+  const key = kind + color;
+  if (!iconCache.has(key)) {
+    const img = new Image();
+    img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 28 18" width="56" height="36"><g fill="${color}" stroke="#000" stroke-width="1.2" paint-order="stroke">${OBJ_ICON[kind]}</g></svg>`);
+    iconCache.set(key, img);
+  }
+  return iconCache.get(key);
+}
+// dibuja el icono centrado en (x, y) con w px de ancho; false si aún no ha cargado
+function drawIcon(g, kind, color, x, y, w) {
+  const img = iconImg(kind, color);
+  if (!img.complete || !img.naturalWidth) return false;
+  g.drawImage(img, x - w / 2, y - w * 9 / 28, w, w * 18 / 28);
+  return true;
+}
 const toMM = (x, z) => [(x - S.pos.x) * mmScale + MM / 2, (z - S.pos.z) * mmScale + MM / 2];
 function drawMinimap() {
   VIEW = MAP_ZOOMS[mapZoomIdx]; mmScale = MM / VIEW;
@@ -1870,9 +2111,9 @@ function drawMinimap() {
     const [x, y] = toMM(t.group.position.x, t.group.position.z);
     if (x < -4 || y < -4 || x > MM + 4 || y > MM + 4) continue;
     if (!t.alive) { ctx.fillStyle = '#2b2b2b'; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); continue; }
-    const sz = t.kind === 'soldado' || t.kind === 'rehén' ? 2.5 : t.role === 'secondary' ? 5 : 4;
-    ctx.fillStyle = t.kind === 'rehén' ? (blink ? '#ffffff' : '#8fe07a') : t.role === 'secondary' ? '#ffb84a' : t.kind === 'antiaéreo' ? '#e07aff' : t.kind === 'camión' ? '#ff9a3a' : C.red;
-    ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+    const col = t.kind === 'rehén' ? (blink ? '#ffffff' : MAPCOL.host) : PRIMARY_KINDS.has(t.kind) ? MAPCOL.pri : MAPCOL.sec;
+    if (t.kind === 'soldado' || t.kind === 'rehén') { ctx.fillStyle = col; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
+    else drawIcon(ctx, t.kind, col, x, y, 13);                       // vehículos y edificios: su icono
     if (t === lockTarget && blink) { ctx.strokeStyle = C.red; ctx.lineWidth = 1; ctx.strokeRect(x - 4.5, y - 4.5, 9, 9); }
   }
   // base: si queda fuera, una flecha verde en el borde señala hacia ella
@@ -1980,7 +2221,6 @@ function applyQuality() {
     sun.shadow.mapSize.set(Q.shadow, Q.shadow);
     sun.shadow.map?.dispose(); sun.shadow.map = null;                // se recrea con el nuevo tamaño
   }
-  for (const m of [...vegMeshes, ...rockMeshes]) m.castShadow = Q.vegShadow;
   scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); });   // recompilar sombras
 }
 function applySettings() {
@@ -1999,8 +2239,8 @@ const AIRCRAFT_INFO = {
   a10: { name: 'A-10 THUNDERBOLT II', short: 'A-10', desc: 'Avión de apoyo cercano. Rápido y blindado, cañón GAU-8, Maverick y bombas. No puede aterrizar fuera de la pista ni rescatar rehenes.' },
 };
 const missionsFor = a => MISSIONS.filter(m => (m.aircraft ?? ['apache', 'a10']).includes(a));
-const objectivesOf = (m, a = AIRCRAFT) => m.objectives.filter(o => !(o.rescue && a === 'a10'));
-const startMission = (id, a = AIRCRAFT) => { location.hash = `m=${id}&a=${a}`; location.reload(); };
+// cada despegue trae un despliegue nuevo, salvo que la ficha ya haya fijado uno (seed)
+const startMission = (id, a = AIRCRAFT, seed = Math.random() * 2 ** 31 | 0) => { location.hash = `m=${id}&a=${a}&s=${seed}`; location.reload(); };
 const toTitle = () => { history.replaceState(null, '', location.pathname + location.search); location.reload(); };
 const fmtTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -2048,10 +2288,10 @@ function pages() {
     aircraft: { title: 'AERONAVE', items: Object.entries(AIRCRAFT_INFO).map(([id, a]) => [`<b>${a.name}</b><small>${a.desc}</small>`, () => { menuAircraft = id; go('missions'); }, 'card'])
       .concat([['VOLVER', () => go('main')]]) },
     missions: { title: `MISIONES · ${AIRCRAFT_INFO[menuAircraft].short}`, items: missionsFor(menuAircraft).map((m, i) =>
-        [`<b>${i + 1}. ${m.name}</b><span class="scn">${SCENARIOS[m.scenario].name}</span>`, () => { briefMission = m; go('brief'); }])
+        [`<b>${i + 1}. ${m.name}</b><span class="scn">${SCENARIOS[m.scenario].name}</span>`, () => { briefMission = m; briefSeed = Math.random() * 2 ** 31 | 0; go('brief'); }])
       .concat([['VOLVER', () => go('aircraft')]]) },
     brief: briefMission && { html: briefHtml(briefMission, menuAircraft, false), after: () => drawMissionMap(menuBody.querySelector('canvas'), briefMission, menuAircraft, false),
-      items: [['DESPEGAR', () => startMission(briefMission.id, menuAircraft)], ['VOLVER', () => go('missions', missionsFor(menuAircraft).indexOf(briefMission))]] },
+      items: [['DESPEGAR', () => startMission(briefMission.id, menuAircraft, briefSeed)], ['VOLVER', () => go('missions', missionsFor(menuAircraft).indexOf(briefMission))]] },
     options: { title: 'OPCIONES', items: [
       [`MODO CRT <span class="val">${settings.crt ? '▮'.repeat(settings.crt) + '▯'.repeat(5 - settings.crt) + ' ' + settings.crt : 'NO'}</span>`, () => setCrt((settings.crt + 1) % 6), 'crt-opt'],
       [`HORA <span class="val">${TIMES[settings.time].name}</span>`, () => setTime(settings.time + 1)],
@@ -2141,7 +2381,7 @@ function briefHtml(m, a, live) {
   const row = o => {
     let st;
     if (live) st = objectiveStatus(o);
-    else { const n = targets.filter(t => m.groups.includes(t.grp) && o.kinds.includes(t.kind)).length; st = { total: n, count: 0, list: [], done: false }; }
+    else { const n = briefLayout(m).entries.filter(e => o.kinds.includes(e.kind)).reduce((a, e) => a + e.n, 0); st = { total: n, count: 0, list: [], done: false }; }
     if (!st.total) return '';
     const pips = st.list.map(t => `<i class="${o.rescue ? { waiting: 'host', running: 'host', aboard: 'aboard', rescued: 'ok', lost: 'dead' }[t.state] : t.alive ? '' : 'dead'}"></i>`).join('');
     return `<div class="obj ${st.done ? 'done' : ''} ${o.primary ? '' : 'sec'}"><svg viewBox="0 0 26 16">${OBJ_ICON[o.kinds[0]]}</svg>
@@ -2153,41 +2393,83 @@ function briefHtml(m, a, live) {
     <div class="objhead">PRINCIPALES</div>${objs.filter(o => o.primary).map(row).join('')}
     <div class="objhead">SECUNDARIOS</div>${objs.filter(o => !o.primary).map(row).join('')}
     <div class="legend"><i style="background:#ff5a4a"></i>principal <i style="background:#ffb84a"></i>secundario ${a === 'apache' ? '<i style="background:#6fe3ff"></i>rehenes ' : ''}<i style="background:#8fe07a"></i>base</div>
-  </div><canvas class="mmap" width="560" height="728"></canvas></div>`;
+  </div><canvas class="mmap" width="640" height="640"></canvas></div>`;
 }
+// despliegue que enseña la ficha del menú: el de la semilla con la que se despegará
+let briefSeed = 1;
+const briefCache = { key: '', layout: null };
+function briefLayout(m) {
+  const key = m.id + ':' + briefSeed;
+  if (briefCache.key !== key) Object.assign(briefCache, { key, layout: layoutMission(m, briefSeed) });
+  return briefCache.layout;
+}
+// Mapa de la misión (ficha del menú y tecla O): todo el frente, con cada grupo enemigo rotulado con su
+// icono, su nombre y cuántas unidades quedan. live = en partida, con las posiciones y el estado reales.
 function drawMissionMap(cv, m, a, live) {
-  const sc = SCENARIOS[m.scenario], mx = sc.mx, g = cv.getContext('2d'), k = cv.width / 800;
-  const px = x => (x + 400) * k, pz = z => (z + 400) * k;
+  const sc = SCENARIOS[m.scenario], mx = sc.mx, g = cv.getContext('2d'), k = cv.width / WORLD;
+  const px = x => (x + HALF) * k, pz = z => (z + HALF) * k;
   g.fillStyle = sc.mm; g.fillRect(0, 0, cv.width, cv.height);
-  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
-  for (let v = -400; v <= 640; v += 100) { g.beginPath(); g.moveTo(0, pz(v)); g.lineTo(cv.width, pz(v)); g.stroke(); g.beginPath(); g.moveTo(px(v), 0); g.lineTo(px(v), cv.height); g.stroke(); }
-  if (sc.river) { g.strokeStyle = '#4f8a96'; g.lineWidth = 26 * k; g.beginPath(); for (let x = -400; x <= 400; x += 8) g[x > -400 ? 'lineTo' : 'moveTo'](px(x), pz(riverZ(x))); g.stroke(); }
+  g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1;
+  for (let v = -HALF; v <= HALF; v += 200) { g.beginPath(); g.moveTo(0, pz(v)); g.lineTo(cv.width, pz(v)); g.stroke(); g.beginPath(); g.moveTo(px(v), 0); g.lineTo(px(v), cv.height); g.stroke(); }
+  if (sc.river) { g.strokeStyle = '#4f8a96'; g.lineWidth = Math.max(3, 26 * k); g.beginPath(); for (let x = -HALF; x <= HALF; x += 8) g[x > -HALF ? 'lineTo' : 'moveTo'](px(x), pz(riverZ(x))); g.stroke(); }
   g.fillStyle = '#d6e6ee';
   for (const [x, z, rx, rz] of sc.lakes ?? []) { g.beginPath(); g.ellipse(px(x), pz(z), rx * k, rz * k, 0, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(0,0,0,.22)';
+  for (const t of TOWNS) g.fillRect(px(t.x * mx - t.hw), pz(t.z - t.hd), t.hw * 2 * k, t.hd * 2 * k);   // pueblos
   const bx = BASE0.x * mx, bz = BASE0.z;
-  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(px(Math.min(54 * mx, 144 * mx)), pz(-168), 90 * k, 216 * k);    // pueblo
-  g.fillStyle = '#4a4844'; g.fillRect(px(bx - 4), 0, 8 * k, pz(bz - 40));
-  g.fillStyle = '#3f3e3b'; g.fillRect(px(bx + mx * 100 - 7), pz(RW.z - RW.len / 2), 14 * k, RW.len * k);
+  g.fillStyle = '#4a4844'; g.fillRect(px(bx) - 1.5, 0, 3, pz(bz - 40));
+  if (a === 'a10') { g.fillStyle = '#2f2e2b'; g.fillRect(px(bx + mx * 100) - 2, pz(bz - 10 - RW.len / 2), 4, RW.len * k); }
   g.fillStyle = '#9a978c'; g.fillRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
-  g.strokeStyle = '#8fe07a'; g.lineWidth = 3; g.strokeRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
+  g.strokeStyle = '#8fe07a'; g.lineWidth = 2; g.strokeRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
+  g.font = 'bold 13px ui-monospace, monospace'; g.textAlign = 'center'; g.lineJoin = 'round';
+  const label = (txt, x, y, col) => { g.lineWidth = 3.5; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y); };
+  label('BASE', px(bx), pz(bz + 40) + 15, '#8fe07a');
+  // línea del frente: al sur de ella no hay enemigos
+  g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,90,74,.45)'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(0, pz(ENEMY_MAX_Z)); g.lineTo(cv.width, pz(ENEMY_MAX_Z)); g.stroke(); g.setLineDash([]);
   const prim = new Set(objectivesOf(m, a).filter(o => o.primary).flatMap(o => o.kinds));
-  const list = live ? targets : targets.filter(t => m.groups.includes(t.grp));
-  for (const t of list) {
-    const x = live ? t.group.position.x : t.home.x * mx, z = live ? t.group.position.z : t.home.z;
+  // unidades por sitio: [{kind, x, z, alive, host}] desde la partida (live) o desde el despliegue previsto
+  const bySite = new Map();
+  const put = (site, grp, u) => { if (!bySite.has(site)) bySite.set(site, { grp, units: [] }); bySite.get(site).units.push(u); };
+  if (live) for (const t of targets) {
+    if (t.site === undefined) continue;
     const host = t.kind === 'rehén';
-    if (host && a === 'a10') continue;
-    const dead = live && (host ? t.state !== 'waiting' && t.state !== 'running' : !t.alive);
-    if (live && host && t.state === 'aboard') continue;
-    g.fillStyle = dead ? 'rgba(0,0,0,.45)' : host ? '#6fe3ff' : prim.has(t.kind) ? '#ff5a4a' : '#ffb84a';
-    const r = t.kind === 'soldado' || host ? 2.5 : t.r > 6 ? 7 : 4.5;
-    g.beginPath(); g.arc(px(x), pz(z), r, 0, 7); g.fill();
+    if (host && (a === 'a10' || t.state === 'aboard')) continue;
+    const alive = host ? t.state === 'waiting' || t.state === 'running' : t.alive;
+    put(t.site, t.grp, { kind: t.kind, x: t.group.position.x, z: t.group.position.z, alive, host });
+  } else for (const e of briefLayout(m).entries) {
+    if (e.kind === 'rehén' && a === 'a10') continue;
+    for (let i = 0; i < e.n; i++) put(e.site, e.grp, { kind: e.kind, x: e.x * mx, z: e.z, alive: true, host: e.kind === 'rehén' });
   }
+  let pending = false;
+  for (const { grp, units } of bySite.values()) {
+    const alive = units.filter(u => u.alive), main = units.find(u => !u.host) ?? units[0];
+    const isPri = prim.has(main.kind) || units.some(u => !u.host && prim.has(u.kind)), hasHost = alive.some(u => u.host);
+    const col = !units.some(u => u.alive && u.kind === main.kind) ? MAPCOL.dead : isPri ? MAPCOL.pri : MAPCOL.sec;
+    for (const u of units) { g.fillStyle = u.alive ? (u.host ? MAPCOL.host : col) : 'rgba(0,0,0,.45)'; g.fillRect(px(u.x) - 1.5, pz(u.z) - 1.5, 3, 3); }
+    const src = alive.length ? alive : units;
+    const cx = px(src.reduce((s, u) => s + u.x, 0) / src.length), cy = pz(src.reduce((s, u) => s + u.z, 0) / src.length);
+    // disco con el icono del grupo (aro cian si retiene rehenes) y su nombre con las unidades que quedan
+    g.beginPath(); g.arc(cx, cy, 15, 0, 7); g.fillStyle = 'rgba(0,0,0,.55)'; g.fill();
+    g.lineWidth = 2.5; g.strokeStyle = hasHost ? MAPCOL.host : col; g.stroke();
+    if (!drawIcon(g, main.kind, col, cx, cy, 24)) pending = true;
+    // cuenta solo las unidades del tipo principal del grupo (los cuarteles no cuentan a sus guardias)
+    const mains = units.filter(u => u.kind === main.kind), n = mains.length, left = mains.filter(u => u.alive).length;
+    const name = n === 1 ? SINGULAR[main.kind] ?? GROUP_INFO[grp] : GROUP_INFO[grp];
+    const txt = !left ? `${name} ✓` : `${name}${n > 1 ? ` ×${live ? left : n}` : ''}`;
+    const tx = Math.min(cv.width - g.measureText(txt).width / 2 - 4, Math.max(g.measureText(txt).width / 2 + 4, cx));
+    label(txt, tx, cy + 29, !left ? 'rgba(255,255,255,.5)' : col);
+    if (hasHost) label(`${alive.filter(u => u.host).length} rehenes`, tx, cy + 43, MAPCOL.host);
+  }
+  if (pending && !cv._retry) { cv._retry = true; setTimeout(() => { drawMissionMap(cv, m, a, live); cv._retry = false; }, 120); }
   if (live && !S.dead) {                                             // nuestra aeronave
     g.save(); g.translate(px(S.pos.x), pz(S.pos.z)); g.rotate(-S.yaw);
     g.fillStyle = '#ffd76a'; g.strokeStyle = '#000'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(0, -14); g.lineTo(9, 10); g.lineTo(0, 5); g.lineTo(-9, 10); g.closePath(); g.stroke(); g.fill(); g.restore();
+    g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4.5); g.lineTo(-8, 9); g.closePath(); g.stroke(); g.fill(); g.restore();
   }
-  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = 'bold 22px ui-monospace, monospace'; g.textAlign = 'center'; g.fillText('N', cv.width / 2, 26);
+  g.fillStyle = 'rgba(255,255,255,.8)'; g.font = 'bold 20px ui-monospace, monospace'; g.textAlign = 'center'; g.fillText('N', cv.width / 2, 24);
+  g.font = '11px ui-monospace, monospace'; g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.6)';
+  g.fillRect(10, cv.height - 14, 200 * k, 2); g.fillText('200 m', 14 + 200 * k, cv.height - 10);
 }
 let briefMission = null;
 function drawObjectives(dt) {
@@ -2208,6 +2490,10 @@ function checkMission(dt) {
   if (endTimer > 0 && (endTimer -= dt) <= 0) openMenu('end', 'end');
 }
 
+// Solo la aeronave proyecta sombra: el escenario y los objetivos la reciben pero no la arrojan
+// (más limpio de ver y el mapa de sombras apenas cuesta).
+scene.traverse(o => { if (o.isMesh || o.isInstancedMesh) o.castShadow = false; });
+heli.traverse(o => { if (o.isMesh) o.castShadow = true; });
 applySettings();
 if (!MISSION) openMenu('title');
 else flashMsg(MISSION.name.toUpperCase(), C.yel, 3);

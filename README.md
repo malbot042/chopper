@@ -1,0 +1,69 @@
+# Apache · A-10
+
+Juego arcade de ataque aéreo en el navegador, hecho con [three.js](https://threejs.org/).
+
+Pilota un helicóptero **AH-64 Apache** o un avión **A-10 Thunderbolt II**. Cumple misiones en el desierto, la selva y la tundra helada: destruye blindados, antiaéreos y radares, y rescata rehenes.
+
+**▶ Jugar:** https://malbot042.github.io/chopper/
+
+## Aeronaves
+
+| | AH-64 Apache | A-10 Thunderbolt II |
+|---|---|---|
+| Vuelo | Estacionario, avance y desplazamiento lateral | Ala fija, siempre en movimiento |
+| Cañón | M230 de 30 mm | GAU-8 de 30 mm |
+| Armas | Hydra 70, Hellfire guiado, racimo | Hydra 70, Maverick guiado, bombas MK-82 |
+| Despegue y aterrizaje | En cualquier sitio llano | Solo en la pista, partiendo de parado |
+| Rearme | Posado en el helipuerto | Parado en la pista |
+| Rescate de rehenes | Sí (hasta 8 a bordo) | No |
+
+## Misiones
+
+Hay 10 misiones repartidas en tres escenarios. Algunas son exclusivas de una aeronave.
+
+- **Desierto:** Operación Escorpión, Rescate en el desierto, Fuego en la refinería, Caza del convoy.
+- **Selva:** Río Negro, La aldea, Nido de víboras.
+- **Tundra helada:** Ojo polar, Martillo de hielo, Ventisca.
+
+Cada misión tiene objetivos principales, que hay que cumplir para completarla, y secundarios.
+
+- **Campo de batalla:** mide 2,4 × 2,4 km, con varios pueblos, ríos o lagos según el escenario. La base propia está al sur, a más de medio kilómetro del frente.
+- **Despliegue aleatorio:** en cada partida los grupos enemigos aparecen en sitios distintos y repartidos por todo el frente.
+- **Ficha de la misión:** en el menú, cada misión tiene una ficha con el mapa del despliegue que encontrarás al despegar. Cada grupo aparece con su icono, su nombre y sus unidades. En pleno juego, la tecla O muestra el mismo mapa con el estado real.
+
+## Controles
+
+| Tecla | Apache | A-10 |
+|---|---|---|
+| W / S | Avanzar / frenar | Bajar / subir |
+| R / F | Subir / bajar | Acelerar / frenar |
+| A / D | Girar | Virar (alabeo) |
+| Q / E | Desplazamiento lateral | — |
+| Espacio | Cañón | Cañón |
+| Enter | Arma seleccionada | Arma seleccionada |
+| 1 2 3 · Tab | Elegir arma | Elegir arma |
+| O | Objetivos y mapa de la misión | |
+| M | Zoom del minimapa | |
+| C | Cámara: persecución / cenital / cenital orientada | |
+| Z · + − · rueda | Zoom de la cámara | |
+| Esc | Pausa y menú | |
+
+## Opciones
+
+- **Modo CRT:** niveles del 0 al 5.
+- **Hora:** amanecer, día, atardecer o noche.
+- **Calidad gráfica:** baja, media o alta.
+- **Sonido.**
+
+Las opciones se guardan en el navegador.
+
+## Ejecutar en local
+
+No hace falta compilar ni instalar nada: abre `index.html` en el navegador. three.js se carga desde el CDN de jsDelivr, así que se necesita conexión a Internet.
+
+## Estructura
+
+- `index.html`: HTML y CSS (HUD, menús, modo CRT).
+- `main.js`: todo el juego. La cabecera del fichero tiene un índice de sus 19 secciones: escenarios, aeronaves, vuelo, armas, enemigos, HUD, menús y bucle principal.
+
+Puedes abrir directamente una misión con la URL, por ejemplo `index.html#m=escorpion&a=a10`. Añade `&s=<número>` para repetir siempre el mismo despliegue.
