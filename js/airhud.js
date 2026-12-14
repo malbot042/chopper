@@ -164,7 +164,10 @@ function drawTargetBox(ctx, t) {
 }
 
 function drawAirHud() {
-  const show = F14 && !S.dead && !menuMode && !mapOpen;
+  // las tres aeronaves: el texto del control manual; el resto, solo el F-14
+  const base = !S.dead && !menuMode && !mapOpen,
+    info = base ? holdInfo() : null,
+    show = base && (F14 || !!info);
   airHud.style.display = show ? 'block' : 'none';
   if (!show) return onTargetCue(false);
   // tamaño del lienzo al de la ventana, nítido en HiDPI
@@ -181,8 +184,13 @@ function drawAirHud() {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
+  if (info) {
+    ctx.font = 'bold 13px ui-monospace, monospace';
+    hudText(ctx, info.join('   '), AH.w / 2, 64, HUD_OWN);
+    ctx.font = 'bold 12px ui-monospace, monospace';
+  }
+  if (!F14) return onTargetCue(false);
   for (const t of targets) if (t.alive && t.air) drawTargetBox(ctx, t);
-  drawAttitudeHold(ctx);
   const air = gunSel ? gunAirTarget(_ah2) : null;
   onTargetCue(gunSel ? !!air?.hit : !!lockTarget, !gunSel);
 
@@ -233,16 +241,4 @@ function drawAirHud() {
   ctx.setLineDash([]);
   hudText(ctx, ROCKETS[rocketSel].name.split(' ')[0], s.x, s.y + R + 12, lockTarget ? HUD_RED : HUD_OWN);
   ctx.globalAlpha = 1;
-}
-
-// actitud mantenida (flight.js, attitudeHold): arriba, el alabeo y la subida o bajada que el avión
-// conserva aunque se suelten las teclas, y la tecla que lo nivela
-function drawAttitudeHold(ctx) {
-  if (S.onGround || (!manualOn && !holdRoll && !holdVy)) return;
-  const parts = [tr('MANUAL')];
-  if (holdRoll) parts.push(`${holdRoll > 0 ? '◄' : '►'} ${Math.round(Math.abs((holdRoll * 180) / Math.PI))}°`);
-  if (holdVy) parts.push(`${holdVy > 0 ? '▲' : '▼'} ${Math.round(Math.abs(holdVy))} m/s`);
-  parts.push(leveling ? tr('NIVELANDO') : `${keyLabel('level')} ${tr('NIVELAR')}`);
-  ctx.font = 'bold 13px ui-monospace, monospace';
-  hudText(ctx, parts.join('   '), AH.w / 2, 64, HUD_OWN);
 }

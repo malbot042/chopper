@@ -77,10 +77,29 @@ const fwd = new THREE.Vector3(),
 function step(dt) {
   if (S.dead) return;
   if (PLANE) return stepPlane(dt);
-  const thr = axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
-  const turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
+  let thr = axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
+  let turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
   const side = axis((held('KeyE') ? 1 : 0) - (held('KeyQ') ? 1 : 0), analog.side);
-  const lift = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.lift);
+  let lift = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.lift);
+  // control manual: el avance, el giro y la subida o bajada se mantienen al soltar (heliHold)
+  const man = manualMode();
+  if (man && !manualOn) {
+    // al entrar, congela lo que lleva
+    const c = v => THREE.MathUtils.clamp(v, -1, 1);
+    Object.assign(HH, {
+      thr: c(S.vel.dot(fwd) / (P.accel / P.drag)),
+      turn: c(S.yawVel / P.yawMax),
+      lift: c((S.vy * 3) / P.climb),
+      dThr: false,
+      dTurn: false,
+      dLift: false,
+    });
+  } else if (!man && manualOn) {
+    HH.thr = HH.turn = HH.lift = 0;
+    leveling = false;
+  }
+  manualOn = man;
+  if (man) ({ thr, turn, lift } = heliHold(dt));
 
   // giro con inercia
   // la velocidad de giro se acerca poco a poco a la deseada: entra y sale del giro con suavidad
@@ -136,7 +155,9 @@ function step(dt) {
     }
     next.y = floor;
     S.vy = Math.max(0, S.vy);
+    HH.lift = Math.max(0, HH.lift); // posado: se anula la bajada mantenida
   }
+  if (next.y >= P.maxAlt) HH.lift = Math.min(0, HH.lift);
   next.y = Math.min(next.y, P.maxAlt);
   S.pos.copy(next);
 
@@ -191,14 +212,15 @@ function barrelRoll(dt) {
   if (rollT === 0) S.roll = 0; // acaba nivelado
   return true;
 }
-// F-14 con teclado y la opción «actitud mantenida» (settings.attHold, por defecto no): la actitud se mantiene. A/D llevan el alabeo y W/S la subida o bajada a un valor
-// que se conserva al soltar (holdRoll, holdVy); se corrige pulsando hacia el otro lado, que se para en
-// nivelado (hay que soltar y volver a pulsar para pasar al otro lado), y L (nivelar) lo devuelve
-// suave a vuelo recto y horizontal. El mando y el táctil (sticks que vuelven al centro) se suman encima.
-// Mayús pulsada o Bloq Mayús activo: modo manual aunque la opción esté en no. Al entrar congela la
-// actitud que lleva; al salir, vuelve al modo automático (nivelado al soltar).
-// en táctil, nunca (la opción ni se ofrece)
-const manualMode = () => F14 && !isTouch() && (settings.attHold || held('ShiftLeft', 'ShiftRight') || capsOn);
+// CONTROL MANUAL (las tres aeronaves, con teclado). Por defecto se estabilizan solas al soltar las
+// teclas. En manual (opción settings.attHold, Mayús pulsada o Bloq Mayús activo) lo que se marca se
+// conserva al soltar: en los aviones el alabeo (A/D) y la subida o bajada (W/S) (holdRoll, holdVy);
+// en el Apache el avance (W/S), el giro (A/D) y la subida o bajada (R/F) (HH). Se corrige pulsando
+// hacia el otro lado, que se para en cero (hay que soltar y volver a pulsar para pasar al otro lado),
+// y L lo nivela o estabiliza suave. Al entrar congela lo que lleva; al salir, vuelve al automático.
+// El mando y el táctil (sticks que vuelven al centro) se suman encima. En táctil, nunca (la opción
+// ni se ofrece).
+const manualMode = () => !isTouch() && (settings.attHold || held('ShiftLeft', 'ShiftRight') || capsOn);
 let manualOn = false;
 const HOLD_ROLL_RATE = 1.3, // rad/s de alabeo con la tecla pulsada
   HOLD_CLIMB_RATE = 0.9; // fracción de la subida máxima por segundo
@@ -219,12 +241,7 @@ function holdAxis(v, dir, rate, max, detent) {
 function attitudeHold(dt, BANK) {
   const kTurn = (held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0),
     kLift = (held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0);
-  const lv = held('KeyL');
-  if (lv && !levelPrev && (holdRoll || holdVy)) {
-    leveling = true;
-    flashMsg('NIVELANDO', C.grn, 1);
-  }
-  levelPrev = lv;
+  levelKey(holdRoll || holdVy);
   if (kTurn || kLift) leveling = false;
   [holdRoll, rollDetent] = holdAxis(holdRoll, kTurn, HOLD_ROLL_RATE * dt, BANK, rollDetent);
   [holdVy, vyDetent] = holdAxis(holdVy, kLift, HOLD_CLIMB_RATE * P.climbMax * dt, P.climbMax, vyDetent);
@@ -238,6 +255,54 @@ function attitudeHold(dt, BANK) {
     turn: THREE.MathUtils.clamp(holdRoll / BANK + analog.turn, -1, 1),
     lift: THREE.MathUtils.clamp(holdVy / P.climbMax + analog.lift, -1, 1),
   };
+}
+// Apache en manual: avance, giro y subida como fracción (-1…1) de lo máximo
+const HH = { thr: 0, turn: 0, lift: 0, dThr: false, dTurn: false, dLift: false };
+const towardZero = (v, r) => (Math.abs(v) <= r ? 0 : v - Math.sign(v) * r);
+function levelKey(any) {
+  const lv = held('KeyL');
+  if (lv && !levelPrev && any) {
+    leveling = true;
+    flashMsg(PLANE ? 'NIVELANDO' : 'ESTABILIZANDO', C.grn, 1);
+  }
+  levelPrev = lv;
+}
+function heliHold(dt) {
+  const kThr = (held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0),
+    kTurn = (held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0),
+    kLift = (held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0);
+  levelKey(HH.thr || HH.turn || HH.lift);
+  if (kThr || kTurn || kLift) leveling = false;
+  [HH.thr, HH.dThr] = holdAxis(HH.thr, kThr, 0.8 * dt, 1, HH.dThr);
+  [HH.turn, HH.dTurn] = holdAxis(HH.turn, kTurn, 1.2 * dt, 1, HH.dTurn);
+  [HH.lift, HH.dLift] = holdAxis(HH.lift, kLift, 1.0 * dt, 1, HH.dLift);
+  if (leveling) {
+    HH.thr = towardZero(HH.thr, 1.2 * dt);
+    HH.turn = towardZero(HH.turn, 1.5 * dt);
+    HH.lift = towardZero(HH.lift, 1.5 * dt);
+    if (!HH.thr && !HH.turn && !HH.lift) leveling = false;
+  }
+  const c = v => THREE.MathUtils.clamp(v, -1, 1);
+  return { thr: c(HH.thr + analog.thr), turn: c(HH.turn + analog.turn), lift: c(HH.lift + analog.lift) };
+}
+// texto del HUD (airhud.js) con lo que se mantiene en manual; null en automático
+function holdInfo() {
+  if (!manualOn || S.onGround) return null;
+  const p = [tr('MANUAL')];
+  if (PLANE) {
+    if (holdRoll) p.push(`${holdRoll > 0 ? '◄' : '►'} ${Math.round(Math.abs((holdRoll * 180) / Math.PI))}°`);
+    if (holdVy) p.push(`${holdVy > 0 ? '▲' : '▼'} ${Math.round(Math.abs(holdVy))} m/s`);
+  } else {
+    if (HH.thr) p.push(`${HH.thr > 0 ? '⇧' : '⇩'} ${Math.round(Math.abs(HH.thr * (P.accel / P.drag) * 3.6))} km/h`);
+    if (HH.turn) p.push(`${HH.turn > 0 ? '◄' : '►'} ${Math.round(Math.abs(HH.turn) * 100)}%`);
+    if (HH.lift) p.push(`${HH.lift > 0 ? '▲' : '▼'} ${Math.round(Math.abs((HH.lift * P.climb) / 3))} m/s`);
+  }
+  p.push(
+    leveling
+      ? tr(PLANE ? 'NIVELANDO' : 'ESTABILIZANDO')
+      : `${keyLabel('level')} ${tr(PLANE ? 'NIVELAR' : 'ESTABILIZAR')}`,
+  );
+  return p;
 }
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
@@ -284,7 +349,7 @@ function stepPlane(dt) {
     if (Math.abs(d) > 0.2) turn = Math.sign(d);
   }
   const BANK = 1.15; // ~65° de alabeo máximo
-  if (F14) {
+  {
     const man = manualMode();
     if (man && !manualOn) {
       holdRoll = rolling() ? 0 : THREE.MathUtils.clamp(S.roll, -BANK, BANK);

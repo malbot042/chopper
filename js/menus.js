@@ -61,7 +61,12 @@ const helpHtml = () => `<div class="help">
 <p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
 <p><b>Rehenes.</b> Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.</p>
 <p><b>Misiones coordinadas.</b> Por fases, cada una con una aeronave recomendada: el A-10 contra las SAM, el radar y los antiaéreos; el Apache contra los blindados y la zona de recogida; después sale el Black Hawk. Puedes hacerlo todo con una sola o relevarte en la base (${keyLabel('swap')}). En las que tienen fase aérea, el F-14 limpia antes el cielo de cazas.</p>
-<p><b>F-14.</b> Combate aéreo: sus misiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) son solo aire-aire y fijan solos al caza que tienes delante, dentro de su alcance. En su HUD cada caza va en un cuadrado rojo (fuera de la vista, un triángulo rojo en el borde señala hacia él). Con el cañón, el retículo rojo marca el punto de adelanto y parpadea con un pitido cuando la ráfaga va a acertar; con los misiles, el círculo del buscador y LOCK sobre el caza fijado. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: tonel a la izquierda / derecha para esquivar, mejor con bengalas (${keyLabel('flares')}) en el aire. ${isTouch() ? '' : `Con «F-14: actitud mantenida» activada en Opciones, el viraje y la subida o bajada se mantienen al soltar las teclas: corrige pulsando hacia el otro lado (se para en nivelado) o pulsa ${keyLabel('level')} para nivelar. Mayús mantenida o Bloq Mayús activo ponen ese modo manual mientras duren. Teclado numérico (mantenida): mirar alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales).`} Las alas se abren despacio y se pliegan a alta velocidad. Techo: 520 m.</p></div>`;
+<p><b>F-14.</b> Combate aéreo: sus misiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) son solo aire-aire y fijan solos al caza que tienes delante, dentro de su alcance. En su HUD cada caza va en un cuadrado rojo (fuera de la vista, un triángulo rojo en el borde señala hacia él). Con el cañón, el retículo rojo marca el punto de adelanto y parpadea con un pitido cuando la ráfaga va a acertar; con los misiles, el círculo del buscador y LOCK sobre el caza fijado. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: tonel a la izquierda / derecha para esquivar, mejor con bengalas (${keyLabel('flares')}) en el aire.  Las alas se abren despacio y se pliegan a alta velocidad. Techo: 520 m.</p>
+${
+  isTouch()
+    ? ''
+    : `<p><b>Control manual</b> (teclado). Por defecto las tres aeronaves se estabilizan solas al soltar las teclas. Con «Control manual» en Opciones, o mientras mantengas Mayús o tengas Bloq Mayús activo, lo que marcas se mantiene al soltar: en el A-10 y el F-14, el alabeo y la subida o bajada; en el Apache, el avance, el giro y la subida o bajada. Se corrige pulsando hacia el otro lado (se para en cero) y ${keyLabel('level')} lo nivela o estabiliza. Teclado numérico (mantenida): mirar alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales).</p>`
+}</div>`;
 
 const helpHtmlEN = () => `<div class="help">
 <p><b>Mission.</b> Complete the <b>primary</b> objectives to finish it; <b>secondary</b> ones add to your rating. Press <b>${keyLabel('obj')}</b> to see them.</p>
@@ -77,7 +82,12 @@ const helpHtmlEN = () => `<div class="help">
 <p><b>Difficulty</b> in Options. Completed missions keep your best time. In the mission briefing, click on the map to pick a priority target before taking off.</p>
 <p><b>Hostages.</b> An allied <b>Black Hawk</b> picks them up. Take out the armed enemies near a group of hostages: the UH-60 will take off, land next to them and fly back to base. Escort it: if the zone gets hot it holds, and if it is shot down the hostages aboard are lost. Watch out for friendly fire.</p>
 <p><b>Joint missions.</b> In phases, each with a recommended aircraft: the A-10 against the SAMs, the radar and the AA guns; the Apache against the armor and the pickup zone; then the Black Hawk goes in. You can do it all with one aircraft or swap at the base (${keyLabel('swap')}). In those with an air phase, the F-14 clears the sky of fighters first.</p>
-<p><b>F-14.</b> Air combat: its missiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) are air-to-air only and lock on to the fighter ahead of you, within range. Its HUD boxes each fighter in red (off screen, a red triangle at the edge points to it). With the gun, the red reticle marks the lead point and blinks with a beep when the burst will hit; with missiles, the seeker circle and LOCK on the locked fighter. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: barrel roll left / right to dodge, best with flares (${keyLabel('flares')}) in the air. ${isTouch() ? '' : `With “F-14: attitude hold” on in Options, bank and climb or descent are held when you let go of the keys: correct by pressing the other way (it stops at level) or press ${keyLabel('level')} to level off. Holding Shift or Caps Lock on turns that manual mode on while it lasts. Numeric keypad (hold): look around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals).`} The wings spread out when slow and sweep back at high speed. Ceiling: 520 m.</p></div>`;
+<p><b>F-14.</b> Air combat: its missiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) are air-to-air only and lock on to the fighter ahead of you, within range. Its HUD boxes each fighter in red (off screen, a red triangle at the edge points to it). With the gun, the red reticle marks the lead point and blinks with a beep when the burst will hit; with missiles, the seeker circle and LOCK on the locked fighter. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: barrel roll left / right to dodge, best with flares (${keyLabel('flares')}) in the air.  The wings spread out when slow and sweep back at high speed. Ceiling: 520 m.</p>
+${
+  isTouch()
+    ? ''
+    : `<p><b>Manual control</b> (keyboard). By default all three aircraft settle by themselves when you let go of the keys. With “Manual control” on in Options, or while you hold Shift or have Caps Lock on, what you set is held when you let go: on the A-10 and F-14, bank and climb or descent; on the Apache, forward speed, turn and climb or descent. Correct by pressing the other way (it stops at zero) and ${keyLabel('level')} levels or steadies it. Numeric keypad (hold): look around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals).</p>`
+}</div>`;
 
 const menuEl = $('menu'),
   menuBody = $('menuBody');
@@ -290,11 +300,11 @@ function pages() {
           ? []
           : [
               [
-                `${tr('F-14: ACTITUD MANTENIDA')} <span class="val">${tr(settings.attHold ? 'SÍ' : 'NO')}</span>`,
+                `${tr('CONTROL MANUAL')} <span class="val">${tr(settings.attHold ? 'SÍ' : 'NO')}</span>`,
                 () => {
-                  // sí: el alabeo y la subida se conservan al soltar y L nivela; no: vuelve solo a nivelado
+                  // sí: lo marcado se conserva al soltar y L nivela (las tres aeronaves); no: se estabilizan solas
                   settings.attHold = !settings.attHold;
-                  holdRoll = holdVy = 0;
+                  holdRoll = holdVy = HH.thr = HH.turn = HH.lift = 0;
                   leveling = false;
                   saveSettings();
                   go('options', 9);

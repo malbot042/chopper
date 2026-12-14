@@ -24,7 +24,7 @@ const ACTIONS = [
   ['down', 'KeyF', 'vuelo', 'Apache: bajar · A-10: frenar'],
   ['strafeL', 'KeyQ', 'vuelo', 'Apache: desplazarse a la izquierda · F-14: tonel a la izquierda'],
   ['strafeR', 'KeyE', 'vuelo', 'Apache: desplazarse a la derecha · F-14: tonel a la derecha'],
-  ['level', 'KeyL', 'vuelo', 'F-14: nivelar el avión'],
+  ['level', 'KeyL', 'vuelo', 'Control manual: nivelar o estabilizar'],
   ['fire', 'Space', 'armas', 'Disparar'],
   ['next', 'Tab', 'armas', 'Siguiente arma (Mayús: anterior)'],
   ['gun', 'Digit0', 'armas', 'Cañón'],
