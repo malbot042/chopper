@@ -221,10 +221,19 @@ function instancedTiles(parts, lists, { castShadow = true, receiveShadow = false
   }
   return meshes;
 }
+// reparto de rocas y vegetación: la serie i < n cae en el frente (con su densidad de siempre); el
+// resto, la mitad de piezas, por el espacio aéreo de alrededor, más claro
+function scatter(inner) {
+  if (inner) return [(rnd() - 0.5) * HALF * 2 * 0.97, (rnd() - 0.5) * HALF * 2 * 0.97];
+  for (;;) {
+    const x = (rnd() - 0.5) * WORLD * 0.97,
+      z = (rnd() - 0.5) * WORLD * 0.97;
+    if (Math.abs(x) > HALF || Math.abs(z) > HALF) return [x, z];
+  }
+}
 const rockLists = Array.from({ length: NT * NT }, () => []);
-for (let i = 0; i < 1100; i++) {
-  const x = (rnd() - 0.5) * WORLD * 0.97,
-    z = (rnd() - 0.5) * WORLD * 0.97,
+for (let i = 0; i < 1650; i++) {
+  const [x, z] = scatter(i < 1100),
     s = 1 + rnd() * 3,
     sy = 0.5 + rnd() * 0.5,
     ry = rnd() * 6;
@@ -297,9 +306,8 @@ const VEG = {
 }[SC.veg];
 const vegLists = Array.from({ length: NT * NT }, () => []);
 let nVeg = 0;
-for (let i = 0; i < SC.vegN * 2 && nVeg < SC.vegN; i++) {
-  const x = (rnd() - 0.5) * WORLD * 0.97,
-    z = (rnd() - 0.5) * WORLD * 0.97,
+for (let i = 0; i < SC.vegN * 3 && nVeg < SC.vegN * 1.5; i++) {
+  const [x, z] = scatter(nVeg < SC.vegN),
     s = 0.8 + rnd() * 0.45,
     ry = rnd() * 6;
   if (inTown(x * MX, z, 6) || nearBase(x, z) || Math.abs(x - BASE.x) < 7 || inWater(x, z, 3)) continue;

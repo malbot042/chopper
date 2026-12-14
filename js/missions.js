@@ -3,10 +3,12 @@
 'use strict';
 
 // ================================================================ ESCENARIOS Y MISIONES (datos)
-// El mapa mide WORLD × WORLD m, con el origen en el centro. La base propia está al sur, cerca del borde;
-// el enemigo se despliega al norte de ENEMY_MAX_Z, a más de medio kilómetro de ella.
-const WORLD = 2400,
-  HALF = WORLD / 2;
+// El mapa mide WORLD × WORLD m, con el origen en el centro: es el espacio aéreo y el terreno, amplio
+// para el combate aéreo. El frente terrestre (donde se despliega todo lo que hay en tierra) ocupa el
+// cuadrado central de 2·HALF m de lado. La base propia está al sur del frente, cerca de su borde; el
+// enemigo se despliega al norte de ENEMY_MAX_Z, a más de medio kilómetro de ella.
+const WORLD = 4000,
+  HALF = 1200;
 const BASE0 = { x: 36, z: 920 }; // base propia al sur, lejos del frente
 const ENEMY_MAX_Z = BASE0.z - 520; // nada enemigo más al sur de esta línea
 // pueblos (decorado con colisión; sin mirror aplicado): centro, semiancho, semifondo y nº de casas

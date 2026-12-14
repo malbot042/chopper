@@ -173,7 +173,7 @@ function drawMissionMap(cv, m, a, live) {
   const sc = SCENARIOS[m.scenario],
     mx = sc.mx,
     g = cv.getContext('2d'),
-    k = cv.width / WORLD;
+    k = cv.width / (2 * HALF); // el frente
   const px = x => (x + HALF) * k,
     pz = z => (z + HALF) * k;
   g.fillStyle = sc.mm;
