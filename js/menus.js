@@ -70,7 +70,12 @@ let missionTime = 0,
 function statsHtml() {
   const hs = targets.filter(t => t.kind === 'rehén');
   const sec = objectivesOf(MISSION).filter(o => !o.primary && objectiveStatus(o).total);
-  return `<table class="keys stats">
+  const r = rating ?? missionRating();
+  return `<div class="stars">${starsTxt(r.stars)}</div>
+  <div class="crit"><span class="ok">★ Misión cumplida</span>
+  <span class="${r.clean ? 'ok' : ''}">★ Limpia: sin derribos ni rehenes perdidos, menos de ${CLEAN_DMG} de daño (${Math.round(dmgTaken)})</span>
+  <span class="${r.complete ? 'ok' : ''}">★ Completa: todos los objetivos secundarios</span></div>
+  <table class="keys stats">
   <tr><td>Tiempo</td><td>${fmtTime(missionTime)}${newRecord ? ' · <b>¡RÉCORD!</b>' : ''}</td></tr>
   <tr><td>Dificultad</td><td>${D().name}</td></tr>
   <tr><td>Destruidos</td><td>${kills}</td></tr>
@@ -81,7 +86,7 @@ function statsHtml() {
 // marca de misión cumplida en la lista: ✓, mejor tiempo y dificultad superada
 function recordTag(id, aircraft) {
   const r = progress[id]?.[aircraft];
-  return r ? `<span class="rec">✓ ${fmtTime(r.time)} · ${DIFFS[r.diff].name}</span>` : '';
+  return r ? `<span class="rec">${starsTxt(r.stars ?? 1)} ${fmtTime(r.time)} · ${DIFFS[r.diff].name}</span>` : '';
 }
 function pages() {
   const pause = menuMode === 'pause';

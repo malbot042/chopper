@@ -54,15 +54,16 @@ const progress = (() => {
   }
 })();
 // guarda la misión cumplida; devuelve true si es un récord (mejor tiempo o dificultad mayor)
-function recordMission(id, aircraft, time, diff) {
+// stars: valoración de 1 a 3; se guarda la mejor conseguida, aparte del récord de tiempo
+function recordMission(id, aircraft, time, diff, stars = 1) {
   const old = progress[id]?.[aircraft];
   const best = !old || diff > old.diff || (diff === old.diff && time < old.time);
-  if (best) {
-    (progress[id] ??= {})[aircraft] = { time: Math.round(time), diff };
-    try {
-      localStorage.setItem('apache-a10:progress', JSON.stringify(progress));
-    } catch {}
-  }
+  const rec = best ? { time: Math.round(time), diff } : { ...old };
+  rec.stars = Math.max(stars, old?.stars ?? 0);
+  (progress[id] ??= {})[aircraft] = rec;
+  try {
+    localStorage.setItem('apache-a10:progress', JSON.stringify(progress));
+  } catch {}
   return best;
 }
 

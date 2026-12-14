@@ -500,7 +500,19 @@ function drawObjectives(dt) {
   objPanel.innerHTML = briefHtml(MISSION, AIRCRAFT, true) + '<div class="menu-hint">O cerrar</div>';
   drawMissionMap(objPanel.querySelector('canvas'), MISSION, AIRCRAFT, true);
 }
-let newRecord = false;
+let newRecord = false,
+  rating = null;
+// Valoración al cumplir la misión: ★ cumplida · ★ limpia (sin derribos, sin rehenes perdidos y con
+// menos de CLEAN_DMG de daño recibido) · ★ completa (todos los objetivos secundarios)
+const CLEAN_DMG = 100;
+function missionRating() {
+  const sec = objectivesOf(MISSION).filter(o => !o.primary && objectiveStatus(o).total);
+  const lostH = targets.filter(t => t.kind === 'rehén' && !t.alive && t.state !== 'rescued').length;
+  const clean = losses === 0 && lostH === 0 && dmgTaken < CLEAN_DMG;
+  const complete = sec.every(o => objectiveStatus(o).done);
+  return { stars: 1 + clean + complete, clean, complete, lostH };
+}
+const starsTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function checkMission(dt) {
   if (!MISSION) return;
   missionTime += dt;
@@ -533,7 +545,8 @@ function checkMission(dt) {
   ) {
     missionDone = true;
     endTimer = 3.5;
-    newRecord = recordMission(MISSION.id, MISSION.phases ? 'coop' : AIRCRAFT, missionTime, settings.diff);
+    rating = missionRating();
+    newRecord = recordMission(MISSION.id, MISSION.phases ? 'coop' : AIRCRAFT, missionTime, settings.diff, rating.stars);
     flashMsg('MISIÓN CUMPLIDA', C.grn, 3.5);
     [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'triangle', 0.05), i * 120));
   }
@@ -560,6 +573,7 @@ function swapAircraft() {
     kills,
     rescued,
     losses,
+    dmgTaken,
     targets: targets.map(t => ({ alive: t.alive, state: t.state, x: t.group.position.x, z: t.group.position.z })),
   };
   sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
@@ -581,6 +595,7 @@ function swapAircraft() {
       } else if (!s.alive) destroyTarget(t, true);
     });
     ({ missionTime, kills, rescued, losses } = st);
+    dmgTaken = st.dmgTaken ?? 0;
     handedOver = true;
     if (st.prefSite != null) setPref(st.prefSite);
     flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${A10 ? 'A-10' : 'APACHE'}`, C.yel, 3);

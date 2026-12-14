@@ -7,7 +7,8 @@ Object.assign(S, { armor: 100, dead: false, deadTimer: 0 });
 let hitFlash = 0,
   threat = false,
   warnT = 0,
-  losses = 0;
+  losses = 0,
+  dmgTaken = 0; // blindaje perdido en toda la misión (para la valoración)
 const enemyTracerMat = new THREE.MeshBasicMaterial({ color: '#ff8a3a' });
 const shellGeo = new THREE.BoxGeometry(0.22, 0.22, 1.4);
 const enemyBullets = Array.from({ length: 140 }, () => {
@@ -52,6 +53,7 @@ function hitPlayer(dmg) {
   if (S.dead) return;
   dmg *= D().dmg;
   S.armor -= dmg;
+  dmgTaken += dmg;
   hitFlash = Math.min(1, hitFlash + 0.2 + dmg * 0.04);
   shake = Math.max(shake, 0.12 + dmg * 0.03);
   noise(0.09, 0.14, 4500, 1200);
