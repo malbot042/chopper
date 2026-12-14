@@ -304,6 +304,7 @@ function flashMsg(text, color, seconds = 3) {
   msgText = text;
   msgColor = color;
   msgT = seconds;
+  if (seconds >= 2) radio(text, color === C.red);
 }
 const radarUp = () => targets.some(t => t.kind === 'radar' && t.alive);
 

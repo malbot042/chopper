@@ -53,6 +53,7 @@ const HELP_HTML = `<div class="help">
 <p><b>Armas.</b> El cañón y los cohetes impactan en las retículas del suelo. El Hellfire y el Maverick fijan solos el blanco que tengas delante (rombo rojo).</p>
 <p><b>Amenazas.</b> Los <b>antiaéreos</b> alcanzan a cualquier altura; destruye el <b>radar</b> y perderán precisión. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.</p>
 <p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (X)</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
+<p><b>Radio.</b> Los avisos importantes se oyen por radio (síntesis de voz del navegador); se desactiva en Opciones › VOZ DE RADIO.</p>
 <p><b>Meteorología.</b> Con viento, los cohetes y las bombas derivan (las retículas lo corrigen). En las tormentas se ve poco: acércate más o usa la cámara térmica.</p>
 <p><b>Averías.</b> Con poco blindaje el motor pierde potencia. Si el Apache se queda sin blindaje en el aire, entra en autorrotación: pósalo despacio en llano y la tripulación se salva.</p>
 <p><b>Civiles.</b> Los coches de los pueblos y los propios pueblos no son objetivo: dañarlos te quita la estrella de misión limpia.</p>
@@ -188,6 +189,15 @@ function pages() {
             go('options', 5);
           },
         ],
+        [
+          `VOZ DE RADIO <span class="val">${!radioOk ? 'NO DISPONIBLE' : settings.voice ? 'SÍ' : 'NO'}</span>`,
+          () => {
+            settings.voice = !settings.voice;
+            saveSettings();
+            if (!settings.voice) radioStop();
+            go('options', 6);
+          },
+        ],
         ['VOLVER', () => go('main', 2)],
       ],
     },
@@ -284,6 +294,7 @@ function openMenu(mode, page = 'main') {
   menuMode = mode;
   paused = true;
   keys.clear();
+  radioStop();
   menuEl.classList.add('show');
   document.body.classList.add('in-menu');
   vkeys.clear();
