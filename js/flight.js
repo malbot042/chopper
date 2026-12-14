@@ -304,6 +304,18 @@ function holdInfo() {
   );
   return p;
 }
+// Aviones: altura mínima de vuelo de 20 m sobre el terreno, los árboles y los edificios, salvo en la
+// pista y su aproximación (350 m por cada extremo, 40 m a los lados), donde se baja para despegar y
+// aterrizar. Al salir de esa zona el mínimo sube poco a poco (en 150 m) para no dar un salto.
+const MIN_FLIGHT = 20,
+  APPROACH_LEN = 350,
+  APPROACH_W = 40,
+  MIN_RAMP = 150;
+function minClearance(x, z) {
+  const dx = Math.max(0, Math.abs(x - RW.x) - (RW.w / 2 + APPROACH_W)),
+    dz = Math.max(0, Math.abs(z - RW.z) - (RW.len / 2 + APPROACH_LEN));
+  return P.minAlt + (MIN_FLIGHT - P.minAlt) * THREE.MathUtils.clamp(Math.hypot(dx, dz) / MIN_RAMP, 0, 1);
+}
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
   if (F14) wingSweep(dt);
@@ -388,7 +400,7 @@ function stepPlane(dt) {
   next.z = THREE.MathUtils.clamp(next.z, -half, half);
   const canLand = onRunwayAt(next.x, next.z) && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3;
   const top = groundHeightAt(next.x, next.z, 3);
-  const floor = canLand ? GEAR_Y : top + P.minAlt;
+  const floor = canLand ? GEAR_Y : top + minClearance(next.x, next.z);
   if (next.y < floor) {
     if (top > 0 && S.pos.y < top + P.minAlt - 0.3 && S.crash <= 0) {
       hitPlayer(18);
