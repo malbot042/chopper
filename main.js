@@ -1124,8 +1124,11 @@ function main(THREE) {
     if (e.code === 'KeyZ') zoomIdx = (zoomIdx + 1) % ZOOMS.length;
     if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomIdx = Math.max(0, zoomIdx - 1);
     if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomIdx = Math.min(ZOOMS.length - 1, zoomIdx + 1);
-    if (/^Digit[1-3]$/.test(e.code)) selectRocket(+e.code.slice(5) - 1);
-    if (e.code === 'Tab') selectRocket((rocketSel + 1) % ROCKETS.length);
+    // 0 cañón · 1 2 3 armas del soporte · Tab las recorre todas (cañón incluido)
+    if (e.code === 'Digit0' || e.code === 'Numpad0') selectWeapon(0);
+    if (/^(Digit|Numpad)[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1));
+    if (e.code === 'Tab')
+      selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
     if (e.code === 'KeyT' && canSwap()) swapAircraft();
   });
   addEventListener('keyup', e => keys.delete(e.code));
@@ -2671,7 +2674,9 @@ function main(THREE) {
     ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 }
     : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.5, splashR: 2.4, splash: 11 }; // M230 de 30 mm, también explosivo
   const ammo = { ...AMMO_MAX };
-  let rocketSel = 0,
+  // arma seleccionada: gunSel = cañón; si no, ROCKETS[rocketSel]. Espacio dispara la seleccionada.
+  let gunSel = true,
+    rocketSel = 0,
     gunCd = 0,
     rocketCd = 0,
     podSide = 1,
@@ -2681,11 +2686,12 @@ function main(THREE) {
     rearming = false,
     rearmAcc = 0,
     atBase = false;
-  function selectRocket(i) {
-    if (i !== rocketSel) {
-      rocketSel = i;
-      beep(660, 0.06, 'square', 0.04, 880);
-    }
+  // i: 0 cañón, 1..3 armas del soporte
+  function selectWeapon(i) {
+    if (i === 0 ? gunSel : !gunSel && rocketSel === i - 1) return;
+    gunSel = i === 0;
+    if (i > 0) rocketSel = i - 1;
+    beep(660, 0.06, 'square', 0.04, 880);
   }
 
   // geometrías y materiales compartidos
@@ -2980,11 +2986,11 @@ function main(THREE) {
   function weaponsStep(dt) {
     gunCd -= dt;
     rocketCd -= dt;
-    if (!S.dead && held('Space') && gunCd <= 0 && ammo.gun > 0) {
+    if (!S.dead && gunSel && held('Space') && gunCd <= 0 && ammo.gun > 0) {
       fireGun();
       gunCd = 1 / GUN.rate;
     }
-    if (!S.dead && held('Enter', 'NumpadEnter') && rocketCd <= 0) fireRocket();
+    if (!S.dead && !gunSel && held('Space') && rocketCd <= 0) fireRocket();
 
     // camiones que circulan por la carretera
     for (const t of targets) {
@@ -3175,11 +3181,12 @@ function main(THREE) {
         camMode === 2 ? THREE.MathUtils.clamp(camera.position.distanceTo(r.position) / (A10 ? 85 : 60), 1, 2.6) : 1,
       );
     }
-    const isHellfire = ROCKETS[rocketSel].id === 'hellfire';
+    const isHellfire = !gunSel && ROCKETS[rocketSel].id === 'hellfire';
     const newLock = isHellfire && ammo.hellfire > 0 ? findLock() : null;
     if (newLock && newLock !== lockTarget) beep(1200, 0.05, 'sine', 0.05);
     lockTarget = newLock;
-    rocketReticle.visible = !isHellfire && rocketHit && !S.dead;
+    rocketReticle.visible = !gunSel && !isHellfire && rocketHit && !S.dead; // solo la del arma elegida
+    gunReticle.visible &&= gunSel;
     lockRing.visible = !!lockTarget;
     if (lockTarget) {
       lockRing.position.set(lockTarget.group.position.x, 0.15, lockTarget.group.position.z);
@@ -3282,7 +3289,7 @@ function main(THREE) {
 
   // --- fichas de armas ---
   const tiles = {};
-  for (const [k, key] of [['gun', '␣'], ...ROCKETS.map((r, i) => [r.id, String(i + 1)])]) {
+  for (const [k, key] of [['gun', '0'], ...ROCKETS.map((r, i) => [r.id, String(i + 1)])]) {
     const el = document.createElement('div');
     el.className = 'tile';
     el.innerHTML = `<span class="key">${key}</span><svg viewBox="0 0 30 36">${ICONS[k]}</svg><span class="n"></span><span class="bar"><i></i></span>`;
@@ -3290,12 +3297,11 @@ function main(THREE) {
     tiles[k] = { el, n: el.querySelector('.n'), bar: el.querySelector('.bar i'), last: '' };
   }
   function drawWeaponsHud() {
-    const sel = ROCKETS[rocketSel].id;
+    const sel = gunSel ? 'gun' : ROCKETS[rocketSel].id;
     for (const k in tiles) {
       const t = tiles[k],
         left = Math.floor(ammo[k]);
-      const firing =
-        (k === 'gun' && held('Space') && left > 0) || (k === sel && held('Enter', 'NumpadEnter') && left > 0);
+      const firing = k === sel && held('Space') && left > 0;
       const cls = [
         'tile',
         k === sel && 'sel',
@@ -3626,7 +3632,7 @@ function main(THREE) {
   const toast = $('toast');
   let toastLast = '';
   function drawToast() {
-    const sel = ROCKETS[rocketSel];
+    const sel = gunSel ? { id: 'gun', name: 'MUNICIÓN DE CAÑÓN' } : ROCKETS[rocketSel];
     let msg = '',
       color = C.yel;
     if (S.dead) {
@@ -3858,9 +3864,9 @@ function main(THREE) {
   <tr><td>A / D</td><td>Girar</td></tr>
   <tr><td>Q / E</td><td>Desplazamiento lateral (solo Apache)</td></tr>
   <tr><td>R / F</td><td>Apache: subir / bajar · A-10: acelerar / frenar</td></tr>
-  <tr><td>Espacio</td><td>Cañón</td></tr>
-  <tr><td>Enter</td><td>Arma seleccionada</td></tr>
-  <tr><td>1 2 3 · Tab</td><td>Elegir arma</td></tr>
+  <tr><td>Espacio</td><td>Disparar el arma seleccionada</td></tr>
+  <tr><td>Tab</td><td>Siguiente arma (Mayús+Tab: anterior)</td></tr>
+  <tr><td>0 · 1 2 3</td><td>Cañón · armas del soporte</td></tr>
   <tr><td>O</td><td>Objetivos de la misión</td></tr>
   <tr><td>M</td><td>Zoom del mapa</td></tr>
   <tr><td>C</td><td>Cámara: cenital / cenital orientada / persecución</td></tr>

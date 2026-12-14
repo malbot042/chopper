@@ -41,9 +41,10 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 | R / F | Subir / bajar | Acelerar / frenar |
 | A / D | Girar | Virar (alabeo) |
 | Q / E | Desplazamiento lateral | — |
-| Espacio | Cañón | Cañón |
-| Enter | Arma seleccionada | Arma seleccionada |
-| 1 2 3 · Tab | Elegir arma | Elegir arma |
+| Espacio | Disparar el arma seleccionada | Disparar el arma seleccionada |
+| Tab · Mayús+Tab | Siguiente / anterior arma | Siguiente / anterior arma |
+| 0 | Cañón | Cañón |
+| 1 2 3 | Hydra · Hellfire · racimo | Hydra · Maverick · MK-82 |
 | O | Objetivos y mapa de la misión | |
 | M | Zoom del minimapa | |
 | C | Cámara: persecución / cenital / cenital orientada | |
