@@ -197,7 +197,8 @@ function barrelRoll(dt) {
 // suave a vuelo recto y horizontal. El mando y el táctil (sticks que vuelven al centro) se suman encima.
 // Mayús pulsada o Bloq Mayús activo: modo manual aunque la opción esté en no. Al entrar congela la
 // actitud que lleva; al salir, vuelve al modo automático (nivelado al soltar).
-const manualMode = () => F14 && (settings.attHold || held('ShiftLeft', 'ShiftRight') || capsOn);
+// en táctil, nunca (la opción ni se ofrece)
+const manualMode = () => F14 && !isTouch() && (settings.attHold || held('ShiftLeft', 'ShiftRight') || capsOn);
 let manualOn = false;
 const HOLD_ROLL_RATE = 1.3, // rad/s de alabeo con la tecla pulsada
   HOLD_CLIMB_RATE = 0.9; // fracción de la subida máxima por segundo
