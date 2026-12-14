@@ -105,7 +105,8 @@ function briefHtml(m, a, live) {
     if (live) st = objectiveStatus(o);
     else {
       const es = briefLayout(m).entries.filter(e => o.kinds.includes(e.kind));
-      const n = o.lz ? new Set(es.map(e => e.site)).size : es.reduce((a, e) => a + e.n, 0);
+      // los cazas no están en el despliegue: llegan por oleadas (fighters.js)
+      const n = o.air ? airTotal(m) : o.lz ? new Set(es.map(e => e.site)).size : es.reduce((a, e) => a + e.n, 0);
       st = { total: n, count: 0, list: [], done: false };
     }
     if (!st.total) return '';
