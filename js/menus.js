@@ -118,7 +118,9 @@ function pages() {
               tr('OBJETIVOS'),
               () => {
                 closeMenu();
-                objOpen = true;
+                if (isTouch())
+                  openMap(); // en táctil, la ventana del mapa
+                else objOpen = true;
               },
             ],
             [tr('OPCIONES'), () => go('options')],
@@ -155,7 +157,16 @@ function pages() {
     },
     brief: briefMission && {
       html: briefHtml(briefMission, menuAircraft, false),
-      after: () => drawMissionMap(menuBody.querySelector('canvas'), briefMission, menuAircraft, false),
+      after: () => {
+        const cv = menuBody.querySelector('canvas');
+        // en táctil, el lienzo a su tamaño en pantalla: los rótulos del mapa no se encogen
+        if (isTouch()) {
+          const r = cv.getBoundingClientRect(),
+            s = Math.round(Math.min(r.width, r.height) * Math.min(devicePixelRatio, 1.5));
+          if (s > 0) cv.width = cv.height = s;
+        }
+        drawMissionMap(cv, briefMission, menuAircraft, false);
+      },
       items: [
         ...aircraftOf(briefMission).map(a => [
           `${tr('DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,

@@ -180,6 +180,25 @@
   #menu[data-page=brief] .brand { display: none; }
   #menu[data-page=brief] .items { flex-direction: row; }
   #menu[data-page=brief] .item { flex: 1; justify-content: center; }
+  /* ficha en táctil: como la ventana del mapa (mapa a pantalla completa a la izquierda; texto y botones a la derecha) */
+  body.touch #menu[data-page=brief] { padding: 0; place-items: stretch; background: #0b0f0a; }
+  body.touch #menu[data-page=brief] .menu-box { width: 100vw; height: 100vh; max-height: none; border: none; border-radius: 0; background: #0b0f0a;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  body.touch #menu[data-page=brief] .menu-hint { display: none; }
+  body.touch #menu[data-page=brief] #menuBody { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 10px 14px; height: 100%; }
+  body.touch #menu[data-page=brief] .brief { display: contents; }
+  body.touch #menu[data-page=brief] canvas.mmap { grid-column: 1; grid-row: 1 / 3; height: 100%; max-height: calc(100vh - 20px); max-width: 60vw; }
+  body.touch #menu[data-page=brief] .btext { grid-column: 2; grid-row: 1; overflow-y: auto; font-size: 13px; }
+  body.touch #menu[data-page=brief] .bdesc { font-size: 12px; }
+  body.touch #menu[data-page=brief] .items { grid-column: 2; grid-row: 2; margin: 0; flex-direction: column; gap: 6px; }
+  body.touch #menu[data-page=brief] .item { min-height: 44px; padding: 6px 10px; font-size: 13px; }
+  body.touch #menu[data-page=brief] .item:first-child { color: #0b0f0a; background: #ffd76a; font-weight: bold; }
+  @media (orientation: portrait) {
+    body.touch #menu[data-page=brief] #menuBody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
+    body.touch #menu[data-page=brief] canvas.mmap { grid-row: 1; width: 100%; height: auto; max-width: none; }
+    body.touch #menu[data-page=brief] .btext { grid-column: 1; grid-row: 2; }
+    body.touch #menu[data-page=brief] .items { grid-column: 1; grid-row: 3; }
+  }
   .menu-box { scrollbar-width: none; }
   .mname { color: #ffd76a; font-weight: bold; letter-spacing: 2px; font-size: 15px; }
   .mdesc { opacity: .6; font-size: 11px; letter-spacing: 1px; margin-top: 2px; }
