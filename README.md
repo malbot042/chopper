@@ -133,3 +133,9 @@ npm run check      # las dos comprobaciones, sin cambiar nada
 ESLint da a cada fichero de `js/` como globales los nombres declarados en los demás, así que avisa de cualquier variable sin definir.
 
 **Versión de caché automática:** en cada commit, el hook `pre-commit` ejecuta `tools/sw-version.mjs`, que calcula un hash del contenido de los ficheros que carga el juego, lo pone como `VERSION` en `sw.js` y añade `sw.js` al commit. Así, quien juegue desde GitHub Pages recibe la versión nueva en la siguiente visita. Si clonas el repositorio sin `npm install`, actívalo con `git config core.hooksPath .githooks`.
+
+## Integración continua
+
+`.github/workflows/ci.yml` pasa en cada push y pull request el formato (Prettier), ESLint, la comprobación de que `sw.js` está al día y una prueba de humo (`npm run smoke`, `tools/smoke.mjs`): carga cada misión con cada aeronave en un Chromium sin ventana y falla si hay errores de JavaScript o el juego no arranca. Solo si todo pasa, un push a `main` se publica en GitHub Pages (en *Settings › Pages › Source* tiene que estar «GitHub Actions»).
+
+En local, con el Chromium del sistema: `CHROME_PATH=/usr/bin/chromium npm run smoke`.

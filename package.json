@@ -8,12 +8,14 @@
     "lint": "eslint js sw.js tools eslint.config.js",
     "format": "prettier --write js sw.js tools eslint.config.js",
     "check": "prettier --check js sw.js tools eslint.config.js && eslint js sw.js tools eslint.config.js",
-    "sw": "node tools/sw-version.mjs"
+    "sw": "node tools/sw-version.mjs",
+    "smoke": "node tools/smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
+    "playwright": "^1.66.0",
     "prettier": "^3.6.0"
   }
 }
