@@ -249,7 +249,7 @@ function fighterStep(t, dt, safe) {
   }
   // nunca contra el suelo ni fuera del mapa
   const ground = groundHeightAt(gp.x, gp.z, 4);
-  wantY = THREE.MathUtils.clamp(wantY, ground + 30, 950); // techo algo por debajo del del F-14 (1000 m)
+  wantY = THREE.MathUtils.clamp(wantY, ground + 30, 480); // techo algo por debajo del del F-14 (520 m)
   const edge = WORLD / 2 - 140;
   if (Math.abs(gp.x) > edge || Math.abs(gp.z) > edge) wantYaw = Math.atan2(gp.x, gp.z);
 

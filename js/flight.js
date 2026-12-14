@@ -9,7 +9,7 @@
 // del obstáculo más alto bajo un punto.
 const P = F14
   ? // F-14: rápido, ágil y alto; necesita más carrera para despegar y aterriza más rápido
-    { accel: 30, minSpeed: 36, maxSpeed: 95, yawMax: 1.0, climbMax: 60, minAlt: 3, maxAlt: 1000, rotate: 38, land: 52 }
+    { accel: 30, minSpeed: 36, maxSpeed: 95, yawMax: 1.0, climbMax: 45, minAlt: 3, maxAlt: 520, rotate: 38, land: 52 }
   : AIRCRAFT === 'a10'
     ? { accel: 22, minSpeed: 24, maxSpeed: 70, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 90 }
     : {

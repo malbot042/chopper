@@ -11,7 +11,7 @@ Pilota un helicóptero **AH-64 Apache**, un avión **A-10 Thunderbolt II** o un 
 | | AH-64 Apache | A-10 Thunderbolt II | F-14 Tomcat |
 |---|---|---|---|
 | Papel | Ataque a tierra | Ataque a tierra | Combate aéreo |
-| Vuelo | Estacionario, avance y desplazamiento lateral | Ala fija, siempre en movimiento | Ala de flecha variable, rápido y ágil; techo de 1000 m |
+| Vuelo | Estacionario, avance y desplazamiento lateral | Ala fija, siempre en movimiento | Ala de flecha variable, rápido y ágil; techo de 520 m |
 | Cañón | M230 de 30 mm | GAU-8 de 30 mm | M61 Vulcan de 20 mm |
 | Armas | Hydra 70, Hellfire guiado, racimo | Hydra 70, Maverick guiado, bombas MK-82 | Misiles aire-aire AIM-9 Sidewinder, AIM-7 Sparrow y AIM-54 Phoenix |
 | Despegue y aterrizaje | En cualquier sitio llano | Solo en la pista, partiendo de parado | Solo en la pista, partiendo de parado |
