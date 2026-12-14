@@ -111,10 +111,9 @@ const pri = o => ({ ...o, primary: true });
 // objetivo de una fase de misión coordinada (siempre principal)
 const ph = (phase, o) => ({ ...o, primary: true, phase });
 // aircraft: qué aeronaves pueden volarla (por defecto las dos).
-// phases: misión coordinada por fases. Cada fase la vuela una aeronave (aircraft) y se cumple al
-// cumplir sus objetivos (ph(n, …)); para pasar a la siguiente se vuelve a la base y se releva al
-// otro aparato con T. La fase de rescate (sin aeronave) la vuela cualquiera de los dos: el Black
-// Hawk solo despega cuando se llega a ella y la zona de recogida está despejada.
+// phases: misión coordinada por fases. Cada fase recomienda una aeronave (aircraft), sin obligar:
+// se puede hacer todo con una o relevarse en la base con T. Una fase se cumple con sus objetivos
+// (ph(n, …)). El Black Hawk solo despega al llegar a la fase de rescate y con la zona despejada.
 const MISSIONS = [
   {
     id: 'escorpion',

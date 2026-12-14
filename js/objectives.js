@@ -65,22 +65,20 @@ function phaseNow(m = MISSION) {
 // la fase más avanzada alcanzada (no retrocede si, por ejemplo, un helicóptero vuelve a la zona)
 let phaseReached = MISSION?.phases ? phaseNow() : -1;
 const phaseOf = () => MISSION?.phases?.[Math.min(phaseReached, MISSION.phases.length - 1)];
-// aeronave que pide la fase actual (null: cualquiera)
+// aeronave recomendada para la fase actual (null: cualquiera); es una recomendación, no obligatoria
 const phaseAircraft = () => (phaseReached < MISSION.phases.length ? phaseOf().aircraft : null);
 const AC_SHORT = { apache: 'APACHE', a10: 'A-10' };
 function phaseMsg() {
   const p = phaseOf(),
     n = Math.min(phaseReached, MISSION.phases.length - 1) + 1;
-  return `FASE ${n} · ${p.aircraft ? AC_SHORT[p.aircraft] + ': ' : ''}${p.order}`;
+  return `FASE ${n} · ${p.order}${p.aircraft && p.aircraft !== AIRCRAFT ? ` · RECOMENDADO EL ${AC_SHORT[p.aircraft]}` : ''}`;
 }
-// aviso de relevo: la fase la vuela la otra aeronave
+// en la base, si la fase recomienda la otra aeronave, lo sugiere (el relevo es opcional)
 function relayMsg() {
-  if (!MISSION?.phases || missionDone) return '';
+  if (!MISSION?.phases || missionDone || !canSwap()) return '';
   const a = phaseAircraft();
   if (!a || a === AIRCRAFT) return '';
-  return canSwap()
-    ? `FASE ${phaseReached + 1} · T RELEVO DEL ${AC_SHORT[a]}`
-    : `FASE ${phaseReached + 1} · VUELVE A LA BASE · RELEVO DEL ${AC_SHORT[a]}`;
+  return `FASE ${phaseReached + 1} · RECOMENDADO EL ${AC_SHORT[a]} · T CAMBIA`;
 }
 
 const objPanel = $('objPanel');
@@ -117,7 +115,7 @@ function briefHtml(m, a, live) {
     ? m.phases
         .map((p, i) => {
           const cls = live && i < cur ? 'ok' : live && i === cur ? 'cur' : '';
-          const who = p.aircraft ? AIRCRAFT_INFO[p.aircraft].short : 'A-10 o APACHE';
+          const who = p.aircraft ? `${AIRCRAFT_INFO[p.aircraft].short} RECOMENDADO` : 'CUALQUIER AERONAVE';
           return `<div class="objhead ${cls}">FASE ${i + 1} · ${who} · ${p.name.toUpperCase()}${cls === 'ok' ? ' ✓' : ''}</div>${objs
             .filter(o => o.phase === i + 1)
             .map(row)
@@ -128,7 +126,7 @@ function briefHtml(m, a, live) {
         .filter(o => o.primary)
         .map(row)
         .join('')}`;
-  const who = m.phases ? 'COORDINADA · A-10 Y APACHE' : AIRCRAFT_INFO[a].name;
+  const who = m.phases ? `COORDINADA · ${AIRCRAFT_INFO[a].name}` : AIRCRAFT_INFO[a].name;
   return `<div class="brief"><div class="btext">
   <div class="mname">${m.name}</div><div class="mdesc">${sc.name} · ${who}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
   <p class="bdesc">${m.desc}</p>
@@ -510,7 +508,7 @@ function checkMission(dt) {
         const next = phaseOf().aircraft;
         flashMsg(
           next && next !== AIRCRAFT
-            ? `FASE ${now} CUMPLIDA · VUELVE A LA BASE Y RELEVA AL ${AC_SHORT[next]} (T)`
+            ? `FASE ${now} CUMPLIDA · RECOMENDADO: RELEVO DEL ${AC_SHORT[next]} EN LA BASE (T)`
             : `FASE ${now} CUMPLIDA · ${phaseMsg()}`,
           C.grn,
           5,
@@ -546,16 +544,8 @@ const OTHER = A10 ? 'apache' : 'a10',
   OTHER_NAME = A10 ? 'APACHE' : 'A-10';
 let handedOver = false;
 // no mientras el Black Hawk lleva rehenes: el cambio recarga la página y se perderían
-// en las coordinadas, solo cuando la fase la vuela el otro aparato (o en la de rescate, libre)
 const canSwap = () =>
-  !!MISSION &&
-  !MISSION.aircraft &&
-  atBase &&
-  !bh.aboard.length &&
-  !missionDone &&
-  !S.dead &&
-  !menuMode &&
-  (!MISSION.phases || phaseAircraft() !== AIRCRAFT);
+  !!MISSION && !MISSION.aircraft && atBase && !bh.aboard.length && !missionDone && !S.dead && !menuMode;
 function swapAircraft() {
   const state = {
     id: MISSION.id,

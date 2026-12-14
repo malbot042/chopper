@@ -18,9 +18,7 @@ const AIRCRAFT_INFO = {
 const missionsFor = a => MISSIONS.filter(m => (m.aircraft ?? ['apache', 'a10']).includes(a));
 // cada despegue trae un despliegue nuevo, salvo que la ficha ya haya fijado uno (seed)
 // pref: sitio del objetivo preferente elegido en la ficha (opcional)
-// sin aeronave: la de siempre, o la de la primera fase en una misión coordinada
-const startMission = (id, a = null, seed = (Math.random() * 2 ** 31) | 0, pref = null) => {
-  a ??= MISSIONS.find(m => m.id === id)?.phases?.[0].aircraft ?? AIRCRAFT;
+const startMission = (id, a = AIRCRAFT, seed = (Math.random() * 2 ** 31) | 0, pref = null) => {
   location.hash = `m=${id}&a=${a}&s=${seed}${pref !== null ? `&p=${pref}` : ''}`;
   location.reload();
 };
@@ -56,7 +54,7 @@ const HELP_HTML = `<div class="help">
 <p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (X)</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
 <p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
 <p><b>Rehenes.</b> Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.</p>
-<p><b>Misiones coordinadas.</b> Por fases: el A-10 destruye las SAM, el radar y los antiaéreos; vuelve a la base y releva al Apache (T), que limpia los blindados y la zona de recogida; entonces sale el Black Hawk.</p></div>`;
+<p><b>Misiones coordinadas.</b> Por fases, cada una con una aeronave recomendada: el A-10 contra las SAM, el radar y los antiaéreos; el Apache contra los blindados y la zona de recogida; después sale el Black Hawk. Puedes hacerlo todo con una sola o relevarte en la base (T).</p></div>`;
 
 const menuEl = $('menu'),
   menuBody = $('menuBody');
@@ -146,10 +144,7 @@ function pages() {
       html: briefHtml(briefMission, menuAircraft, false),
       after: () => drawMissionMap(menuBody.querySelector('canvas'), briefMission, menuAircraft, false),
       items: [
-        [
-          'DESPEGAR',
-          () => startMission(briefMission.id, briefMission.phases ? null : menuAircraft, briefSeed, briefPref),
-        ],
+        ['DESPEGAR', () => startMission(briefMission.id, menuAircraft, briefSeed, briefPref)],
         ['VOLVER', () => go('missions', missionsFor(menuAircraft).indexOf(briefMission))],
       ],
     },
