@@ -156,6 +156,34 @@ const GEAR_Y = 1.1,
   LAND_SPEED = P.land ?? 42;
 let outOfZone = false,
   overRunway = false;
+// F-14: tonel (Q a la derecha, E a la izquierda). Una vuelta completa sobre su eje que acaba nivelado,
+// con un desplazamiento lateral y un par de bengalas: las balas y los misiles enemigos fallan más
+// mientras dura (enemies.js, rolling()).
+const ROLL_TIME = 1.1,
+  ROLL_CD = 1.2; // s que dura y espera tras acabar
+let rollT = 0,
+  rollDir = 0,
+  rollCd = 0;
+const rolling = () => rollT > 0;
+function barrelRoll(dt) {
+  rollCd -= dt;
+  if (rollT <= 0 && rollCd <= 0 && (held('KeyQ') || held('KeyE')) && !S.dead) {
+    rollDir = held('KeyQ') ? -1 : 1; // alabeo negativo = hacia la derecha
+    rollT = ROLL_TIME;
+    rollCd = ROLL_TIME + ROLL_CD;
+    dropFlares();
+    noise(0.4, 0.08, 1200, 300);
+  }
+  if (rollT <= 0) return false;
+  rollT = Math.max(0, rollT - dt);
+  const k = 1 - rollT / ROLL_TIME,
+    e = k * k * (3 - 2 * k); // entra y sale suave
+  S.roll = rollDir * Math.PI * 2 * e;
+  // se desplaza hacia el lado del giro (derecha con Q)
+  S.pos.addScaledVector(right, -rollDir * 16 * Math.sin(Math.PI * k) * dt);
+  if (rollT === 0) S.roll = 0; // acaba nivelado
+  return true;
+}
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
   const thr = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.thr);
@@ -198,8 +226,12 @@ function stepPlane(dt) {
     if (Math.abs(d) > 0.2) turn = Math.sign(d);
   }
   const BANK = 1.15; // ~65° de alabeo máximo
-  S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, 1.6, dt); // alabeo progresivo: el viraje entra y sale suave
-  S.yawVel = (S.roll / BANK) * P.yawMax;
+  if (F14 && barrelRoll(dt))
+    S.yawVel = 0; // en el tonel mantiene el rumbo
+  else {
+    S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, 1.6, dt); // alabeo progresivo: el viraje entra y sale suave
+    S.yawVel = (S.roll / BANK) * P.yawMax;
+  }
   S.yaw += S.yawVel * dt;
   fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
   right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));

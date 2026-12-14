@@ -263,7 +263,15 @@ function samStep(dt) {
         });
       if (Math.random() < D().flare * 0.75) m.decoy = flares[flares.length - 1];
     }
-    const goal = m.decoy ? m.decoy.pos : tp;
+    // tonel del F-14 con el misil cerca: con bengalas en el aire casi seguro que se va tras ellas;
+    // sin ellas, a veces pierde el blanco
+    if (!m.tgt && tp && !m.decoy && !m.lost && !m.rolled && rolling() && m.pos.distanceTo(tp) < 220) {
+      m.rolled = true;
+      const fl = flares.filter(f => f.life > 1.5 && f.pos.distanceTo(tp) < 60);
+      if (fl.length && Math.random() < 0.95) m.decoy = fl[fl.length - 1];
+      else if (Math.random() < 0.35) m.lost = true;
+    }
+    const goal = m.decoy ? m.decoy.pos : m.lost ? null : tp;
     if (goal) m.dir.lerp(_v.copy(goal).sub(m.pos).normalize(), Math.min(1, (m.turn ?? 1.9) * dt)).normalize();
     m.pos.addScaledVector(m.dir, m.speed * dt);
     m.obj.position.copy(m.pos);
@@ -273,7 +281,7 @@ function samStep(dt) {
     emit(smoke, _p, _v.set(rv(0.5), rv(0.5) + 0.3, rv(0.5)), 2.2, 0.7, 3, 0.55, [0.92, 0.91, 0.88]);
     emit(fire, _p, _v.copy(m.dir).multiplyScalar(-10), 0.08, 1, 0.3, 1, [1, 0.85, 0.5], [1, 0.4, 0.1]);
     const ground = groundHeightAt(m.pos.x, m.pos.z, 0);
-    const hit = !m.decoy && tp && m.pos.distanceTo(tp) < 4.5;
+    const hit = !m.decoy && !m.lost && tp && m.pos.distanceTo(tp) < 4.5;
     if (hit || m.pos.y < ground + 0.3 || m.life <= 0 || (m.decoy && m.pos.distanceTo(m.decoy.pos) < 4)) {
       if (hit) m.tgt ? bhHit(40) : hitPlayer(m.dmg ?? 32);
       explode(m.pos.clone(), 1.4, false);
@@ -282,12 +290,12 @@ function samStep(dt) {
     }
   }
   // aviso: pitido rápido mientras un misil te persigue
-  if (samMissiles.some(m => !m.decoy && !m.tgt) && !S.dead && (samWarnT -= dt) <= 0) {
+  if (samMissiles.some(m => !m.decoy && !m.lost && !m.tgt) && !S.dead && (samWarnT -= dt) <= 0) {
     samWarnT = 0.22;
     beep(1600, 0.06, 'square', 0.035);
   }
 }
-const samIncoming = () => !S.dead && samMissiles.some(m => !m.decoy && !m.tgt);
+const samIncoming = () => !S.dead && samMissiles.some(m => !m.decoy && !m.lost && !m.tgt);
 
 function enemiesStep(dt) {
   if (S.dead && (S.deadTimer -= dt) <= 0) respawn();
@@ -423,6 +431,7 @@ function enemiesStep(dt) {
       if (b.shell) explode(p, 0.6, false);
       b.life = 0;
     } else if (!b.tgt && !S.dead && p.distanceToSquared(S.pos) < (b.shell ? 2.6 : 2.0) ** 2) {
+      if (rolling() && Math.random() < 0.75) continue; // en pleno tonel, casi todas pasan de largo
       hitPlayer(b.dmg);
       if (b.shell) explode(p, 0.6, false);
       b.life = 0;
