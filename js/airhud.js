@@ -14,8 +14,9 @@ airHud.id = 'airHud';
 document.body.appendChild(airHud);
 const AH = { ctx: airHud.getContext('2d'), w: 0, h: 0, r: 1 };
 // toda la simbología en rojo, con contorno negro y brillo para leerse sobre cualquier fondo (y con la
-// cámara térmica: index.html deja este lienzo fuera de su filtro). En el punto de mira (la ráfaga va a
-// acertar o hay un misil fijado) parpadea y suena un pitido (onTargetCue).
+// cámara térmica: index.html deja este lienzo fuera de su filtro). En el punto de mira suena un pitido
+// (onTargetCue); la mira del cañón parpadea si la ráfaga va a acertar; el misil fijado no parpadea:
+// cuadrado con rombo superpuesto y LOCK.
 const HUD_OWN = '#ff3b30',
   HUD_RED = '#ff4a3a';
 const blinkOn = () => ((performance.now() / 70) | 0) % 2 === 0; // ~7 Hz
@@ -150,8 +151,7 @@ function drawTargetBox(ctx, t) {
   hudStroke(ctx, HUD_RED, 2, () => ctx.rect(s.x - B, s.y - B, B * 2, B * 2));
   hudText(ctx, fmtDist(d), s.x, s.y + (t === lockTarget ? 32 : B + 11), HUD_RED);
   if (t === lockTarget) {
-    // fijado: rombo alrededor del cuadrado, que parpadea, y LOCK
-    if (!blinkOn()) return;
+    // fijado: rombo fijo superpuesto al cuadrado, y LOCK (sin parpadeo)
     const R = 21;
     hudStroke(ctx, HUD_RED, 2, () => {
       for (let i = 0; i <= 4; i++) {
@@ -235,7 +235,6 @@ function drawAirHud() {
   );
   if (s.behind) return;
   const R = AH.h * (0.06 + 0.2 * m.cone);
-  if (lockTarget) ctx.globalAlpha = blinkOn() ? 1 : 0.2;
   ctx.setLineDash(lockTarget ? [] : [7, 6]);
   hudStroke(ctx, lockTarget ? HUD_RED : HUD_OWN, 1.5, () => ctx.arc(s.x, s.y, R, 0, Math.PI * 2));
   ctx.setLineDash([]);
