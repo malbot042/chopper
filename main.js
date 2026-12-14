@@ -1222,7 +1222,7 @@ function main(THREE) {
     const thr = (held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0);
     const turn = (held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0);
     const side = (held('KeyE') ? 1 : 0) - (held('KeyQ') ? 1 : 0);
-    const lift = (held('KeyR', 'PageUp') ? 1 : 0) - (held('KeyF', 'PageDown') ? 1 : 0);
+    const lift = (held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0);
 
     // giro con inercia
     // la velocidad de giro se acerca poco a poco a la deseada: entra y sale del giro con suavidad
@@ -1290,7 +1290,7 @@ function main(THREE) {
     overRunway = false;
   const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
   function stepPlane(dt) {
-    const thr = (held('KeyR', 'PageUp') ? 1 : 0) - (held('KeyF', 'PageDown') ? 1 : 0);
+    const thr = (held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0);
     let turn = (held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0);
     const lift = (held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0); // como una palanca: S tira (sube), W empuja (baja)
     overRunway = onRunwayAt(S.pos.x, S.pos.z);
@@ -3462,12 +3462,21 @@ function main(THREE) {
       // marca azul en la rosa: el rumbo hacia el objetivo preferente
       ctx.save();
       ctx.rotate((pp.brg * Math.PI) / 180);
-      ctx.fillStyle = PREF_COL;
+      ctx.strokeStyle = PREF_COL; // aguja desde el centro hasta el aro
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(0, -cr + 1);
-      ctx.lineTo(5, -cr - 6);
-      ctx.lineTo(-5, -cr - 6);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -cr + 9);
+      ctx.stroke();
+      ctx.fillStyle = PREF_COL; // y punta grande sobre el aro, con borde oscuro
+      ctx.strokeStyle = 'rgba(0,0,0,.8)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -cr + 12);
+      ctx.lineTo(7, -cr - 2);
+      ctx.lineTo(-7, -cr - 2);
       ctx.closePath();
+      ctx.stroke();
       ctx.fill();
       ctx.restore();
     }
@@ -3906,7 +3915,7 @@ function main(THREE) {
   <tr><td>W / S</td><td>Apache: avanzar / frenar · A-10: bajar / subir</td></tr>
   <tr><td>A / D</td><td>Girar</td></tr>
   <tr><td>Q / E</td><td>Desplazamiento lateral (solo Apache)</td></tr>
-  <tr><td>R / F</td><td>Apache: subir / bajar · A-10: acelerar / frenar</td></tr>
+  <tr><td>R / F · AvPág / RePág</td><td>Apache: subir / bajar · A-10: acelerar / frenar</td></tr>
   <tr><td>Espacio</td><td>Disparar el arma seleccionada</td></tr>
   <tr><td>Tab</td><td>Siguiente arma (Mayús+Tab: anterior)</td></tr>
   <tr><td>0 · 1 2 3</td><td>Cañón · armas del soporte</td></tr>

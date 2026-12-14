@@ -39,7 +39,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 | Tecla | Apache | A-10 |
 |---|---|---|
 | W / S | Avanzar / frenar | Bajar / subir |
-| R / F | Subir / bajar | Acelerar / frenar |
+| R / F · AvPág / RePág | Subir / bajar | Acelerar / frenar |
 | A / D | Girar | Virar (alabeo) |
 | Q / E | Desplazamiento lateral | — |
 | Espacio | Disparar el arma seleccionada | Disparar el arma seleccionada |
