@@ -79,6 +79,7 @@ renderer.setAnimationLoop(() => {
   sun.target.position.set(S.pos.x, 0, S.pos.z);
 
   updateFX(dt);
+  weatherStep(dt);
   updateCamera(dt);
   const speed = Math.hypot(S.vel.x, S.vel.z) * 3.6;
   const hdg = ((((-S.yaw * 180) / Math.PI) % 360) + 360) % 360;

@@ -123,6 +123,9 @@
   #flirLabel { position: fixed; z-index: 9; left: 16px; top: 14px; color: #e8e8e8; font: bold 12px ui-monospace, monospace;
                letter-spacing: 3px; text-shadow: 0 0 3px #000; pointer-events: none; }
   body.at-title #flirLabel { display: none; }
+  #wxLabel { position: fixed; z-index: 9; left: 16px; top: 58px; color: #ffd76a; font: bold 11px ui-monospace, monospace;
+             letter-spacing: 2px; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; opacity: .85; }
+  body.at-title #wxLabel { display: none; }
   body[data-flir="1"]::after, body[data-flir="2"]::after { content: ''; position: fixed; inset: 0; z-index: 8; pointer-events: none;
                background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); }
   .brief { display: flex; gap: 22px; align-items: flex-start; }
@@ -208,6 +211,7 @@
 <script src="js/camera.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/daylight.js"></script>
+<script src="js/weather.js"></script>
 <script src="js/menus.js"></script>
 <script src="js/objectives.js"></script>
 <script src="js/flir.js"></script>

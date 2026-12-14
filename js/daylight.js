@@ -123,6 +123,7 @@ function applySettings() {
   document.body.classList.toggle('crt', settings.crt > 0);
   document.body.style.setProperty('--crt', settings.crt / 5);
   applyTimeOfDay(settings.time);
+  applyWeather();
   applyQuality();
   needsRender = true;
   if (audio) {

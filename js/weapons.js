@@ -161,7 +161,7 @@ function predictRocket(out) {
     speed = Math.min(130, speed + 170 * SIM_DT);
     dir.y -= 0.05 * SIM_DT;
     dir.normalize();
-    p.addScaledVector(dir, speed * SIM_DT);
+    p.addScaledVector(dir, speed * SIM_DT).addScaledVector(wind, WIND_DRIFT * SIM_DT);
     const gh = groundHeightAt(p.x, p.z, 0);
     if (p.y <= gh) return out.set(p.x, gh, p.z);
   }
@@ -438,7 +438,7 @@ function weaponsStep(dt) {
     r.age += dt;
     if (r.type === 'bomblet' || r.type === 'bomb') {
       r.vel.y -= 22 * dt;
-      r.pos.addScaledVector(r.vel, dt);
+      r.pos.addScaledVector(r.vel, dt).addScaledVector(wind, WIND_DRIFT * dt); // el viento arrastra
       if (r.type === 'bomb') r.obj.lookAt(r.pos.x + r.vel.x, r.pos.y + r.vel.y, r.pos.z + r.vel.z);
     } else {
       if (r.type === 'hellfire') {
@@ -458,6 +458,7 @@ function weaponsStep(dt) {
       }
       r.vel.copy(r.dir).multiplyScalar(r.speed);
       r.pos.addScaledVector(r.vel, dt);
+      if (r.type !== 'hellfire') r.pos.addScaledVector(wind, WIND_DRIFT * dt); // los guiados se corrigen solos
       r.obj.lookAt(r.pos.x + r.dir.x, r.pos.y + r.dir.y, r.pos.z + r.dir.z);
       // estela
       _p.copy(r.pos).addScaledVector(r.dir, -0.8);
@@ -569,7 +570,7 @@ function updateFX(dt) {
   if (ROCKETS[rocketSel].id === 'bomb') {
     // caída libre: t = √(2h/g)
     const tf = (2 + Math.sqrt(4 + 44 * Math.max(0, S.pos.y - 0.8))) / 22;
-    _p.set(S.pos.x + S.vel.x * tf, 0, S.pos.z + S.vel.z * tf);
+    _p.set(S.pos.x + (S.vel.x + wind.x * WIND_DRIFT) * tf, 0, S.pos.z + (S.vel.z + wind.z * WIND_DRIFT) * tf);
     _p.y = groundHeightAt(_p.x, _p.z, 0);
   } else rocketHit = !!predictRocket(_p);
   rocketReticle.position.copy(_p);

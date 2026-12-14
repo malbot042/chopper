@@ -110,6 +110,7 @@ function step(dt) {
   }
 
   const next = S.pos.clone().addScaledVector(S.vel, dt);
+  if (S.pos.y > groundHeightAt(S.pos.x, S.pos.z) + P.minAlt + 0.3) next.addScaledVector(wind, 0.12 * dt); // deriva con el viento
   next.y += S.vy * dt;
   const half = WORLD / 2 - 10;
   next.x = THREE.MathUtils.clamp(next.x, -half, half);
