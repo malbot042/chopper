@@ -15,7 +15,8 @@ const AIRCRAFT_INFO = {
     desc: 'Avión de apoyo cercano. Rápido y blindado, cañón GAU-8, Maverick y bombas. Solo aterriza en la pista.',
   },
 };
-const missionsFor = a => MISSIONS.filter(m => (m.aircraft ?? ['apache', 'a10']).includes(a));
+// aeronaves con las que se puede despegar en una misión (en la propia misión se cambia con T en la base)
+const aircraftOf = m => m.aircraft ?? (m.phases?.[0].aircraft === 'a10' ? ['a10', 'apache'] : ['apache', 'a10']);
 // cada despegue trae un despliegue nuevo, salvo que la ficha ya haya fijado uno (seed)
 // pref: sitio del objetivo preferente elegido en la ficha (opcional)
 const startMission = (id, a = AIRCRAFT, seed = (Math.random() * 2 ** 31) | 0, pref = null) => {
@@ -98,8 +99,11 @@ function statsHtml() {
   <tr><td>${tr('Daños civiles')}</td><td>${tr('{v} vehículos · {c} ataques en pueblos', { v: civHits, c: collateral })}</td></tr></table>`;
 }
 // marca de misión cumplida en la lista: ✓, mejor tiempo y dificultad superada
-function recordTag(id, aircraft) {
-  const r = progress[id]?.[aircraft];
+function recordTag(id) {
+  // el mejor resultado, despegara con la aeronave que despegara: más estrellas, mayor dificultad, menos tiempo
+  const r = Object.values(progress[id] ?? {}).sort(
+    (a, b) => (b.stars ?? 1) - (a.stars ?? 1) || b.diff - a.diff || a.time - b.time,
+  )[0];
   return r ? `<span class="rec">${starsTxt(r.stars ?? 1)} ${fmtTime(r.time)} · ${tr(DIFFS[r.diff].name)}</span>` : '';
 }
 function pages() {
@@ -126,45 +130,38 @@ function pages() {
         }
       : {
           items: [
-            [tr('MISIONES'), () => go('aircraft')],
+            [tr('MISIONES'), () => go('missions')],
             [tr('OPCIONES'), () => go('options')],
             [tr('AYUDA'), () => go('help')],
             ...(isTouch() ? [] : [[tr('TECLADO'), () => go('keys')]]),
           ],
         },
-    aircraft: {
-      title: tr('AERONAVE'),
-      items: Object.entries(AIRCRAFT_INFO)
-        .map(([id, a]) => [
-          `<b>${a.name}</b><small>${tr(a.desc)}</small>`,
-          () => {
-            menuAircraft = id;
-            go('missions');
-          },
-          'card',
-        ])
-        .concat([[tr('VOLVER'), () => go('main')]]),
-    },
     missions: {
-      title: tr('MISIONES · {a}', { a: AIRCRAFT_INFO[menuAircraft].short }),
-      items: missionsFor(menuAircraft)
-        .map((m, i) => [
-          `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id, m.phases ? 'coop' : menuAircraft)}</b><span class="scn">${m.phases ? tr('COORDINADA · ') : ''}${tr(SCENARIOS[m.scenario].name)}</span>`,
-          () => {
-            briefMission = m;
-            briefSeed = (Math.random() * 2 ** 31) | 0;
-            briefPref = null;
-            go('brief');
-          },
-        ])
-        .concat([[tr('VOLVER'), () => go('aircraft')]]),
+      title: tr('MISIONES'),
+      items: MISSIONS.map((m, i) => [
+        `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${m.phases ? tr('COORDINADA · ') : ''}${tr(SCENARIOS[m.scenario].name)} · ${aircraftOf(
+          m,
+        )
+          .map(a => AIRCRAFT_INFO[a].short)
+          .join(' / ')}</span>`,
+        () => {
+          briefMission = m;
+          menuAircraft = aircraftOf(m)[0];
+          briefSeed = (Math.random() * 2 ** 31) | 0;
+          briefPref = null;
+          go('brief');
+        },
+      ]).concat([[tr('VOLVER'), () => go('aircraft')]]),
     },
     brief: briefMission && {
       html: briefHtml(briefMission, menuAircraft, false),
       after: () => drawMissionMap(menuBody.querySelector('canvas'), briefMission, menuAircraft, false),
       items: [
-        [tr('DESPEGAR'), () => startMission(briefMission.id, menuAircraft, briefSeed, briefPref)],
-        [tr('VOLVER'), () => go('missions', missionsFor(menuAircraft).indexOf(briefMission))],
+        ...aircraftOf(briefMission).map(a => [
+          `${tr('DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
+          () => startMission(briefMission.id, a, briefSeed, briefPref),
+        ]),
+        [tr('VOLVER'), () => go('missions', MISSIONS.indexOf(briefMission))],
       ],
     },
     options: {
@@ -362,8 +359,7 @@ function menuKey(e) {
     beep(660, 0.04, 'square', 0.03);
   } else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) activate();
   else if (e.code === 'Escape') {
-    if (menuPage === 'missions') go('aircraft');
-    else if (menuPage === 'brief') go('missions', missionsFor(menuAircraft).indexOf(briefMission));
+    if (menuPage === 'brief') go('missions', MISSIONS.indexOf(briefMission));
     else if (!['main', 'end'].includes(menuPage)) go('main');
     else if (menuMode === 'pause') closeMenu();
   }

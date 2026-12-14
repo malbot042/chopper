@@ -128,7 +128,13 @@ function briefHtml(m, a, live) {
         .filter(o => o.primary)
         .map(row)
         .join('')}`;
-  const who = m.phases ? `${tr('COORDINADA · ')}${AIRCRAFT_INFO[a].name}` : AIRCRAFT_INFO[a].name;
+  // en partida, la aeronave que vuela; en la ficha, las que pueden despegar
+  const ac = live
+    ? AIRCRAFT_INFO[a].name
+    : aircraftOf(m)
+        .map(x => AIRCRAFT_INFO[x].short)
+        .join(' / ');
+  const who = m.phases ? `${tr('COORDINADA · ')}${ac}` : ac;
   return `<div class="brief"><div class="btext">
   <div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)} · ${who}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
   <p class="bdesc">${tr(m.desc)}</p>
@@ -191,7 +197,7 @@ function drawMissionMap(cv, m, a, live) {
     bz = BASE0.z;
   g.fillStyle = '#4a4844';
   g.fillRect(px(bx) - 1.5, 0, 3, pz(bz - 40));
-  if (a === 'a10') {
+  if (live ? a === 'a10' : aircraftOf(m).includes('a10')) {
     g.fillStyle = '#2f2e2b';
     g.fillRect(px(bx + mx * 100) - 2, pz(bz - 10 - RW.len / 2), 4, RW.len * k);
   }

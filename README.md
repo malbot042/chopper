@@ -41,7 +41,8 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 - **Daños por sistemas:** por debajo del 50 % de blindaje el motor pierde potencia (menos velocidad y ascenso); por debajo del 30 % la aeronave echa humo. Si el Apache se queda sin blindaje con algo de altura, el motor se para y entra en **autorrotación**: cae despacio y, si lo posas lento y en suelo llano, la tripulación se salva y no cuenta como derribo.
 - **Reglas de enfrentamiento:** por los pueblos circulan coches civiles (puntos blancos en el minimapa, sin aro rojo) y los pueblos no son objetivo. Destruir un coche o hacer estallar munición dentro de un pueblo cuenta como daño civil: salta un aviso y pierdes la estrella de misión limpia. Los misiles guiados no fijan coches civiles.
 - **Valoración:** al cumplir una misión recibes de 1 a 3 estrellas: ★ cumplida, ★ limpia (sin derribos, sin rehenes perdidos, sin daños civiles y con menos de 100 de daño recibido) y ★ completa (todos los objetivos secundarios).
-- **Progreso:** la lista de misiones muestra las mejores estrellas, el mejor tiempo de cada aeronave y la dificultad superada. Se guarda en el navegador.
+- **Misiones:** el menú las lista todas, sin elegir antes la aeronave; en la ficha se despega con el Apache o con el A-10 (con las que admita la misión) y en la base se puede cambiar de una a otra (T).
+- **Progreso:** la lista de misiones muestra el mejor resultado de cada una (estrellas, tiempo y dificultad superada), con cualquier aeronave. Se guarda en el navegador.
 
 - **Campo de batalla:** mide 2,4 × 2,4 km, con varios pueblos, ríos o lagos según el escenario. La base propia está al sur, a más de medio kilómetro del frente.
 - **Despliegue aleatorio:** en cada partida los grupos enemigos aparecen en sitios distintos y repartidos por todo el frente.
