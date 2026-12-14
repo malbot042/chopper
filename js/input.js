@@ -96,7 +96,31 @@ const KEY_NAMES = {
   Backslash: 'Ç',
   IntlBackslash: '<',
 };
+// en inglés, los nombres y los símbolos de un teclado estadounidense
+const KEY_NAMES_EN = {
+  Space: 'SPACE',
+  Enter: 'ENTER',
+  Backspace: 'BACKSPACE',
+  ShiftLeft: 'L SHIFT',
+  ShiftRight: 'R SHIFT',
+  ControlLeft: 'L CTRL',
+  ControlRight: 'R CTRL',
+  AltRight: 'R ALT',
+  PageUp: 'PG UP',
+  PageDown: 'PG DN',
+  CapsLock: 'CAPS LOCK',
+  Semicolon: ';',
+  Slash: '/',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Quote: "'",
+  Backslash: '\\',
+  IntlBackslash: '\\',
+};
 const keyName = code =>
+  (isEN() ? KEY_NAMES_EN[code] : undefined) ??
   KEY_NAMES[code] ??
   code
     .replace(/^Key|^Digit/, '')

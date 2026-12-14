@@ -456,7 +456,7 @@ function drawMinimap() {
   ctx.textAlign = 'left';
   ctx.font = '8px ui-monospace, monospace';
   ctx.fillStyle = 'rgba(255,255,255,.7)';
-  ctx.fillText(`${VIEW} m · M`, 4, MM - 4);
+  ctx.fillText(`${VIEW} m · ${keyLabel('mapZoom')}`, 4, MM - 4);
 }
 
 // --- avisos arriba: solo cuando hace falta ---
@@ -470,7 +470,7 @@ function drawToast() {
     msg = S.ditched ? 'ATERRIZAJE DE EMERGENCIA · TRIPULACIÓN A SALVO' : 'DERRIBADO';
     color = S.ditched ? C.grn : C.red;
   } else if (samIncoming()) {
-    msg = ammo.flare > 0 ? '¡MISIL! · X BENGALAS' : '¡MISIL! · SIN BENGALAS · ESQUIVA';
+    msg = ammo.flare > 0 ? `¡MISIL! · ${keyLabel('flares')} BENGALAS` : '¡MISIL! · SIN BENGALAS · ESQUIVA';
     color = C.red;
   } else if (bh.alive && bh.fireT > 0) {
     msg = `¡BLACK HAWK BAJO FUEGO! · BLINDAJE ${Math.max(0, Math.round((bh.hp / BH_HP) * 100))}%`;
@@ -529,7 +529,7 @@ function drawToast() {
   toastLast = key;
   toast.classList.toggle('show', !!msg);
   if (msg) {
-    toast.textContent = msg;
+    toast.textContent = trMsg(msg);
     toast.style.color = color;
   }
 }

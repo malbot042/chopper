@@ -29,12 +29,16 @@ const toTitle = () => {
 const fmtTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 // teclas que no se reasignan (debajo de las columnas de la página TECLADO)
-const keysFixed = () => `<table class="keys fixed">
-<tr><td>Esc</td><td>Pausa y menú</td></tr>
-<tr><td>Flechas · AvPág / RePág</td><td>Alternativas a avanzar/girar y subir/bajar</td></tr>
-<tr><td>+ − · rueda</td><td>Zoom de la cámara</td></tr>
-<tr><td>Clic en el mapa (${keyLabel('obj')})</td><td>Objetivo preferente</td></tr>
-<tr><td>Mando</td><td>Sticks vuelo · RT fuego · LB RB arma · A bengalas · B cambio · Y cámara · Start pausa</td></tr></table>`;
+const keysFixed = () =>
+  `<table class="keys fixed">${[
+    ['Esc', 'Pausa y menú'],
+    [tr('Flechas · AvPág / RePág'), 'Alternativas a avanzar/girar y subir/bajar'],
+    [tr('+ − · rueda'), 'Zoom de la cámara'],
+    [tr('Clic en el mapa ({k})', { k: keyLabel('obj') }), 'Objetivo preferente'],
+    [tr('Mando'), 'Sticks vuelo · RT fuego · LB RB arma · A bengalas · B cambio · Y cámara · Start pausa'],
+  ]
+    .map(([k, v]) => `<tr><td>${k}</td><td>${tr(v)}</td></tr>`)
+    .join('')}</table>`;
 const helpHtml = () => `<div class="help">
 <p><b>Misión.</b> Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>${keyLabel('obj')}</b> para verlos.</p>
 <p><b>Base.</b> Al sur, amurallada y fuera del alcance enemigo. Posa el Apache en el helipuerto, o aterriza el A-10 en la pista y detente, para <b>rearmar y reparar</b>. El A-10 despega y aterriza siempre en la pista.</p>
@@ -49,6 +53,21 @@ const helpHtml = () => `<div class="help">
 <p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
 <p><b>Rehenes.</b> Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.</p>
 <p><b>Misiones coordinadas.</b> Por fases, cada una con una aeronave recomendada: el A-10 contra las SAM, el radar y los antiaéreos; el Apache contra los blindados y la zona de recogida; después sale el Black Hawk. Puedes hacerlo todo con una sola o relevarte en la base (${keyLabel('swap')}).</p></div>`;
+
+const helpHtmlEN = () => `<div class="help">
+<p><b>Mission.</b> Complete the <b>primary</b> objectives to finish it; <b>secondary</b> ones add to your rating. Press <b>${keyLabel('obj')}</b> to see them.</p>
+<p><b>Base.</b> To the south, walled and out of enemy range. Set the Apache down on the helipad, or land the A-10 on the runway and stop, to <b>rearm and repair</b>. The A-10 always takes off and lands on the runway.</p>
+<p><b>Weapons.</b> The cannon and the rockets hit where the reticles on the ground are. The Hellfire and the Maverick lock on by themselves to the target ahead of you (red diamond).</p>
+<p><b>Threats.</b> <b>AA guns</b> reach any altitude; destroy the <b>radar</b> and they lose accuracy. <b>Tanks</b> only hit you if you fly low; <b>infantry</b>, up close.</p>
+<p><b>SAM missiles.</b> Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.</p>
+<p><b>Auto quality.</b> If the frame rate drops below 40 fps, the game lowers the resolution and the vegetation, and restores them when there is headroom. Turn it off in Options.</p>
+<p><b>Radio.</b> Important alerts are spoken over the radio (the browser's speech synthesis); turn it off in Options › RADIO VOICE.</p>
+<p><b>Weather.</b> Wind makes rockets and bombs drift (the reticles account for it). Visibility is poor in storms: get closer or use the thermal camera.</p>
+<p><b>Damage.</b> With little armor left the engine loses power. If the Apache runs out of armor in the air, it autorotates: set it down gently on flat ground and the crew survives.</p>
+<p><b>Civilians.</b> Town cars and the towns themselves are not targets: damaging them costs you the clean-mission star.</p>
+<p><b>Difficulty</b> in Options. Completed missions keep your best time. In the mission briefing, click on the map to pick a priority target before taking off.</p>
+<p><b>Hostages.</b> An allied <b>Black Hawk</b> picks them up. Take out the armed enemies near a group of hostages: the UH-60 will take off, land next to them and fly back to base. Escort it: if the zone gets hot it holds, and if it is shot down the hostages aboard are lost. Watch out for friendly fire.</p>
+<p><b>Joint missions.</b> In phases, each with a recommended aircraft: the A-10 against the SAMs, the radar and the AA guns; the Apache against the armor and the pickup zone; then the Black Hawk goes in. You can do it all with one aircraft or swap at the base (${keyLabel('swap')}).</p></div>`;
 
 const menuEl = $('menu'),
   menuBody = $('menuBody');
@@ -66,71 +85,71 @@ function statsHtml() {
   const sec = objectivesOf(MISSION).filter(o => !o.primary && objectiveStatus(o).total);
   const r = rating ?? missionRating();
   return `<div class="stars">${starsTxt(r.stars)}</div>
-  <div class="crit"><span class="ok">★ Misión cumplida</span>
-  <span class="${r.clean ? 'ok' : ''}">★ Limpia: sin derribos, rehenes perdidos ni daños civiles, menos de ${CLEAN_DMG} de daño (${Math.round(dmgTaken)})</span>
-  <span class="${r.complete ? 'ok' : ''}">★ Completa: todos los objetivos secundarios</span></div>
+  <div class="crit"><span class="ok">★ ${tr('Misión cumplida')}</span>
+  <span class="${r.clean ? 'ok' : ''}">★ ${tr('Limpia: sin derribos, rehenes perdidos ni daños civiles, menos de {n} de daño ({d})', { n: CLEAN_DMG, d: Math.round(dmgTaken) })}</span>
+  <span class="${r.complete ? 'ok' : ''}">★ ${tr('Completa: todos los objetivos secundarios')}</span></div>
   <table class="keys stats">
-  <tr><td>Tiempo</td><td>${fmtTime(missionTime)}${newRecord ? ' · <b>¡RÉCORD!</b>' : ''}</td></tr>
-  <tr><td>Dificultad</td><td>${D().name}</td></tr>
-  <tr><td>Destruidos</td><td>${kills}</td></tr>
-  <tr><td>Secundarios</td><td>${sec.filter(o => objectiveStatus(o).done).length} / ${sec.length}</td></tr>
-  ${hs.length ? `<tr><td>Rehenes a salvo</td><td>${rescued} / ${hs.length}</td></tr>` : ''}
-  <tr><td>Derribos</td><td>${losses}</td></tr>
-  <tr><td>Daños civiles</td><td>${civHits} vehículos · ${collateral} ataques en pueblos</td></tr></table>`;
+  <tr><td>${tr('Tiempo')}</td><td>${fmtTime(missionTime)}${newRecord ? ` · <b>${tr('¡RÉCORD!')}</b>` : ''}</td></tr>
+  <tr><td>${tr('Dificultad')}</td><td>${tr(D().name)}</td></tr>
+  <tr><td>${tr('Destruidos')}</td><td>${kills}</td></tr>
+  <tr><td>${tr('Secundarios')}</td><td>${sec.filter(o => objectiveStatus(o).done).length} / ${sec.length}</td></tr>
+  ${hs.length ? `<tr><td>${tr('Rehenes a salvo')}</td><td>${rescued} / ${hs.length}</td></tr>` : ''}
+  <tr><td>${tr('Derribos')}</td><td>${losses}</td></tr>
+  <tr><td>${tr('Daños civiles')}</td><td>${tr('{v} vehículos · {c} ataques en pueblos', { v: civHits, c: collateral })}</td></tr></table>`;
 }
 // marca de misión cumplida en la lista: ✓, mejor tiempo y dificultad superada
 function recordTag(id, aircraft) {
   const r = progress[id]?.[aircraft];
-  return r ? `<span class="rec">${starsTxt(r.stars ?? 1)} ${fmtTime(r.time)} · ${DIFFS[r.diff].name}</span>` : '';
+  return r ? `<span class="rec">${starsTxt(r.stars ?? 1)} ${fmtTime(r.time)} · ${tr(DIFFS[r.diff].name)}</span>` : '';
 }
 function pages() {
   const pause = menuMode === 'pause';
   return {
     main: pause
       ? {
-          title: 'PAUSA',
+          title: tr('PAUSA'),
           items: [
-            ['CONTINUAR', closeMenu],
+            [tr('CONTINUAR'), closeMenu],
             [
-              'OBJETIVOS',
+              tr('OBJETIVOS'),
               () => {
                 closeMenu();
                 objOpen = true;
               },
             ],
-            ['OPCIONES', () => go('options')],
-            ['AYUDA', () => go('help')],
-            ...(isTouch() ? [] : [['TECLADO', () => go('keys')]]),
-            ['REINICIAR MISIÓN', () => startMission(MISSION.id)],
-            ['MENÚ PRINCIPAL', toTitle],
+            [tr('OPCIONES'), () => go('options')],
+            [tr('AYUDA'), () => go('help')],
+            ...(isTouch() ? [] : [[tr('TECLADO'), () => go('keys')]]),
+            [tr('REINICIAR MISIÓN'), () => startMission(MISSION.id)],
+            [tr('MENÚ PRINCIPAL'), toTitle],
           ],
         }
       : {
           items: [
-            ['MISIONES', () => go('aircraft')],
-            ['OPCIONES', () => go('options')],
-            ['AYUDA', () => go('help')],
-            ...(isTouch() ? [] : [['TECLADO', () => go('keys')]]),
+            [tr('MISIONES'), () => go('aircraft')],
+            [tr('OPCIONES'), () => go('options')],
+            [tr('AYUDA'), () => go('help')],
+            ...(isTouch() ? [] : [[tr('TECLADO'), () => go('keys')]]),
           ],
         },
     aircraft: {
-      title: 'AERONAVE',
+      title: tr('AERONAVE'),
       items: Object.entries(AIRCRAFT_INFO)
         .map(([id, a]) => [
-          `<b>${a.name}</b><small>${a.desc}</small>`,
+          `<b>${a.name}</b><small>${tr(a.desc)}</small>`,
           () => {
             menuAircraft = id;
             go('missions');
           },
           'card',
         ])
-        .concat([['VOLVER', () => go('main')]]),
+        .concat([[tr('VOLVER'), () => go('main')]]),
     },
     missions: {
-      title: `MISIONES · ${AIRCRAFT_INFO[menuAircraft].short}`,
+      title: tr('MISIONES · {a}', { a: AIRCRAFT_INFO[menuAircraft].short }),
       items: missionsFor(menuAircraft)
         .map((m, i) => [
-          `<b>${i + 1}. ${m.name}${recordTag(m.id, m.phases ? 'coop' : menuAircraft)}</b><span class="scn">${m.phases ? 'COORDINADA · ' : ''}${SCENARIOS[m.scenario].name}</span>`,
+          `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id, m.phases ? 'coop' : menuAircraft)}</b><span class="scn">${m.phases ? tr('COORDINADA · ') : ''}${tr(SCENARIOS[m.scenario].name)}</span>`,
           () => {
             briefMission = m;
             briefSeed = (Math.random() * 2 ** 31) | 0;
@@ -138,31 +157,31 @@ function pages() {
             go('brief');
           },
         ])
-        .concat([['VOLVER', () => go('aircraft')]]),
+        .concat([[tr('VOLVER'), () => go('aircraft')]]),
     },
     brief: briefMission && {
       html: briefHtml(briefMission, menuAircraft, false),
       after: () => drawMissionMap(menuBody.querySelector('canvas'), briefMission, menuAircraft, false),
       items: [
-        ['DESPEGAR', () => startMission(briefMission.id, menuAircraft, briefSeed, briefPref)],
-        ['VOLVER', () => go('missions', missionsFor(menuAircraft).indexOf(briefMission))],
+        [tr('DESPEGAR'), () => startMission(briefMission.id, menuAircraft, briefSeed, briefPref)],
+        [tr('VOLVER'), () => go('missions', missionsFor(menuAircraft).indexOf(briefMission))],
       ],
     },
     options: {
-      title: 'OPCIONES',
+      title: tr('OPCIONES'),
       items: [
         [
-          `MODO CRT <span class="val">${settings.crt ? '▮'.repeat(settings.crt) + '▯'.repeat(5 - settings.crt) + ' ' + settings.crt : 'NO'}</span>`,
+          `${tr('MODO CRT')} <span class="val">${settings.crt ? '▮'.repeat(settings.crt) + '▯'.repeat(5 - settings.crt) + ' ' + settings.crt : tr('NO')}</span>`,
           () => setCrt((settings.crt + 1) % 6),
           'crt-opt',
         ],
-        [`HORA <span class="val">${TIMES[settings.time].name}</span>`, () => setTime(settings.time + 1)],
+        [`${tr('HORA')} <span class="val">${tr(TIMES[settings.time].name)}</span>`, () => setTime(settings.time + 1)],
         [
-          `CALIDAD GRÁFICA <span class="val">${QUALITY[settings.quality].name}</span>`,
+          `${tr('CALIDAD GRÁFICA')} <span class="val">${tr(QUALITY[settings.quality].name)}</span>`,
           () => setQuality((settings.quality + 1) % 3),
         ],
         [
-          `CALIDAD AUTOMÁTICA <span class="val">${settings.autoQ ? (autoQ.level ? `SÍ · REBAJADA ${autoQ.level}` : 'SÍ') : 'NO'}</span>`,
+          `${tr('CALIDAD AUTOMÁTICA')} <span class="val">${settings.autoQ ? (autoQ.level ? `${tr('SÍ')} · ${tr('REBAJADA {n}', { n: autoQ.level })}` : tr('SÍ')) : tr('NO')}</span>`,
           () => {
             settings.autoQ = !settings.autoQ;
             if (!settings.autoQ) setAutoLevel(0);
@@ -171,16 +190,16 @@ function pages() {
           },
         ],
         [
-          `SONIDO <span class="val">${settings.sound ? 'SÍ' : 'NO'}</span>`,
+          `${tr('SONIDO')} <span class="val">${tr(settings.sound ? 'SÍ' : 'NO')}</span>`,
           () => {
             settings.sound = !settings.sound;
             applySettings();
             go('options', 4);
           },
         ],
-        [`DIFICULTAD <span class="val">${D().name}</span>`, () => setDiff((settings.diff + 1) % 3)],
+        [`${tr('DIFICULTAD')} <span class="val">${tr(D().name)}</span>`, () => setDiff((settings.diff + 1) % 3)],
         [
-          `METEOROLOGÍA <span class="val">${WEATHERS[settings.weather]}${MISSION && WX.kind ? ` · AHORA: ${WX.name || 'VIENTO'}` : ''}</span>`,
+          `${tr('METEOROLOGÍA')} <span class="val">${tr(WEATHERS[settings.weather])}${MISSION && WX.kind ? ` · ${tr('AHORA: {w}', { w: tr(WX.name || 'VIENTO') })}` : ''}</span>`,
           () => {
             settings.weather = (settings.weather + 1) % 3;
             applySettings();
@@ -188,7 +207,7 @@ function pages() {
           },
         ],
         [
-          `VOZ DE RADIO <span class="val">${!radioOk ? 'NO DISPONIBLE' : settings.voice ? 'SÍ' : 'NO'}</span>`,
+          `${tr('VOZ DE RADIO')} <span class="val">${tr(!radioOk ? 'NO DISPONIBLE' : settings.voice ? 'SÍ' : 'NO')}</span>`,
           () => {
             settings.voice = !settings.voice;
             saveSettings();
@@ -196,17 +215,29 @@ function pages() {
             go('options', 7);
           },
         ],
-        ['VOLVER', () => go('main', 2)],
+        [
+          `IDIOMA · LANGUAGE <span class="val">${isEN() ? 'ENGLISH' : 'ESPAÑOL'}</span>`,
+          () => {
+            settings.lang = isEN() ? 'es' : 'en';
+            applySettings();
+            go('options', 8);
+          },
+        ],
+        [tr('VOLVER'), () => go('main', 2)],
       ],
     },
-    help: { title: 'AYUDA', html: helpHtml(), items: [['VOLVER', () => go('main', 2)]] },
+    help: {
+      title: tr('AYUDA'),
+      html: isEN() ? helpHtmlEN() : helpHtml(),
+      items: [[tr('VOLVER'), () => go('main', 2)]],
+    },
     // reasignar teclas: una columna por grupo; Intro (o clic) en una acción y luego la tecla nueva
     keys: {
-      title: 'TECLADO',
+      title: tr('TECLADO'),
       cols: Object.entries(KEY_GROUPS).map(([g, name]) => ({
-        name,
+        name: tr(name),
         items: ACTIONS.filter(a => a.group === g).map(a => [
-          `<span>${a.label}</span><kbd>${rebinding === a.id ? 'PULSA UNA TECLA' : keyLabel(a.id)}</kbd>`,
+          `<span>${tr(a.label)}</span><kbd>${rebinding === a.id ? tr('PULSA UNA TECLA') : keyLabel(a.id)}</kbd>`,
           () => startRebind(a.id),
           'bind' + (rebinding === a.id ? ' wait' : ''),
         ]),
@@ -214,22 +245,22 @@ function pages() {
       html: keysFixed(),
       items: [
         [
-          'RESTABLECER TECLAS',
+          tr('RESTABLECER TECLAS'),
           () => {
             resetKeys();
             go('keys', ACTIONS.length);
           },
         ],
-        ['VOLVER', () => go('main', 3)],
+        [tr('VOLVER'), () => go('main', 3)],
       ],
     },
     end: {
-      title: 'MISIÓN CUMPLIDA',
+      title: tr('MISIÓN CUMPLIDA'),
       html: MISSION ? statsHtml() : '',
       items: [
-        ['SEGUIR VOLANDO', closeMenu],
-        ['REPETIR MISIÓN', () => startMission(MISSION.id)],
-        ['MENÚ PRINCIPAL', toTitle],
+        [tr('SEGUIR VOLANDO'), closeMenu],
+        [tr('REPETIR MISIÓN'), () => startMission(MISSION.id)],
+        [tr('MENÚ PRINCIPAL'), toTitle],
       ],
     },
   };

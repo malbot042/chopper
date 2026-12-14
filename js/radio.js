@@ -11,9 +11,11 @@ const radioOk = 'speechSynthesis' in window;
 let radioVoice = null,
   lastSaid = '',
   lastSaidT = 0;
+// una voz del idioma del juego (es-ES o en-US antes que otras variantes)
 function pickVoice() {
-  const vs = radioOk ? speechSynthesis.getVoices() : [];
-  radioVoice = vs.find(v => /^es[-_]ES/i.test(v.lang)) ?? vs.find(v => /^es/i.test(v.lang)) ?? null;
+  const vs = radioOk ? speechSynthesis.getVoices() : [],
+    [pref, any] = isEN() ? [/^en[-_]US/i, /^en/i] : [/^es[-_]ES/i, /^es/i];
+  radioVoice = vs.find(v => pref.test(v.lang)) ?? vs.find(v => any.test(v.lang)) ?? null;
 }
 if (radioOk) {
   pickVoice();
@@ -21,10 +23,10 @@ if (radioOk) {
 }
 // «ZONA DESPEJADA · EL BLACK HAWK DESPEGA» → «zona despejada, el black hawk despega»
 const radioText = t =>
-  t
+  trMsg(t)
     .replace(/\s*·\s*/g, ', ')
-    .replace(/A-10/g, 'A diez')
-    .replace(/(\d+)\s*%/g, '$1 por ciento')
+    .replace(/A-10/g, isEN() ? 'A ten' : 'A diez')
+    .replace(/(\d+)\s*%/g, isEN() ? '$1 percent' : '$1 por ciento')
     .toLowerCase();
 function radio(text, urgent = false) {
   if (!radioOk || !settings.voice || !settings.sound || menuMode || document.hidden) return;
@@ -36,7 +38,7 @@ function radio(text, urgent = false) {
     speechSynthesis.cancel(); // lo urgente pasa delante
   else if (speechSynthesis.pending) return; // no acumular una cola de avisos atrasados
   const u = new SpeechSynthesisUtterance(radioText(text));
-  u.lang = radioVoice?.lang ?? 'es-ES';
+  u.lang = radioVoice?.lang ?? (isEN() ? 'en-US' : 'es-ES');
   if (radioVoice) u.voice = radioVoice;
   u.rate = 1.15;
   u.pitch = 0.85;

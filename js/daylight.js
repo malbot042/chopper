@@ -164,6 +164,8 @@ function applySettings() {
   saveSettings();
   document.body.classList.toggle('crt', settings.crt > 0);
   document.body.style.setProperty('--crt', settings.crt / 5);
+  applyLang();
+  pickVoice();
   applyTimeOfDay(settings.time);
   applyWeather();
   applyQuality();

@@ -107,7 +107,7 @@ function briefHtml(m, a, live) {
           )
           .join('');
     return `<div class="obj ${st.done ? 'done' : ''} ${o.primary ? '' : 'sec'}"><svg viewBox="0 0 26 16">${OBJ_ICON[o.icon ?? o.kinds[0]]}</svg>
-    <span>${o.label}</span><b>${st.done ? '✓' : live ? `${st.count}/${st.total}` : `×${st.total}`}</b>${live ? `<div class="icons">${pips}</div>` : ''}</div>`;
+    <span>${tr(o.label)}</span><b>${st.done ? '✓' : live ? `${st.count}/${st.total}` : `×${st.total}`}</b>${live ? `<div class="icons">${pips}</div>` : ''}</div>`;
   };
   // misión coordinada: los principales, agrupados por fases (la actual resaltada, las cumplidas en verde)
   const cur = live ? phaseNow(m) : 0;
@@ -115,27 +115,29 @@ function briefHtml(m, a, live) {
     ? m.phases
         .map((p, i) => {
           const cls = live && i < cur ? 'ok' : live && i === cur ? 'cur' : '';
-          const who = p.aircraft ? `${AIRCRAFT_INFO[p.aircraft].short} RECOMENDADO` : 'CUALQUIER AERONAVE';
-          return `<div class="objhead ${cls}">FASE ${i + 1} · ${who} · ${p.name.toUpperCase()}${cls === 'ok' ? ' ✓' : ''}</div>${objs
+          const who = p.aircraft
+            ? tr('{a} RECOMENDADO', { a: AIRCRAFT_INFO[p.aircraft].short })
+            : tr('CUALQUIER AERONAVE');
+          return `<div class="objhead ${cls}">${tr('FASE {n}', { n: i + 1 })} · ${who} · ${tr(p.name).toUpperCase()}${cls === 'ok' ? ' ✓' : ''}</div>${objs
             .filter(o => o.phase === i + 1)
             .map(row)
             .join('')}`;
         })
         .join('')
-    : `<div class="objhead">PRINCIPALES</div>${objs
+    : `<div class="objhead">${tr('PRINCIPALES')}</div>${objs
         .filter(o => o.primary)
         .map(row)
         .join('')}`;
-  const who = m.phases ? `COORDINADA · ${AIRCRAFT_INFO[a].name}` : AIRCRAFT_INFO[a].name;
+  const who = m.phases ? `${tr('COORDINADA · ')}${AIRCRAFT_INFO[a].name}` : AIRCRAFT_INFO[a].name;
   return `<div class="brief"><div class="btext">
-  <div class="mname">${m.name}</div><div class="mdesc">${sc.name} · ${who}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
-  <p class="bdesc">${m.desc}</p>
+  <div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)} · ${who}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
+  <p class="bdesc">${tr(m.desc)}</p>
   ${primaries}
-  <div class="objhead">SECUNDARIOS</div>${objs
+  <div class="objhead">${tr('SECUNDARIOS')}</div>${objs
     .filter(o => !o.primary)
     .map(row)
     .join('')}
-  <div class="legend"><i style="background:#ff5a4a"></i>principal <i style="background:#ffb84a"></i>secundario ${objectivesOf(m).some(o => o.rescue) ? '<i style="background:#6fe3ff"></i>rehenes <i style="background:#e8f4ff"></i>UH-60 ' : ''}<i style="background:#8fe07a"></i>base</div>
+  <div class="legend"><i style="background:#ff5a4a"></i>${tr('principal')} <i style="background:#ffb84a"></i>${tr('secundario')} ${objectivesOf(m).some(o => o.rescue) ? `<i style="background:#6fe3ff"></i>${tr('rehenes')} <i style="background:#e8f4ff"></i>UH-60 ` : ''}<i style="background:#8fe07a"></i>${tr('base')}</div>
 </div><canvas class="mmap" width="640" height="640"></canvas></div>`;
 }
 // despliegue que enseña la ficha del menú: el de la semilla con la que se despegará
@@ -208,7 +210,7 @@ function drawMissionMap(cv, m, a, live) {
     g.fillStyle = col;
     g.fillText(txt, x, y);
   };
-  label('BASE', px(bx), pz(bz + 40) + 15, '#8fe07a');
+  label(tr('BASE'), px(bx), pz(bz + 40) + 15, '#8fe07a');
   // línea del frente: al sur de ella no hay enemigos
   g.setLineDash([6, 6]);
   g.strokeStyle = 'rgba(255,90,74,.45)';
@@ -302,11 +304,11 @@ function drawMissionMap(cv, m, a, live) {
     const mains = units.filter(u => u.kind === main.kind),
       n = mains.length,
       left = mains.filter(u => u.alive).length;
-    const name = n === 1 ? (SINGULAR[main.kind] ?? GROUP_INFO[grp]) : GROUP_INFO[grp];
+    const name = tr(n === 1 ? (SINGULAR[main.kind] ?? GROUP_INFO[grp]) : GROUP_INFO[grp]);
     const txt = !left ? `${name} ✓` : `${name}${n > 1 ? ` ×${live ? left : n}` : ''}`;
     const tx = Math.min(cv.width - g.measureText(txt).width / 2 - 4, Math.max(g.measureText(txt).width / 2 + 4, cx));
     label(txt, tx, cy + (pref ? 35 : 29), pref ? PREF_COL : !left ? 'rgba(255,255,255,.5)' : col);
-    if (hasHost) label(`${alive.filter(u => u.host).length} rehenes`, tx, cy + 43, MAPCOL.host);
+    if (hasHost) label(tr('{n} rehenes', { n: alive.filter(u => u.host).length }), tx, cy + 43, MAPCOL.host);
   }
   if (pending && !cv._retry) {
     cv._retry = true;
@@ -370,7 +372,7 @@ function drawMissionMap(cv, m, a, live) {
     g.textAlign = 'right';
     g.fillStyle = PREF_COL;
     g.fillText(
-      selSite === null ? 'clic en un objetivo: preferente' : 'clic de nuevo: quitar preferente',
+      tr(selSite === null ? 'clic en un objetivo: preferente' : 'clic de nuevo: quitar preferente'),
       cv.width - 10,
       cv.height - 10,
     );

@@ -18,7 +18,7 @@ document.body.appendChild(flirLabel);
 function toggleFlir() {
   flir.mode = (flir.mode + 1) % FLIR_MODES.length;
   document.body.dataset.flir = flir.mode;
-  flirLabel.textContent = FLIR_MODES[flir.mode];
+  flirLabel.textContent = trMsg(FLIR_MODES[flir.mode]);
   flir.scanT = 0;
   beep(flir.mode ? 1200 : 700, 0.06, 'square', 0.03);
 }

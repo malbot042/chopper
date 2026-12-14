@@ -60,7 +60,7 @@ function applyWeather() {
   wxPoints.visible = WX.kind === 2;
   const dir = COMPASS8[Math.round(((WX.from * 180) / Math.PI + 360) / 45) % 8];
   wxLabel.textContent =
-    MISSION && WX.kind ? `${WX.name ? WX.name + ' · ' : ''}VIENTO DEL ${dir} ${Math.round(WX.speed)} m/s` : '';
+    MISSION && WX.kind ? trMsg(`${WX.name ? WX.name + ' · ' : ''}VIENTO DEL ${dir} ${Math.round(WX.speed)} m/s`) : '';
 }
 function weatherStep(dt) {
   if (!wxPoints.visible) return;

@@ -22,14 +22,14 @@ function drawMapWin() {
   if (!mapOpen || !MISSION) return;
   sizeMapCanvas();
   drawMissionMap(mwCanvas, MISSION, AIRCRAFT, true);
-  mwTitle.textContent = MISSION.name.toUpperCase();
+  mwTitle.textContent = tr(MISSION.name).toUpperCase();
   const ph = phaseNow();
   mwObj.innerHTML = objectivesOf(MISSION)
     .filter(o => o.primary || objectiveStatus(o).total)
     .map(o => {
       const st = objectiveStatus(o),
         cur = !MISSION.phases || !o.phase || o.phase === ph + 1;
-      return `<div class="${st.done ? 'ok' : cur ? '' : 'later'}">${st.done ? '✓' : o.primary ? '■' : '□'} ${o.label}${
+      return `<div class="${st.done ? 'ok' : cur ? '' : 'later'}">${st.done ? '✓' : o.primary ? '■' : '□'} ${tr(o.label)}${
         st.total > 1 ? ` <b>${st.count}/${st.total}</b>` : ''
       }</div>`;
     })
@@ -37,9 +37,12 @@ function drawMapWin() {
   const tBtn = mapWin.querySelector('[data-mw="KeyT"]');
   tBtn.disabled = !canSwap();
   tBtn.textContent = `T · ${A10 ? 'APACHE' : 'A-10'}`;
-  mapWin.querySelector('[data-mw="KeyC"]').textContent = `CÁMARA · ${CAM_NAMES[camMode].replace(/^CÁMARA (DE )?/, '')}`;
+  mapWin.querySelector('[data-mw="KeyC"]').textContent =
+    `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN'][camMode])}`;
   mapWin.querySelector('[data-mw="KeyZ"]').textContent = `ZOOM · ×${ZOOMS[zoomIdx]}`;
-  mapWin.querySelector('[data-mw="KeyV"]').textContent = `FLIR · ${['NO', 'BLANCO', 'NEGRO'][flir.mode]}`;
+  mapWin.querySelector('[data-mw="KeyV"]').textContent = `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`;
+  mapWin.querySelector('[data-mw="Escape"]').textContent = isEN() ? 'PAUSE' : 'PAUSA';
+  mapWin.querySelector('[data-mw="close"]').textContent = tr('SEGUIR');
 }
 function openMap() {
   if (!MISSION || menuMode || mapOpen) return;
