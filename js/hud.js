@@ -491,6 +491,9 @@ function drawToast() {
   } else if (threat) {
     msg = 'AMENAZA ANTIAÉREA';
     color = C.red;
+  } else if (atBase && baseUnderAttack()) {
+    msg = 'BASE BAJO ATAQUE · NO SE PUEDE REARMAR';
+    color = C.red;
   } else if (rearming) {
     msg = `REARMANDO${canSwap() ? ` · T CAMBIA A ${OTHER_NAME}` : ''}`;
     color = C.grn;

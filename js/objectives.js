@@ -574,6 +574,16 @@ function swapAircraft() {
     rescued,
     losses,
     dmgTaken,
+    // refuerzos aparecidos: se recrean en la otra aeronave, con su posición actual
+    events: {
+      t: events.t,
+      n: events.n,
+      counter: events.counter,
+      specs: events.specs.map(sp => {
+        const u = targets.find(t => t.spec === sp && sp.make !== 'squad');
+        return u ? { ...sp, x: u.group.position.x, z: u.group.position.z, rot: u.group.rotation.y } : sp;
+      }),
+    },
     targets: targets.map(t => ({ alive: t.alive, state: t.state, x: t.group.position.x, z: t.group.position.z })),
   };
   sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
@@ -583,6 +593,11 @@ function swapAircraft() {
   const raw = sessionStorage.getItem(HANDOVER_KEY);
   sessionStorage.removeItem(HANDOVER_KEY);
   const st = raw && JSON.parse(raw);
+  if (st?.events && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED) {
+    Object.assign(events, { t: st.events.t, n: st.events.n, counter: st.events.counter });
+    for (const sp of st.events.specs) spawnSpec(sp);
+    nextSite = Math.max(0, ...targets.map(t => t.site ?? 0)) + 1;
+  }
   if (st && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED && st.targets.length === targets.length) {
     st.targets.forEach((s, i) => {
       const t = targets[i];

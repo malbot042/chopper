@@ -1,7 +1,7 @@
 // Service worker: guarda el juego en caché para poder jugar sin conexión.
 // Responde desde la caché al instante y, si hay red, la actualiza por detrás: los cambios publicados
 // se ven en la siguiente visita. VERSION y FILES los pone tools/sw-version.mjs en cada commit.
-const VERSION = 'apache-a10-1c89c6dfbe';
+const VERSION = 'apache-a10-95b49a27fd';
 const FILES = [
   './',
   'index.html',
@@ -21,6 +21,7 @@ const FILES = [
   'js/enemies.js',
   'js/secondary.js',
   'js/blackhawk.js',
+  'js/events.js',
   'js/weapons.js',
   'js/camera.js',
   'js/hud.js',

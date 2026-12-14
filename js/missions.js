@@ -285,6 +285,7 @@ const waterAt = (sc, x, z, m = 0) =>
 const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m && Math.abs(z - t.z) < t.hd + m);
 // qué pone en el mapa cada grupo y cuántas unidades de cada tipo trae
 const GROUP_INFO = {
+  reinf: 'Refuerzos',
   tanksN: 'Blindados',
   tanksW: 'Blindados',
   convoy: 'Convoy',

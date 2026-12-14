@@ -247,7 +247,7 @@ function bhStep(dt) {
       // sale a por los rehenes de la zona despejada más cercana a la base
       const fromBase = s => Math.hypot(s.x - BASE.x, s.z - BASE.z);
       // en una misión coordinada no despega hasta la fase de rescate
-      const go = !MISSION?.phases || phaseReached >= MISSION.phases.length - 1;
+      const go = (!MISSION?.phases || phaseReached >= MISSION.phases.length - 1) && !baseUnderAttack();
       const clear = sites.filter(s => go && !s.hot).sort((a, b) => fromBase(a) - fromBase(b))[0];
       if (clear) {
         bh.site = clear.site;
@@ -368,4 +368,7 @@ function bhStatus() {
 
 // al empezar una misión con rehenes, recuerda cómo se rescatan
 if (MISSION && !MISSION.phases && targets.some(t => t.kind === 'rehén' && t.alive))
-  setTimeout(() => flashMsg('DESPEJA LOS COMPLEJOS · UN BLACK HAWK IRÁ A POR LOS REHENES', C.yel, 5), 3500);
+  setTimeout(
+    () => !handedOver && flashMsg('DESPEJA LOS COMPLEJOS · UN BLACK HAWK IRÁ A POR LOS REHENES', C.yel, 5),
+    3500,
+  );
