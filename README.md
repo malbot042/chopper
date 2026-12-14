@@ -70,3 +70,11 @@ No hace falta compilar ni instalar nada: abre `index.html` en el navegador. thre
 - `main.js`: todo el juego. La cabecera del fichero tiene un índice de sus 19 secciones: escenarios, aeronaves, vuelo, armas, enemigos, HUD, menús y bucle principal.
 
 Puedes abrir directamente una misión con la URL, por ejemplo `index.html#m=escorpion&a=a10`. Añade `&s=<número>` para repetir siempre el mismo despliegue.
+
+## Formato del código
+
+El código se formatea con [Prettier](https://prettier.io/), con la configuración de `.prettierrc.json`:
+
+```bash
+npx prettier --write main.js
+```
