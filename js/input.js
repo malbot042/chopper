@@ -35,6 +35,8 @@ const ACTIONS = [
   ['cam', 'KeyC', 'vista', 'Cambiar de cámara'],
   ['zoom', 'KeyZ', 'vista', 'Zoom de la cámara'],
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
+  ['nvg', 'KeyN', 'vista', 'Visión nocturna'],
+  ['lights', 'KeyH', 'vuelo', 'Foco y luces de navegación (de noche te delatan)'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
   ['swap', 'KeyT', 'mision', 'Cambiar de aeronave (la que dejas vuelve sola a la base)'],
@@ -188,6 +190,8 @@ function act(code, shift = false) {
   if (e.code === 'KeyT' && canSwap()) swapAircraft();
   if (e.code === 'KeyX') dropFlares();
   if (e.code === 'KeyV') toggleFlir();
+  if (e.code === 'KeyN') toggleNvg();
+  if (e.code === 'KeyH') toggleLights();
 }
 addEventListener('keyup', e => {
   readCaps(e);

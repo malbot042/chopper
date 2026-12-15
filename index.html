@@ -144,6 +144,13 @@
   /* el HUD aire-aire (#airHud) queda fuera: sus miras rojas siguen en color sobre la imagen térmica */
   body[data-flir="1"] > canvas:not(#airHud) { filter: grayscale(1) contrast(1.3); }
   body[data-flir="2"] > canvas:not(#airHud) { filter: grayscale(1) contrast(1.3) invert(1); }
+  /* visión nocturna: la escena en verde fósforo, con grano y viñeta (ver flir.js) */
+  body[data-nvg="1"] > canvas:not(#airHud) { filter: grayscale(1) sepia(1) hue-rotate(62deg) saturate(3.2) brightness(1.05) contrast(1.25); }
+  body[data-nvg="1"]::after { content: ''; position: fixed; inset: 0; z-index: 8; pointer-events: none;
+               background: radial-gradient(ellipse at center, transparent 52%, rgba(0, 12, 0, .8) 100%),
+                           repeating-linear-gradient(0deg, rgba(140, 255, 140, .05) 0 1px, transparent 1px 3px); }
+  body[data-nvg="1"] #flirLabel { color: #9dff8a; }
+  body.at-title::after { display: none; }
   #flirLabel { position: fixed; z-index: 9; left: 16px; top: 14px; color: #e8e8e8; font: bold 12px ui-monospace, monospace;
                letter-spacing: 3px; text-shadow: 0 0 3px #000; pointer-events: none; }
   body.at-title #flirLabel { display: none; }
@@ -244,7 +251,7 @@
     <div class="mw-obj"></div>
     <div class="mw-btns">
       <button data-mw="KeyT">T</button><button data-mw="KeyC">CÁMARA</button><button data-mw="KeyZ">ZOOM</button>
-      <button data-mw="KeyV">FLIR</button><button data-mw="Escape">PAUSA</button>
+      <button data-mw="KeyV">FLIR</button><button data-mw="KeyN">NVG</button><button data-mw="KeyH">LUCES</button><button data-mw="Escape">PAUSA</button>
       <button data-mw="close" class="go">SEGUIR</button>
     </div>
   </div>

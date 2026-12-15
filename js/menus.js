@@ -56,6 +56,7 @@ const helpHtml = () => `<div class="help">
 <p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (${keyLabel('flares')})</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
 <p><b>Calidad automática.</b> Si los fps bajan de 50, el juego rebaja la resolución y la vegetación, y las recupera cuando va sobrado. Se desactiva en Opciones.</p>
 <p><b>Radio.</b> Los avisos importantes se oyen por radio (síntesis de voz del navegador); se desactiva en Opciones › VOZ DE RADIO.</p>
+<p><b>De noche.</b> El foco y las luces de navegación te delatan: salen apagadas y se encienden con ${keyLabel('lights')}. A oscuras el enemigo te ve más tarde y apunta peor. ${keyLabel('nvg')}: visión nocturna (verde), que aclara la escena; ${keyLabel('flir')}: cámara térmica.</p>
 <p><b>Meteorología.</b> Con viento, los cohetes y las bombas derivan (las retículas lo corrigen). En las tormentas se ve poco: acércate más o usa la cámara térmica.</p>
 <p><b>Colisiones.</b> Cualquier choque con un árbol, un edificio u otro obstáculo destruye la aeronave. El Apache puede posarse encima de un tejado, pero no sobre un árbol.</p>
 <p><b>Averías.</b> Con poco blindaje el motor pierde potencia. Si el Apache se queda sin blindaje en el aire, entra en autorrotación: pósalo despacio en llano y la tripulación se salva.</p>
@@ -80,6 +81,7 @@ const helpHtmlEN = () => `<div class="help">
 <p><b>SAM missiles.</b> Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.</p>
 <p><b>Auto quality.</b> If the frame rate drops below 50 fps, the game lowers the resolution and the vegetation, and restores them when there is headroom. Turn it off in Options.</p>
 <p><b>Radio.</b> Important alerts are spoken over the radio (the browser's speech synthesis); turn it off in Options › RADIO VOICE.</p>
+<p><b>At night.</b> The searchlight and navigation lights give you away: they start off and ${keyLabel('lights')} turns them on. Flying dark, the enemy spots you later and aims worse. ${keyLabel('nvg')}: night vision (green), which brightens the scene; ${keyLabel('flir')}: thermal camera.</p>
 <p><b>Weather.</b> Wind makes rockets and bombs drift (the reticles account for it). Visibility is poor in storms: get closer or use the thermal camera.</p>
 <p><b>Damage.</b> With little armor left the engine loses power. If the Apache runs out of armor in the air, it autorotates: set it down gently on flat ground and the crew survives.</p>
 <p><b>Civilians.</b> Town cars and the towns themselves are not targets: damaging them costs you the clean-mission star.</p>

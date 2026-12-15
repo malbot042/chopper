@@ -54,8 +54,10 @@ renderer.setAnimationLoop(() => {
   S.rotorSpin += dt * 28;
   rotor.rotation.y = S.rotorSpin;
   tailRotor.rotation.x = S.rotorSpin * 1.6;
-  beacon.visible = Math.sin(performance.now() / 160) > 0.6;
-  navLights[2].visible = performance.now() % 1200 < 90;
+  const lit = navLightsOn(); // de noche, a oscuras: apagadas (H)
+  beacon.visible = lit && Math.sin(performance.now() / 160) > 0.6;
+  navLights[0].visible = navLights[1].visible = lit;
+  navLights[2].visible = lit && performance.now() % 1200 < 90;
 
   const gh = groundHeightAt(S.pos.x, S.pos.z, 0);
   const alt = S.pos.y - gh;

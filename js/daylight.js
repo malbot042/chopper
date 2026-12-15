@@ -56,6 +56,34 @@ const baseLights = (
   scene.add(bulb);
   return l;
 });
+// De noche, el foco y las luces de navegación delatan la aeronave: se encienden y apagan con H y
+// salen apagadas. A oscuras el enemigo te ve más tarde (alcances ×0,7) y apunta peor; con las luces
+// encendidas te ve desde más lejos (×1,15). De día no cambia nada. Ver nightSight() en enemies.js.
+const acLights = { on: false };
+const isNight = () => TIMES[settings.time].lights === 1;
+function applyAcLights() {
+  const night = isNight();
+  // de noche el foco está siempre en la escena: encenderlo y apagarlo no recompila los shaders
+  searchlight.visible = night;
+  searchlight.intensity = night && acLights.on ? 1400 : 0;
+}
+// las luces de navegación se ven (y parpadean) salvo de noche con las luces apagadas
+const navLightsOn = () => !isNight() || acLights.on;
+function toggleLights() {
+  if (!MISSION || S.dead) return;
+  if (!isNight()) {
+    flashMsg('LUCES: SOLO DE NOCHE', C.yel, 1.5);
+    return;
+  }
+  acLights.on = !acLights.on;
+  applyAcLights();
+  flashMsg(
+    acLights.on ? 'LUCES ENCENDIDAS · EL ENEMIGO TE VE DE LEJOS' : 'LUCES APAGADAS · VUELO A OSCURAS',
+    acLights.on ? C.red : C.grn,
+    2.5,
+  );
+  beep(acLights.on ? 880 : 520, 0.06, 'square', 0.03);
+}
 // amanecer, día, atardecer, noche: cielo, luces y dirección del sol (rasante al amanecer y al atardecer)
 const TIMES = [
   {
@@ -108,8 +136,7 @@ function applyTimeOfDay(i) {
   sunOffset = T.sunPos;
   // las luces a intensidad 0 siguen costando en cada píxel: se ocultan (cambiar el número de luces
   // recompila los shaders, por eso solo se hace al cambiar la hora, no durante el juego)
-  searchlight.intensity = T.lights === 1 ? 1400 : 0; // el foco, solo de noche
-  searchlight.visible = searchlight.intensity > 0;
+  applyAcLights(); // el foco, solo de noche y si lo enciendes (H)
   for (const l of baseLights) {
     l.intensity = 160 * T.lights;
     l.visible = l.intensity > 0;

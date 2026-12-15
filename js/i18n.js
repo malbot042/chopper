@@ -376,6 +376,16 @@ const EN = {
   // ---- cambio de aeronave en cualquier momento (ferry.js)
   'Cambiar de aeronave (la que dejas vuelve sola a la base)': 'Switch aircraft (the one you leave flies back to base)',
   'REPARADO Y REARMADO': 'REPAIRED AND REARMED',
+  // luces y visión nocturna
+  'Visión nocturna': 'Night vision',
+  'Foco y luces de navegación (de noche te delatan)': 'Searchlight and navigation lights (at night they give you away)',
+  'LUCES: SOLO DE NOCHE': 'LIGHTS: NIGHT ONLY',
+  'LUCES ENCENDIDAS': 'LIGHTS ON',
+  'EL ENEMIGO TE VE DE LEJOS': 'THE ENEMY SEES YOU FROM AFAR',
+  'LUCES APAGADAS': 'LIGHTS OFF',
+  'VUELO A OSCURAS': 'FLYING DARK',
+  'VISIÓN NOCTURNA': 'NIGHT VISION',
+  LUCES: 'LIGHTS',
   // misiones combinadas, entrenamiento y vuelo libre
   'Dos complejos enemigos al norte del valle retienen a civiles. Limpia el cielo y sus defensas, y cubre a las tropas hasta ellos: el Black Hawk irá a por los rehenes.':
     'Two enemy compounds north of the valley hold civilians. Clear the sky and their defenses, and cover the troops all the way there: the Black Hawk will pick up the hostages.',

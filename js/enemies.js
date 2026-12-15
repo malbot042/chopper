@@ -27,6 +27,10 @@ const angleDiff = (a, b) => Math.abs(THREE.MathUtils.euclideanModulo(a - b + Mat
 // tgt: otro blanco ({ pos, vel, alive }, el Black Hawk aliado; con hy, la altura a la que apuntar, y
 // hit(dmg), lo que pasa al darle: las tropas del desembarco y los enemigos a los que ellas disparan,
 // ver landing.js); por defecto, tu aeronave. mat: color de la trazadora (por defecto, la enemiga)
+// de noche el enemigo te ve según tus luces (H, daylight.js): a oscuras, más tarde y apunta peor
+// (r: alcance de detección, acc: dispersión del disparo)
+const NIGHT_SIGHT = { day: { r: 1, acc: 1 }, dark: { r: 0.7, acc: 1.5 }, lit: { r: 1.15, acc: 1 } };
+const nightSight = () => NIGHT_SIGHT[!isNight() ? 'day' : acLights.on ? 'lit' : 'dark'];
 function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = null) {
   const b = enemyBullets.find(b => b.life <= 0);
   if (!b) return;
@@ -140,7 +144,7 @@ function heliStep(t, dt, dist, yawTo, safe) {
   t.rotor.rotation.y += dt * 30;
   t.tail.rotation.x += dt * 45;
   // con la aeronave cerca (y fuera de la base) la rodea a ~110 m; si no, patrulla en círculo
-  const engage = !S.dead && !safe && dist < 320;
+  const engage = !S.dead && !safe && dist < 320 * nightSight().r;
   t.ang += dt * (engage ? 0.3 : 0.15);
   const cx = engage ? S.pos.x : t.home.x,
     cz = engage ? S.pos.z : t.home.z,
@@ -165,7 +169,7 @@ function heliStep(t, dt, dist, yawTo, safe) {
   t.body.rotation.z = THREE.MathUtils.damp(t.body.rotation.z, -sideV * 0.01, 3, dt);
   t.mark.position.y = 0.07 - gp.y; // el aro rojo se queda en el suelo, bajo el helicóptero
   const dist3 = Math.hypot(dist, S.pos.y - gp.y);
-  if (engage && dist3 < 230) {
+  if (engage && dist3 < 230 * nightSight().r) {
     threat = true;
     if ((t.fireCd -= dt) <= 0 && angleDiff(t.group.rotation.y, yawTo) < 0.3) {
       t.burst = 7;
@@ -177,7 +181,7 @@ function heliStep(t, dt, dist, yawTo, safe) {
     t.burst--;
     t.group.updateMatrixWorld(true);
     t.body.localToWorld(_w.set(0, -0.7, -4.3));
-    enemyShoot(_w, 140, 0.05 * D().acc, 3);
+    enemyShoot(_w, 140, 0.05 * D().acc * nightSight().acc, 3);
     noise(0.05, 0.05 * THREE.MathUtils.clamp(1.4 - dist3 / 150, 0.3, 1), 2800, 900);
   }
 }
@@ -327,7 +331,7 @@ function enemiesStep(dt) {
 
     if (t.kind === 'sam') {
       // gira el raíl hacia la aeronave y lanza un misil cada pocos segundos si la tiene a tiro
-      const inRange = !S.dead && dist3 < 480 && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > 5;
+      const inRange = !S.dead && dist3 < 480 * nightSight().r && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > 5;
       t.dish.rotation.y += dt * 2.5;
       t.launcher.rotation.y = angleTo(t.launcher.rotation.y, inRange ? yawTo - t.group.rotation.y : 0, 1.2 * dt);
       t.rail.rotation.x = THREE.MathUtils.damp(
@@ -353,7 +357,7 @@ function enemiesStep(dt) {
 
     if (t.kind === 'antiaéreo') {
       const guided = radarUp(),
-        inRange = !S.dead && dist3 < (guided ? 115 : 70);
+        inRange = !S.dead && dist3 < (guided ? 115 : 70) * nightSight().r;
       const want = inRange ? yawTo - t.group.rotation.y : t.turret.rotation.y + 0.6;
       t.turret.rotation.y = angleTo(t.turret.rotation.y, want, 1.8 * dt);
       t.guns.rotation.x = THREE.MathUtils.damp(t.guns.rotation.x, inRange ? Math.atan2(S.pos.y - 2, dist) : 0.3, 3, dt);
@@ -371,25 +375,25 @@ function enemiesStep(dt) {
         t.burst--;
         t.group.updateMatrixWorld(true);
         t.guns.localToWorld(_w.set(t.burst % 2 ? -0.5 : 0.5, 0, -1.9));
-        enemyShoot(_w, 150, (guided ? 0.03 : 0.09) * D().acc, 3);
+        enemyShoot(_w, 150, (guided ? 0.03 : 0.09) * D().acc * nightSight().acc, 3);
         noise(0.06, 0.06 * THREE.MathUtils.clamp(1.4 - dist3 / 120, 0.3, 1), 2600, 700);
       }
     } else if (t.kind === 'tanque') {
-      const inRange = !S.dead && dist3 < 75 && S.pos.y < 14; // el cañón del tanque solo alcanza si vuelas bajo
+      const inRange = !S.dead && dist3 < 75 * nightSight().r && S.pos.y < 14; // el cañón del tanque solo alcanza si vuelas bajo
       if (inRange) {
         t.turret.rotation.y = angleTo(t.turret.rotation.y, yawTo - t.group.rotation.y, 0.7 * dt);
         if ((t.fireCd -= dt) <= 0 && angleDiff(t.turret.rotation.y, yawTo - t.group.rotation.y) < 0.08) {
           t.fireCd = (4.5 + Math.random() * 2) * D().rate;
           t.group.updateMatrixWorld(true);
           t.turret.localToWorld(_w.copy(t.muzzle));
-          enemyShoot(_w, 95, 0.015 * D().acc, 14, true);
+          enemyShoot(_w, 95, 0.015 * D().acc * nightSight().acc, 14, true);
           for (let i = 0; i < 8; i++)
             emit(smoke, _w, _v.set(rv(2), 1 + Math.random(), rv(2)), 1.2, 1, 3, 0.5, [0.7, 0.68, 0.62]);
           noise(0.5, 0.25 * THREE.MathUtils.clamp(1.4 - dist3 / 100, 0.3, 1), 900, 80);
         }
       }
     } else if (t.kind === 'soldado') {
-      const engaged = !S.dead && !safe && dist3 < 48;
+      const engaged = !S.dead && !safe && dist3 < 48 * nightSight().r;
       if (engaged) {
         t.group.rotation.y = angleTo(t.group.rotation.y, yawTo, 4 * dt);
         for (const leg of t.legs) leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, 0, 10, dt);
@@ -397,7 +401,7 @@ function enemiesStep(dt) {
         if ((t.fireCd -= dt) <= 0) {
           t.fireCd = (1.2 + Math.random() * 2.2) * D().rate;
           _w.copy(gp).add(_v.set(0, 1.3, 0));
-          enemyShoot(_w, 110, 0.07 * D().acc, 1);
+          enemyShoot(_w, 110, 0.07 * D().acc * nightSight().acc, 1);
           if (dist3 < 30) noise(0.05, 0.03, 3000, 1500);
         }
       } else {
