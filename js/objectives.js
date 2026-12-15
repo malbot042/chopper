@@ -639,13 +639,10 @@ function checkMission(dt) {
 // y el mismo despliegue (#s=); el estado de la misión (con el Black Hawk y la flota) viaja en
 // sessionStorage y se restaura al cargar.
 const HANDOVER_KEY = 'apache-a10:handover';
-// T cambia a la aeronave que recomienda la fase en curso o, si ya es esta, a la siguiente de la misión
+// T rota siempre entre las tres, en el mismo orden: Apache → A-10 → F-14 → Apache (la que recomienda la
+// fase es solo un aviso)
 function otherAircraft() {
-  const list = aircraftOf(MISSION),
-    rec = MISSION.phases?.[phaseNow()]?.aircraft;
-  if (rec && rec !== AIRCRAFT && list.includes(rec)) return rec;
-  const next = list[(list.indexOf(AIRCRAFT) + 1) % list.length];
-  return next === AIRCRAFT ? (PLANE ? 'apache' : 'a10') : next;
+  return FLEET[(FLEET.indexOf(AIRCRAFT) + 1) % FLEET.length];
 }
 const otherName = () => AIRCRAFT_INFO[otherAircraft()].short;
 let handedOver = false;
