@@ -1,20 +1,25 @@
-// APACHE · A-10 — Desembarco aliado: lanchas, tanques e infantería propios (Pacífico)
+// APACHE · A-10 — Tropas propias: tanques e infantería que avanzan (y, en el Pacífico, sus lanchas)
 // (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
 'use strict';
 
-// ================================================================ DESEMBARCO ALIADO
-// En las misiones con objetivo de desembarco (O.landing) tres lanchas esperan junto al portaaviones.
+// ================================================================ TROPAS PROPIAS
+// En las misiones de la lista (troops) una columna propia de tres tanques con su infantería espera
+// su turno. En tierra, formada al norte de la base; en la última fase (la del Apache) avanza por tierra
+// (por el puente, si hay río) hasta la base enemiga, que toma, o hasta los rehenes, que saca el Black
+// Hawk. En el Pacífico llega por mar:
+// en las misiones con objetivo de desembarco (O.landing) tres lanchas esperan junto al portaaviones.
 // Al llegar la fase del desembarco salen hacia la playa, cada una con un tanque y una escuadra; las
 // defensas de la playa les disparan, así que hay que cubrirlas (el A-10). En la arena bajan la rampa,
 // las tropas toman la cabeza de playa y combaten lo que tengan a tiro. En la fase siguiente avanzan
-// hacia el puesto de mando enemigo (grupo hq) y lo toman cuando llegan y no queda ningún enemigo
-// armado cerca (O.capture); el Apache las apoya.
+// hacia la base enemiga (grupo fortress) y la toman cuando llegan y no queda ningún enemigo armado
+// cerca (O.capture), o hacia los rehenes; el Apache las apoya.
 //  · El enemigo les dispara (alliesThreats) con las mismas balas que a ti, dirigidas a ellas.
 //  · Sus disparos solo dañan al blanco al que apuntan y sus bajas no cuentan como tuyas (baseKill).
 //  · Una lancha hundida antes de desembarcar se repone al cabo de un rato; si caen todas las tropas
 //    antes de tomar el puesto de mando, sale otra oleada del portaaviones. Así la misión no se atasca.
 // Tus armas no les hacen daño (no están en targets).
-const LANDING = !!MISSION?.objectives.some(o => o.landing) && SC.carrier;
+const LANDING = !!MISSION?.troops; // hay tropas propias
+const SEA = LANDING && !!SC.carrier; // y llegan por mar
 const BOATS_PER_WAVE = 3,
   BOAT_SPEED = 7,
   BOAT_HP = 160,
@@ -26,7 +31,8 @@ const BOATS_PER_WAVE = 3,
     tank: { hp: 220, speed: 5, range: 200, cd: 6, dmg: 30, shell: true, bullet: 120, spread: 0.02, hy: 1.4 },
     soldier: { hp: 12, speed: 2.8, range: 95, cd: 2, dmg: 2, shell: false, bullet: 140, spread: 0.06, hy: 1.0 },
   };
-const LANES = LANDING ? [-110, 0, 110].map(dx => CARRIER.x + dx) : [];
+const LANES = !LANDING ? [] : SEA ? [-110, 0, 110].map(dx => CARRIER.x + dx) : [-26, 0, 26].map(dx => BASE.x + dx);
+const STAGE_Z = BASE.z - 150; // en tierra, donde forma la columna antes de avanzar
 // lo que el enemigo dispara a las tropas y a las lanchas
 const ALLY_FIRE = {
   tanque: { range: 240, cd: 5.5, dmg: 25, speed: 95, spread: 0.02, y: 2.2, shell: true },
@@ -128,7 +134,8 @@ const allies = {
   units: [],
   unloaded: 0, // lanchas que han desembarcado (para el objetivo; con las repuestas)
   captured: false,
-  launched: false, // las lanchas ya han salido hacia la playa
+  launched: false, // las lanchas ya han salido hacia la playa (en tierra: la columna, hacia el frente)
+  adv: false, // en tierra: ya ha empezado el avance
   goT: -1, // cuenta atrás hasta que salen (-1: aún no)
   waveT: 0, // cuenta atrás de la oleada de reserva (0: ninguna)
   replace: [], // lanchas por reponer: { lane, t }
@@ -137,12 +144,35 @@ const allies = {
 const _al = new THREE.Vector3(),
   _al2 = new THREE.Vector3();
 // la costa y la cabeza de playa de cada carril (cada lancha va por el suyo)
-const laneCoast = LANES.map(x => coastZ(x));
-const beachhead = lane => ({ x: LANES[lane], z: laneCoast[lane] - 70 });
-// puesto de mando: el edificio del grupo hq
-const hqTarget = () => targets.find(t => t.grp === 'hq' && t.kind === 'edificio');
-// fase del avance: las tropas salen de la cabeza de playa hacia el puesto de mando
+const laneCoast = SEA ? LANES.map(x => coastZ(x)) : [];
+const beachhead = lane =>
+  SEA
+    ? { x: LANES[lane], z: laneCoast[lane] - 70 }
+    : { x: LANES[lane], z: allies.launched ? ENEMY_MAX_Z + 70 : STAGE_Z }; // en tierra, junto a la base o al frente
+// la base enemiga: el puesto de mando del grupo fortress
+const hqTarget = () => (MISSION?.rescue ? null : targets.find(t => t.grp === 'fortress' && t.kind === 'edificio'));
+// fase del avance: las tropas salen de la cabeza de playa (o de junto a la base) hacia su objetivo
 const advancing = () => !MISSION.phases || phaseReached >= MISSION.phases.length - 1;
+// adónde avanzan: la base enemiga o, en el rescate, los rehenes que esperan más cerca de la base propia
+function advanceGoal() {
+  if (!MISSION.rescue) {
+    const hq = hqTarget();
+    return hq && { x: hq.group.position.x, z: hq.group.position.z };
+  }
+  let best = null;
+  for (const p of pendingSites())
+    if (!best || Math.hypot(p.x - BASE.x, p.z - BASE.z) < Math.hypot(best.x - BASE.x, best.z - BASE.z)) best = p;
+  return best && { x: best.x, z: best.z };
+}
+// el río se cruza por el puente de la carretera
+const onBridge = (x, z) => SC.river && Math.abs(x - ROAD_X) < 3.6 && Math.abs(z - riverZ(ROAD_X)) < 17;
+const blockedWater = (x, z) => inWater(x, z) && !onBridge(x, z);
+// en tierra, la columna entera: un tanque y cuatro soldados por carril
+function landColumn() {
+  for (let l = 0; l < LANES.length; l++)
+    for (const [type, ox, oz] of CARGO)
+      makeUnit(type, l, ox + rv(2), oz + rv(2), LANES[l] + ox + rv(2), STAGE_Z + oz + rv(2) + 40);
+}
 
 function makeBoat(lane, state = 'wait', x = LANES[lane], z = CARRIER.z - CARRIER.len / 2 - 40 - (lane === 1 ? 18 : 0)) {
   const m = boatModel();
@@ -278,8 +308,20 @@ function launchWave() {
 function alliesStep(dt) {
   if (!LANDING) return;
   allies.fireT -= dt;
+  // en tierra, la columna se acerca al frente en la fase del A-10 y avanza en la del Apache
+  if (!SEA && !missionDone) {
+    if (!allies.launched && (!MISSION.phases || phaseReached >= 1)) {
+      allies.launched = true;
+      flashMsg('LA COLUMNA PROPIA SE ACERCA AL FRENTE', C.yel, 3);
+    }
+    if (!allies.adv && advancing()) {
+      allies.adv = true;
+      flashMsg('LAS TROPAS AVANZAN · APÓYALAS', C.yel, 4);
+      [392, 523].forEach((f, i) => setTimeout(() => beep(f, 0.22, 'triangle', 0.045), i * 140));
+    }
+  }
   // salida: al llegar la fase del desembarco (la segunda) o, sin fases, enseguida
-  if (!allies.launched && !missionDone) {
+  if (SEA && !allies.launched && !missionDone) {
     const ready = !MISSION.phases || phaseReached >= 1;
     if (ready && allies.goT < 0) {
       allies.goT = LAUNCH_DELAY;
@@ -302,16 +344,22 @@ function alliesStep(dt) {
       flashMsg('SIN TROPAS EN TIERRA · NUEVA OLEADA EN PREPARACIÓN', C.red, 4);
     } else if ((allies.waveT -= dt) <= 0) {
       allies.waveT = 0;
-      for (let l = 0; l < LANES.length; l++) makeBoat(l, 'go');
-      flashMsg('NUEVA OLEADA DE DESEMBARCO EN CAMINO', C.yel, 4);
+      if (SEA) {
+        for (let l = 0; l < LANES.length; l++) makeBoat(l, 'go');
+        flashMsg('NUEVA OLEADA DE DESEMBARCO EN CAMINO', C.yel, 4);
+      } else {
+        landColumn();
+        flashMsg('NUEVA COLUMNA EN CAMINO', C.yel, 4);
+      }
     }
   }
   for (const b of allies.boats) boatStep(b, dt);
   const adv = advancing(),
-    hq = hqTarget();
-  for (const u of allies.units) unitStep(u, dt, adv, hq);
+    hq = hqTarget(),
+    goal = adv ? advanceGoal() : null;
+  for (const u of allies.units) unitStep(u, dt, goal);
   alliesThreats(dt);
-  // puesto de mando tomado: un aliado junto a él y ningún enemigo armado cerca
+  // base enemiga tomada: un aliado junto al puesto de mando y ningún enemigo armado cerca
   if (!allies.captured && adv && hq) {
     const hp = hq.group.position;
     if (
@@ -319,7 +367,7 @@ function alliesStep(dt) {
       !hostileNear(hp.x, hp.z)
     ) {
       allies.captured = true;
-      flashMsg('PUESTO DE MANDO TOMADO', C.grn, 4);
+      flashMsg('BASE ENEMIGA TOMADA', C.grn, 4);
       [523, 659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.3, 'triangle', 0.05), i * 100));
     }
   }
@@ -382,13 +430,14 @@ function boatStep(b, dt) {
 
 // las tropas: se mueven a su hueco y disparan a lo que tengan a tiro
 const BLOCKED = [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8];
-function unitStep(u, dt, adv, hq) {
+function unitStep(u, dt, goal) {
   if (!u.alive) {
     if (u.burn > 0 && (u.burn -= dt) > 0 && Math.random() < 0.3)
       emit(smoke, _al.copy(u.pos).setY(1.5), _al2.set(rv(0.8) + 1, 3, rv(0.8)), 3, 1.4, 5, 0.45, [0.2, 0.2, 0.2]);
     return;
   }
-  const A = ALLY[u.type];
+  const A = ALLY[u.type],
+    sp = A.speed * (SEA ? 1 : 1.5); // en tierra, el camino es largo: a paso ligero
   u.cd -= dt;
   // blanco: el enemigo más cercano a tiro (se revisa cada 0,4 s)
   if ((u.scanT -= dt) <= 0) {
@@ -422,16 +471,26 @@ function unitStep(u, dt, adv, hq) {
       enemyShoot(_al, A.bullet, A.spread, A.dmg, A.shell, enemyWrap(u.tgt), allyTracerMat);
     }
   } else {
-    // a su hueco: en la cabeza de playa o, en el avance, alrededor del puesto de mando
+    // a su hueco: en la cabeza de playa (o junto a la base) o, en el avance, al sur de su objetivo
     let gx, gz;
-    if (adv && hq) {
-      const hp = hq.group.position;
-      gx = hp.x + (u.lane - 1) * 22 + u.ox * 0.6;
-      gz = hp.z + 26 + u.oz * 0.6;
+    if (goal) {
+      gx = goal.x + (u.lane - 1) * 22 + u.ox * 0.6;
+      gz = goal.z + 26 + u.oz * 0.6;
     } else {
       const bh = beachhead(u.lane);
       gx = bh.x + u.ox;
       gz = bh.z + u.oz;
+    }
+    // con el río por medio, primero al puente y por él, en fila
+    if (SC.river) {
+      const rz = riverZ(ROAD_X),
+        south = u.pos.z > rz - 22;
+      if (south !== gz > rz - 22) {
+        const lat = THREE.MathUtils.clamp(u.ox * 0.15, -1.5, 1.5);
+        const near = Math.abs(u.pos.x - ROAD_X - lat) < 2.5 && Math.abs(u.pos.z - rz) < 40;
+        gx = ROAD_X + lat;
+        gz = near ? (south ? rz - 30 : rz + 30) : south ? rz + 34 : rz - 34;
+      }
     }
     const dx = gx - u.pos.x,
       dz = gz - u.pos.z,
@@ -441,11 +500,16 @@ function unitStep(u, dt, adv, hq) {
       const base = Math.atan2(-dx, -dz);
       for (const k of BLOCKED) {
         const h = base + k,
-          nx = u.pos.x - Math.sin(h) * A.speed * dt * 8,
-          nz = u.pos.z - Math.cos(h) * A.speed * dt * 8;
+          nx = u.pos.x - Math.sin(h) * sp * dt * 8,
+          nz = u.pos.z - Math.cos(h) * sp * dt * 8;
         const o = obstacleAt(nx, nz, u.type === 'tank' ? 2.5 : 0.6);
-        if ((o && !o.tree) || inWater(nx, nz)) continue;
-        u.vel.set(-Math.sin(h) * A.speed, 0, -Math.cos(h) * A.speed);
+        if (
+          (o && !o.tree) ||
+          blockedWater(nx, nz) ||
+          blockedWater(u.pos.x - Math.sin(h) * 0.5, u.pos.z - Math.cos(h) * 0.5)
+        )
+          continue;
+        u.vel.set(-Math.sin(h) * sp, 0, -Math.cos(h) * sp);
         u.pos.addScaledVector(u.vel, dt);
         u.g.rotation.y = angleTo(u.g.rotation.y, h, (u.type === 'tank' ? 1.2 : 5) * dt);
         if (u.type === 'tank') u.turret.rotation.y = angleTo(u.turret.rotation.y, 0, 0.8 * dt);
@@ -503,8 +567,12 @@ function landingStatus() {
   if (allies.boats.some(b => b.state === 'go')) return `LANCHAS DE DESEMBARCO EN CAMINO · CÚBRELAS${fire}`;
   if (!allies.units.some(u => u.alive)) return '';
   return advancing()
-    ? `TROPAS AVANZANDO HACIA EL PUESTO DE MANDO · APÓYALAS${fire}`
-    : `TROPAS EN LA PLAYA · DESTRUYE LAS DEFENSAS${fire}`;
+    ? MISSION.rescue
+      ? `TROPAS AVANZANDO HACIA LOS REHENES · APÓYALAS${fire}`
+      : `TROPAS AVANZANDO HACIA LA BASE ENEMIGA · APÓYALAS${fire}`
+    : SEA
+      ? `TROPAS EN LA PLAYA · DESTRUYE LAS DEFENSAS${fire}`
+      : '';
 }
 // lo visible de las fuerzas propias para los mapas: [{x, z, boat}]
 const allyMarks = () => [
@@ -516,6 +584,7 @@ function alliesState() {
     unloaded: allies.unloaded,
     captured: allies.captured,
     launched: allies.launched,
+    adv: allies.adv,
     goT: allies.goT,
     waveT: allies.waveT,
     replace: allies.replace,
@@ -531,11 +600,14 @@ function alliesState() {
 function alliesRestore(st) {
   if (!LANDING) return;
   for (const b of allies.boats) scene.remove(b.g);
+  for (const u of allies.units) scene.remove(u.g);
   allies.boats = [];
+  allies.units = [];
   Object.assign(allies, {
     unloaded: st.unloaded,
     captured: st.captured,
     launched: st.launched,
+    adv: st.adv,
     goT: st.goT,
     waveT: st.waveT,
     replace: st.replace,
@@ -544,5 +616,6 @@ function alliesRestore(st) {
   for (const u of st.units) makeUnit(u.type, u.lane, u.ox, u.oz, u.x, u.z, u.hp);
 }
 
-// las lanchas esperan junto al portaaviones desde el principio
-for (let l = 0; l < LANES.length; l++) makeBoat(l);
+// las lanchas esperan junto al portaaviones desde el principio; en tierra, la columna junto a la base
+if (SEA) for (let l = 0; l < LANES.length; l++) makeBoat(l);
+else if (LANDING) landColumn();

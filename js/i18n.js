@@ -376,6 +376,54 @@ const EN = {
   // ---- cambio de aeronave en cualquier momento (ferry.js)
   'Cambiar de aeronave (la que dejas vuelve sola a la base)': 'Switch aircraft (the one you leave flies back to base)',
   'REPARADO Y REARMADO': 'REPAIRED AND REARMED',
+  // misiones combinadas, entrenamiento y vuelo libre
+  'Dos complejos enemigos al norte del valle retienen a civiles. Limpia el cielo y sus defensas, y cubre a las tropas hasta ellos: el Black Hawk irá a por los rehenes.':
+    'Two enemy compounds north of the valley hold civilians. Clear the sky and their defenses, and cover the troops all the way there: the Black Hawk will pick up the hostages.',
+  'Limpieza del terreno': 'Ground clearing',
+  'LIMPIA EL TERRENO: DESTRUYE LAS DEFENSAS': 'CLEAR THE GROUND: DESTROY THE DEFENSES',
+  'APOYA A LAS TROPAS HASTA LOS REHENES': 'SUPPORT THE TROOPS TO THE HOSTAGES',
+  'El enemigo se atrinchera en una base fortificada al norte del desierto. Gana el cielo, rompe sus defensas y lleva a las tropas hasta ella para tomarla.':
+    'The enemy is dug in at a fortified base in the north of the desert. Win the sky, break its defenses and bring the troops in to take it.',
+  Asalto: 'Assault',
+  'APOYA A LAS TROPAS HASTA LA BASE ENEMIGA': 'SUPPORT THE TROOPS TO THE ENEMY BASE',
+  'Tomar la base enemiga': 'Take the enemy base',
+  'Cooperantes secuestrados en dos campamentos ocultos bajo los árboles, al otro lado del río. Las tropas cruzan el puente y van a por ellos; vuela bajo para cubrirlas.':
+    'Aid workers held in two camps hidden under the trees, across the river. The troops cross the bridge to get them; fly low to cover them.',
+  'La guerrilla tiene su base al norte del río, protegida por antiaéreos y blindados. Límpiala y lleva a las tropas por el puente hasta tomarla.':
+    'The guerrillas have their base north of the river, guarded by AA guns and armor. Clear it and lead the troops over the bridge to take it.',
+  'Una expedición prisionera en el norte de la tundra, vigilada por lanzaderas SAM, helicópteros y blindados. Abre paso a las tropas para que el Black Hawk pueda llegar.':
+    'An expedition held prisoner in the north of the tundra, guarded by SAM launchers, helicopters and armor. Open the way for the troops so the Black Hawk can get in.',
+  'La base enemiga del norte vigila la tundra con su radar. Destruye sus defensas entre la nieve y cubre a las tropas hasta que la tomen.':
+    "The enemy's northern base watches the tundra with its radar. Destroy its defenses in the snow and cover the troops until they take it.",
+  'Desde el portaaviones: el F-14 se hace con el cielo de la isla, el A-10 barre las defensas de la playa mientras desembarcan las tropas y el Apache las apoya hasta tomar la base enemiga del norte.':
+    'From the carrier: the F-14 takes the sky over the island, the A-10 sweeps the beach defenses while the troops land, and the Apache supports them until they take the enemy base in the north.',
+  'CUBRE EL DESEMBARCO: DESTRUYE LAS DEFENSAS': 'COVER THE LANDING: DESTROY THE DEFENSES',
+  Arrecife: 'Reef',
+  'Rehenes retenidos en dos campamentos al norte de la isla. Desembarca a las tropas en la playa y cúbrelas hasta ellos: el Black Hawk sale del portaaviones a recogerlos.':
+    'Hostages held in two camps in the north of the island. Land the troops on the beach and cover them all the way there: the Black Hawk takes off from the carrier to pick them up.',
+  'Sin objetivos ni enemigos: vuela por el escenario a tu aire.':
+    'No objectives and no enemies: fly around the theater as you like.',
+  'Entrenamiento aire-aire': 'Air-to-air training',
+  'Entrenamiento de ataque': 'Strike training',
+  'Blindados, columnas de camiones, antiaéreos y lanzaderas SAM: aparece un grupo y, al destruirlo, otro.':
+    'Armor, truck columns, AA guns and SAM launchers: a group appears and, once you destroy it, another one.',
+  'Entrenamiento de apoyo': 'Support training',
+  'Helicópteros, infantería y vehículos ligeros: aparece un grupo y, al destruirlo, otro.':
+    'Helicopters, infantry and light vehicles: a group appears and, once you destroy it, another one.',
+  'Base enemiga': 'Enemy base',
+  'Sin fin: aparece un blanco y, al destruirlo, otro. Se sale desde la pausa.':
+    'Endless: a target appears and, once you destroy it, another one. Quit from the pause menu.',
+  'AIRE-AIRE': 'AIR-TO-AIR',
+  'ATAQUE AL SUELO': 'GROUND ATTACK',
+  'APOYO A LAS TROPAS': 'TROOP SUPPORT',
+  'RESCATE · ': 'RESCUE · ',
+  'ASALTO · ': 'ASSAULT · ',
+  'LA COLUMNA PROPIA SE ACERCA AL FRENTE': 'OUR COLUMN IS MOVING UP TO THE FRONT',
+  'LAS TROPAS AVANZAN': 'THE TROOPS ARE ADVANCING',
+  'NUEVA COLUMNA EN CAMINO': 'NEW COLUMN ON ITS WAY',
+  'BASE ENEMIGA TOMADA': 'ENEMY BASE TAKEN',
+  'TROPAS AVANZANDO HACIA LOS REHENES': 'TROOPS ADVANCING ON THE HOSTAGES',
+  'TROPAS AVANZANDO HACIA LA BASE ENEMIGA': 'TROOPS ADVANCING ON THE ENEMY BASE',
 };
 // los mismos, en mayúsculas (los nombres de misión y de grupo salen así en los avisos)
 const EN_UP = Object.fromEntries(Object.entries(EN).map(([k, v]) => [k.toUpperCase(), v.toUpperCase()]));

@@ -2,21 +2,28 @@
 // (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
 'use strict';
 
-// ================================================================ VUELO LIBRE
-// Misiones «free»: el mapa empieza vacío y aparece un grupo enemigo al azar (tanques, antiaéreo, SAM,
-// helicóptero, camión o infantería) a unos cientos de metros; al destruirlo aparece otro. El grupo
-// queda como objetivo preferente (flecha en el HUD y en el minimapa). Disparan y actúan como en las
-// misiones, según la dificultad, que también decide cuántas unidades trae cada grupo. No se acaba:
-// se sale desde la pausa. Cada grupo es una «spec» de events.js, así sobrevive al cambio de aeronave.
-const FREE_TYPES = [
+// ================================================================ VUELO LIBRE Y ENTRENAMIENTO
+// Misiones «free». En el vuelo libre no hay nada: solo el escenario. En el entrenamiento (training: la
+// aeronave) el mapa empieza vacío y aparece un grupo enemigo al azar, de los que tocan a esa aeronave,
+// a unos cientos de metros; al destruirlo aparece otro. El grupo queda como objetivo preferente (flecha
+// en el HUD y en el minimapa). Disparan y actúan como en las misiones, según la dificultad, que también
+// decide cuántas unidades trae cada grupo. No se acaba: se sale desde la pausa. Cada grupo es una «spec»
+// de events.js, así sobrevive al cambio de aeronave. El F-14 se entrena contra cazas (fighters.js).
+const FREE_TYPES = {
   // make, grupo (rótulo del mapa), peso, unidades por dificultad (fácil, normal, difícil)
-  { make: 'tank', grp: 'tanksN', w: 3, n: [1, 2, 3] },
-  { make: 'aa', grp: 'aa', w: 2, n: [1, 1, 2] },
-  { make: 'sam', grp: 'sam', w: 1, n: [1, 1, 1] },
-  { make: 'heli', grp: 'helis', w: 2, n: [1, 1, 2] },
-  { make: 'truck', grp: 'road', w: 2, n: [1, 2, 3] },
-  { make: 'squad', grp: 'squads', w: 2, n: [3, 5, 7] },
-];
+  a10: [
+    { make: 'tank', grp: 'tanksN', w: 3, n: [2, 3, 4] },
+    { make: 'truck', grp: 'road', w: 2, n: [2, 3, 4] },
+    { make: 'aa', grp: 'aa', w: 2, n: [1, 1, 2] },
+    { make: 'sam', grp: 'sam', w: 2, n: [1, 1, 2] },
+  ],
+  apache: [
+    { make: 'heli', grp: 'helis', w: 3, n: [1, 1, 2] },
+    { make: 'squad', grp: 'squads', w: 3, n: [3, 5, 7] },
+    { make: 'truck', grp: 'road', w: 2, n: [1, 2, 3] },
+    { make: 'tank', grp: 'tanksN', w: 1, n: [1, 1, 2] },
+  ],
+};
 const FREE_MIN = 380, // m desde la aeronave a los que aparece el siguiente grupo
   FREE_MAX = 850,
   FREE_DELAY = 2.5; // s entre destruir un grupo y que aparezca el siguiente
@@ -33,16 +40,17 @@ function freePoint() {
   return { x: THREE.MathUtils.clamp(S.pos.x, -lim, lim), z: Math.min(S.pos.z - 500, BASE.z - 400) };
 }
 function spawnFree() {
-  if (MISSION.air) {
+  if (MISSION.training === 'f14') {
     // entrenamiento del F-14: un caza enemigo cada vez (fighters.js)
     free.site = trainingFighter().site;
     beep(660, 0.12, 'triangle', 0.04, 880);
     return;
   }
-  const total = FREE_TYPES.reduce((a, f) => a + f.w, 0);
+  const types = FREE_TYPES[MISSION.training];
+  const total = types.reduce((a, f) => a + f.w, 0);
   let r = Math.random() * total,
-    type = FREE_TYPES[0];
-  for (const f of FREE_TYPES) if ((r -= f.w) < 0) ((type = f), (r = Infinity));
+    type = types[0];
+  for (const f of types) if ((r -= f.w) < 0) ((type = f), (r = Infinity));
   const p = freePoint(),
     site = nextSite++,
     n = type.n[settings.diff] ?? 1;
@@ -69,7 +77,7 @@ function spawnFree() {
   beep(660, 0.12, 'triangle', 0.04, 880);
 }
 function freeStep(dt) {
-  if (!MISSION?.free || S.dead) return;
+  if (!MISSION?.training || S.dead) return;
   // tras un cambio de aeronave el grupo en curso se ha recreado desde su spec: se retoma
   if (free.site === null) free.site = targets.find(t => t.alive && t.spec)?.site ?? null;
   const alive = free.site !== null && targets.some(t => t.site === free.site && t.alive);

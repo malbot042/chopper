@@ -62,8 +62,8 @@ const helpHtml = () => `<div class="help">
 <p><b>Civiles.</b> Los coches de los pueblos y los propios pueblos no son objetivo: dañarlos te quita la estrella de misión limpia.</p>
 <p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
 <p><b>Rehenes.</b> Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.</p>
-<p><b>Misiones coordinadas.</b> Por fases, cada una con una aeronave recomendada: el A-10 contra las SAM, el radar y los antiaéreos; el Apache contra los blindados y la zona de recogida; después sale el Black Hawk. Puedes hacerlo todo con una sola o cambiar de aeronave en cualquier momento (${keyLabel('swap')}): la que dejas vuelve sola a la base, donde se repara y rearma. En las que tienen fase aérea, el F-14 limpia antes el cielo de cazas.</p>
-<p><b>Pacífico.</b> En «Tormenta del Pacífico» la base es un <b>portaaviones</b>: los aviones despegan y aterrizan en la cubierta, a 9 m sobre el mar (si te quedas corto, chocas con el casco), y el Apache se posa en el helipuerto de popa. Tres <b>lanchas de desembarco</b> llevan tanques e infantería propios (aro verde) a la playa; el enemigo les dispara y ellos responden. Cúbrelas y apóyalas luego hasta que tomen el <b>puesto de mando</b>. Si hunden una lancha o caen todas las tropas, salen más del portaaviones.</p>
+<p><b>Misiones.</b> Todas en tres fases, cada una con una aeronave recomendada: el F-14 derriba los cazas; el A-10 limpia el terreno (SAM, radar, antiaéreos y blindados); el Apache apoya a las tropas propias (aro verde) hasta la base enemiga, que toman, o hasta los rehenes, que saca el Black Hawk. Puedes hacerlo todo con una sola o cambiar de aeronave en cualquier momento (${keyLabel('swap')}): la que dejas vuelve sola a la base, donde se repara y rearma.</p>
+<p><b>Pacífico.</b> En el Pacífico la base es un <b>portaaviones</b>: los aviones despegan y aterrizan en la cubierta, a 9 m sobre el mar (si te quedas corto, chocas con el casco), y el Apache se posa en el helipuerto de popa. Tres <b>lanchas de desembarco</b> llevan tanques e infantería propios (aro verde) a la playa; el enemigo les dispara y ellos responden. Cúbrelas y apóyalas luego hasta que tomen el <b>puesto de mando</b>. Si hunden una lancha o caen todas las tropas, salen más del portaaviones.</p>
 <p><b>F-14.</b> Combate aéreo: sus misiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) son solo aire-aire y fijan solos al caza que tienes delante, dentro de su alcance. En su HUD cada caza va en un cuadrado rojo (fuera de la vista, un triángulo rojo en el borde señala hacia él). Con el cañón, el retículo rojo marca el punto de adelanto y parpadea con un pitido cuando la ráfaga va a acertar; con los misiles, el círculo del buscador y LOCK sobre el caza fijado. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: tonel a la izquierda / derecha para esquivar, mejor con bengalas (${keyLabel('flares')}) en el aire.  Las alas se abren despacio y se pliegan a alta velocidad. Techo: 520 m.</p>
 ${
   isTouch()
@@ -85,8 +85,8 @@ const helpHtmlEN = () => `<div class="help">
 <p><b>Civilians.</b> Town cars and the towns themselves are not targets: damaging them costs you the clean-mission star.</p>
 <p><b>Difficulty</b> in Options. Completed missions keep your best time. In the mission briefing, click on the map to pick a priority target before taking off.</p>
 <p><b>Hostages.</b> An allied <b>Black Hawk</b> picks them up. Take out the armed enemies near a group of hostages: the UH-60 will take off, land next to them and fly back to base. Escort it: if the zone gets hot it holds, and if it is shot down the hostages aboard are lost. Watch out for friendly fire.</p>
-<p><b>Joint missions.</b> In phases, each with a recommended aircraft: the A-10 against the SAMs, the radar and the AA guns; the Apache against the armor and the pickup zone; then the Black Hawk goes in. You can do it all with one aircraft or switch at any time (${keyLabel('swap')}): the one you leave flies back to base by itself, where it is repaired and rearmed. In those with an air phase, the F-14 clears the sky of fighters first.</p>
-<p><b>Pacific.</b> In “Pacific Storm” the base is an <b>aircraft carrier</b>: planes take off and land on the deck, 9 m above the sea (come in short and you hit the hull), and the Apache sets down on the aft helipad. Three <b>landing craft</b> carry friendly tanks and infantry (green ring) to the beach; the enemy fires at them and they fire back. Cover them, then support them until they take the <b>command post</b>. If a landing craft is sunk or all the troops fall, more leave the carrier.</p>
+<p><b>Missions.</b> All in three phases, each with a recommended aircraft: the F-14 shoots down the fighters; the A-10 clears the ground (SAMs, radar, AA guns and armor); the Apache supports your own troops (green ring) up to the enemy base, which they take, or up to the hostages, whom the Black Hawk picks up. You can do it all with one aircraft or switch at any time (${keyLabel('swap')}): the one you leave flies back to base by itself, where it is repaired and rearmed.</p>
+<p><b>Pacific.</b> In the Pacific the base is an <b>aircraft carrier</b>: planes take off and land on the deck, 9 m above the sea (come in short and you hit the hull), and the Apache sets down on the aft helipad. Three <b>landing craft</b> carry friendly tanks and infantry (green ring) to the beach; the enemy fires at them and they fire back. Cover them, then support them until they take the <b>command post</b>. If a landing craft is sunk or all the troops fall, more leave the carrier.</p>
 <p><b>F-14.</b> Air combat: its missiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) are air-to-air only and lock on to the fighter ahead of you, within range. Its HUD boxes each fighter in red (off screen, a red triangle at the edge points to it). With the gun, the red reticle marks the lead point and blinks with a beep when the burst will hit; with missiles, the seeker circle and LOCK on the locked fighter. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: barrel roll left / right to dodge, best with flares (${keyLabel('flares')}) in the air.  The wings spread out when slow and sweep back at high speed. Ceiling: 520 m.</p>
 ${
   isTouch()
@@ -130,14 +130,14 @@ function recordTag(id) {
   )[0];
   return r ? `<span class="rec">${starsTxt(r.stars ?? 1)} ${fmtTime(r.time)} · ${tr(DIFFS[r.diff].name)}</span>` : '';
 }
-// misiones de ataque (Apache / A-10) y de combate aéreo (F-14), sin las de vuelo libre y entrenamiento
-const groundMissions = () => MISSIONS.filter(m => !m.free && !m.air),
-  airMissions = () => MISSIONS.filter(m => !m.free && m.air);
-// de la ficha de una misión, vuelta a su lista, con ella resaltada
-const backFromBrief = () =>
-  briefMission.air
-    ? go('air', airMissions().indexOf(briefMission))
-    : go('missions', groundMissions().indexOf(briefMission));
+// las misiones de la lista, sin las de vuelo libre y entrenamiento
+const groundMissions = () => MISSIONS.filter(m => !m.free);
+// de la ficha de una misión, vuelta a la lista, con ella resaltada
+const backFromBrief = () => go('missions', groundMissions().indexOf(briefMission));
+// entrenamiento: la aeronave elegida en su menú (luego, el escenario)
+let trainAircraft = 'f14',
+  trainIndex = 0;
+const TRAINING_MENU = { f14: 'AIRE-AIRE', a10: 'ATAQUE AL SUELO', apache: 'APOYO A LAS TROPAS' };
 // abre la ficha de una misión
 function openBrief(m) {
   briefMission = m;
@@ -173,7 +173,7 @@ function pages() {
       : {
           items: [
             [tr('MISIONES'), () => go('missions')],
-            [tr('COMBATE AÉREO'), () => go('air')],
+            [tr('ENTRENAMIENTO'), () => go('training')],
             [tr('VUELO LIBRE'), () => go('free')],
             [tr('OPCIONES'), () => go('options')],
             [tr('AYUDA'), () => go('help')],
@@ -184,7 +184,7 @@ function pages() {
       title: tr('MISIONES'),
       items: groundMissions()
         .map((m, i) => [
-          `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${m.phases ? tr('COORDINADA · ') : ''}${tr(SCENARIOS[m.scenario].name)} · ${aircraftOf(
+          `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${tr(m.rescue ? 'RESCATE · ' : 'ASALTO · ')}${tr(SCENARIOS[m.scenario].name)} · ${aircraftOf(
             m,
           )
             .map(a => AIRCRAFT_INFO[a].short)
@@ -193,26 +193,26 @@ function pages() {
         ])
         .concat([[tr('VOLVER'), () => go('main', 0)]]),
     },
-    // combate aéreo: las misiones del F-14 y el entrenamiento (un caza tras otro), en cada escenario
-    air: {
-      title: tr('COMBATE AÉREO'),
-      html: `<p class="bdesc">${tr('F-14 Tomcat contra cazas Su-27, Su-30 y Su-35. Fija el blanco con el misil elegido y dispara; X suelta bengalas contra sus misiles.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })}</p>`,
-      items: airMissions()
-        .map((m, i) => [
-          `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${tr(SCENARIOS[m.scenario].name)} · ${aircraftOf(
-            m,
-          )
-            .map(a => AIRCRAFT_INFO[a].short)
-            .join(' / ')}</span>`,
-          () => openBrief(m),
-        ])
-        .concat(
-          MISSIONS.filter(m => m.free && m.air).map(m => [
-            `${tr('ENTRENAMIENTO')} <span class="val">${tr(SCENARIOS[m.scenario].name)}</span>`,
-            () => startMission(m.id, 'f14'),
-          ]),
-        )
-        .concat([[tr('VOLVER'), () => go('main', 1)]]),
+    // entrenamiento: uno por aeronave (aire-aire, ataque, apoyo), en cualquiera de los escenarios
+    training: {
+      title: tr('ENTRENAMIENTO'),
+      html: `<p class="bdesc">${tr('Sin fin: aparece un blanco y, al destruirlo, otro. Se sale desde la pausa.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })}</p>`,
+      items: TRAINING_AIRCRAFT.map((a, i) => [
+        `${tr(TRAINING_MENU[a])} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
+        () => {
+          trainAircraft = a;
+          trainIndex = i;
+          go('trainsc');
+        },
+      ]).concat([[tr('VOLVER'), () => go('main', 1)]]),
+    },
+    trainsc: {
+      title: `${tr('ENTRENAMIENTO')} · ${AIRCRAFT_INFO[trainAircraft].short}`,
+      html: `<p class="bdesc">${tr(TRAINING_INFO[trainAircraft].desc)}</p>`,
+      items: SCENARIO_IDS.map(sc => [
+        tr(SCENARIOS[sc].name),
+        () => startMission(`entreno-${trainAircraft}-${sc}`, trainAircraft),
+      ]).concat([[tr('VOLVER'), () => go('training', trainIndex)]]),
     },
     brief: briefMission && {
       html: briefHtml(briefMission, menuAircraft, false),
@@ -234,19 +234,16 @@ function pages() {
         [tr('VOLVER'), backFromBrief],
       ],
     },
-    // vuelo libre: escenario y aeronave, y a volar
+    // vuelo libre: escenario y aeronave, y a volar (sin objetivos ni enemigos)
     free: {
       title: tr('VUELO LIBRE'),
-      html: `<p class="bdesc">${tr('Sin misión: aparece un blanco al azar y, al destruirlo, otro. Para probar las aeronaves y las armas.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })} ${tr('Con el F-14, solo cazas enemigos.')}</p>`,
-      // el F-14 solo tiene blancos aéreos: su vuelo libre es el de cazas (entreno-…)
-      items: MISSIONS.filter(m => m.free && !m.air)
-        .flatMap(m =>
-          ['apache', 'a10', 'f14'].map(a => [
-            `${tr(SCENARIOS[m.scenario].name)} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
-            () => startMission(a === 'f14' ? 'entreno-' + m.scenario : m.id, a),
-          ]),
-        )
-        .concat([[tr('VOLVER'), () => go('main', 2)]]),
+      html: `<p class="bdesc">${tr('Sin objetivos ni enemigos: vuela por el escenario a tu aire.')}</p>`,
+      items: SCENARIO_IDS.flatMap(sc =>
+        ['apache', 'a10', 'f14'].map(a => [
+          `${tr(SCENARIOS[sc].name)} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
+          () => startMission('libre-' + sc, a),
+        ]),
+      ).concat([[tr('VOLVER'), () => go('main', 2)]]),
     },
     options: {
       title: tr('OPCIONES'),

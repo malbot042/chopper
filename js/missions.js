@@ -143,263 +143,167 @@ const O = {
     icon: 'soldado',
   },
   landing: { label: 'Desembarcar las tropas', kinds: [], landing: true, icon: 'lancha' },
-  capture: { label: 'Tomar el puesto de mando', kinds: [], capture: true, icon: 'edificio' },
+  capture: { label: 'Tomar la base enemiga', kinds: [], capture: true, icon: 'edificio' },
 };
-const pri = o => ({ ...o, primary: true });
 // objetivo de una fase de misión coordinada (siempre principal)
 const ph = (phase, o) => ({ ...o, primary: true, phase });
 // aircraft: qué aeronaves pueden volarla (por defecto las dos).
 // phases: misión coordinada por fases. Cada fase recomienda una aeronave (aircraft), sin obligar:
 // se puede hacer todo con una o relevarse en la base con T. Una fase se cumple con sus objetivos
 // (ph(n, …)). El Black Hawk solo despega al llegar a la fase de rescate y con la zona despejada.
-// vuelo libre (modo de pruebas, ver freeflight.js): uno por escenario; no salen en la lista de misiones
+// vuelo libre: sin objetivos ni enemigos, para volar por el escenario (freeflight.js)
+const SCENARIO_IDS = ['desierto', 'selva', 'nieve', 'pacifico'];
 const freeMission = scenario => ({
   id: 'libre-' + scenario,
   scenario,
   free: true,
   name: 'Vuelo libre',
-  desc: 'Sin misión: aparece un blanco al azar y, al destruirlo, otro. Para probar las aeronaves y las armas.',
+  desc: 'Sin objetivos ni enemigos: vuela por el escenario a tu aire.',
+  groups: [],
+  objectives: [],
+});
+// entrenamiento: uno por aeronave y escenario. Aparece un blanco y, al destruirlo, otro (freeflight.js):
+// cazas cada vez mejores para el F-14, blindados y defensas para el A-10, helicópteros e infantería
+// para el Apache. No se acaba: se sale desde la pausa.
+const TRAINING_AIRCRAFT = ['f14', 'a10', 'apache'];
+const TRAINING_INFO = {
+  f14: {
+    name: 'Entrenamiento aire-aire',
+    desc: 'Combate aéreo sin fin: aparece un caza y, al derribarlo, otro mejor (Su-27, Su-30, Su-35).',
+  },
+  a10: {
+    name: 'Entrenamiento de ataque',
+    desc: 'Blindados, columnas de camiones, antiaéreos y lanzaderas SAM: aparece un grupo y, al destruirlo, otro.',
+  },
+  apache: {
+    name: 'Entrenamiento de apoyo',
+    desc: 'Helicópteros, infantería y vehículos ligeros: aparece un grupo y, al destruirlo, otro.',
+  },
+};
+const trainingMission = (scenario, a) => ({
+  id: `entreno-${a}-${scenario}`,
+  scenario,
+  free: true,
+  training: a,
+  air: a === 'f14',
+  aircraft: [a],
+  ...TRAINING_INFO[a],
   groups: [],
   objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
 });
-const MISSIONS = [
-  {
-    id: 'escorpion',
-    scenario: 'desierto',
-    name: 'Operación Escorpión',
-    desc: 'Ofensiva total sobre el valle: acaba con los blindados y las defensas antiaéreas.',
-    groups: ALL_GROUPS,
-    objectives: [
-      pri(O.tanks),
-      pri(O.aa),
-      pri(O.trucks),
-      O.troops,
-      O.barracks,
-      O.refinery,
-      O.radar,
-      O.hostages,
-      O.sam,
-      O.helis,
+// Las misiones de la lista: dos por escenario, una de rescate y otra de captura, todas con las mismas
+// tres fases (coord):
+//  1. F-14: derriba los cazas Sukhoi (las oleadas de su escenario).
+//  2. A-10: limpia el terreno: lanzaderas SAM, radar, antiaéreos y blindados (en el Pacífico, además,
+//     las defensas de la playa mientras desembarcan las tropas).
+//  3. Apache: apoya el avance de las tropas y los tanques propios (landing.js) hasta la base enemiga,
+//     que toman (O.capture), o hasta los rehenes, que saca el Black Hawk (O.lz y O.hostages); y derriba
+//     los helicópteros.
+// La base enemiga (grupo fortress) y los complejos de los rehenes están en el norte, lejos de la base
+// propia, y bien defendidos.
+const SCENARIO_WAVES = {
+  desierto: [{ 'su-27': [1, 2, 2] }, { 'su-27': [1, 1, 2] }],
+  selva: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
+  nieve: [{ 'su-30': [1, 2, 2] }, { 'su-35': [1, 1, 2] }],
+  pacifico: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
+};
+function coord(m) {
+  const sea = m.scenario === 'pacifico'; // desembarco desde el portaaviones
+  return {
+    ...m,
+    troops: true, // tropas propias que avanzan (landing.js)
+    groups: [
+      ...(m.rescue ? ['compoundA', 'compoundB'] : ['fortress']),
+      ...(sea ? ['beach'] : []),
+      'sam',
+      'radar',
+      'aa',
+      'tanksN',
+      'tanksW',
+      'squads',
+      'helis',
     ],
-  },
-  {
-    id: 'rescate',
-    scenario: 'desierto',
-    name: 'Rescate en el desierto',
-    desc: 'Dos complejos enemigos retienen a civiles. Despeja cada complejo y escolta al Black Hawk que irá a por ellos.',
-    groups: ['compoundA', 'compoundB', 'squads', 'aa', 'tanksW'],
-    objectives: [pri(O.hostages), O.barracks, O.aa, O.troops, O.tanks],
-  },
-  {
-    id: 'tenaza',
-    scenario: 'desierto',
-    name: 'Operación Tenaza',
-    desc: 'Rehenes retenidos bajo un paraguas de misiles y blindados. El A-10 abre paso contra las defensas antiaéreas; después el Apache limpia la zona de recogida para el Black Hawk.',
-    groups: ['sam', 'radar', 'aa', 'tanksN', 'tanksW', 'compoundA', 'compoundB', 'squads'],
-    phases: [
-      { aircraft: 'a10', name: 'Defensas antiaéreas', order: 'DESTRUYE LAS SAM, EL RADAR Y LOS ANTIAÉREOS' },
-      { aircraft: 'apache', name: 'Blindados y zona de recogida', order: 'DESTRUYE LOS TANQUES Y DESPEJA LA ZONA' },
-      { aircraft: null, name: 'Rescate', order: 'ESCOLTA AL BLACK HAWK' },
-    ],
-    objectives: [
-      ph(1, O.sam),
-      ph(1, O.radar),
-      ph(1, O.aa),
-      ph(2, O.tanks),
-      ph(2, O.lz),
-      ph(3, O.hostages),
-      O.troops,
-      O.barracks,
-    ],
-  },
-  {
-    id: 'refineria',
-    scenario: 'desierto',
-    name: 'Fuego en la refinería',
-    desc: 'Corta el combustible del enemigo: destruye la refinería y ciega sus defensas eliminando el radar.',
-    groups: ['refinery', 'radar', 'aa', 'tanksN', 'tanksW', 'squads', 'road', 'sam'],
-    objectives: [pri(O.refinery), pri(O.radar), O.aa, O.tanks, O.trucks, O.sam],
-  },
-  {
-    id: 'convoy',
-    scenario: 'desierto',
-    aircraft: ['a10'],
-    name: 'Caza del convoy',
-    desc: 'Un convoy de suministros cruza el desierto escoltado por blindados. Que ningún camión llegue a su destino.',
-    groups: ['convoy', 'road', 'tanksN', 'aa', 'squads', 'hq', 'helis'],
-    objectives: [pri(O.trucks), pri(O.tanks), O.aa, { ...O.barracks, label: 'Destruir el puesto de mando' }, O.helis],
-  },
-  {
-    id: 'rionegro',
-    scenario: 'selva',
-    name: 'Río Negro',
-    desc: 'La guerrilla ha traído blindados y antiaéreos a la selva. Límpiala antes de que crucen el río.',
-    groups: ['tanksN', 'tanksW', 'aa', 'squads', 'hq', 'convoy', 'sam', 'helis'],
-    objectives: [pri(O.tanks), pri(O.aa), O.trucks, O.troops, O.barracks, O.sam, O.helis],
-  },
-  {
-    id: 'aldea',
-    scenario: 'selva',
-    name: 'La aldea',
-    desc: 'Cooperantes secuestrados en dos campamentos ocultos bajo los árboles. Ve a por ellos volando bajo.',
-    groups: ['compoundA', 'compoundB', 'squads', 'aa'],
-    objectives: [pri(O.hostages), O.troops, O.barracks, O.aa],
-  },
-  {
-    id: 'nido',
-    scenario: 'selva',
-    aircraft: ['a10'],
-    name: 'Nido de víboras',
-    desc: 'Arrasa los campamentos de la guerrilla y su radar de alerta. Bombas a discreción.',
-    groups: ['compoundA', 'compoundB', 'hq', 'aa', 'radar', 'squads', 'sam'],
-    objectives: [pri(O.barracks), pri(O.radar), O.aa, O.troops, O.sam],
-  },
-  {
-    id: 'ojopolar',
-    scenario: 'nieve',
-    name: 'Ojo polar',
-    desc: 'Un radar y una refinería sostienen la base enemiga del norte. Destrúyelos entre la ventisca.',
-    groups: ['radar', 'refinery', 'aa', 'tanksN', 'squads', 'sam', 'helis'],
-    objectives: [pri(O.radar), pri(O.refinery), O.aa, O.tanks, O.troops, O.sam, O.helis],
-  },
-  {
-    id: 'aurora',
-    scenario: 'nieve',
-    name: 'Aurora',
-    desc: 'Una expedición prisionera en la tundra, vigilada por lanzaderas SAM, helicópteros y blindados. Coordina el A-10 y el Apache para que el Black Hawk pueda llegar.',
-    groups: ['sam', 'radar', 'aa', 'tanksW', 'compoundA', 'squads', 'helis'],
-    phases: [
-      { aircraft: 'a10', name: 'Defensas antiaéreas', order: 'DESTRUYE LAS SAM, EL RADAR Y LOS ANTIAÉREOS' },
-      { aircraft: 'apache', name: 'Blindados, helicópteros y zona', order: 'LIMPIA BLINDADOS, HELICÓPTEROS Y LA ZONA' },
-      { aircraft: null, name: 'Rescate', order: 'ESCOLTA AL BLACK HAWK' },
-    ],
-    objectives: [
-      ph(1, O.sam),
-      ph(1, O.radar),
-      ph(1, O.aa),
-      ph(2, O.tanks),
-      ph(2, O.helis),
-      ph(2, O.lz),
-      ph(3, O.hostages),
-      O.troops,
-    ],
-  },
-  {
-    id: 'martillo',
-    scenario: 'nieve',
-    aircraft: ['a10'],
-    name: 'Martillo de hielo',
-    desc: 'Dos columnas acorazadas avanzan sobre la tundra. Frénalas con el cañón y las Maverick.',
-    groups: ['tanksN', 'tanksW', 'convoy', 'road', 'aa', 'sam', 'helis'],
-    objectives: [pri(O.tanks), pri(O.trucks), O.aa, O.sam, O.helis],
-  },
-  {
-    id: 'ventisca',
-    scenario: 'nieve',
-    name: 'Ventisca',
-    desc: 'Una expedición científica ha caído prisionera. Rescátala y neutraliza la defensa antiaérea.',
-    groups: ['compoundA', 'compoundB', 'aa', 'squads', 'tanksW', 'helis'],
-    objectives: [pri(O.hostages), pri(O.aa), O.barracks, O.troops, O.tanks, O.helis],
-  },
-  // coordinadas con fase aérea: el F-14 limpia primero el cielo de cazas; después atacan los demás
-  {
-    id: 'cielo-cerrado',
-    scenario: 'desierto',
-    name: 'Cielo cerrado',
-    desc: 'Cazas enemigos protegen sus defensas. El F-14 se hace con el cielo; luego el A-10 rompe las defensas antiaéreas y el Apache acaba con los blindados.',
-    groups: ['sam', 'radar', 'aa', 'tanksN', 'tanksW', 'squads'],
-    waves: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
+    waves: SCENARIO_WAVES[m.scenario],
     phases: [
       { aircraft: 'f14', name: 'Superioridad aérea', order: 'DERRIBA LOS CAZAS ENEMIGOS' },
-      { aircraft: 'a10', name: 'Defensas antiaéreas', order: 'DESTRUYE LAS SAM, EL RADAR Y LOS ANTIAÉREOS' },
-      { aircraft: 'apache', name: 'Blindados', order: 'DESTRUYE LOS TANQUES' },
-    ],
-    objectives: [ph(1, O.fighters), ph(2, O.sam), ph(2, O.radar), ph(2, O.aa), ph(3, O.tanks), O.troops],
-  },
-  {
-    id: 'paso-norte',
-    scenario: 'nieve',
-    name: 'Paso del norte',
-    desc: 'Un convoy cruza el paso nevado bajo un paraguas de Su-30 y Su-35. Sin cazas en el aire, el A-10 y el Apache caen sobre el convoy y sus helicópteros.',
-    groups: ['convoy', 'road', 'tanksN', 'aa', 'helis', 'squads'],
-    waves: [{ 'su-30': [1, 1, 2] }, { 'su-35': [1, 1, 2] }],
-    phases: [
-      { aircraft: 'f14', name: 'Escolta de cazas', order: 'DERRIBA LOS CAZAS ENEMIGOS' },
-      { aircraft: 'a10', name: 'Convoy', order: 'DESTRUYE LOS CAMIONES Y LOS TANQUES' },
-      { aircraft: 'apache', name: 'Helicópteros', order: 'DERRIBA LOS HELICÓPTEROS Y LOS ANTIAÉREOS' },
-    ],
-    objectives: [ph(1, O.fighters), ph(2, O.trucks), ph(2, O.tanks), ph(3, O.helis), ph(3, O.aa), O.troops],
-  },
-  // mixta en el Pacífico: despegue desde el portaaviones, combate aéreo, desembarco y avance en tierra
-  {
-    id: 'pacifico',
-    scenario: 'pacifico',
-    name: 'Tormenta del Pacífico',
-    desc: 'Desde el portaaviones: el F-14 se hace con el cielo de la isla, el A-10 barre las defensas de la playa mientras desembarcan las tropas y el Apache las apoya en su avance hasta tomar el puesto de mando enemigo.',
-    groups: ['beach', 'hq', 'sam', 'radar', 'aa', 'tanksN', 'squads', 'helis'],
-    waves: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
-    phases: [
-      { aircraft: 'f14', name: 'Superioridad aérea', order: 'DERRIBA LOS CAZAS ENEMIGOS' },
-      { aircraft: 'a10', name: 'Desembarco', order: 'CUBRE EL DESEMBARCO: DESTRUYE LAS DEFENSAS DE LA PLAYA' },
-      { aircraft: 'apache', name: 'Avance', order: 'APOYA A LAS TROPAS HASTA EL PUESTO DE MANDO' },
+      sea
+        ? { aircraft: 'a10', name: 'Desembarco', order: 'CUBRE EL DESEMBARCO: DESTRUYE LAS DEFENSAS' }
+        : { aircraft: 'a10', name: 'Limpieza del terreno', order: 'LIMPIA EL TERRENO: DESTRUYE LAS DEFENSAS' },
+      m.rescue
+        ? { aircraft: 'apache', name: 'Rescate', order: 'APOYA A LAS TROPAS HASTA LOS REHENES' }
+        : { aircraft: 'apache', name: 'Asalto', order: 'APOYA A LAS TROPAS HASTA LA BASE ENEMIGA' },
     ],
     objectives: [
       ph(1, O.fighters),
-      ph(2, O.beach),
-      ph(2, O.landing),
-      ph(3, O.capture),
+      ...(sea ? [ph(2, O.beach), ph(2, O.landing)] : []),
+      ph(2, O.sam),
+      ph(2, O.radar),
+      ph(2, O.aa),
+      ph(2, O.tanks),
+      ...(m.rescue ? [ph(3, O.lz), ph(3, O.hostages)] : [ph(3, O.capture)]),
       ph(3, O.helis),
-      O.sam,
-      O.radar,
-      O.aa,
-      O.tanks,
+      O.troops,
+      O.barracks,
     ],
-  },
-  ...['desierto', 'selva', 'nieve'].map(freeMission),
-  // ---- Combate aéreo (F-14 contra cazas Sukhoi; ver fighters.js) ----
-  // waves: oleadas; cada tipo de caza con cuántos trae en fácil, normal y difícil
-  {
-    id: 'patrulla',
+  };
+}
+const MISSIONS = [
+  coord({
+    id: 'rescate',
     scenario: 'desierto',
-    aircraft: ['f14'],
-    air: true,
-    name: 'Patrulla de combate',
-    desc: 'Cazas Su-27 han cruzado la frontera. Despega, intercéptalos y derríbalos antes de que lleguen a la base.',
-    groups: [],
-    waves: [{ 'su-27': [1, 2, 2] }, { 'su-27': [1, 1, 2] }],
-    objectives: [pri(O.fighters)],
-  },
-  {
-    id: 'superioridad',
+    rescue: true,
+    name: 'Rescate en el desierto',
+    desc: 'Dos complejos enemigos al norte del valle retienen a civiles. Limpia el cielo y sus defensas, y cubre a las tropas hasta ellos: el Black Hawk irá a por los rehenes.',
+  }),
+  coord({
+    id: 'escorpion',
+    scenario: 'desierto',
+    name: 'Operación Escorpión',
+    desc: 'El enemigo se atrinchera en una base fortificada al norte del desierto. Gana el cielo, rompe sus defensas y lleva a las tropas hasta ella para tomarla.',
+  }),
+  coord({
+    id: 'aldea',
     scenario: 'selva',
-    aircraft: ['f14'],
-    air: true,
-    name: 'Superioridad aérea',
-    desc: 'Limpia el cielo sobre la selva: llegan Su-27 y, tras ellos, los Su-30 biplaza, más ágiles y con más misiles.',
-    groups: [],
-    waves: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }, { 'su-27': [1, 1, 1], 'su-30': [0, 1, 1] }],
-    objectives: [pri(O.fighters)],
-  },
-  {
-    id: 'alas-rojas',
+    rescue: true,
+    name: 'La aldea',
+    desc: 'Cooperantes secuestrados en dos campamentos ocultos bajo los árboles, al otro lado del río. Las tropas cruzan el puente y van a por ellos; vuela bajo para cubrirlas.',
+  }),
+  coord({
+    id: 'rionegro',
+    scenario: 'selva',
+    name: 'Río Negro',
+    desc: 'La guerrilla tiene su base al norte del río, protegida por antiaéreos y blindados. Límpiala y lleva a las tropas por el puente hasta tomarla.',
+  }),
+  coord({
+    id: 'aurora',
     scenario: 'nieve',
-    aircraft: ['f14'],
-    air: true,
-    name: 'Alas rojas',
-    desc: 'El escuadrón de élite enemigo vuela Su-35. Su-30 de escolta primero; después, los mejores pilotos.',
-    groups: [],
-    waves: [{ 'su-30': [1, 2, 2] }, { 'su-35': [1, 1, 1], 'su-30': [0, 1, 1] }, { 'su-35': [1, 2, 3] }],
-    objectives: [pri(O.fighters)],
-  },
-  // entrenamiento del F-14: como el vuelo libre, pero con cazas, uno tras otro y cada vez mejores
-  ...['desierto', 'selva', 'nieve'].map(sc => ({
-    ...freeMission(sc),
-    id: 'entreno-' + sc,
-    aircraft: ['f14'],
-    air: true,
-    name: 'Entrenamiento',
-    desc: 'Combate aéreo sin fin: aparece un caza y, al derribarlo, otro mejor (Su-27, Su-30, Su-35).',
-  })),
+    rescue: true,
+    name: 'Aurora',
+    desc: 'Una expedición prisionera en el norte de la tundra, vigilada por lanzaderas SAM, helicópteros y blindados. Abre paso a las tropas para que el Black Hawk pueda llegar.',
+  }),
+  coord({
+    id: 'ojopolar',
+    scenario: 'nieve',
+    name: 'Ojo polar',
+    desc: 'La base enemiga del norte vigila la tundra con su radar. Destruye sus defensas entre la nieve y cubre a las tropas hasta que la tomen.',
+  }),
+  coord({
+    id: 'pacifico',
+    scenario: 'pacifico',
+    name: 'Tormenta del Pacífico',
+    desc: 'Desde el portaaviones: el F-14 se hace con el cielo de la isla, el A-10 barre las defensas de la playa mientras desembarcan las tropas y el Apache las apoya hasta tomar la base enemiga del norte.',
+  }),
+  coord({
+    id: 'arrecife',
+    scenario: 'pacifico',
+    rescue: true,
+    name: 'Arrecife',
+    desc: 'Rehenes retenidos en dos campamentos al norte de la isla. Desembarca a las tropas en la playa y cúbrelas hasta ellos: el Black Hawk sale del portaaviones a recogerlos.',
+  }),
+  // vuelo libre y entrenamiento: uno por escenario (y en el entrenamiento, por aeronave); no salen en la
+  // lista de misiones, sino en sus propios menús
+  ...SCENARIO_IDS.map(freeMission),
+  ...SCENARIO_IDS.flatMap(sc => TRAINING_AIRCRAFT.map(a => trainingMission(sc, a))),
 ];
 const PARAMS = new URLSearchParams(location.hash.slice(1));
 const AIRCRAFT = ['a10', 'f14'].includes(PARAMS.get('a')) ? PARAMS.get('a') : 'apache';
@@ -496,6 +400,7 @@ const GROUP_INFO = {
   compoundA: 'Complejo',
   compoundB: 'Complejo',
   hq: 'Puesto de mando',
+  fortress: 'Base enemiga',
   beach: 'Defensas de la playa',
   refinery: 'Refinería',
   radar: 'Radar',
@@ -627,10 +532,32 @@ function layoutMission(m, seed) {
         add(s, 'squad', 'soldado', 0, 0, { n: 3 + ((R() * 3) | 0) });
       }
     } else if (grp === 'compoundA' || grp === 'compoundB') {
-      const s = site(grp, 34, 170);
+      // complejo con rehenes, al norte y lejos de la base propia, con su antiaéreo y un tanque de guardia
+      const s = site(grp, 40, 260, sc.island ? [-650, 650, -820, -380] : [-850, 850, -1000, -450]);
       add(s, 'barracks', 'edificio', 0, 0);
       add(s, 'hostages', 'rehén', 15, 27, { n: 4 });
       add(s, 'squad', 'soldado', 26, 9, { n: 4 });
+      add(s, 'aa', 'antiaéreo', -24, -18, { rot: rr(0, 6.28) });
+      add(s, 'tank', 'tanque', -20, 20, { rot: rr(0, 6.28) });
+    } else if (grp === 'fortress') {
+      // base enemiga que toman las tropas: en el extremo norte, lejos de la base propia, con el puesto de
+      // mando en el centro y alrededor antiaéreos, una lanzadera SAM, tanques e infantería
+      const s = site(grp, 70, 300, sc.island ? [-450, 450, -780, -480] : [-700, 700, -1040, -700]);
+      add(s, 'barracks', 'edificio', 0, 0);
+      add(s, 'aa', 'antiaéreo', -38, -30, { rot: rr(0, 6.28) });
+      add(s, 'aa', 'antiaéreo', 40, 26, { rot: rr(0, 6.28) });
+      add(s, 'sam', 'sam', 34, -38, { rot: rr(0, 6.28) });
+      for (const [dx, dz] of [
+        [-30, 40],
+        [12, 46],
+      ])
+        add(s, 'tank', 'tanque', dx, dz, { rot: Math.PI + rr(-0.5, 0.5) }); // de cara al sur
+      for (const [dx, dz] of [
+        [-16, 22],
+        [22, -14],
+        [-24, -10],
+      ])
+        add(s, 'squad', 'soldado', dx, dz, { n: 4 });
     } else if (grp === 'beach') {
       // defensas de la playa del desembarco (Pacífico): blindados, un antiaéreo e infantería atrincherada
       // entre la costa y unos 200 m tierra adentro, frente a las lanchas
@@ -650,7 +577,8 @@ function layoutMission(m, seed) {
       }
     } else if (grp === 'hq') {
       // en el Pacífico, el puesto de mando que toman las tropas: tierra adentro, a tiro de su avance
-      const s = site(grp, 26, 150, sc.island ? [-300, 360, -260, 60] : undefined);
+      // (en tierra, también a tiro del avance de las tropas, que salen de junto a la base)
+      const s = site(grp, 26, 150, sc.island ? [-300, 360, -260, 60] : [-650, 650, -350, 150]);
       add(s, 'barracks', 'edificio', 0, 0);
       add(s, 'squad', 'soldado', -14, 16, { n: 3 });
     } else if (grp === 'refinery') {

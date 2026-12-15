@@ -277,16 +277,17 @@ function drawMissionMap(cv, m, a, live) {
       g.stroke();
     }
     g.setLineDash([]);
-    if (live)
-      for (const a of allyMarks()) {
-        const r = a.boat ? 4 : a.tank ? 3.5 : 2;
-        g.fillStyle = '#8fe07a';
-        g.strokeStyle = '#000';
-        g.lineWidth = 1;
-        g.fillRect(px(a.x) - r, pz(a.z) - r, r * 2, r * 2);
-        g.strokeRect(px(a.x) - r, pz(a.z) - r, r * 2, r * 2);
-      }
   }
+  // en partida, las tropas propias en verde
+  if (m.troops && live && LANDING)
+    for (const a of allyMarks()) {
+      const r = a.boat ? 4 : a.tank ? 3.5 : 2;
+      g.fillStyle = '#8fe07a';
+      g.strokeStyle = '#000';
+      g.lineWidth = 1;
+      g.fillRect(px(a.x) - r, pz(a.z) - r, r * 2, r * 2);
+      g.strokeRect(px(a.x) - r, pz(a.z) - r, r * 2, r * 2);
+    }
   // línea del frente: al sur de ella no hay enemigos
   g.setLineDash([6, 6]);
   g.strokeStyle = 'rgba(255,90,74,.45)';
@@ -639,10 +640,10 @@ function checkMission(dt) {
 // y el mismo despliegue (#s=); el estado de la misión (con el Black Hawk y la flota) viaja en
 // sessionStorage y se restaura al cargar.
 const HANDOVER_KEY = 'apache-a10:handover';
-// T rota siempre entre las tres, en el mismo orden: Apache → A-10 → F-14 → Apache (la que recomienda la
-// fase es solo un aviso)
+// T rota siempre entre las tres, en el orden de las fases: F-14 → A-10 → Apache → F-14
+const SWAP_ORDER = ['f14', 'a10', 'apache'];
 function otherAircraft() {
-  return FLEET[(FLEET.indexOf(AIRCRAFT) + 1) % FLEET.length];
+  return SWAP_ORDER[(SWAP_ORDER.indexOf(AIRCRAFT) + 1) % SWAP_ORDER.length];
 }
 const otherName = () => AIRCRAFT_INFO[otherAircraft()].short;
 let handedOver = false;
