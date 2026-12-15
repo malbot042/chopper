@@ -281,25 +281,6 @@ function heliHold(dt) {
   const c = v => THREE.MathUtils.clamp(v, -1, 1);
   return { thr: c(HH.thr + analog.thr), turn: c(HH.turn + analog.turn), lift: c(HH.lift + analog.lift) };
 }
-// texto del HUD (airhud.js) con lo que se mantiene en manual; null en automático
-function holdInfo() {
-  if (!manualOn || S.onGround) return null;
-  const p = [tr('MANUAL')];
-  if (PLANE) {
-    if (holdRoll) p.push(`${holdRoll > 0 ? '◄' : '►'} ${Math.round(Math.abs((holdRoll * 180) / Math.PI))}°`);
-    if (holdVy) p.push(`${holdVy > 0 ? '▲' : '▼'} ${Math.round(Math.abs(holdVy))} m/s`);
-  } else {
-    if (HH.thr) p.push(`${HH.thr > 0 ? '⇧' : '⇩'} ${Math.round(Math.abs(HH.thr * (P.accel / P.drag) * 3.6))} km/h`);
-    if (HH.turn) p.push(`${HH.turn > 0 ? '◄' : '►'} ${Math.round(Math.abs(HH.turn) * 100)}%`);
-    if (HH.lift) p.push(`${HH.lift > 0 ? '▲' : '▼'} ${Math.round(Math.abs((HH.lift * P.climb) / 3))} m/s`);
-  }
-  p.push(
-    leveling
-      ? tr(PLANE ? 'NIVELANDO' : 'ESTABILIZANDO')
-      : `${keyLabel('level')} ${tr(PLANE ? 'NIVELAR' : 'ESTABILIZAR')}`,
-  );
-  return p;
-}
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
   if (F14) wingSweep(dt);

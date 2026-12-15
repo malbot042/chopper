@@ -266,12 +266,6 @@ function drawAirHud() {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // control manual (flight.js): lo que se mantiene, arriba
-  const info = holdInfo();
-  if (info) {
-    ctx.font = 'bold 13px ui-monospace, monospace';
-    hudText(ctx, info.join('   '), AH.w / 2, 64, HUD_OWN);
-  }
   ctx.font = 'bold 12px ui-monospace, monospace';
 
   // blancos: los aéreos y, en ataque a tierra, el objetivo preferente y el fijado por el guiado
