@@ -818,7 +818,7 @@ scene.traverse(o => {
   if (o.isMesh || o.isInstancedMesh) o.castShadow = false;
 });
 heli.traverse(o => {
-  if (o.isMesh) o.castShadow = true;
+  if (o.isMesh) o.castShadow = o.renderOrder !== 2; // las calcomanías (aircraft.js) no
 });
 applySettings();
 if (!MISSION) openMenu('title');

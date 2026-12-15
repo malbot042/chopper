@@ -9,9 +9,74 @@
 const heli = new THREE.Group();
 const body = new THREE.Group();
 heli.add(body); // body se inclina (pitch/roll); heli lleva posición y rumbo
+// ---- Camuflaje según el escenario (Apache y A-10; el F-14 lleva la librea de la Armada) ----
+// Manchas de tres tonos calculadas en el shader a partir de la posición de cada vértice en el espacio
+// de la aeronave (atributo camoPos, ver bakeCamo): el dibujo sigue de una pieza a otra sin depender de
+// sus UV. El color del material multiplica el camuflaje (más oscuro en los paneles).
+const CAMO = {
+  desierto: ['#c4aa7a', '#9b7f57', '#6c5839'],
+  selva: ['#55633a', '#313c23', '#5e4d32'],
+  nieve: ['#d9dee1', '#9aa3a9', '#59626a'],
+  pacifico: ['#8e9aa2', '#6b7984', '#4b5965'],
+};
+const CAMO_COLS = CAMO[MISSION?.scenario] ?? CAMO.desierto;
+function camoMat(color, scale, roughness = 0.72) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.15 });
+  m.userData.camo = true;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.camoA = { value: new THREE.Color(CAMO_COLS[0]) };
+    sh.uniforms.camoB = { value: new THREE.Color(CAMO_COLS[1]) };
+    sh.uniforms.camoC = { value: new THREE.Color(CAMO_COLS[2]) };
+    sh.uniforms.camoK = { value: scale };
+    sh.vertexShader =
+      'attribute vec3 camoPos;\nvarying vec3 vCamo;\n' +
+      sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vCamo = camoPos;');
+    sh.fragmentShader =
+      `uniform vec3 camoA, camoB, camoC;
+uniform float camoK;
+varying vec3 vCamo;
+float camoHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float camoNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(camoHash(i), camoHash(i + vec3(1, 0, 0)), f.x), mix(camoHash(i + vec3(0, 1, 0)), camoHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(camoHash(i + vec3(0, 0, 1)), camoHash(i + vec3(1, 0, 1)), f.x), mix(camoHash(i + vec3(0, 1, 1)), camoHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float camoFbm(vec3 p) { return camoNoise(p) * 0.62 + camoNoise(p * 2.1 + 7.3) * 0.38; }
+vec3 camoColor(vec3 p) {
+  vec3 c = mix(camoA, camoB, smoothstep(0.5, 0.54, camoFbm(p)));
+  return mix(c, camoC, smoothstep(0.6, 0.64, camoFbm(p * 1.3 + 19.1)));
+}
+` +
+      sh.fragmentShader.replace(
+        'vec4 diffuseColor = vec4( diffuse, opacity );',
+        'vec4 diffuseColor = vec4( diffuse * camoColor(vCamo * camoK), opacity );',
+      );
+  };
+  m.customProgramCacheKey = () => 'camo';
+  return m;
+}
+// guarda en cada malla con camuflaje la posición de sus vértices en el espacio de «root»
+function bakeCamo(root) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(),
+    M = new THREE.Matrix4(),
+    v = new THREE.Vector3();
+  root.traverse(o => {
+    if (!o.isMesh || !o.material.userData?.camo || o.geometry.attributes.camoPos) return;
+    M.multiplyMatrices(inv, o.matrixWorld);
+    const p = o.geometry.attributes.position,
+      a = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(M);
+      a.set([v.x, v.y, v.z], i * 3);
+    }
+    o.geometry.setAttribute('camoPos', new THREE.BufferAttribute(a, 3));
+  });
+}
 // ---- AH-64 Apache (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
-const olive = new THREE.MeshStandardMaterial({ color: '#4d5236', roughness: 0.72, metalness: 0.15 });
-const panel = new THREE.MeshStandardMaterial({ color: '#40452e', roughness: 0.78, metalness: 0.15 });
+const olive = camoMat('#ffffff', 0.85);
+const panel = camoMat('#c9c9c9', 0.85, 0.78);
 const dark = new THREE.MeshStandardMaterial({ color: '#1f221c', roughness: 0.6, metalness: 0.35 });
 const glass = new THREE.MeshStandardMaterial({
   color: '#4c6472',
@@ -57,6 +122,105 @@ const finProfile = (pts, depth, mat, parent) =>
 const alongX = geo => geo.rotateZ(Math.PI / 2); // eje hacia X (ruedas, ópticas)
 
 // frontal del contenedor Hydra: 19 tubos en panal
+// ---- Calcomanías y líneas de paneles (F-14, A-10, Apache) ----
+// textura de lienzo de w × h px dibujada por draw(g, w, h)
+function decalTex(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+function drawStar(g, cx, cy, r, fill) {
+  g.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5,
+      rr = i % 2 ? r * 0.4 : r;
+    g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+  }
+  g.closePath();
+  g.fillStyle = fill;
+  g.fill();
+}
+const decalMat = map =>
+  new THREE.MeshStandardMaterial({
+    map,
+    transparent: true,
+    alphaTest: 0.35,
+    roughness: 0.65,
+    metalness: 0.1,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    side: THREE.DoubleSide,
+  });
+// texto centrado en un lienzo (rótulos y números)
+const textDecal = (txt, w, h, font, fill) =>
+  decalMat(
+    decalTex(w, h, g => {
+      g.font = font;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = fill;
+      g.fillText(txt, w / 2, h / 2 + 2);
+    }),
+  );
+// un plano de w × h con la calcomanía; rot: giro en Y (costados) o 'up' (mirando arriba)
+function decalOn(parent, mat, w, h, x, y, z, rot) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  if (rot === 'up') m.rotation.x = -Math.PI / 2;
+  else m.rotation.y = rot;
+  m.position.set(x, y, z);
+  m.renderOrder = 2;
+  m.castShadow = false;
+  parent.add(m);
+  return m;
+}
+const seamMat = new THREE.MeshBasicMaterial({ color: '#8c8f8c' });
+// línea fina en planta (paneles) de (x1, z1) a (x2, z2), a la altura y
+function seamOn(parent, x1, z1, x2, z2, y, w = 0.022, mat = seamMat) {
+  const dx = x2 - x1,
+    dz = z2 - z1,
+    l = Math.hypot(dx, dz),
+    nx = (-dz / l) * w,
+    nz = (dx / l) * w;
+  const m = planform(
+    [
+      [x1 - nx, z1 - nz],
+      [x2 - nx, z2 - nz],
+      [x2 + nx, z2 + nz],
+      [x1 + nx, z1 + nz],
+    ],
+    0.004,
+    mat,
+    y,
+    parent,
+  );
+  m.castShadow = false;
+  return m;
+}
+// insignia de estrella y barras de baja visibilidad (solo el contorno, en gris oscuro)
+let LOWVIS = null;
+const lowVisInsignia = () =>
+  (LOWVIS ??= decalMat(
+    decalTex(256, 128, g => {
+      g.strokeStyle = 'rgba(30,32,34,.85)';
+      g.lineWidth = 7;
+      g.strokeRect(26, 46, 204, 36);
+      g.beginPath();
+      g.arc(128, 64, 58, 0, 7);
+      g.fillStyle = 'rgba(0,0,0,0)';
+      g.globalCompositeOperation = 'destination-out';
+      g.fill();
+      g.globalCompositeOperation = 'source-over';
+      g.stroke();
+      drawStar(g, 128, 66, 52, 'rgba(30,32,34,.85)');
+    }),
+  ));
+
 const honeycomb = new THREE.MeshStandardMaterial({
   roughness: 0.8,
   map: (() => {
@@ -273,6 +437,8 @@ for (let i = 0; i < 4; i++) {
 add(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 8), dark, 0, 1.85, 0.1);
 const radar = add(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 24), olive, 0, 2.15, 0.1);
 add(new THREE.SphereGeometry(0.42, 24, 8), olive, 0, 2.15, 0.1).scale.set(1, 0.32, 1);
+bakeCamo(body);
+apacheDetails(body);
 scene.add(heli);
 // otro Apache aparcado en la base
 // (en el portaaviones, en la cubierta, a proa del puente y fuera de la pista)
@@ -285,8 +451,8 @@ obstacles.push({ x: PARK.x, z: PARK.z, hw: 3, hd: 4, h: BASE_Y + 3.2 });
 // ---- A-10 Thunderbolt II (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
 function buildA10() {
   const g = new THREE.Group();
-  const grey = new THREE.MeshStandardMaterial({ color: '#737c80', roughness: 0.7, metalness: 0.2 });
-  const grey2 = new THREE.MeshStandardMaterial({ color: '#5f676b', roughness: 0.75, metalness: 0.2 });
+  const grey = camoMat('#ffffff', 0.5, 0.7);
+  const grey2 = camoMat('#d2d2d2', 0.5, 0.75);
   const darkG = new THREE.MeshStandardMaterial({ color: '#2b2f31', roughness: 0.6, metalness: 0.4 });
   const put = (geo, mat, x, y, z) => add(geo, mat, x, y, z, g);
   // fuselaje: morro redondeado y cono de cola
@@ -335,33 +501,203 @@ function buildA10() {
     put(new THREE.BoxGeometry(0.12, 2.0, 1.25), grey2, s * 2.3, 0.95, 5.1);
     put(new THREE.BoxGeometry(0.14, 0.12, 1.3), grey, s * 2.3, 1.95, 5.15);
   }
+  bakeCamo(g);
   g.traverse(o => (o.castShadow = true));
+  a10Details(g);
   return g;
 }
 // ---- F-14 Tomcat (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
-// Morro largo y fino con radomo en punta, cabina en tándem con el panel antirreflejos negro, el fuselaje
-// central plano y ancho («pancake») con los grandes guantes delante de las alas, las dos góndolas de
-// motor muy separadas con tomas rectangulares, alas largas en flecha, estabilizadores enormes que
-// sobresalen tras las toberas y dos derivas abiertas hacia fuera sobre los motores, con la punta negra.
+// Morro largo y fino con radomo en punta, cabina en tándem, el fuselaje central plano y ancho
+// («pancake») con los grandes guantes delante de las alas, las dos góndolas de motor muy separadas con
+// tomas rectangulares, alas largas en flecha, estabilizadores enormes tras las toberas y dos derivas
+// abiertas hacia fuera sobre los motores.
+// Decoración de escuadrón embarcado: gris claro, panel antirreflejos y marco de la cabina en negro,
+// derivas negras con la punta amarilla, calavera y tibias y letras amarillas; flecha amarilla, número
+// 200 e insignia de estrella y barras en el costado; en las alas, flaps blancos, líneas de paneles,
+// listón del borde de ataque, la insignia (ala derecha) y el número (izquierda). Las calcomanías son
+// planos con textura de lienzo (F14_DECALS, compartidas por todos los F-14 de la escena).
+let F14_DECALS = null;
+function f14Decals() {
+  if (F14_DECALS) return F14_DECALS;
+  const tex = decalTex,
+    star = drawStar,
+    mat = decalMat;
+  F14_DECALS = {
+    // estrella y barras: círculo azul marino, estrella blanca, barras blancas con franja roja
+    insignia: mat(
+      tex(256, 128, (g, w, h) => {
+        g.fillStyle = '#1e2c48';
+        g.fillRect(20, 40, 216, 48);
+        g.fillStyle = '#f2f2ee';
+        g.fillRect(26, 46, 204, 36);
+        g.fillStyle = '#b5232b';
+        g.fillRect(26, 58, 204, 12);
+        g.beginPath();
+        g.arc(128, 64, 60, 0, 7);
+        g.fillStyle = '#1e2c48';
+        g.fill();
+        star(g, 128, 66, 54, '#f2f2ee');
+      }),
+    ),
+    // calavera y tibias con las letras amarillas a los lados
+    skull: mat(
+      tex(256, 256, g => {
+        g.lineCap = 'round';
+        g.strokeStyle = '#e9e7df';
+        g.lineWidth = 22;
+        for (const [x1, y1, x2, y2] of [
+          [70, 150, 186, 236],
+          [186, 150, 70, 236],
+        ]) {
+          g.beginPath();
+          g.moveTo(x1, y1);
+          g.lineTo(x2, y2);
+          g.stroke();
+        }
+        g.fillStyle = '#e9e7df';
+        for (const [x, y] of [
+          [62, 142],
+          [70, 160],
+          [194, 142],
+          [186, 160],
+          [62, 244],
+          [70, 228],
+          [194, 244],
+          [186, 228],
+        ]) {
+          g.beginPath();
+          g.arc(x, y, 12, 0, 7);
+          g.fill();
+        }
+        g.beginPath();
+        g.ellipse(128, 104, 50, 54, 0, 0, 7);
+        g.fill();
+        g.fillRect(100, 132, 56, 44);
+        g.fillStyle = '#111';
+        for (const x of [107, 149]) {
+          g.beginPath();
+          g.ellipse(x, 108, 15, 17, 0, 0, 7);
+          g.fill();
+        }
+        g.beginPath();
+        g.moveTo(128, 124);
+        g.lineTo(120, 142);
+        g.lineTo(136, 142);
+        g.fill();
+        for (let x = 108; x <= 148; x += 10) g.fillRect(x, 158, 3, 18);
+        g.font = 'bold 72px Georgia, serif';
+        g.textAlign = 'center';
+        g.lineWidth = 6;
+        g.strokeStyle = '#1a1a1a';
+        g.fillStyle = '#f0b11c';
+        for (const [t, x] of [
+          ['A', 34],
+          ['J', 224],
+        ]) {
+          g.strokeText(t, x, 90);
+          g.fillText(t, x, 90);
+        }
+      }),
+    ),
+    // flecha amarilla con borde negro (costado, tras el morro)
+    chevron: mat(
+      tex(256, 128, g => {
+        g.lineJoin = 'round';
+        g.beginPath();
+        g.moveTo(16, 64);
+        g.lineTo(110, 10);
+        g.lineTo(240, 10);
+        g.lineTo(150, 64);
+        g.lineTo(240, 118);
+        g.lineTo(110, 118);
+        g.closePath();
+        g.fillStyle = '#f0b11c';
+        g.fill();
+        g.lineWidth = 10;
+        g.strokeStyle = '#141414';
+        g.stroke();
+      }),
+    ),
+    // número del avión y rótulo de la Armada
+    modex: mat(
+      tex(256, 96, g => {
+        g.font = 'bold 84px Arial, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#1b1b1b';
+        g.fillText('200', 128, 52);
+      }),
+    ),
+    navy: mat(
+      tex(256, 64, g => {
+        g.font = 'bold 50px Arial, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#1b1b1b';
+        g.fillText('NAVY', 128, 34);
+      }),
+    ),
+  };
+  return F14_DECALS;
+}
 function buildF14() {
   const g = new THREE.Group();
-  const grey = new THREE.MeshStandardMaterial({ color: '#a7afb4', roughness: 0.6, metalness: 0.25 });
-  const light = new THREE.MeshStandardMaterial({ color: '#b9c0c4', roughness: 0.6, metalness: 0.2 });
+  const DEC = f14Decals();
+  const grey = new THREE.MeshStandardMaterial({ color: '#b9bcb8', roughness: 0.62, metalness: 0.2 });
+  const light = new THREE.MeshStandardMaterial({ color: '#c9cbc7', roughness: 0.6, metalness: 0.18 });
+  const white = new THREE.MeshStandardMaterial({ color: '#e7e7e1', roughness: 0.55, metalness: 0.1 });
+  const black = new THREE.MeshStandardMaterial({ color: '#1b1d20', roughness: 0.55, metalness: 0.25 });
   const darkG = new THREE.MeshStandardMaterial({ color: '#25292c', roughness: 0.5, metalness: 0.4 });
-  const nozzle = new THREE.MeshStandardMaterial({ color: '#4a4540', roughness: 0.5, metalness: 0.6 });
+  const yellow = new THREE.MeshStandardMaterial({ color: '#e8a91c', roughness: 0.5, metalness: 0.15 });
+  const red = new THREE.MeshBasicMaterial({ color: '#c42a2a' });
+  const nozzle = new THREE.MeshStandardMaterial({ color: '#3d3b38', roughness: 0.45, metalness: 0.7 });
+  const missile = new THREE.MeshStandardMaterial({ color: '#e9e9e4', roughness: 0.45, metalness: 0.1 });
   const burner = new THREE.MeshBasicMaterial({ color: '#ff9a3a' });
   const put = (geo, mat, x, y, z) => add(geo, mat, x, y, z, g);
   const flat = (pts, depth, mat, y) => planform(pts, depth, mat, y, g);
+  const decal = (mat, w, h, x, y, z, rot, parent = g) => decalOn(parent, mat, w, h, x, y, z, rot);
+  const seam = (x1, z1, x2, z2, y, parent, w, mat) => seamOn(parent, x1, z1, x2, z2, y, w, mat);
   const wings = [];
   g.userData.wings = wings;
-  // morro: radomo en punta, sonda y fuselaje delantero algo aplastado
+  // radio del fuselaje delantero: de 0,42 junto al radomo (z = -6,2) a 0,62 en la cabina trasera (z = -1,8)
+  const noseR = z => 0.42 + (0.2 * (z + 6.2)) / 4.4;
+  // morro: radomo gris claro en punta, sonda y fuselaje delantero algo aplastado
   put(alongZ(new THREE.ConeGeometry(0.42, 1.7, 16)).rotateY(Math.PI), light, 0, 0.12, -7.05);
   put(alongZ(new THREE.CylinderGeometry(0.015, 0.015, 0.6, 4)), darkG, 0, 0.12, -8.15);
-  put(alongZ(new THREE.CylinderGeometry(0.42, 0.62, 4.4, 16)), grey, 0, 0.1, -4.0).scale.set(1, 0.88, 1);
-  // cabina en tándem y panel antirreflejos
+  put(alongZ(new THREE.CylinderGeometry(0.62, 0.42, 4.4, 16)), grey, 0, 0.1, -4.0).scale.set(1, 0.88, 1);
+  // negro: panel antirreflejos sobre el morro y marco de la cabina, que baja por los costados
+  const shell = (z1, z2, half) => {
+    const m = put(
+      alongZ(
+        new THREE.CylinderGeometry(
+          noseR(z2) + 0.012,
+          noseR(z1) + 0.012,
+          z2 - z1,
+          18,
+          1,
+          true,
+          Math.PI - half,
+          half * 2,
+        ),
+      ),
+      black,
+      0,
+      0.1,
+      (z1 + z2) / 2,
+    );
+    m.scale.set(1, 0.88, 1);
+  };
+  shell(-6.0, -5.1, 0.55);
+  shell(-5.1, -2.0, 1.45);
+  // cabina en tándem
   put(new THREE.SphereGeometry(0.42, 18, 10), glass, 0, 0.6, -3.7).scale.set(0.95, 1.1, 3.2);
-  put(new THREE.BoxGeometry(0.62, 0.05, 1.0), darkG, 0, 0.52, -5.4);
+  put(new THREE.BoxGeometry(0.05, 0.08, 0.05), black, 0, 1.02, -3.55); // arco entre las dos cabinas
   put(alongZ(new THREE.CylinderGeometry(0.3, 0.55, 3.2, 12)), grey, 0, 0.32, -0.6).scale.set(1, 0.7, 1); // lomo
+  // costados del morro: número 200 y flecha amarilla tras la cabina
+  for (const s of [-1, 1]) {
+    decal(DEC.modex, 0.8, 0.3, s * (noseR(-5.45) + 0.02), 0.02, -5.45, (s * Math.PI) / 2);
+    decal(DEC.chevron, 0.9, 0.45, s * (noseR(-2.3) + 0.02), 0.0, -2.3, (s * Math.PI) / 2);
+  }
   // fuselaje central plano y guantes (de una pieza)
   flat(
     [
@@ -376,13 +712,26 @@ function buildF14() {
     grey,
     0.16,
   );
+  // sobre el «pancake»: carenados de los guantes y la línea roja del lomo
   for (const s of [-1, 1]) {
-    // góndolas de motor separadas, tomas rectangulares y toberas con postcombustión
+    put(new THREE.BoxGeometry(0.16, 0.1, 3.2), light, s * 0.95, 0.21, 2.3);
+    seam(s * 0.3, -2.7, s * 1.75, -0.9, 0.164, g); // borde del guante
+    seam(s * 1.95, -0.5, s * 1.95, 4.2, 0.164, g);
+  }
+  put(new THREE.BoxGeometry(0.025, 0.01, 3.2), red, 0, 0.165, 2.6);
+  for (const s of [-1, 1]) {
+    // góndolas de motor separadas, tomas rectangulares y toberas con anillos
     put(alongZ(new THREE.CylinderGeometry(0.5, 0.52, 6.0, 16)), grey, s * 1.3, -0.3, 1.6);
     put(new THREE.BoxGeometry(0.95, 0.85, 1.6), grey, s * 1.3, -0.25, -1.6);
     put(new THREE.BoxGeometry(0.8, 0.7, 0.05), darkG, s * 1.3, -0.25, -2.42);
+    put(new THREE.BoxGeometry(0.97, 0.05, 0.06), black, s * 1.3, 0.16, -2.38); // labio de la toma
     put(alongZ(new THREE.CylinderGeometry(0.4, 0.5, 0.8, 16)), nozzle, s * 1.3, -0.3, 5.0);
+    for (const z of [4.72, 5.05, 5.36])
+      put(new THREE.TorusGeometry(0.505 - (0.1 * (z - 4.6)) / 0.8, 0.025, 6, 20), darkG, s * 1.3, -0.3, z);
     put(new THREE.CircleGeometry(0.34, 16), burner, s * 1.3, -0.3, 5.41);
+    // insignia en la toma y NAVY en la góndola
+    decal(DEC.insignia, 1.2, 0.6, s * 1.79, -0.22, -1.55, (s * Math.PI) / 2);
+    decal(DEC.navy, 0.9, 0.22, s * 1.83, -0.35, 2.4, (s * Math.PI) / 2);
     // alas largas de flecha variable: giran sobre su pivote en el guante (ver wingSweep, en flight.js)
     const wing = new THREE.Group();
     wing.position.set(s * 1.9, 0, 0.4);
@@ -399,8 +748,39 @@ function buildF14() {
       0.02,
       wing,
     );
+    // flaps blancos junto al borde de salida, listón del borde de ataque y líneas de paneles
+    planform(
+      [
+        [s * 0.4, 0.86],
+        [s * 4.6, 2.17],
+        [s * 4.6, 2.49],
+        [s * 0.4, 1.2],
+      ],
+      0.004,
+      white,
+      0.026,
+      wing,
+    ).castShadow = false;
+    seam(s * 0.25, -0.62, s * 5.3, 2.32, 0.027, wing); // listón del borde de ataque
+    seam(s * 0.4, 0.62, s * 4.7, 1.98, 0.027, wing); // spoilers
+    for (const x of [1.4, 2.5, 3.6]) seam(s * x, -0.6 + 0.582 * x, s * x, 0.73 + 0.312 * x, 0.027, wing);
+    // punta del ala: luz de posición (roja a la izquierda, verde a la derecha)
+    add(
+      new THREE.BoxGeometry(0.08, 0.06, 0.2),
+      s < 0 ? red : new THREE.MeshBasicMaterial({ color: '#2fd35a' }),
+      s * 5.52,
+      0,
+      2.45,
+      wing,
+    );
+    // insignia en el ala derecha, número en la izquierda; e insignia debajo de la izquierda
+    if (s > 0) decal(DEC.insignia, 1.3, 0.65, s * 3.6, 0.03, 1.62, 'up', wing);
+    else {
+      decal(DEC.modex, 0.9, 0.34, s * 3.0, 0.03, 1.4, 'up', wing);
+      decal(DEC.insignia, 1.3, 0.65, s * 3.6, -0.085, 1.62, 'up', wing).rotation.x = Math.PI / 2;
+    }
     wings.push({ wing, s });
-    // estabilizadores grandes, más atrás que las toberas
+    // estabilizadores grandes, más atrás que las toberas, con su línea de charnela
     flat(
       [
         [s * 1.6, 3.4],
@@ -412,7 +792,9 @@ function buildF14() {
       light,
       -0.25,
     );
-    // deriva en flecha sobre cada motor, abierta hacia fuera, con la punta negra
+    seam(s * 1.7, 4.4, s * 4.2, 5.95, -0.245, g);
+    // deriva negra en flecha sobre cada motor, abierta hacia fuera, con la punta amarilla,
+    // la luz roja arriba y la calavera por fuera
     const fin = new THREE.Group();
     fin.position.set(s * 1.3, 0.15, 0);
     fin.rotation.z = -s * 0.14;
@@ -425,16 +807,68 @@ function buildF14() {
         [4.5, 2.4],
       ],
       0.1,
-      grey,
+      black,
       fin,
     );
-    add(new THREE.BoxGeometry(0.12, 0.3, 0.95), darkG, 0, 2.25, 4.98, fin);
-    // Sidewinder en el pilón del guante y Phoenix bajo el túnel
-    put(alongZ(new THREE.CapsuleGeometry(0.08, 1.3, 4, 8)), rocketBodyMat, s * 2.2, -0.35, -0.3);
-    put(alongZ(new THREE.CapsuleGeometry(0.14, 1.9, 4, 8)), rocketBodyMat, s * 0.45, -0.45, 1.0);
+    finProfile(
+      [
+        [2.2, 0],
+        [4.9, 0],
+        [4.95, 0.25],
+        [2.45, 0.25],
+      ],
+      0.11,
+      grey,
+      fin,
+    ); // la raíz, gris
+    add(new THREE.BoxGeometry(0.13, 0.3, 0.98), yellow, 0, 2.27, 4.97, fin);
+    add(new THREE.BoxGeometry(0.06, 0.06, 0.08), red, 0, 2.44, 5.42, fin);
+    decal(DEC.skull, 1.05, 1.05, s * 0.06, 1.2, 4.35, (s * Math.PI) / 2, fin);
+    // Sidewinder en el pilón del guante y Phoenix bajo el túnel, blancos
+    put(alongZ(new THREE.CapsuleGeometry(0.08, 1.3, 4, 8)), missile, s * 2.2, -0.35, -0.3);
+    put(alongZ(new THREE.CapsuleGeometry(0.14, 1.9, 4, 8)), missile, s * 0.45, -0.45, 1.0);
   }
-  g.traverse(o => (o.castShadow = true));
+  // las calcomanías y las líneas no proyectan sombra
+  g.traverse(o => (o.castShadow = o.isMesh && !o.material.map && o.material.type !== 'MeshBasicMaterial'));
   return g;
+}
+// ---- Detalles del A-10 y del Apache: insignias de baja visibilidad, rótulos y líneas de paneles ----
+// letras de cola del A-10 según el escenario (unidad ficticia)
+const TAIL_CODE = { desierto: 'DT', selva: 'SV', nieve: 'NV', pacifico: 'PC' }[MISSION?.scenario] ?? 'DT';
+let A10_DECALS = null;
+function a10Details(g) {
+  A10_DECALS ??= {
+    code: textDecal(TAIL_CODE, 256, 160, 'bold 120px Arial, sans-serif', 'rgba(24,26,28,.9)'),
+    serial: textDecal('AF 82-204', 256, 48, 'bold 34px Arial, sans-serif', 'rgba(24,26,28,.9)'),
+    num: textDecal('204', 256, 96, 'bold 70px Arial, sans-serif', 'rgba(24,26,28,.9)'),
+  };
+  const D = A10_DECALS;
+  for (const s of [-1, 1]) {
+    // insignia en el costado, tras el ala; letras de cola y matrícula por fuera de cada deriva
+    decalOn(g, lowVisInsignia(), 0.8, 0.4, s * 0.74, 0.05, 0.95, (s * Math.PI) / 2);
+    decalOn(g, D.code, 0.85, 0.53, s * 2.37, 1.3, 5.1, (s * Math.PI) / 2);
+    decalOn(g, D.serial, 0.9, 0.17, s * 2.37, 0.75, 5.1, (s * Math.PI) / 2);
+    decalOn(g, D.num, 0.5, 0.19, s * 0.735, 0.12, -3.0, (s * Math.PI) / 2); // en el morro
+    // ala: línea de flaps, división de los alerones y del borde de ataque
+    const te = x => 0.95 - (0.35 * (x - 0.75)) / 5.25 - 0.3;
+    seamOn(g, s * 0.8, te(0.8) - 0.38, s * 5.9, te(5.9) - 0.38, -0.195);
+    seamOn(g, s * 0.8, -1.1 + 0.2 - 0.3, s * 5.9, -1.1 + (0.55 * 5.15) / 5.25 + 0.2 - 0.3, -0.195);
+    for (const x of [2.2, 4.2]) seamOn(g, s * x, te(x) - 0.38, s * x, te(x), -0.195);
+  }
+  // insignia sobre el ala izquierda y bajo la derecha
+  decalOn(g, lowVisInsignia(), 1.2, 0.6, -4.2, -0.19, -0.31, 'up');
+  decalOn(g, lowVisInsignia(), 1.2, 0.6, 4.2, -0.385, -0.31, 'up').rotation.x = Math.PI / 2;
+}
+function apacheDetails(b) {
+  const army = textDecal('U.S. ARMY', 512, 80, 'bold 64px Arial, sans-serif', 'rgba(22,24,20,.9)'),
+    tail = textDecal('0-476', 256, 80, 'bold 56px Arial, sans-serif', 'rgba(22,24,20,.9)');
+  // la viga de cola se estrecha de 0,4 (z = 2,7) a 0,2 (z = 7,7): el rótulo sigue su inclinación
+  const boomR = z => 0.4 - (0.2 * (z - 2.7)) / 5;
+  for (const s of [-1, 1]) {
+    decalOn(b, army, 1.3, 0.2, s * (boomR(4.6) + 0.02), 0.23, 4.6, s * (Math.PI / 2 - 0.04));
+    decalOn(b, lowVisInsignia(), 0.66, 0.33, s * 1.12, 0.72, 0.85, (s * Math.PI) / 2); // en el motor
+    decalOn(b, tail, 0.55, 0.17, s * 0.085, 1.0, 7.5, (s * Math.PI) / 2); // en la deriva
+  }
 }
 if (AIRCRAFT === 'a10') {
   body.clear();
