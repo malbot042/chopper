@@ -133,6 +133,8 @@ function eventsStep(dt) {
   if (!MISSION || MISSION.free || missionDone || events.n >= EV_MAX) return;
   if ((events.t -= dt) > 0) return;
   events.t = (EV_EVERY[0] + Math.random() * (EV_EVERY[1] - EV_EVERY[0])) * D().rate;
-  const done = !events.counter && missionTime > 200 && Math.random() < 0.4 ? (counterattack(), true) : reinforce();
+  // (en el portaaviones no hay contraataque: la base está en el mar)
+  const done =
+    !SC.carrier && !events.counter && missionTime > 200 && Math.random() < 0.4 ? (counterattack(), true) : reinforce();
   if (done) events.n++;
 }

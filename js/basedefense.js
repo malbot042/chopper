@@ -12,9 +12,10 @@
 // Además hacen de escudo: los cazas enemigos no entran en la burbuja defendida (BASE_SHIELD_R, ver
 // fighters.js) y aparecen siempre fuera de ella. Los derribos de la base no cuentan como tuyos
 // (baseKill), pero sí para el objetivo de cazas.
-const BASE_SAM_R = 1150, // alcance del SAM (m)
-  BASE_AA_R = 600, // alcance del antiaéreo (m)
-  BASE_SHIELD_R = 850, // los cazas enemigos se alejan si entran en este radio de la base
+// (el grupo del portaaviones alcanza menos: SC.defense)
+const BASE_SAM_R = SC.defense?.sam ?? 1150, // alcance del SAM (m)
+  BASE_AA_R = SC.defense?.aa ?? 600, // alcance del antiaéreo (m)
+  BASE_SHIELD_R = SC.defense?.shield ?? 850, // los cazas enemigos se alejan si entran en este radio de la base
   BASE_SAM_RELOAD = 12, // s por misil
   BASE_SAM_CD = 4, // s entre lanzamientos de un mismo lanzador
   AA_SHELL_SPEED = 420,
@@ -34,11 +35,12 @@ const defSand = new THREE.MeshStandardMaterial({ color: '#9c8a64', roughness: 1,
 function placeDef(g, x, z, r, h) {
   x = BASE.x + x * MX;
   z = BASE.z + z;
-  g.position.set(x, groundHeightAt(x, z, 0), z);
+  const y = groundHeightAt(x, z, 0); // en el Pacífico, la cubierta de su barco
+  g.position.set(x, y, z);
   g.rotation.y = Math.PI; // de cara al frente (norte)
   g.traverse(o => o.isMesh && (o.castShadow = o.receiveShadow = true));
   scene.add(g);
-  obstacles.push({ x, z, hw: r, hd: r, h });
+  obstacles.push({ x, z, hw: r, hd: r, h: y + h });
 }
 
 // lanzador SAM remolcado (tres misiles en un brazo que gira y se eleva) con su radar
@@ -103,15 +105,26 @@ function makeBaseAA(x, z) {
   return { kind: 'aa', g, mount, guns, burst: 0, shotT: 0, cd: Math.random() * 2, side: 1 };
 }
 
-// alrededor de la base y de la pista (x hacia el este, z hacia el sur; MX refleja el despliegue)
-const baseDefs = [
-  makeBaseSam(-72, -70),
-  makeBaseSam(150, -150),
-  makeBaseAA(28, -64),
-  makeBaseAA(-66, 52),
-  makeBaseAA(70, -120),
-  makeBaseAA(132, 110),
-];
+// alrededor de la base y de la pista (x hacia el este, z hacia el sur; MX refleja el despliegue).
+// En el Pacífico: un SAM a proa (lanza hacia la isla sin pasar sobre la superestructura) y un
+// antiaéreo a popa de cada escolta, y dos antiaéreos en las esquinas
+// de estribor del portaaviones (posiciones relativas a BASE, el helipuerto)
+const rel = (x, z) => [x - BASE.x, z - BASE.z];
+const baseDefs = SC.carrier
+  ? [
+      ...ESCORTS.map(e => makeBaseSam(...rel(e.x, e.z - 32))),
+      ...ESCORTS.map(e => makeBaseAA(...rel(e.x, e.z + 34))),
+      makeBaseAA(...rel(CARRIER.x + 18, CARRIER.z - 132)),
+      makeBaseAA(...rel(CARRIER.x + 18, CARRIER.z + 140)),
+    ]
+  : [
+      makeBaseSam(-72, -70),
+      makeBaseSam(150, -150),
+      makeBaseAA(28, -64),
+      makeBaseAA(-66, 52),
+      makeBaseAA(70, -120),
+      makeBaseAA(132, 110),
+    ];
 
 // trazadoras del antiaéreo: vuelan recto y dañan solo al blanco al que van dirigidas
 const aaShellGeo = new THREE.BoxGeometry(0.14, 0.14, 3.2);

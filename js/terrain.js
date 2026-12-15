@@ -5,7 +5,7 @@
 // ================================================================ TERRENO
 // Suelo con textura generada en un canvas (colores del escenario), río o lagos, carretera, pista,
 // pueblo, rocas y vegetación. Todo lo que se puede chocar se registra en `obstacles`.
-function groundTexture() {
+function groundTexture(repeat = GROUND / 50) {
   const c = document.createElement('canvas');
   c.width = c.height = 1024;
   const g = c.getContext('2d');
@@ -33,7 +33,26 @@ function groundTexture() {
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(GROUND / 50, GROUND / 50);
+  t.repeat.set(repeat, repeat);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+// mar (Pacífico): azul con rizos claros, que se repite sin costura
+function seaTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = SC.sea;
+  g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2600; i++) {
+    const v = rnd();
+    g.fillStyle = v < 0.5 ? 'rgba(20,60,90,0.35)' : 'rgba(190,225,240,0.22)';
+    g.fillRect(rnd() * 512, rnd() * 512, 3 + rnd() * 9, 1 + rnd() * 1.5);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(GROUND / 60, GROUND / 60);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
@@ -41,11 +60,29 @@ function groundTexture() {
 const GROUND = 8000; // el suelo visible llega mucho más allá de la zona de juego
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(GROUND, GROUND),
-  new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 1 }),
+  SC.island
+    ? new THREE.MeshStandardMaterial({ map: seaTexture(), roughness: 0.25, metalness: 0.15 })
+    : new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 1 }),
 );
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
+
+// isla (Pacífico): la playa de arena y, dentro, la tierra con la textura del escenario. El plano
+// queda tumbado (rotation.x = -π/2), así que el contorno se da como (x, -z).
+if (SC.island) {
+  const flat = (pts, mat, y) => {
+    const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = y;
+    m.receiveShadow = true;
+    scene.add(m);
+  };
+  flat(islandOutline(14), new THREE.MeshStandardMaterial({ color: '#5fa9b8', roughness: 0.3 }), 0.01); // aguas someras
+  flat(islandOutline(0), new THREE.MeshStandardMaterial({ color: SC.sand, roughness: 1 }), 0.02);
+  flat(islandOutline(-34), new THREE.MeshStandardMaterial({ map: groundTexture(1 / 50), roughness: 1 }), 0.03);
+}
 
 // agua: río (selva) y lagos helados (tundra); son solo decorado
 const WATER = { river: null, lakes: [] };
@@ -104,19 +141,22 @@ for (const [x, z, rx, rz] of SC.lakes ?? []) {
 const inWater = (x, z, m = 0) => waterAt(SC, x, z, m);
 
 // carretera (con puente si cruza el río)
-const ROAD_END = BASE.z - 40;
+// en la isla, la carretera la cruza de costa a costa (llega a la playa, no al portaaviones)
+const ROAD_X = SC.carrier ? BASE0.x : BASE.x,
+  ROAD_END = SC.carrier ? coastZ(ROAD_X) - 40 : BASE.z - 40,
+  ROAD_START = SC.island ? ISLAND.z - ISLAND.rz + 30 : -WORLD / 2;
 const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(8, ROAD_END + WORLD / 2),
+  new THREE.PlaneGeometry(8, ROAD_END - ROAD_START),
   new THREE.MeshStandardMaterial({ color: '#4a4844', roughness: 1 }),
 );
 road.rotation.x = -Math.PI / 2;
-road.position.set(BASE.x, 0.05, (ROAD_END - WORLD / 2) / 2);
+road.position.set(ROAD_X, 0.05, (ROAD_END + ROAD_START) / 2);
 road.receiveShadow = true;
 scene.add(road);
-for (let z = -WORLD / 2; z < ROAD_END; z += 8) {
+for (let z = ROAD_START; z < ROAD_END; z += 8) {
   const l = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 3), new THREE.MeshBasicMaterial({ color: '#e8e2c8' }));
   l.rotation.x = -Math.PI / 2;
-  l.position.set(BASE.x, 0.06, z);
+  l.position.set(ROAD_X, 0.06, z);
   scene.add(l);
 }
 const railMat = new THREE.MeshStandardMaterial({ color: '#6d6a62', roughness: 0.8 });
@@ -134,13 +174,13 @@ const runway = new THREE.Mesh(
   new THREE.MeshStandardMaterial({ color: '#3f3e3b', roughness: 0.95 }),
 );
 runway.rotation.x = -Math.PI / 2;
-runway.position.set(RW.x, 0.05, RW.z);
+runway.position.set(RW.x, RW.y + 0.05, RW.z);
 runway.receiveShadow = true;
 scene.add(runway);
 for (let z = RW.z - RW.len / 2 + 14; z < RW.z + RW.len / 2 - 14; z += 12) {
   const l = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 6), new THREE.MeshBasicMaterial({ color: '#efeadb' }));
   l.rotation.x = -Math.PI / 2;
-  l.position.set(RW.x, 0.06, z);
+  l.position.set(RW.x, RW.y + 0.06, z);
   scene.add(l);
 }
 for (const e of [-1, 1])
@@ -148,7 +188,7 @@ for (const e of [-1, 1])
     // marcas de umbral
     const l = new THREE.Mesh(new THREE.PlaneGeometry(1, 7), new THREE.MeshBasicMaterial({ color: '#efeadb' }));
     l.rotation.x = -Math.PI / 2;
-    l.position.set(RW.x + i * 2.4, 0.06, RW.z + e * (RW.len / 2 - 5));
+    l.position.set(RW.x + i * 2.4, RW.y + 0.06, RW.z + e * (RW.len / 2 - 5));
     scene.add(l);
   }
 
@@ -310,7 +350,7 @@ for (let i = 0; i < SC.vegN * 3 && nVeg < SC.vegN * 1.5; i++) {
   const [x, z] = scatter(nVeg < SC.vegN),
     s = (0.8 + rnd() * 0.45) * (SC.vegScale ?? 1),
     ry = rnd() * 6;
-  if (inTown(x * MX, z, 6) || nearBase(x, z) || Math.abs(x - BASE.x) < 7 || inWater(x, z, 3)) continue;
+  if (inTown(x * MX, z, 6) || nearBase(x, z) || Math.abs(x - ROAD_X) < 7 || inWater(x, z, 3)) continue;
   _o.position.set(x, 0, z);
   _o.rotation.set(0, ry, 0);
   _o.scale.setScalar(s);

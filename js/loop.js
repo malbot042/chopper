@@ -19,8 +19,8 @@ renderer.setAnimationLoop(() => {
       S.rotorSpin += dt * 28;
       rotor.rotation.y = S.rotorSpin;
       tailRotor.rotation.x = S.rotorSpin * 1.6;
-      camera.position.set(BASE.x + Math.cos(titleT * 0.07) * 75, 34, BASE.z + Math.sin(titleT * 0.07) * 75);
-      camera.lookAt(BASE.x, 2, BASE.z);
+      camera.position.set(BASE.x + Math.cos(titleT * 0.07) * 75, BASE_Y + 34, BASE.z + Math.sin(titleT * 0.07) * 75);
+      camera.lookAt(BASE.x, BASE_Y + 2, BASE.z);
       if (titleFrame++ % 2) return; // el fondo del menú, a 30 fps
     } else if (!needsRender) return; // en pausa la imagen no cambia: no se redibuja
     needsRender = false;
@@ -40,6 +40,7 @@ renderer.setAnimationLoop(() => {
     enemiesStep(STEP);
     hostRunning = hostagesStep(STEP);
     bhStep(STEP);
+    alliesStep(STEP);
     eventsStep(STEP);
     civiliansStep(STEP);
     acc -= STEP;

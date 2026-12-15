@@ -31,16 +31,26 @@ const navLights = (
 const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), navMat('#ff3030'));
 beacon.position.set(0, 0.75, PLANE ? 3.0 : 1.6);
 body.add(beacon);
-const baseLights = [
-  [-20, -12],
-  [22, -14],
-  [27, 12],
-  [-18, 24],
-].map(([dx, dz]) => {
+// (en el portaaviones, sobre la cubierta a estribor, sin pisar la pista)
+const baseLights = (
+  SC.carrier
+    ? [
+        [8, -10],
+        [8, 30],
+        [-30, -100],
+        [-30, -230],
+      ]
+    : [
+        [-20, -12],
+        [22, -14],
+        [27, 12],
+        [-18, 24],
+      ]
+).map(([dx, dz]) => {
   const l = new THREE.PointLight('#ffcf8a', 0, 60, 1.2);
-  l.position.set(BASE.x + dx, 7, BASE.z + dz);
+  l.position.set(BASE.x + dx, BASE_Y + 7, BASE.z + dz);
   scene.add(l);
-  box(0.15, 7, 0.15, trackMat, BASE.x + dx, 3.5, BASE.z + dz, scene);
+  box(0.15, 7, 0.15, trackMat, BASE.x + dx, BASE_Y + 3.5, BASE.z + dz, scene);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), navMat('#ffe2a8'));
   bulb.position.copy(l.position);
   scene.add(bulb);

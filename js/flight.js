@@ -26,7 +26,10 @@ const P = F14
         minAlt: 1.5,
         maxAlt: 60,
       };
-const START = PLANE ? new THREE.Vector3(RW.x, 1.1, RW.z + RW.len / 2 - 12) : new THREE.Vector3(BASE.x, 1.5, BASE.z);
+// los aviones, en la cabecera de la pista (o a popa en la cubierta del portaaviones); el Apache, en el helipuerto
+const START = PLANE
+  ? new THREE.Vector3(RW.x, RW.y + 1.1, RW.z + RW.len / 2 - 12)
+  : new THREE.Vector3(BASE.x, BASE_Y + 1.5, BASE.z);
 const S = {
   pos: START.clone(),
   speed: 0,
@@ -301,9 +304,10 @@ function stepPlane(dt) {
     right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
     S.vel.copy(fwd).multiplyScalar(S.speed);
     S.pos.addScaledVector(S.vel, dt);
-    S.pos.y = GEAR_Y;
+    S.pos.y = RW.y + GEAR_Y;
     S.vy = 0;
-    if (!onRunwayAt(S.pos.x, S.pos.z) && S.speed > 3) {
+    // fuera de la pista rodando (o, en el portaaviones, por la borda): destruido
+    if (!onRunwayAt(S.pos.x, S.pos.z) && (S.speed > 3 || RW.y > 0)) {
       flashMsg('SALIDA DE PISTA', C.red, 2.5);
       hitPlayer(200);
       return;
@@ -362,11 +366,13 @@ function stepPlane(dt) {
   const half = WORLD / 2 - 10;
   next.x = THREE.MathUtils.clamp(next.x, -half, half);
   next.z = THREE.MathUtils.clamp(next.z, -half, half);
-  const canLand = onRunwayAt(next.x, next.z) && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3;
-  // cualquier contacto con un árbol, un edificio u otro obstáculo destruye el avión
+  const overRw = onRunwayAt(next.x, next.z),
+    canLand = overRw && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3;
+  // cualquier contacto con un árbol, un edificio u otro obstáculo destruye el avión (sobre la pista no:
+  // en el portaaviones la pista es la propia cubierta, que también es un obstáculo)
   const top = groundHeightAt(next.x, next.z, 3);
-  if (top > 0 && !canLand && next.y < top + 1.5) return collide();
-  const floor = canLand ? GEAR_Y : P.minAlt;
+  if (top > 0 && !overRw && next.y < top + 1.5) return collide();
+  const floor = canLand ? RW.y + GEAR_Y : overRw ? Math.max(P.minAlt, RW.y + GEAR_Y) : P.minAlt;
   if (next.y < floor) {
     next.y = floor;
     S.vy = Math.max(0, S.vy);
@@ -375,7 +381,7 @@ function stepPlane(dt) {
   if (next.y >= P.maxAlt) holdVy = Math.min(0, holdVy); // y en el techo, la subida
   next.y = Math.min(next.y, P.maxAlt);
   S.pos.copy(next);
-  if (canLand && S.pos.y <= GEAR_Y + 0.01) {
+  if (canLand && S.pos.y <= RW.y + GEAR_Y + 0.01) {
     // toma de tierra
     S.onGround = true;
     S.roll = 0;

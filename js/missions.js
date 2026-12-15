@@ -79,6 +79,30 @@ const SCENARIOS = {
       [-940, -120, 70, 90],
     ],
   },
+  // Pacífico: una isla tropical en mitad del océano. La base es un portaaviones al sur de la isla
+  // (carrier); el suelo del mapa es el mar y la isla (island) cubre el frente. Ver ISLAND y CARRIER.
+  pacifico: {
+    name: 'Pacífico',
+    mx: 1,
+    sky: '#9cc3dc',
+    hemiGround: '#2f5a5e',
+    ground: '#5d7a3a', // la isla; el mar tiene su propio color (sea)
+    speck: [110, 60, 0.6, 0.85, 0.4],
+    patch: ['rgba(40,70,28,0.3)', 'rgba(160,140,90,0.2)'],
+    rock: '#6f6a5c',
+    veg: 'palm',
+    vegN: 1300,
+    mm: '#2d6a86', // en los mapas, el mar
+    mmLand: '#5a7a3c',
+    mmTree: '#2f4f22',
+    bld: ['#d9d2bd', '#c2a57e', '#9fb3b8', '#e8e2d0'],
+    sea: '#2a6f8f',
+    sand: '#d8c690',
+    island: true,
+    carrier: true,
+    // la defensa del grupo del portaaviones alcanza menos que la de una base en tierra: no cubre la isla
+    defense: { sam: 720, aa: 460, shield: 620 },
+  },
 };
 const ALL_GROUPS = [
   'tanksN',
@@ -111,6 +135,15 @@ const O = {
   fighters: { label: 'Derribar los cazas enemigos', kinds: ['su-27', 'su-30', 'su-35'], air: true },
   // zona de recogida: ningún enemigo armado cerca de cada grupo de rehenes (ver blackhawk.js)
   lz: { label: 'Despejar la zona de recogida', kinds: ['rehén'], lz: true, icon: 'lz' },
+  // desembarco (landing.js): defensas de la playa, lanchas que llegan a tierra y puesto de mando tomado
+  beach: {
+    label: 'Destruir las defensas de la playa',
+    kinds: ['tanque', 'antiaéreo', 'soldado'],
+    grps: ['beach'],
+    icon: 'soldado',
+  },
+  landing: { label: 'Desembarcar las tropas', kinds: [], landing: true, icon: 'lancha' },
+  capture: { label: 'Tomar el puesto de mando', kinds: [], capture: true, icon: 'edificio' },
 };
 const pri = o => ({ ...o, primary: true });
 // objetivo de una fase de misión coordinada (siempre principal)
@@ -297,6 +330,31 @@ const MISSIONS = [
     ],
     objectives: [ph(1, O.fighters), ph(2, O.trucks), ph(2, O.tanks), ph(3, O.helis), ph(3, O.aa), O.troops],
   },
+  // mixta en el Pacífico: despegue desde el portaaviones, combate aéreo, desembarco y avance en tierra
+  {
+    id: 'pacifico',
+    scenario: 'pacifico',
+    name: 'Tormenta del Pacífico',
+    desc: 'Desde el portaaviones: el F-14 se hace con el cielo de la isla, el A-10 barre las defensas de la playa mientras desembarcan las tropas y el Apache las apoya en su avance hasta tomar el puesto de mando enemigo.',
+    groups: ['beach', 'hq', 'sam', 'radar', 'aa', 'tanksN', 'squads', 'helis'],
+    waves: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
+    phases: [
+      { aircraft: 'f14', name: 'Superioridad aérea', order: 'DERRIBA LOS CAZAS ENEMIGOS' },
+      { aircraft: 'a10', name: 'Desembarco', order: 'CUBRE EL DESEMBARCO: DESTRUYE LAS DEFENSAS DE LA PLAYA' },
+      { aircraft: 'apache', name: 'Avance', order: 'APOYA A LAS TROPAS HASTA EL PUESTO DE MANDO' },
+    ],
+    objectives: [
+      ph(1, O.fighters),
+      ph(2, O.beach),
+      ph(2, O.landing),
+      ph(3, O.capture),
+      ph(3, O.helis),
+      O.sam,
+      O.radar,
+      O.aa,
+      O.tanks,
+    ],
+  },
   ...['desierto', 'selva', 'nieve'].map(freeMission),
   // ---- Combate aéreo (F-14 contra cazas Sukhoi; ver fighters.js) ----
   // waves: oleadas; cada tipo de caza con cuántos trae en fácil, normal y difícil
@@ -352,8 +410,14 @@ const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
   MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste
 // objetivos que cuentan para una aeronave (hoy, todos: el rescate lo hace el Black Hawk aliado)
 const objectivesOf = m => m.objectives;
-const BASE = { x: BASE0.x * MX, z: BASE0.z };
-const RW = { x: BASE.x + MX * 100, z: BASE.z - 10, len: 360, w: 14 }; // pista del A-10
+// Portaaviones (escenario con carrier): centro, eslora y manga de la cubierta y su altura sobre el mar.
+// La pista es la cubierta (a lo largo, por babor) y el helipuerto (BASE) está a popa, por estribor.
+const CARRIER = { x: BASE0.x, z: BASE0.z, len: 300, beam: 44, deck: 9 };
+const BASE = SC.carrier ? { x: CARRIER.x + 12, z: CARRIER.z + 100 } : { x: BASE0.x * MX, z: BASE0.z };
+const BASE_Y = SC.carrier ? CARRIER.deck : 0; // altura del suelo de la base (la cubierta)
+const RW = SC.carrier
+  ? { x: CARRIER.x - 6, z: CARRIER.z, len: CARRIER.len - 10, w: 14, y: CARRIER.deck } // la cubierta
+  : { x: BASE.x + MX * 100, z: BASE.z - 10, len: 360, w: 14, y: 0 }; // pista del A-10
 
 // ---- Despliegue enemigo aleatorio ----
 // Cada partida coloca los grupos de la misión en sitios distintos, repartidos por todo el frente.
@@ -369,7 +433,54 @@ function mulberry32(a) {
   };
 }
 const riverZ = x => 320 + 45 * Math.sin(x / 130) + 18 * Math.sin(x / 47);
+// Isla del Pacífico: superelipse algo irregular; la costa sur, casi recta, es la playa del desembarco.
+// m > 0 la agranda (m metros más de tierra), m < 0 la encoge.
+const ISLAND = { x: 0, z: -290, rx: 1180, rz: 760 };
+function onIsland(x, z, m = 0) {
+  const dx = x - ISLAND.x,
+    dz = z - ISLAND.z,
+    a = Math.atan2(dz, dx),
+    k = 1 + 0.035 * Math.sin(5 * a) + 0.02 * Math.sin(11 * a + 2) - (dz > 0 ? 0.025 * Math.sin(3 * a) : 0);
+  const rx = ISLAND.rx * k + m,
+    rz = ISLAND.rz * k + m;
+  return rx > 0 && rz > 0 && Math.abs(dx / rx) ** 3 + Math.abs(dz / rz) ** 3 < 1;
+}
+// contorno de la isla (puntos [x, z]) para dibujarla: m como en onIsland
+function islandOutline(m = 0, n = 240) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    let lo = 0,
+      hi = 2000;
+    for (let k = 0; k < 18; k++) {
+      const r = (lo + hi) / 2;
+      if (onIsland(ISLAND.x + Math.cos(a) * r, ISLAND.z + Math.sin(a) * r, m)) lo = r;
+      else hi = r;
+    }
+    pts.push([ISLAND.x + Math.cos(a) * lo, ISLAND.z + Math.sin(a) * lo]);
+  }
+  return pts;
+}
+// dibuja la isla en un mapa 2D (playa y tierra); px, pz pasan de metros a píxeles
+let islandPts = null;
+function drawIsland(g, px, pz, sc) {
+  islandPts ??= [islandOutline(0, 160), islandOutline(-34, 160)];
+  [sc.sand, sc.mmLand].forEach((col, i) => {
+    g.fillStyle = col;
+    g.beginPath();
+    islandPts[i].forEach(([x, z], j) => g[j ? 'lineTo' : 'moveTo'](px(x), pz(z)));
+    g.closePath();
+    g.fill();
+  });
+}
+// la costa sur (la playa) a la altura de x: el punto de tierra más al sur
+function coastZ(x) {
+  let z = ISLAND.z;
+  while (z < ISLAND.z + ISLAND.rz * 1.2 && onIsland(x, z + 2)) z += 2;
+  return z;
+}
 const waterAt = (sc, x, z, m = 0) =>
+  (sc.island && !onIsland(x, z, -m)) ||
   (sc.river && Math.abs(z - riverZ(x)) < 15 + m) ||
   (sc.lakes ?? []).some(([lx, lz, rx, rz]) => ((x - lx) / (rx + m)) ** 2 + ((z - lz) / (rz + m)) ** 2 < 1);
 const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m && Math.abs(z - t.z) < t.hd + m);
@@ -385,6 +496,7 @@ const GROUP_INFO = {
   compoundA: 'Complejo',
   compoundB: 'Complejo',
   hq: 'Puesto de mando',
+  beach: 'Defensas de la playa',
   refinery: 'Refinería',
   radar: 'Radar',
   sam: 'Lanzaderas SAM',
@@ -414,20 +526,22 @@ function layoutMission(m, seed) {
     out = [],
     sites = [];
   const rr = (a, b) => a + R() * (b - a);
-  const free = (x, z, r, sep) => {
+  const free = (x, z, r, sep, zone) => {
     if (Math.abs(x) > HALF - 110 || z < -HALF + 110 || z > ENEMY_MAX_Z) return false;
+    if (zone && (x < zone[0] || x > zone[1] || z < zone[2] || z > zone[3])) return false;
     if (inTown(x, z, r) || Math.abs(x - BASE0.x) < 14 + r) return false; // pueblos y carretera
     if (Math.hypot(x + 54, z + 150) < 8 + r || (x > -100 && x < -56 && Math.abs(z - 12) < 6 + r)) return false; // torre y depósitos
     if (waterAt(sc, x * mx, z, r)) return false;
     return !sep || sites.every(s => Math.hypot(s.x - x, s.z - z) > s.r + sep);
   };
-  // busca un sitio libre; si el frente está muy lleno, relaja la separación
-  const site = (grp, r, sep) => {
+  // busca un sitio libre; si el frente está muy lleno, relaja la separación.
+  // zone: [x0, x1, z0, z1], la zona donde tiene que caer (opcional)
+  const site = (grp, r, sep, zone) => {
     for (const k of [1, 0.6, 0.3, 0])
       for (let i = 0; i < 300; i++) {
-        const x = rr(-HALF + 110, HALF - 110),
-          z = rr(-HALF + 110, ENEMY_MAX_Z);
-        if (free(x, z, r, sep * k)) {
+        const x = zone ? rr(zone[0], zone[1]) : rr(-HALF + 110, HALF - 110),
+          z = zone ? rr(zone[2], zone[3]) : rr(-HALF + 110, ENEMY_MAX_Z);
+        if (free(x, z, r, sep * k, zone)) {
           const s = { grp, x, z, r: sep, i: sites.length };
           sites.push(s);
           return s;
@@ -517,8 +631,26 @@ function layoutMission(m, seed) {
       add(s, 'barracks', 'edificio', 0, 0);
       add(s, 'hostages', 'rehén', 15, 27, { n: 4 });
       add(s, 'squad', 'soldado', 26, 9, { n: 4 });
+    } else if (grp === 'beach') {
+      // defensas de la playa del desembarco (Pacífico): blindados, un antiaéreo e infantería atrincherada
+      // entre la costa y unos 200 m tierra adentro, frente a las lanchas
+      const zone = [-330, 400, 220, ENEMY_MAX_Z];
+      const s1 = site(grp, 14, 110, zone),
+        h = rr(-0.4, 0.4) + Math.PI; // de cara al mar (sur)
+      for (const fx of [-8, 8]) {
+        const [dx, dz] = rot2(h, fx, 0);
+        add(s1, 'tank', 'tanque', dx, dz, { rot: h });
+      }
+      const s2 = site(grp, 10, 110, zone);
+      add(s2, 'aa', 'antiaéreo', 0, 0, { rot: rr(0, 6.28) });
+      add(s2, 'squad', 'soldado', 12, -8, { n: 3 });
+      for (let i = 0; i < 2; i++) {
+        const s = site(grp, 8, 90, zone);
+        add(s, 'squad', 'soldado', 0, 0, { n: 4 });
+      }
     } else if (grp === 'hq') {
-      const s = site(grp, 26, 150);
+      // en el Pacífico, el puesto de mando que toman las tropas: tierra adentro, a tiro de su avance
+      const s = site(grp, 26, 150, sc.island ? [-300, 360, -260, 60] : undefined);
       add(s, 'barracks', 'edificio', 0, 0);
       add(s, 'squad', 'soldado', -14, 16, { n: 3 });
     } else if (grp === 'refinery') {

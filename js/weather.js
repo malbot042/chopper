@@ -14,6 +14,7 @@ const STORMS = {
   desierto: { name: 'TORMENTA DE ARENA', fog: '#c4a274', part: '#d8bb8a', fall: 0.5, size: 0.55 },
   selva: { name: 'TORMENTA TROPICAL', fog: '#7d8a86', part: '#c8d6e0', fall: 18, size: 0.35 },
   nieve: { name: 'VENTISCA', fog: '#dde4ea', part: '#ffffff', fall: 3, size: 0.6 },
+  pacifico: { name: 'TORMENTA TROPICAL', fog: '#7f8f96', part: '#c8d6e0', fall: 18, size: 0.35 },
 };
 const WIND_DRIFT = 0.55; // cuánto arrastra el viento a cohetes y bombas (fracción de su velocidad)
 const wind = new THREE.Vector3();

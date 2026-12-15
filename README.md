@@ -23,11 +23,12 @@ En las misiones abiertas a varias aeronaves puedes cambiar en la base (posado en
 
 ## Misiones
 
-Hay 14 misiones de ataque a tierra repartidas en tres escenarios (tres son exclusivas del A-10 y cuatro, coordinadas) y 3 de combate aéreo para el F-14.
+Hay 15 misiones de ataque a tierra repartidas en cuatro escenarios (tres son exclusivas del A-10 y cinco, coordinadas) y 3 de combate aéreo para el F-14.
 
 - **Desierto:** Operación Escorpión, Rescate en el desierto, Operación Tenaza (coordinada), Fuego en la refinería, Caza del convoy, Cielo cerrado (coordinada, con fase aérea).
 - **Selva:** Río Negro, La aldea, Nido de víboras.
 - **Tundra helada:** Ojo polar, Aurora (coordinada), Martillo de hielo, Ventisca, Paso del norte (coordinada, con fase aérea).
+- **Pacífico:** Tormenta del Pacífico (coordinada y mixta, desde un portaaviones).
 - **Combate aéreo** (menú principal, solo F-14): Patrulla de combate (desierto), Superioridad aérea (selva) y Alas rojas (tundra), y **Entrenamiento** en cada escenario.
 
 Cada misión tiene objetivos principales, que hay que cumplir para completarla, y secundarios.
@@ -51,6 +52,7 @@ Cada misión tiene objetivos principales, que hay que cumplir para completarla, 
 - **Progreso:** la lista de misiones muestra el mejor resultado de cada una (estrellas, tiempo y dificultad superada), con cualquier aeronave. Se guarda en el navegador.
 
 - **Puntería** (las tres aeronaves): la misma simbología 2D roja de tamaño fijo en pantalla, con contorno negro, que también se ve con la cámara térmica. En el **Apache y el A-10** las miras marcan el **punto de impacto real** de cada arma, con la caída y el viento: un retículo para el cañón, un rombo para los cohetes y el racimo, y un círculo con cruz para la bomba, unidos a la aeronave por una línea fina. Si van a dar en un blanco enemigo **parpadean y suena un pitido**. Los guiados (Hellfire, Maverick) muestran sobre el blanco fijado un cuadrado con rombo y **LOCK**, sin parpadeo. Contra helicópteros o cazas, el cañón pasa al **punto de adelanto**, como en el F-14. Los blancos aéreos y el objetivo preferente van en un **cuadrado rojo** con su distancia, o un **triángulo rojo** en el borde si quedan fuera de la vista.
+- **Tormenta del Pacífico** (misión mixta): una isla tropical en el océano y, al sur, la base es un **portaaviones** con dos escoltas. Los aviones despegan y aterrizan en la cubierta, a 9 m sobre el mar (si te quedas corto, chocas con el casco), y el Apache se posa en el helipuerto de popa; la defensa antiaérea va en los barcos y alcanza menos que la de una base en tierra. Fase 1: el **F-14** derriba los cazas. Fase 2: salen tres **lanchas de desembarco**, cada una con un tanque y una escuadra propios (aro verde); el **A-10** destruye las defensas de la playa mientras llegan. Fase 3: las tropas avanzan hacia el **puesto de mando** enemigo y lo toman cuando llegan sin enemigos armados cerca; el **Apache** las apoya y derriba los helicópteros. El enemigo dispara a las lanchas y a las tropas, y ellas responden (sus bajas no cuentan como tuyas). Si hunden una lancha sale otra; si caen todas las tropas, una nueva oleada. En el minimapa y en el mapa (O) las fuerzas propias van en verde.
 - **Rearme de los aviones:** al aterrizar y detenerse en la pista, el A-10 y el F-14 se rearman y reparan; al terminar (o si no hacía falta) se colocan en la **cabecera de la pista**, en posición de despegue, con el aviso «LISTO PARA DESPEGAR». Con la base bajo ataque no se rearma ni se mueve.
 - **Colisiones:** cualquier choque con un árbol, un edificio, un muro u otro obstáculo **destruye la aeronave**. El Apache puede posarse encima de un tejado, pero no sobre un árbol.
 - **Control manual** (teclado): por defecto las tres aeronaves se **estabilizan solas** al soltar las teclas. Con la opción **Control manual** en Opciones, o mientras mantengas **Mayús** o tengas **Bloq Mayús** activo, lo que marcas se mantiene al soltar: en el **A-10 y el F-14**, el alabeo (A/D) y la subida o bajada (W/S); en el **Apache**, el avance (W/S), el giro (A/D) y la subida o bajada (R/F). Al entrar congela lo que llevas; se corrige pulsando hacia el otro lado, de seguido (pasa por el centro sin pararse), y **L** nivela o estabiliza suavemente. En pantallas táctiles no existe: los sticks vuelven solos al centro.

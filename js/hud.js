@@ -161,7 +161,7 @@ function drawInstruments(alt, speed, hdg) {
     bot = h - 8,
     frac = Math.min(1, alt / P.maxAlt),
     y = bot - (bot - top) * frac;
-  const low = alt < 4 && S.pos.y > P.minAlt + 0.3;
+  const low = alt < 4 && alt > P.minAlt + 0.3;
   ctx.fillStyle = 'rgba(0,0,0,.45)';
   ctx.fillRect(tx - 5, top, 10, bot - top);
   ctx.fillStyle = low ? C.red : C.yel;
@@ -329,6 +329,13 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
     W = WORLD / 2;
   g.fillStyle = SC.mm;
   g.fillRect(0, 0, WORLD * k, WORLD * k);
+  if (SC.island)
+    drawIsland(
+      g,
+      x => (x + W) * k,
+      z => (z + W) * k,
+      SC,
+    );
   g.fillStyle = g.strokeStyle = '#4f8a96';
   if (WATER.river) {
     g.lineWidth = 26 * k;
@@ -342,19 +349,29 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
     g.ellipse((x + W) * k, (z + W) * k, rx * k, rz * k, 0, 0, 7);
     g.fill();
   }
-  g.fillStyle = '#3f3e3b';
-  g.fillRect((RW.x - RW.w / 2 + W) * k, (RW.z - RW.len / 2 + W) * k, RW.w * k, RW.len * k);
   g.fillStyle = '#4a4844';
-  g.fillRect((BASE.x - 4 + W) * k, 0, 8 * k, (ROAD_END + W) * k);
-  g.fillStyle = '#9a978c';
-  g.fillRect((BASE.x - 46 + W) * k, (BASE.z - 40 + W) * k, 92 * k, 80 * k);
+  g.fillRect((ROAD_X - 4 + W) * k, (ROAD_START + W) * k, 8 * k, (ROAD_END - ROAD_START) * k);
+  if (!SC.carrier) {
+    g.fillStyle = '#9a978c';
+    g.fillRect((BASE.x - 46 + W) * k, (BASE.z - 40 + W) * k, 92 * k, 80 * k);
+  }
   g.fillStyle = '#d9cfb6';
   for (const o of obstacles)
-    ((g.fillStyle = o.tree ? SC.mmTree : '#d9cfb6'),
+    ((g.fillStyle = o.tree ? SC.mmTree : o.ship ? '#9aa3aa' : '#d9cfb6'),
       g.fillRect((o.x - o.hw + W) * k, (o.z - o.hd + W) * k, Math.max(1, o.hw * 2 * k), Math.max(1, o.hd * 2 * k)));
+  // la pista, encima (en el portaaviones va sobre la cubierta)
+  g.fillStyle = '#3f3e3b';
+  g.fillRect((RW.x - RW.w / 2 + W) * k, (RW.z - RW.len / 2 + W) * k, RW.w * k, RW.len * k);
   g.strokeStyle = C.grn;
   g.lineWidth = 2;
-  g.strokeRect((BASE.x - 46 + W) * k, (BASE.z - 40 + W) * k, 92 * k, 80 * k);
+  if (SC.carrier)
+    g.strokeRect(
+      (CARRIER.x - CARRIER.beam / 2 + W) * k,
+      (CARRIER.z - CARRIER.len / 2 + W) * k,
+      CARRIER.beam * k,
+      CARRIER.len * k,
+    );
+  else g.strokeRect((BASE.x - 46 + W) * k, (BASE.z - 40 + W) * k, 92 * k, 80 * k);
 }
 // Iconos de los objetivos (los mismos de la ficha) como imágenes, por color, para los mapas
 const MAPCOL = { pri: '#ff5a4a', sec: '#ffb84a', host: '#6fe3ff', dead: '#3a3a3a' };
@@ -477,6 +494,19 @@ function drawMinimap() {
       ctx.stroke();
     }
   }
+  // desembarco: lanchas y tropas propias en verde
+  if (LANDING) {
+    ctx.fillStyle = C.grn;
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    for (const a of allyMarks()) {
+      const [x, y] = toMM(a.x, a.z);
+      if (x < -4 || y < -4 || x > MM + 4 || y > MM + 4) continue;
+      const r = a.boat ? 3.5 : a.tank ? 3 : 1.6;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      if (a.boat || a.tank) ctx.strokeRect(x - r, y - r, r * 2, r * 2);
+    }
+  }
   // base: si queda fuera, una flecha verde en el borde señala hacia ella
   const [bx, by] = toMM(BASE.x, BASE.z);
   const inside = bx > 6 && by > 6 && bx < MM - 6 && by < MM - 6;
@@ -548,6 +578,9 @@ function drawToast() {
   } else if (bhStatus()) {
     msg = bhStatus();
     color = bh.state === 'holding' ? C.yel : C.grn;
+  } else if (landingStatus()) {
+    msg = landingStatus();
+    color = allies.fireT > 0 ? C.red : C.grn;
   } else if (PLANE && outOfZone) {
     msg = 'FUERA DE ZONA · VIRANDO';
     color = C.yel;
@@ -557,7 +590,7 @@ function drawToast() {
         ? `EN PISTA · ${keyLabel('up')} ACELERA · ${keyLabel('back')} DESPEGA${canSwap() ? ` · ${keyLabel('swap')} APACHE` : ''}`
         : `RODANDO · DESPEGUE A ${(ROTATE_SPEED * 3.6) | 0} km/h`;
     color = C.yel;
-  } else if (PLANE && overRunway && !S.onGround && S.pos.y < 20 && S.speed > LAND_SPEED) {
+  } else if (PLANE && overRunway && !S.onGround && S.pos.y - RW.y < 20 && S.speed > LAND_SPEED) {
     msg = `DEMASIADO RÁPIDO · ATERRIZA A MENOS DE ${(LAND_SPEED * 3.6) | 0} km/h (F)`;
     color = C.yel;
   } else if (S.autorot) {

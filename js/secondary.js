@@ -352,7 +352,8 @@ function hostagesStep(dt) {
 // ---------------------------------------------------------------- base propia: lejos del frente, amurallada
 const BASE_HX = 46,
   BASE_HZ = 40;
-{
+// (en el Pacífico la base es el portaaviones: carrier.js)
+if (!SC.carrier) {
   const bx = BASE.x,
     bz = BASE.z;
   const concrete = new THREE.MeshStandardMaterial({ color: '#8d8a80', roughness: 1 });

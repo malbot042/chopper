@@ -273,11 +273,13 @@ const radar = add(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 24), olive, 0, 2.
 add(new THREE.SphereGeometry(0.42, 24, 8), olive, 0, 2.15, 0.1).scale.set(1, 0.32, 1);
 scene.add(heli);
 // otro Apache aparcado en la base
-const parked = heli.clone(true);
-parked.position.set(BASE.x - 22, 1.5, BASE.z + 14);
+// (en el portaaviones, en la cubierta, a proa del puente y fuera de la pista)
+const parked = heli.clone(true),
+  PARK = SC.carrier ? { x: CARRIER.x + 15, z: CARRIER.z - 40 } : { x: BASE.x - 22, z: BASE.z + 14 };
+parked.position.set(PARK.x, BASE_Y + 1.5, PARK.z);
 parked.rotation.y = 0.5;
 scene.add(parked);
-obstacles.push({ x: BASE.x - 22, z: BASE.z + 14, hw: 3, hd: 4, h: 3.2 });
+obstacles.push({ x: PARK.x, z: PARK.z, hw: 3, hd: 4, h: BASE_Y + 3.2 });
 // ---- A-10 Thunderbolt II (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
 function buildA10() {
   const g = new THREE.Group();
@@ -440,12 +442,17 @@ if (AIRCRAFT === 'a10') {
   body.add(buildF14());
 }
 const f14Wings = F14 ? body.children[0].userData.wings : [];
-// un A-10 aparcado junto a la pista
-const parkedA10 = buildA10();
-parkedA10.position.set(RW.x - MX * 16, 1.1, RW.z + 70);
-parkedA10.rotation.y = MX * 1.2;
+// un A-10 aparcado junto a la pista (en el portaaviones, un F-14 en la cubierta, a proa)
+const parkedA10 = SC.carrier ? buildF14() : buildA10();
+if (SC.carrier) {
+  parkedA10.position.set(CARRIER.x + 15, CARRIER.deck + 1.1, CARRIER.z - 95);
+  parkedA10.rotation.y = 2.6;
+} else {
+  parkedA10.position.set(RW.x - MX * 16, 1.1, RW.z + 70);
+  parkedA10.rotation.y = MX * 1.2;
+}
 scene.add(parkedA10);
-obstacles.push({ x: parkedA10.position.x, z: parkedA10.position.z, hw: 6, hd: 6, h: 3 });
+obstacles.push({ x: parkedA10.position.x, z: parkedA10.position.z, hw: 6, hd: 6, h: RW.y + 3 });
 
 // polvo del rotor cerca del suelo
 const DUST = 120;

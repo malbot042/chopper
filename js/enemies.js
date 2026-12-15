@@ -24,8 +24,10 @@ const angleTo = (a, target, maxStep) => {
 };
 const angleDiff = (a, b) => Math.abs(THREE.MathUtils.euclideanModulo(a - b + Math.PI, Math.PI * 2) - Math.PI);
 
-// tgt: otro blanco ({ pos, vel, alive }, el Black Hawk aliado); por defecto, tu aeronave
-function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null) {
+// tgt: otro blanco ({ pos, vel, alive }, el Black Hawk aliado; con hy, la altura a la que apuntar, y
+// hit(dmg), lo que pasa al darle: las tropas del desembarco y los enemigos a los que ellas disparan,
+// ver landing.js); por defecto, tu aeronave. mat: color de la trazadora (por defecto, la enemiga)
+function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = null) {
   const b = enemyBullets.find(b => b.life <= 0);
   if (!b) return;
   const tp = tgt ? tgt.pos : S.pos,
@@ -33,13 +35,14 @@ function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null) {
     vy = tgt ? tgt.vel.y : S.vy,
     vz = tgt ? tgt.vel.z : S.vel.z;
   const tt = from.distanceTo(tp) / speed; // apunta adelantándose al movimiento del blanco
-  _v.set(tp.x + vx * tt * 0.8, tp.y + vy * tt * 0.8 + (tgt ? 1.8 : 0.3), tp.z + vz * tt * 0.8)
+  _v.set(tp.x + vx * tt * 0.8, tp.y + vy * tt * 0.8 + (tgt ? (tgt.hy ?? 1.8) : 0.3), tp.z + vz * tt * 0.8)
     .sub(from)
     .normalize();
   _v.x += rv(spread);
   _v.y += rv(spread);
   _v.z += rv(spread);
   b.m.geometry = shell ? shellGeo : tracerGeo;
+  b.m.material = mat ?? enemyTracerMat;
   b.m.position.copy(from);
   b.vel.copy(_v.normalize()).multiplyScalar(speed);
   b.life = tt + 0.8;
@@ -428,8 +431,13 @@ function enemiesStep(dt) {
     const p = b.m.position;
     p.addScaledVector(b.vel, dt);
     b.m.lookAt(p.x + b.vel.x, p.y + b.vel.y, p.z + b.vel.z);
-    if (b.tgt && b.tgt.alive && p.distanceToSquared(_w.copy(b.tgt.pos).setY(b.tgt.pos.y + 1.8)) < 3.4 ** 2) {
-      bhHit(b.dmg);
+    if (
+      b.tgt &&
+      b.tgt.alive &&
+      p.distanceToSquared(_w.copy(b.tgt.pos).setY(b.tgt.pos.y + (b.tgt.hy ?? 1.8))) < 3.4 ** 2
+    ) {
+      if (b.tgt.hit) b.tgt.hit(b.dmg);
+      else bhHit(b.dmg);
       if (b.shell) explode(p, 0.6, false);
       b.life = 0;
     } else if (!b.tgt && !S.dead && p.distanceToSquared(S.pos) < (b.shell ? 2.6 : 2.0) ** 2) {

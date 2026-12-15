@@ -22,6 +22,8 @@ const OBJ_ICON = {
   radar:
     '<path d="M4 1 A9 7 0 0 0 22 1 Z"/><rect x="12" y="7" width="2" height="5"/><path d="M8 16 L12 11.5 L14 11.5 L18 16Z"/>',
   lz: '<circle cx="13" cy="8" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="4" width="1.8" height="8"/><rect x="15.2" y="4" width="1.8" height="8"/><rect x="10" y="7.1" width="6" height="1.8"/>',
+  lancha:
+    '<path d="M1 9 H25 L22.5 14.5 H4Z"/><rect x="17" y="3.5" width="5" height="5.5"/><path d="M1 9 L3.5 3 H5.5 L3.5 9Z"/>',
   rehén:
     '<circle cx="13" cy="4.3" r="2.3"/><rect x="10.6" y="6.8" width="4.8" height="5.2" rx="1"/><rect x="10.8" y="11.6" width="1.8" height="4.4"/><rect x="13.4" y="11.6" width="1.8" height="4.4"/><path d="M10.8 7.6 L7 1.2 L8.3 0.5 L12 6.6Z M15.2 7.6 L19 1.2 L17.7 0.5 L14 6.6Z"/>',
 };
@@ -32,7 +34,18 @@ OBJ_ICON['su-27'] =
     '<path d="M1 8 L6 6.4 H19 L25 8 L19 9.6 H6Z"/><path d="M8.5 6.4 L13.5 1 H15.5 L13 6.4Z M8.5 9.6 L13.5 15 H15.5 L13 9.6Z"/><path d="M2 7.2 L1 3.5 H3 L5.5 6.6Z M2 8.8 L1 12.5 H3 L5.5 9.4Z"/>';
 function objectiveStatus(o) {
   if (o.free) return { list: [], total: kills, count: kills, done: false }; // vuelo libre: no se acaba
-  const list = targets.filter(t => o.kinds.includes(t.kind));
+  if (o.landing) {
+    // desembarco (landing.js): lanchas que han llegado a la playa y bajado a sus tropas
+    const n = Math.min(BOATS_PER_WAVE, allies.unloaded);
+    const sites = Array.from({ length: BOATS_PER_WAVE }, (_, i) => ({ clear: i < n }));
+    return { list: [], sites, total: BOATS_PER_WAVE, count: n, done: n >= BOATS_PER_WAVE };
+  }
+  if (o.capture) {
+    const c = allies.captured ? 1 : 0;
+    return { list: [], sites: [{ clear: !!c }], total: hqTarget() ? 1 : 0, count: c, done: !!c };
+  }
+  // grps: solo las unidades de esos grupos (las defensas de la playa)
+  const list = targets.filter(t => o.kinds.includes(t.kind) && (!o.grps || o.grps.includes(t.grp)));
   if (o.air) {
     // combate aéreo: los cazas llegan por oleadas; cuenta el total de todas (fighters.js)
     const dead = airDown,
@@ -104,9 +117,17 @@ function briefHtml(m, a, live) {
     let st;
     if (live) st = objectiveStatus(o);
     else {
-      const es = briefLayout(m).entries.filter(e => o.kinds.includes(e.kind));
+      const es = briefLayout(m).entries.filter(e => o.kinds.includes(e.kind) && (!o.grps || o.grps.includes(e.grp)));
       // los cazas no están en el despliegue: llegan por oleadas (fighters.js)
-      const n = o.air ? airTotal(m) : o.lz ? new Set(es.map(e => e.site)).size : es.reduce((a, e) => a + e.n, 0);
+      const n = o.air
+        ? airTotal(m)
+        : o.landing
+          ? BOATS_PER_WAVE
+          : o.capture
+            ? 1
+            : o.lz
+              ? new Set(es.map(e => e.site)).size
+              : es.reduce((a, e) => a + e.n, 0);
       st = { total: n, count: 0, list: [], done: false };
     }
     if (!st.total) return '';
@@ -156,7 +177,7 @@ function briefHtml(m, a, live) {
     .filter(o => !o.primary)
     .map(row)
     .join('')}
-  <div class="legend"><i style="background:#ff5a4a"></i>${tr('principal')} <i style="background:#ffb84a"></i>${tr('secundario')} ${objectivesOf(m).some(o => o.rescue) ? `<i style="background:#6fe3ff"></i>${tr('rehenes')} <i style="background:#e8f4ff"></i>UH-60 ` : ''}<i style="background:#8fe07a"></i>${tr('base')}</div>
+  <div class="legend"><i style="background:#ff5a4a"></i>${tr('principal')} <i style="background:#ffb84a"></i>${tr('secundario')} ${objectivesOf(m).some(o => o.rescue) ? `<i style="background:#6fe3ff"></i>${tr('rehenes')} <i style="background:#e8f4ff"></i>UH-60 ` : ''}<i style="background:#8fe07a"></i>${tr(objectivesOf(m).some(o => o.landing) ? 'propios' : 'base')}</div>
 </div><canvas class="mmap" width="640" height="640"></canvas></div>`;
 }
 // despliegue que enseña la ficha del menú: el de la semilla con la que se despegará
@@ -179,6 +200,7 @@ function drawMissionMap(cv, m, a, live) {
     pz = z => (z + HALF) * k;
   g.fillStyle = sc.mm;
   g.fillRect(0, 0, cv.width, cv.height);
+  if (sc.island) drawIsland(g, px, pz, sc);
   g.strokeStyle = 'rgba(255,255,255,.07)';
   g.lineWidth = 1;
   for (let v = -HALF; v <= HALF; v += 200) {
@@ -209,16 +231,28 @@ function drawMissionMap(cv, m, a, live) {
   const bx = BASE0.x * mx,
     bz = BASE0.z;
   g.fillStyle = '#4a4844';
-  g.fillRect(px(bx) - 1.5, 0, 3, pz(bz - 40));
-  if (live ? PLANE : aircraftOf(m).some(x => x !== 'apache')) {
-    g.fillStyle = '#2f2e2b';
-    g.fillRect(px(bx + mx * 100) - 2, pz(bz - 10 - RW.len / 2), 4, RW.len * k);
+  if (sc.carrier) {
+    // carretera de la isla y el portaaviones (la base) con sus escoltas
+    const z0 = ISLAND.z - ISLAND.rz + 30;
+    g.fillRect(px(bx) - 1.5, pz(z0), 3, pz(coastZ(bx) - 40) - pz(z0));
+    g.fillStyle = '#9aa3aa';
+    for (const e of [{ x: CARRIER.x, z: CARRIER.z, len: CARRIER.len, beam: CARRIER.beam }, ...ESCORTS])
+      g.fillRect(px(e.x - e.beam / 2), pz(e.z - e.len / 2), e.beam * k, e.len * k);
+    g.strokeStyle = '#8fe07a';
+    g.lineWidth = 2;
+    g.strokeRect(px(CARRIER.x - CARRIER.beam / 2), pz(CARRIER.z - CARRIER.len / 2), CARRIER.beam * k, CARRIER.len * k);
+  } else {
+    g.fillRect(px(bx) - 1.5, 0, 3, pz(bz - 40));
+    if (live ? PLANE : aircraftOf(m).some(x => x !== 'apache')) {
+      g.fillStyle = '#2f2e2b';
+      g.fillRect(px(bx + mx * 100) - 2, pz(bz - 10 - RW.len / 2), 4, RW.len * k);
+    }
+    g.fillStyle = '#9a978c';
+    g.fillRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
+    g.strokeStyle = '#8fe07a';
+    g.lineWidth = 2;
+    g.strokeRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
   }
-  g.fillStyle = '#9a978c';
-  g.fillRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
-  g.strokeStyle = '#8fe07a';
-  g.lineWidth = 2;
-  g.strokeRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
   g.font = 'bold 13px ui-monospace, monospace';
   g.textAlign = 'center';
   g.lineJoin = 'round';
@@ -229,7 +263,30 @@ function drawMissionMap(cv, m, a, live) {
     g.fillStyle = col;
     g.fillText(txt, x, y);
   };
-  label(tr('BASE'), px(bx), pz(bz + 40) + 15, '#8fe07a');
+  if (sc.carrier) label(tr('PORTAAVIONES'), px(CARRIER.x), pz(CARRIER.z + CARRIER.len / 2) + 15, '#8fe07a');
+  else label(tr('BASE'), px(bx), pz(bz + 40) + 15, '#8fe07a');
+  // desembarco: rumbo de las lanchas a la playa y, en partida, las fuerzas propias en verde
+  if (objectivesOf(m).some(o => o.landing) && sc.carrier) {
+    g.setLineDash([4, 5]);
+    g.strokeStyle = 'rgba(143,224,122,.7)';
+    g.lineWidth = 1.5;
+    for (const dx of [-110, 0, 110]) {
+      g.beginPath();
+      g.moveTo(px(CARRIER.x + dx), pz(CARRIER.z - CARRIER.len / 2 - 40));
+      g.lineTo(px(CARRIER.x + dx), pz(coastZ(CARRIER.x + dx)));
+      g.stroke();
+    }
+    g.setLineDash([]);
+    if (live)
+      for (const a of allyMarks()) {
+        const r = a.boat ? 4 : a.tank ? 3.5 : 2;
+        g.fillStyle = '#8fe07a';
+        g.strokeStyle = '#000';
+        g.lineWidth = 1;
+        g.fillRect(px(a.x) - r, pz(a.z) - r, r * 2, r * 2);
+        g.strokeRect(px(a.x) - r, pz(a.z) - r, r * 2, r * 2);
+      }
+  }
   // línea del frente: al sur de ella no hay enemigos
   g.setLineDash([6, 6]);
   g.strokeStyle = 'rgba(255,90,74,.45)';
@@ -606,6 +663,8 @@ function swapAircraft() {
       .map(t => ({ alive: t.alive, state: t.state, x: t.group.position.x, z: t.group.position.z })),
     // combate aéreo: oleada, derribos y los cazas que siguen en el aire (se recrean en la otra aeronave)
     air: { i: waves.i, down: airDown, alive: targets.filter(t => t.fighter && t.alive).map(t => t.kind) },
+    // desembarco: lanchas y tropas propias (landing.js)
+    allies: LANDING ? alliesState() : null,
   };
   sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
   startMission(MISSION.id, otherAircraft(), LAYOUT_SEED);
@@ -640,6 +699,7 @@ function swapAircraft() {
       airDown = st.air.down;
       if (st.air.alive.length) waves.site = spawnFighters(st.air.alive)[0].site;
     }
+    if (st.allies) alliesRestore(st.allies);
     if (st.prefSite != null && targets.some(t => t.site === st.prefSite)) setPref(st.prefSite);
     flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}`, C.yel, 3);
   }

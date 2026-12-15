@@ -9,7 +9,10 @@
 // zona y escoltarlo: antiaéreos, lanzaderas SAM, helicópteros, tanques e infantería le disparan.
 // Si la zona se calienta, espera dando vueltas; si lo derriban, los rehenes a bordo se pierden y
 // otro Black Hawk sale de la base al cabo de un rato.
-const BH_PAD = new THREE.Vector3(BASE.x + 8, 0, BASE.z + 22); // su helipuerto, entre el principal y el hangar
+// su helipuerto, entre el principal y el hangar (en el portaaviones, en la cubierta, a popa del puente)
+const BH_PAD = SC.carrier
+  ? new THREE.Vector3(CARRIER.x + 13, CARRIER.deck, CARRIER.z + 65)
+  : new THREE.Vector3(BASE.x + 8, 0, BASE.z + 22);
 const BH_SPEED = 24, // m/s: algo más lento que el Apache, para poder escoltarlo
   BH_CRUISE = 30, // altura de crucero sobre el suelo
   BH_HP = 100,
@@ -21,12 +24,12 @@ const SHOOTERS = new Set(['soldado', 'tanque', 'antiaéreo', 'sam', 'helicópter
 {
   const pad = new THREE.Mesh(new THREE.CircleGeometry(8, 40), new THREE.MeshStandardMaterial({ color: '#4d4d4a' }));
   pad.rotation.x = -Math.PI / 2;
-  pad.position.set(BH_PAD.x, 0.05, BH_PAD.z);
+  pad.position.set(BH_PAD.x, BH_PAD.y + 0.05, BH_PAD.z);
   pad.receiveShadow = true;
   scene.add(pad);
   const ring = new THREE.Mesh(new THREE.RingGeometry(7.4, 7.9, 40), new THREE.MeshBasicMaterial({ color: '#e8e6dc' }));
   ring.rotation.x = -Math.PI / 2;
-  ring.position.set(BH_PAD.x, 0.06, BH_PAD.z);
+  ring.position.set(BH_PAD.x, BH_PAD.y + 0.06, BH_PAD.z);
   scene.add(ring);
 }
 
