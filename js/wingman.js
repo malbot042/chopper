@@ -190,9 +190,11 @@ function heliWing(dt) {
   const dx = tx - wing.pos.x,
     dz = tz - wing.pos.z,
     d = Math.hypot(dx, dz);
-  const sp = Math.min(WPA.max, d * 0.6);
-  const vx = d > 0.5 ? (dx / d) * sp : 0,
-    vz = d > 0.5 ? (dz / d) * sp : 0;
+  // hacia el punto y, en formación, además a tu velocidad (si no, se queda atrás)
+  const sp = Math.min(WPA.max, d * 0.6),
+    fw = !t && !WING_LEADS ? 1 : 0;
+  const vx = (d > 0.5 ? (dx / d) * sp : 0) + S.vel.x * fw,
+    vz = (d > 0.5 ? (dz / d) * sp : 0) + S.vel.z * fw;
   wing.vel.x = THREE.MathUtils.damp(wing.vel.x, vx, 1.5, dt);
   wing.vel.z = THREE.MathUtils.damp(wing.vel.z, vz, 1.5, dt);
   wing.pos.x += wing.vel.x * dt;
