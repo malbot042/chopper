@@ -507,6 +507,17 @@ function drawMinimap() {
       if (a.boat || a.tank) ctx.strokeRect(x - r, y - r, r * 2, r * 2);
     }
   }
+  // aeronaves propias que vuelven solas a la base (ferry.js): punto amarillo
+  ctx.fillStyle = C.yel;
+  ctx.strokeStyle = '#000';
+  for (const f of ferries) {
+    const [x, y] = toMM(f.pos.x, f.pos.z);
+    if (x < -4 || y < -4 || x > MM + 4 || y > MM + 4) continue;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, 7);
+    ctx.fill();
+    ctx.stroke();
+  }
   // base: si queda fuera, una flecha verde en el borde señala hacia ella
   const [bx, by] = toMM(BASE.x, BASE.z);
   const inside = bx > 6 && by > 6 && bx < MM - 6 && by < MM - 6;
@@ -587,7 +598,7 @@ function drawToast() {
   } else if (PLANE && S.onGround && S.speed < ROTATE_SPEED && !rearming) {
     msg =
       S.speed < 1
-        ? `EN PISTA · ${keyLabel('up')} ACELERA · ${keyLabel('back')} DESPEGA${canSwap() ? ` · ${keyLabel('swap')} APACHE` : ''}`
+        ? `EN PISTA · ${keyLabel('up')} ACELERA · ${keyLabel('back')} DESPEGA${canSwap() ? ` · ${keyLabel('swap')} CAMBIA A ${otherName()}` : ''}`
         : `RODANDO · DESPEGUE A ${(ROTATE_SPEED * 3.6) | 0} km/h`;
     color = C.yel;
   } else if (PLANE && overRunway && !S.onGround && S.pos.y - RW.y < 20 && S.speed > LAND_SPEED) {
@@ -614,7 +625,7 @@ function drawToast() {
   } else if (rearming) {
     msg = `REARMANDO${canSwap() ? ` · ${keyLabel('swap')} CAMBIA A ${otherName()}` : ''}`;
     color = C.grn;
-  } else if (canSwap()) {
+  } else if (atBase && canSwap()) {
     msg = `EN BASE · ${keyLabel('swap')} CAMBIA A ${otherName()}`;
     color = C.grn;
   } else if (ammo[sel.id] <= 0 && ammo.gun <= 0) {

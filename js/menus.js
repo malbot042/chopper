@@ -20,10 +20,11 @@ const AIRCRAFT_INFO = {
     desc: 'Avión de apoyo cercano. Rápido y blindado, cañón GAU-8, Maverick y bombas. Solo aterriza en la pista.',
   },
 };
-// aeronaves con las que se puede despegar en una misión (en la propia misión se cambia con T en la base)
-// aeronaves de una misión: las que fija, o las de sus fases en orden (la primera, recomendada) y las demás
-const aircraftOf = m =>
-  m.aircraft ?? [...new Set([...(m.phases ?? []).map(p => p.aircraft).filter(Boolean), 'apache', 'a10'])];
+// aeronaves de una misión: todas, en cualquiera (en la propia misión se cambia con T en cualquier momento).
+// Primero las de sus fases en orden o la que recomienda (aircraft), que es la que sale elegida en la ficha
+const aircraftOf = m => [
+  ...new Set([...(m.phases ?? []).map(p => p.aircraft).filter(Boolean), ...(m.aircraft ?? []), 'apache', 'a10', 'f14']),
+];
 // cada despegue trae un despliegue nuevo, salvo que la ficha ya haya fijado uno (seed)
 // pref: sitio del objetivo preferente elegido en la ficha (opcional)
 const startMission = (id, a = AIRCRAFT, seed = (Math.random() * 2 ** 31) | 0, pref = null) => {
@@ -61,7 +62,7 @@ const helpHtml = () => `<div class="help">
 <p><b>Civiles.</b> Los coches de los pueblos y los propios pueblos no son objetivo: dañarlos te quita la estrella de misión limpia.</p>
 <p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
 <p><b>Rehenes.</b> Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.</p>
-<p><b>Misiones coordinadas.</b> Por fases, cada una con una aeronave recomendada: el A-10 contra las SAM, el radar y los antiaéreos; el Apache contra los blindados y la zona de recogida; después sale el Black Hawk. Puedes hacerlo todo con una sola o relevarte en la base (${keyLabel('swap')}). En las que tienen fase aérea, el F-14 limpia antes el cielo de cazas.</p>
+<p><b>Misiones coordinadas.</b> Por fases, cada una con una aeronave recomendada: el A-10 contra las SAM, el radar y los antiaéreos; el Apache contra los blindados y la zona de recogida; después sale el Black Hawk. Puedes hacerlo todo con una sola o cambiar de aeronave en cualquier momento (${keyLabel('swap')}): la que dejas vuelve sola a la base, donde se repara y rearma. En las que tienen fase aérea, el F-14 limpia antes el cielo de cazas.</p>
 <p><b>Pacífico.</b> En «Tormenta del Pacífico» la base es un <b>portaaviones</b>: los aviones despegan y aterrizan en la cubierta, a 9 m sobre el mar (si te quedas corto, chocas con el casco), y el Apache se posa en el helipuerto de popa. Tres <b>lanchas de desembarco</b> llevan tanques e infantería propios (aro verde) a la playa; el enemigo les dispara y ellos responden. Cúbrelas y apóyalas luego hasta que tomen el <b>puesto de mando</b>. Si hunden una lancha o caen todas las tropas, salen más del portaaviones.</p>
 <p><b>F-14.</b> Combate aéreo: sus misiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) son solo aire-aire y fijan solos al caza que tienes delante, dentro de su alcance. En su HUD cada caza va en un cuadrado rojo (fuera de la vista, un triángulo rojo en el borde señala hacia él). Con el cañón, el retículo rojo marca el punto de adelanto y parpadea con un pitido cuando la ráfaga va a acertar; con los misiles, el círculo del buscador y LOCK sobre el caza fijado. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: tonel a la izquierda / derecha para esquivar, mejor con bengalas (${keyLabel('flares')}) en el aire.  Las alas se abren despacio y se pliegan a alta velocidad. Techo: 520 m.</p>
 ${
@@ -84,7 +85,7 @@ const helpHtmlEN = () => `<div class="help">
 <p><b>Civilians.</b> Town cars and the towns themselves are not targets: damaging them costs you the clean-mission star.</p>
 <p><b>Difficulty</b> in Options. Completed missions keep your best time. In the mission briefing, click on the map to pick a priority target before taking off.</p>
 <p><b>Hostages.</b> An allied <b>Black Hawk</b> picks them up. Take out the armed enemies near a group of hostages: the UH-60 will take off, land next to them and fly back to base. Escort it: if the zone gets hot it holds, and if it is shot down the hostages aboard are lost. Watch out for friendly fire.</p>
-<p><b>Joint missions.</b> In phases, each with a recommended aircraft: the A-10 against the SAMs, the radar and the AA guns; the Apache against the armor and the pickup zone; then the Black Hawk goes in. You can do it all with one aircraft or swap at the base (${keyLabel('swap')}). In those with an air phase, the F-14 clears the sky of fighters first.</p>
+<p><b>Joint missions.</b> In phases, each with a recommended aircraft: the A-10 against the SAMs, the radar and the AA guns; the Apache against the armor and the pickup zone; then the Black Hawk goes in. You can do it all with one aircraft or switch at any time (${keyLabel('swap')}): the one you leave flies back to base by itself, where it is repaired and rearmed. In those with an air phase, the F-14 clears the sky of fighters first.</p>
 <p><b>Pacific.</b> In “Pacific Storm” the base is an <b>aircraft carrier</b>: planes take off and land on the deck, 9 m above the sea (come in short and you hit the hull), and the Apache sets down on the aft helipad. Three <b>landing craft</b> carry friendly tanks and infantry (green ring) to the beach; the enemy fires at them and they fire back. Cover them, then support them until they take the <b>command post</b>. If a landing craft is sunk or all the troops fall, more leave the carrier.</p>
 <p><b>F-14.</b> Air combat: its missiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) are air-to-air only and lock on to the fighter ahead of you, within range. Its HUD boxes each fighter in red (off screen, a red triangle at the edge points to it). With the gun, the red reticle marks the lead point and blinks with a beep when the burst will hit; with missiles, the seeker circle and LOCK on the locked fighter. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: barrel roll left / right to dodge, best with flares (${keyLabel('flares')}) in the air.  The wings spread out when slow and sweep back at high speed. Ceiling: 520 m.</p>
 ${
@@ -198,7 +199,11 @@ function pages() {
       html: `<p class="bdesc">${tr('F-14 Tomcat contra cazas Su-27, Su-30 y Su-35. Fija el blanco con el misil elegido y dispara; X suelta bengalas contra sus misiles.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })}</p>`,
       items: airMissions()
         .map((m, i) => [
-          `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${tr(SCENARIOS[m.scenario].name)} · F-14</span>`,
+          `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${tr(SCENARIOS[m.scenario].name)} · ${aircraftOf(
+            m,
+          )
+            .map(a => AIRCRAFT_INFO[a].short)
+            .join(' / ')}</span>`,
           () => openBrief(m),
         ])
         .concat(

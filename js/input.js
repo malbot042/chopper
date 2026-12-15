@@ -37,7 +37,7 @@ const ACTIONS = [
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
-  ['swap', 'KeyT', 'mision', 'En la base: cambiar de aeronave'],
+  ['swap', 'KeyT', 'mision', 'Cambiar de aeronave (la que dejas vuelve sola a la base)'],
 ].map(([id, code, group, label]) => ({ id, code, group, label }));
 const KEY_GROUPS = { vuelo: 'VUELO', armas: 'ARMAS', vista: 'VISTA', mision: 'MISIÓN' };
 const ACTION = Object.fromEntries(ACTIONS.map(a => [a.id, a]));

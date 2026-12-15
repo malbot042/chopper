@@ -100,7 +100,7 @@ function phaseMsg() {
 }
 // en la base, si la fase recomienda la otra aeronave, lo sugiere (el relevo es opcional)
 function relayMsg() {
-  if (!MISSION?.phases || missionDone || !canSwap()) return '';
+  if (!MISSION?.phases || missionDone || !atBase || !canSwap()) return '';
   const a = phaseAircraft();
   if (!a || a === AIRCRAFT) return '';
   return `FASE ${phaseReached + 1} · RECOMENDADO EL ${AC_SHORT[a]} · ${keyLabel('swap')} CAMBIA`;
@@ -417,6 +417,20 @@ function drawMissionMap(cv, m, a, live) {
     g.textAlign = 'center';
     g.fillText('UH-60', px(bh.pos.x), pz(bh.pos.z) - 10);
   }
+  if (live)
+    for (const f of ferries) {
+      // aeronaves que vuelven solas a la base (ferry.js)
+      g.fillStyle = '#ffd76a';
+      g.strokeStyle = '#000';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(px(f.pos.x), pz(f.pos.z), 5, 0, 7);
+      g.fill();
+      g.stroke();
+      g.font = 'bold 10px ui-monospace, monospace';
+      g.textAlign = 'center';
+      g.fillText(AC_SHORT[f.type], px(f.pos.x), pz(f.pos.z) - 9);
+    }
   if (live && !S.dead) {
     // nuestra aeronave
     g.save();
@@ -589,7 +603,7 @@ function checkMission(dt) {
         const next = phaseOf().aircraft;
         flashMsg(
           next && next !== AIRCRAFT
-            ? `FASE ${now} CUMPLIDA · RECOMENDADO: RELEVO DEL ${AC_SHORT[next]} EN LA BASE (${keyLabel('swap')})`
+            ? `FASE ${now} CUMPLIDA · RECOMENDADO EL ${AC_SHORT[next]} · ${keyLabel('swap')} CAMBIA`
             : `FASE ${now} CUMPLIDA · ${phaseMsg()}`,
           C.grn,
           5,
@@ -619,9 +633,11 @@ function checkMission(dt) {
 }
 
 // ---- Cambio de aeronave en la base ----
-// Posado en la base (o parado en la pista con el A-10), T cambia al otro aparato para seguir la misión.
-// La aeronave define física, modelo y armas, así que la página se recarga con la otra y el mismo
-// despliegue (#s=); el estado de la misión viaja en sessionStorage y se restaura al cargar.
+// En cualquier misión y en cualquier momento, T cambia de aeronave para seguir la misión. La que dejas
+// vuelve sola a la base (ferry.js) salvo que ya esté posada en ella; si la retomas antes de que llegue,
+// sigue donde esté. La aeronave define física, modelo y armas, así que la página se recarga con la otra
+// y el mismo despliegue (#s=); el estado de la misión (con el Black Hawk y la flota) viaja en
+// sessionStorage y se restaura al cargar.
 const HANDOVER_KEY = 'apache-a10:handover';
 // T cambia a la aeronave que recomienda la fase en curso o, si ya es esta, a la siguiente de la misión
 function otherAircraft() {
@@ -633,11 +649,40 @@ function otherAircraft() {
 }
 const otherName = () => AIRCRAFT_INFO[otherAircraft()].short;
 let handedOver = false;
-// no mientras el Black Hawk lleva rehenes: el cambio recarga la página y se perderían
-const canSwap = () =>
-  !!MISSION && !MISSION.aircraft && atBase && !bh.aboard.length && !missionDone && !S.dead && !menuMode;
+const canSwap = () => !!MISSION && !missionDone && !S.dead && !S.autorot && !menuMode;
 function swapAircraft() {
+  // la que dejas: en la base si está posada en ella; si no, el piloto automático la lleva de vuelta
+  const left = atBase
+    ? { where: 'base' }
+    : {
+        where: 'rtb',
+        pos: [S.pos.x, S.pos.y, S.pos.z],
+        yaw: S.yaw,
+        speed: PLANE ? S.speed : Math.hypot(S.vel.x, S.vel.z),
+        vy: S.vy,
+        phase: PLANE && S.onGround ? 'roll' : 'cruise',
+        armor: S.armor,
+        ammo: { ...ammo },
+      };
+  const fl = { ...fleet, [AIRCRAFT]: left };
+  for (const f of ferries) fl[f.type] = ferryState(f);
   const state = {
+    fleet: fl,
+    left: AIRCRAFT,
+    // Black Hawk: dónde está y qué hace, con los rehenes que lleva a bordo (por su índice en targets)
+    bh: {
+      state: bh.state,
+      pos: bh.pos.toArray(),
+      yaw: bh.yaw,
+      hp: bh.hp,
+      alive: bh.alive,
+      site: bh.site,
+      lz: bh.lz.toArray(),
+      timer: bh.timer,
+      ang: bh.ang,
+      spin: bh.spin,
+      aboard: bh.aboard.map(t => targets.indexOf(t)),
+    },
     id: MISSION.id,
     seed: LAYOUT_SEED,
     prefSite,
@@ -660,7 +705,13 @@ function swapAircraft() {
     },
     targets: targets
       .filter(t => !t.fighter)
-      .map(t => ({ alive: t.alive, state: t.state, x: t.group.position.x, z: t.group.position.z })),
+      .map(t => ({
+        alive: t.alive,
+        state: t.state,
+        x: t.group.position.x,
+        y: t.group.position.y,
+        z: t.group.position.z,
+      })),
     // combate aéreo: oleada, derribos y los cazas que siguen en el aire (se recrean en la otra aeronave)
     air: { i: waves.i, down: airDown, alive: targets.filter(t => t.fighter && t.alive).map(t => t.kind) },
     // desembarco: lanchas y tropas propias (landing.js)
@@ -681,14 +732,39 @@ function swapAircraft() {
   if (st && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED && st.targets.length === targets.length) {
     st.targets.forEach((s, i) => {
       const t = targets[i];
-      if (t.speed && s.alive) ((t.group.position.x = s.x), (t.group.position.z = s.z)); // camiones en marcha
+      // lo que se mueve sigue donde estaba: camiones en marcha, helicópteros, soldados y rehenes
+      if (s.alive && (t.speed || t.air || t.kind === 'soldado' || t.kind === 'rehén')) {
+        t.group.position.x = s.x;
+        t.group.position.z = s.z;
+        if (t.air && s.y != null) t.group.position.y = s.y;
+      }
       if (t.kind === 'rehén' && s.state === 'rescued') {
         t.state = 'rescued';
         t.alive = false;
         t.group.visible = false;
         t.mark.visible = false;
+      } else if (t.kind === 'rehén' && s.state === 'aboard') {
+        t.state = 'aboard';
+        t.group.visible = false;
       } else if (!s.alive) destroyTarget(t, true);
     });
+    if (st.bh) {
+      const b = st.bh;
+      Object.assign(bh, {
+        state: b.state,
+        yaw: b.yaw,
+        hp: b.hp,
+        alive: b.alive,
+        site: b.site,
+        timer: b.timer,
+        ang: b.ang,
+        spin: b.spin,
+        aboard: b.aboard.map(i => targets[i]).filter(t => t?.state === 'aboard'),
+      });
+      bh.pos.fromArray(b.pos);
+      bh.lz.fromArray(b.lz);
+      if (b.state === 'down') bh.body.rotation.z = 1.3;
+    }
     ({ missionTime, kills, rescued, losses } = st);
     dmgTaken = st.dmgTaken ?? 0;
     civHits = st.civHits ?? 0;
@@ -701,7 +777,37 @@ function swapAircraft() {
     }
     if (st.allies) alliesRestore(st.allies);
     if (st.prefSite != null && targets.some(t => t.site === st.prefSite)) setPref(st.prefSite);
-    flashMsg(`${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}`, C.yel, 3);
+    flashMsg(
+      `${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}${
+        st.fleet?.[st.left]?.where === 'rtb' ? ` · EL ${AC_SHORT[st.left]} VUELVE A LA BASE` : ''
+      }`,
+      C.yel,
+      3.5,
+    );
+  }
+  // flota (ferry.js): esta aeronave, si venía de vuelta, sigue donde estaba; las demás que vuelven, en vuelo
+  if (st?.fleet && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED) {
+    for (const a of FLEET) {
+      const f = st.fleet[a];
+      if (!f || f.where !== 'rtb') continue;
+      if (a !== AIRCRAFT) {
+        addFerry(a, f);
+        fleet[a] = { where: 'rtb' };
+        continue;
+      }
+      S.pos.fromArray(f.pos);
+      S.yaw = f.yaw;
+      S.armor = f.armor ?? 100;
+      if (f.ammo) Object.assign(ammo, f.ammo);
+      if (PLANE) {
+        S.onGround = f.phase === 'roll';
+        S.speed = S.onGround ? f.speed : Math.max(f.speed, P.minSpeed);
+        S.vy = 0;
+        if (S.onGround) S.pos.y = RW.y + 1.1;
+      } else S.vel.set(-Math.sin(f.yaw) * f.speed, 0, -Math.cos(f.yaw) * f.speed);
+      camPos.set(S.pos.x + Math.sin(S.yaw) * 30, S.pos.y + 25, S.pos.z + Math.cos(S.yaw) * 30);
+      camLook.copy(S.pos);
+    }
   }
 }
 // objetivo preferente elegido en la ficha antes de despegar (#p=)

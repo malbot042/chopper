@@ -251,7 +251,6 @@ const EN = {
   'Cámara térmica (FLIR)': 'Thermal camera (FLIR)',
   'Zoom del minimapa': 'Minimap zoom',
   'Objetivos y mapa': 'Objectives and map',
-  'En la base: cambiar de aeronave': 'At base: switch aircraft',
   'Pausa y menú': 'Pause and menu',
   'Flechas · AvPág / RePág': 'Arrows · PgDn / PgUp',
   'Alternativas a avanzar/girar y subir/bajar': 'Alternatives for forward/turn and climb/descend',
@@ -374,6 +373,9 @@ const EN = {
   APÓYALAS: 'SUPPORT THEM',
   'TROPAS EN LA PLAYA': 'TROOPS ON THE BEACH',
   'DESTRUYE LAS DEFENSAS': 'DESTROY THE DEFENSES',
+  // ---- cambio de aeronave en cualquier momento (ferry.js)
+  'Cambiar de aeronave (la que dejas vuelve sola a la base)': 'Switch aircraft (the one you leave flies back to base)',
+  'REPARADO Y REARMADO': 'REPAIRED AND REARMED',
 };
 // los mismos, en mayúsculas (los nombres de misión y de grupo salen así en los avisos)
 const EN_UP = Object.fromEntries(Object.entries(EN).map(([k, v]) => [k.toUpperCase(), v.toUpperCase()]));
@@ -397,6 +399,8 @@ const EN_PATTERNS = [
   [/^RECOMENDADO EL (.+)$/, '$1 RECOMMENDED'],
   [/^RECOMENDADO: RELEVO DEL (.+) EN LA BASE \((\S+)\)$/, 'RECOMMENDED: SWITCH TO THE $1 AT BASE ($2)'],
   [/^RELEVO EN (.+)$/, 'NOW FLYING THE $1'],
+  [/^EL (.+) VUELVE A LA BASE$/, 'THE $1 RETURNS TO BASE'],
+  [/^(\S+) EN LA BASE$/, '$1 AT BASE'],
   [/^PREFERENTE: (.+)$/, (_, g) => 'PRIORITY: ' + trSeg(g)],
   [/^RUMBO (\d+)°$/, 'HEADING $1°'],
   [/^VIENTO DEL (\S+) (\d+) m\/s$/, (_, d, v) => `WIND FROM THE ${DIR_EN[d] ?? d} ${v} m/s`],

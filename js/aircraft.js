@@ -246,6 +246,7 @@ add(
 );
 add(new THREE.BoxGeometry(1.75, 0.05, 0.5), olive, 0, 0.32, 7.85);
 const tailRotor = new THREE.Group();
+tailRotor.name = 'tailRotor';
 tailRotor.position.set(-0.16, 1.85, 7.75);
 body.add(tailRotor);
 add(alongX(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 10)), dark, 0, 0, 0, tailRotor);
@@ -258,6 +259,7 @@ for (const a of [0, 0.95, Math.PI, Math.PI + 0.95]) {
 // Mástil, rotor principal de 4 palas y radar Longbow (disco sobre el buje)
 add(new THREE.CylinderGeometry(0.1, 0.12, 0.6, 10), dark, 0, 1.3, 0.1);
 const rotor = new THREE.Group();
+rotor.name = 'rotor'; // (por el nombre lo encuentran las copias: ferry.js)
 rotor.position.set(0, 1.6, 0.1);
 body.add(rotor);
 add(new THREE.CylinderGeometry(0.3, 0.32, 0.18, 12), dark, 0, 0, 0, rotor);
