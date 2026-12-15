@@ -42,6 +42,7 @@ renderer.setAnimationLoop(() => {
     bhStep(STEP);
     alliesStep(STEP);
     ferryStep(STEP);
+    wingStep(STEP);
     eventsStep(STEP);
     civiliansStep(STEP);
     acc -= STEP;
@@ -95,5 +96,6 @@ renderer.setAnimationLoop(() => {
   drawPanel(alt, speed, hdg);
   drawAirHud();
   updateBhMark();
+  updateWingMark();
   renderFrame();
 });

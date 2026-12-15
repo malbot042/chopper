@@ -451,8 +451,18 @@ obstacles.push({ x: PARK.x, z: PARK.z, hw: 3, hd: 4, h: BASE_Y + 3.2 });
 // ---- A-10 Thunderbolt II (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
 function buildA10() {
   const g = new THREE.Group();
-  const grey = camoMat('#ffffff', 0.5, 0.7);
-  const grey2 = camoMat('#d2d2d2', 0.5, 0.75);
+  // en el Pacífico, librea de escuadrón (gris claro, morro y derivas negros; ver a10Details); en los
+  // demás escenarios, camuflaje
+  const grey = A10_LIVERY
+    ? new THREE.MeshStandardMaterial({ color: '#d3d5d2', roughness: 0.62, metalness: 0.18 })
+    : camoMat('#ffffff', 0.5, 0.7);
+  const grey2 = A10_LIVERY
+    ? new THREE.MeshStandardMaterial({ color: '#c2c5c2', roughness: 0.66, metalness: 0.18 })
+    : camoMat('#d2d2d2', 0.5, 0.75);
+  const finMat = A10_LIVERY
+      ? new THREE.MeshStandardMaterial({ color: '#1b1d20', roughness: 0.55, metalness: 0.25 })
+      : grey2,
+    tipMat = A10_LIVERY ? new THREE.MeshStandardMaterial({ color: '#e8a91c', roughness: 0.5, metalness: 0.15 }) : grey;
   const darkG = new THREE.MeshStandardMaterial({ color: '#2b2f31', roughness: 0.6, metalness: 0.4 });
   const put = (geo, mat, x, y, z) => add(geo, mat, x, y, z, g);
   // fuselaje: morro redondeado y cono de cola
@@ -498,8 +508,8 @@ function buildA10() {
   // estabilizador horizontal y dos derivas en los extremos
   put(new THREE.BoxGeometry(4.6, 0.12, 1.1), grey2, 0, 0.25, 5.05);
   for (const s of [-1, 1]) {
-    put(new THREE.BoxGeometry(0.12, 2.0, 1.25), grey2, s * 2.3, 0.95, 5.1);
-    put(new THREE.BoxGeometry(0.14, 0.12, 1.3), grey, s * 2.3, 1.95, 5.15);
+    put(new THREE.BoxGeometry(0.12, 2.0, 1.25), finMat, s * 2.3, 0.95, 5.1);
+    put(new THREE.BoxGeometry(0.14, 0.12, 1.3), tipMat, s * 2.3, 1.95, 5.15);
   }
   bakeCamo(g);
   g.traverse(o => (o.castShadow = true));
@@ -833,7 +843,8 @@ function buildF14() {
   return g;
 }
 // ---- Detalles del A-10 y del Apache: insignias de baja visibilidad, rótulos y líneas de paneles ----
-// letras de cola del A-10 según el escenario (unidad ficticia)
+// letras de cola del A-10 según el escenario (unidad ficticia); en el Pacífico, librea de escuadrón
+const A10_LIVERY = MISSION?.scenario === 'pacifico';
 const TAIL_CODE = { desierto: 'DT', selva: 'SV', nieve: 'NV', pacifico: 'PC' }[MISSION?.scenario] ?? 'DT';
 let A10_DECALS = null;
 function a10Details(g) {
@@ -846,7 +857,8 @@ function a10Details(g) {
   for (const s of [-1, 1]) {
     // insignia en el costado, tras el ala; letras de cola y matrícula por fuera de cada deriva
     decalOn(g, lowVisInsignia(), 0.8, 0.4, s * 0.74, 0.05, 0.95, (s * Math.PI) / 2);
-    decalOn(g, D.code, 0.85, 0.53, s * 2.37, 1.3, 5.1, (s * Math.PI) / 2);
+    if (A10_LIVERY) decalOn(g, f14Decals().skull, 1.0, 1.0, s * 2.37, 1.15, 5.1, (s * Math.PI) / 2);
+    else decalOn(g, D.code, 0.85, 0.53, s * 2.37, 1.3, 5.1, (s * Math.PI) / 2);
     decalOn(g, D.serial, 0.9, 0.17, s * 2.37, 0.75, 5.1, (s * Math.PI) / 2);
     decalOn(g, D.num, 0.5, 0.19, s * 0.735, 0.12, -3.0, (s * Math.PI) / 2); // en el morro
     // ala: línea de flaps, división de los alerones y del borde de ataque
@@ -855,9 +867,46 @@ function a10Details(g) {
     seamOn(g, s * 0.8, -1.1 + 0.2 - 0.3, s * 5.9, -1.1 + (0.55 * 5.15) / 5.25 + 0.2 - 0.3, -0.195);
     for (const x of [2.2, 4.2]) seamOn(g, s * x, te(x) - 0.38, s * x, te(x), -0.195);
   }
+  if (A10_LIVERY) a10Livery(g);
   // insignia sobre el ala izquierda y bajo la derecha
   decalOn(g, lowVisInsignia(), 1.2, 0.6, -4.2, -0.19, -0.31, 'up');
   decalOn(g, lowVisInsignia(), 1.2, 0.6, 4.2, -0.385, -0.31, 'up').rotation.x = Math.PI / 2;
+}
+// librea del Pacífico: panel antirreflejos negro del morro hasta la cabina, número 103 en el morro,
+// franja amarilla en el costado, calavera en los motores y paneles verdosos en las alas
+function a10Livery(g) {
+  const black = new THREE.MeshStandardMaterial({ color: '#1b1d20', roughness: 0.55, metalness: 0.25 }),
+    R = 0.735,
+    top = 1.25; // de lo alto hacia cada costado (rad)
+  add(new THREE.SphereGeometry(R, 18, 8, Math.PI, Math.PI, 0, top), black, 0, 0, -3.5, g).scale.set(1, 1.08, 1);
+  add(
+    alongZ(new THREE.CylinderGeometry(R, R, 1.7, 18, 1, true, Math.PI - top, top * 2)),
+    black,
+    0,
+    0,
+    -2.65,
+    g,
+  ).scale.set(1, 1.08, 1);
+  const num = textDecal('103', 256, 96, 'bold 70px Arial, sans-serif', '#1b1b1b'),
+    stripe = decalMat(
+      decalTex(512, 32, x => {
+        x.fillStyle = '#141414';
+        x.fillRect(0, 0, 512, 32);
+        x.fillStyle = '#f0b11c';
+        x.fillRect(4, 8, 504, 16);
+      }),
+    ),
+    panelMat = new THREE.MeshStandardMaterial({ color: '#aab79f', roughness: 0.7 });
+  for (const s of [-1, 1]) {
+    decalOn(g, num, 0.55, 0.2, s * 0.745, -0.18, -3.2, (s * Math.PI) / 2);
+    decalOn(g, stripe, 2.6, 0.1, s * 0.745, 0.2, -0.45, (s * Math.PI) / 2);
+    decalOn(g, f14Decals().skull, 0.6, 0.6, s * 1.8, 0.98, 2.3, (s * Math.PI) / 2);
+    for (const [x, z] of [
+      [2.3, -0.95],
+      [4.9, -0.75],
+    ])
+      add(new THREE.BoxGeometry(0.7, 0.01, 0.32), panelMat, s * x, -0.195, z, g).castShadow = false;
+  }
 }
 function apacheDetails(b) {
   const army = textDecal('U.S. ARMY', 512, 80, 'bold 64px Arial, sans-serif', 'rgba(22,24,20,.9)'),

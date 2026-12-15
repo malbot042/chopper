@@ -128,6 +128,12 @@
   /* F-14: HUD aire-aire (airhud.js), bajo el panel y los marcadores */
   #airHud { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9; pointer-events: none; display: none; }
   body.at-title #airHud { display: none !important; }
+  /* pareja (wingman.js): rombo azul con la distancia */
+  #wingMark { position: fixed; z-index: 9; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center;
+              color: #9fe2ff; font: bold 11px ui-monospace, monospace; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  #wingMark i { display: block; width: 10px; height: 10px; margin: 0 auto 3px; border: 2px solid #7fd8ff; transform: rotate(45deg); }
+  #wingMark.edge i { width: 0; height: 0; border: 8px solid transparent; border-bottom: 13px solid #7fd8ff; border-top: 0; }
+  body.at-title #wingMark { display: none !important; }
   /* Black Hawk aliado: rombo blanco con su blindaje; rojo y parpadeando si le disparan */
   #bhMark { position: fixed; z-index: 9; display: none; pointer-events: none; transform: translate(-50%, -50%); text-align: center;
             color: #e8f4ff; font: bold 11px ui-monospace, monospace; text-shadow: 0 0 3px #000, 0 0 3px #000; --c: #e8f4ff; }
@@ -287,6 +293,7 @@
 <script src="js/basedefense.js"></script>
 <script src="js/landing.js"></script>
 <script src="js/ferry.js"></script>
+<script src="js/wingman.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/daylight.js"></script>

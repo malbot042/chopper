@@ -56,6 +56,7 @@ const helpHtml = () => `<div class="help">
 <p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (${keyLabel('flares')})</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
 <p><b>Calidad automática.</b> Si los fps bajan de 50, el juego rebaja la resolución y la vegetación, y las recupera cuando va sobrado. Se desactiva en Opciones.</p>
 <p><b>Radio.</b> Los avisos importantes se oyen por radio (síntesis de voz del navegador); se desactiva en Opciones › VOZ DE RADIO.</p>
+<p><b>Pareja.</b> En la ficha de la misión, PAREJA: que te acompañe otra aeronave de tu tipo (vuela en formación y ataca lo que tengas cerca) o ser el punto de un líder que va a por los objetivos de la fase. Rombo azul en pantalla, punto azul en el minimapa.</p>
 <p><b>De noche.</b> El foco y las luces de navegación te delatan: salen apagadas y se encienden con ${keyLabel('lights')}. A oscuras el enemigo te ve más tarde y apunta peor. ${keyLabel('nvg')}: visión nocturna (verde), que aclara la escena; ${keyLabel('flir')}: cámara térmica.</p>
 <p><b>Meteorología.</b> Con viento, los cohetes y las bombas derivan (las retículas lo corrigen). En las tormentas se ve poco: acércate más o usa la cámara térmica.</p>
 <p><b>Colisiones.</b> Cualquier choque con un árbol, un edificio u otro obstáculo destruye la aeronave. El Apache puede posarse encima de un tejado, pero no sobre un árbol.</p>
@@ -81,6 +82,7 @@ const helpHtmlEN = () => `<div class="help">
 <p><b>SAM missiles.</b> Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.</p>
 <p><b>Auto quality.</b> If the frame rate drops below 50 fps, the game lowers the resolution and the vegetation, and restores them when there is headroom. Turn it off in Options.</p>
 <p><b>Radio.</b> Important alerts are spoken over the radio (the browser's speech synthesis); turn it off in Options › RADIO VOICE.</p>
+<p><b>Wingman.</b> In the mission briefing, WINGMAN: have another aircraft of your type fly with you (it holds formation and attacks what is near you) or be the wingman of a lead who goes after the phase's objectives. Blue diamond on screen, blue dot on the minimap.</p>
 <p><b>At night.</b> The searchlight and navigation lights give you away: they start off and ${keyLabel('lights')} turns them on. Flying dark, the enemy spots you later and aims worse. ${keyLabel('nvg')}: night vision (green), which brightens the scene; ${keyLabel('flir')}: thermal camera.</p>
 <p><b>Weather.</b> Wind makes rockets and bombs drift (the reticles account for it). Visibility is poor in storms: get closer or use the thermal camera.</p>
 <p><b>Damage.</b> With little armor left the engine loses power. If the Apache runs out of armor in the air, it autorotates: set it down gently on flat ground and the crew survives.</p>
@@ -233,6 +235,15 @@ function pages() {
           `${tr('DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
           () => startMission(briefMission.id, a, briefSeed, briefPref),
         ]),
+        // pareja (wingman.js): sin ella, te acompaña una o eres el punto y lidera la IA
+        [
+          `${tr('PAREJA')} <span class="val">${tr(WING_MODES[settings.wing])}</span>`,
+          () => {
+            settings.wing = (settings.wing + 1) % WING_MODES.length;
+            saveSettings();
+            go('brief', aircraftOf(briefMission).length);
+          },
+        ],
         [tr('VOLVER'), backFromBrief],
       ],
     },

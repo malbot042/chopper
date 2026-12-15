@@ -376,6 +376,17 @@ const EN = {
   // ---- cambio de aeronave en cualquier momento (ferry.js)
   'Cambiar de aeronave (la que dejas vuelve sola a la base)': 'Switch aircraft (the one you leave flies back to base)',
   'REPARADO Y REARMADO': 'REPAIRED AND REARMED',
+  // pareja
+  'TE ACOMPAÑA': 'ESCORTED',
+  'ERES EL PUNTO': "YOU'RE THE WINGMAN",
+  PAREJA: 'WINGMAN',
+  LÍDER: 'LEAD',
+  'LÍDER EN EL AIRE': 'LEAD AIRBORNE',
+  'SÍGUELO Y CÚBRELO': 'FOLLOW AND COVER',
+  'PAREJA EN FORMACIÓN': 'WINGMAN IN FORMATION',
+  CÚBREME: 'COVER ME',
+  'LÍDER: TE HAS SEPARADO': "LEAD: YOU'VE STRAYED",
+  'VUELVE A LA FORMACIÓN': 'REJOIN THE FORMATION',
   // luces y visión nocturna
   'Visión nocturna': 'Night vision',
   'Foco y luces de navegación (de noche te delatan)': 'Searchlight and navigation lights (at night they give you away)',
@@ -439,6 +450,8 @@ const EN = {
 const EN_UP = Object.fromEntries(Object.entries(EN).map(([k, v]) => [k.toUpperCase(), v.toUpperCase()]));
 const DIR_EN = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SO: 'SW', O: 'W', NO: 'NW' };
 const EN_PATTERNS = [
+  [/^LÍDER: VOY A POR (.+)$/, 'LEAD: GOING FOR $1'],
+  [/^PAREJA: ATACO (.+)$/, 'WINGMAN: ENGAGING $1'],
   [/^(\d+) REHENES PERDIDOS$/, '$1 HOSTAGES LOST'],
   [/^(\d+) REHENES A BORDO$/, '$1 HOSTAGES ABOARD'],
   [/^(\d+) REHENES A SALVO$/, '$1 HOSTAGES RESCUED'],

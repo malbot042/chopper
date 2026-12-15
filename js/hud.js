@@ -518,6 +518,18 @@ function drawMinimap() {
     ctx.fill();
     ctx.stroke();
   }
+  // la pareja (wingman.js): punto azul
+  const wp = wingMarkPos();
+  if (wp) {
+    const [x, y] = toMM(wp.x, wp.z);
+    if (x > -4 && y > -4 && x < MM + 4 && y < MM + 4) {
+      ctx.fillStyle = '#7fd8ff';
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
   // base: si queda fuera, una flecha verde en el borde señala hacia ella
   const [bx, by] = toMM(BASE.x, BASE.z);
   const inside = bx > 6 && by > 6 && bx < MM - 6 && by < MM - 6;
