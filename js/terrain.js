@@ -57,6 +57,11 @@ function seaTexture() {
   t.anisotropy = 8;
   return t;
 }
+// capas planas casi coplanarias (aguas, arena, tierra, ríos, carretera, pista): unos cm de separación
+// no bastan al subir (el búfer de profundidad pierde precisión y salen rayas), así que cada capa se
+// adelanta con polygonOffset según su orden
+const layer = (mat, k) =>
+  Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -4 * k });
 const GROUND = 8000; // el suelo visible llega mucho más allá de la zona de juego
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(GROUND, GROUND),
@@ -79,9 +84,13 @@ if (SC.island) {
     m.receiveShadow = true;
     scene.add(m);
   };
-  flat(islandOutline(14), new THREE.MeshStandardMaterial({ color: '#5fa9b8', roughness: 0.3 }), 0.01); // aguas someras
-  flat(islandOutline(0), new THREE.MeshStandardMaterial({ color: SC.sand, roughness: 1 }), 0.02);
-  flat(islandOutline(-34), new THREE.MeshStandardMaterial({ map: groundTexture(1 / 50), roughness: 1 }), 0.03);
+  flat(islandOutline(14), layer(new THREE.MeshStandardMaterial({ color: '#5fa9b8', roughness: 0.3 }), 1), 0.01); // aguas someras
+  flat(islandOutline(0), layer(new THREE.MeshStandardMaterial({ color: SC.sand, roughness: 1 }), 2), 0.02);
+  flat(
+    islandOutline(-34),
+    layer(new THREE.MeshStandardMaterial({ map: groundTexture(1 / 50), roughness: 1 }), 3),
+    0.03,
+  );
 }
 
 // agua: río (selva) y lagos helados (tundra); son solo decorado
@@ -121,7 +130,10 @@ if (SC.river) {
   geo.computeVertexNormals();
   const river = new THREE.Mesh(
     geo,
-    new THREE.MeshStandardMaterial({ color: '#3e6f78', roughness: 0.15, metalness: 0.3, side: THREE.DoubleSide }),
+    layer(
+      new THREE.MeshStandardMaterial({ color: '#3e6f78', roughness: 0.15, metalness: 0.3, side: THREE.DoubleSide }),
+      4,
+    ),
   );
   river.receiveShadow = true;
   scene.add(river);
@@ -129,7 +141,7 @@ if (SC.river) {
 for (const [x, z, rx, rz] of SC.lakes ?? []) {
   const lake = new THREE.Mesh(
     new THREE.CircleGeometry(1, 40),
-    new THREE.MeshStandardMaterial({ color: '#cfe3ee', roughness: 0.12, metalness: 0.2 }),
+    layer(new THREE.MeshStandardMaterial({ color: '#cfe3ee', roughness: 0.12, metalness: 0.2 }), 4),
   );
   lake.rotation.x = -Math.PI / 2;
   lake.scale.set(rx, rz, 1);
@@ -147,14 +159,15 @@ const ROAD_X = SC.carrier ? BASE0.x : BASE.x,
   ROAD_START = SC.island ? ISLAND.z - ISLAND.rz + 30 : -WORLD / 2;
 const road = new THREE.Mesh(
   new THREE.PlaneGeometry(8, ROAD_END - ROAD_START),
-  new THREE.MeshStandardMaterial({ color: '#4a4844', roughness: 1 }),
+  layer(new THREE.MeshStandardMaterial({ color: '#4a4844', roughness: 1 }), 5),
 );
 road.rotation.x = -Math.PI / 2;
 road.position.set(ROAD_X, 0.05, (ROAD_END + ROAD_START) / 2);
 road.receiveShadow = true;
 scene.add(road);
+const roadLineMat = layer(new THREE.MeshBasicMaterial({ color: '#e8e2c8' }), 6);
 for (let z = ROAD_START; z < ROAD_END; z += 8) {
-  const l = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 3), new THREE.MeshBasicMaterial({ color: '#e8e2c8' }));
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 3), roadLineMat);
   l.rotation.x = -Math.PI / 2;
   l.position.set(ROAD_X, 0.06, z);
   scene.add(l);
@@ -171,14 +184,15 @@ if (SC.river)
 // pista para el A-10, fuera de la base
 const runway = new THREE.Mesh(
   new THREE.PlaneGeometry(RW.w, RW.len),
-  new THREE.MeshStandardMaterial({ color: '#3f3e3b', roughness: 0.95 }),
+  layer(new THREE.MeshStandardMaterial({ color: '#3f3e3b', roughness: 0.95 }), 5),
 );
 runway.rotation.x = -Math.PI / 2;
 runway.position.set(RW.x, RW.y + 0.05, RW.z);
 runway.receiveShadow = true;
 scene.add(runway);
+const rwLineMat = layer(new THREE.MeshBasicMaterial({ color: '#efeadb' }), 6);
 for (let z = RW.z - RW.len / 2 + 14; z < RW.z + RW.len / 2 - 14; z += 12) {
-  const l = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 6), new THREE.MeshBasicMaterial({ color: '#efeadb' }));
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 6), rwLineMat);
   l.rotation.x = -Math.PI / 2;
   l.position.set(RW.x, RW.y + 0.06, z);
   scene.add(l);
@@ -186,7 +200,7 @@ for (let z = RW.z - RW.len / 2 + 14; z < RW.z + RW.len / 2 - 14; z += 12) {
 for (const e of [-1, 1])
   for (let i = -2; i <= 2; i++) {
     // marcas de umbral
-    const l = new THREE.Mesh(new THREE.PlaneGeometry(1, 7), new THREE.MeshBasicMaterial({ color: '#efeadb' }));
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(1, 7), rwLineMat);
     l.rotation.x = -Math.PI / 2;
     l.position.set(RW.x + i * 2.4, RW.y + 0.06, RW.z + e * (RW.len / 2 - 5));
     scene.add(l);
