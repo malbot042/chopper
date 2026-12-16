@@ -237,8 +237,9 @@ const EN = {
   'Girar a la derecha': 'Turn right',
   'Apache: subir · A-10: acelerar': 'Apache: climb · A-10: throttle up',
   'Apache: bajar · A-10: frenar': 'Apache: descend · A-10: throttle down',
-  'Apache: desplazarse a la izquierda · F-14: tonel a la izquierda': 'Apache: strafe left · F-14: barrel roll left',
-  'Apache: desplazarse a la derecha · F-14: tonel a la derecha': 'Apache: strafe right · F-14: barrel roll right',
+  'Apache: desplazarse a la izquierda · aviones: tonel a la izquierda':
+    'Apache: strafe left · planes: barrel roll left',
+  'Apache: desplazarse a la derecha · aviones: tonel a la derecha': 'Apache: strafe right · planes: barrel roll right',
   Disparar: 'Fire',
   'Siguiente arma (Mayús: anterior)': 'Next weapon (Shift: previous)',
   Cañón: 'Cannon',

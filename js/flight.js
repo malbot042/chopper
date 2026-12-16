@@ -185,11 +185,13 @@ const GEAR_Y = 1.1,
   LAND_SPEED = P.land ?? 42;
 let outOfZone = false,
   overRunway = false;
-// F-14: tonel (Q a la izquierda, E a la derecha). Una vuelta completa sobre su eje que acaba nivelado,
+// Aviones (F-14 y A-10): tonel (Q a la izquierda, E a la derecha). Una vuelta completa sobre su eje que acaba nivelado,
 // con un desplazamiento lateral: las balas enemigas fallan más mientras dura y, con bengalas (X) en el
 // aire, los misiles se van tras ellas (enemies.js, rolling()).
-const ROLL_TIME = 1.1,
-  ROLL_CD = 1.2; // s que dura y espera tras acabar
+// El A-10, más pesado, lo hace más despacio y se desplaza menos.
+const ROLL_TIME = F14 ? 1.1 : 1.5,
+  ROLL_CD = 1.2, // s que dura y espera tras acabar
+  ROLL_SLIDE = F14 ? 16 : 12; // m/s de desplazamiento lateral en mitad del tonel
 let rollT = 0,
   rollDir = 0,
   rollCd = 0;
@@ -216,7 +218,7 @@ function barrelRoll(dt) {
     e = k * k * (3 - 2 * k); // entra y sale suave
   S.roll = rollDir * Math.PI * 2 * e;
   // se desplaza hacia el lado del giro
-  S.pos.addScaledVector(right, -rollDir * 16 * Math.sin(Math.PI * k) * dt);
+  S.pos.addScaledVector(right, -rollDir * ROLL_SLIDE * Math.sin(Math.PI * k) * dt);
   if (rollT === 0) S.roll = 0; // acaba nivelado
   return true;
 }
@@ -349,7 +351,7 @@ function stepPlane(dt) {
       if (Math.abs(d) > 0.2) turn = Math.sign(d);
     }
   }
-  if (F14 && barrelRoll(dt))
+  if (barrelRoll(dt))
     S.yawVel = 0; // en el tonel mantiene el rumbo
   else {
     S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, F14 ? 4 : 1.6, dt); // alabeo progresivo: el viraje entra y sale suave
