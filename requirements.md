@@ -939,7 +939,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Minimapa:**
   - 110 px, con el norte arriba.
   - **Por defecto, el mapa entero** (100 %, 4 km de lado, centrado en el mundo), con la aeronave en su sitio e iconos más pequeños.
-  - **M amplía 5 veces**, cada vez a la mitad de lado (×2, ×4, ×8, ×16 y ×32: de 2 km a 125 m), centrado en la aeronave; la sexta pulsación vuelve al mapa entero.
+  - **M amplía 5 veces**, cada vez a la mitad de lado (×2, ×4, ×8, ×16 y ×32: de 2 km a 125 m), centrado en la aeronave; la sexta pulsación vuelve al mapa entero. **Mayús + M** aleja un paso (desde el mapa entero salta al más cercano).
   - Abajo a la izquierda, el aumento (100 % o ×N con el lado) y la tecla.
   - Fondo pre-renderizado: suelo, agua, pueblos y pista (en el portaaviones, sobre la cubierta).
   - Iconos de los objetivos:
@@ -1055,7 +1055,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Zoom de la cámara | Z | Vista |
 | Cámara térmica | V | Vista |
 | Visión nocturna | N | Vista |
-| Zoom del minimapa | M | Vista |
+| Zoom del minimapa (Mayús: alejar) | M (Mayús + M aleja) | Vista |
 | Objetivos y mapa | O | Misión |
 | Cambiar de aeronave | T | Misión |
 | Opciones del entrenamiento | I | Misión |

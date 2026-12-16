@@ -39,7 +39,7 @@ const ACTIONS = [
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
   ['nvg', 'KeyN', 'vista', 'Visión nocturna'],
   ['lights', 'KeyH', 'vuelo', 'Foco y luces de navegación (de noche te delatan)'],
-  ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa'],
+  ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa (Mayús: alejar)'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
   ['swap', 'KeyT', 'mision', 'Cambiar de aeronave (la que dejas vuelve sola a la base)'],
   ['train', 'KeyI', 'mision', 'Opciones del entrenamiento'],
@@ -194,7 +194,8 @@ function press(code, shift = false) {
 function act(code, shift = false) {
   const e = { code, shiftKey: shift };
   if (e.code === 'KeyO') objOpen = !objOpen;
-  if (e.code === 'KeyM') mapZoomIdx = (mapZoomIdx + 1) % MAP_ZOOMS.length;
+  // M acerca el minimapa un paso; Mayús + M lo aleja (los dos dan la vuelta: del más cerca al mapa entero y al revés)
+  if (e.code === 'KeyM') mapZoomIdx = (mapZoomIdx + (e.shiftKey ? MAP_ZOOMS.length - 1 : 1)) % MAP_ZOOMS.length;
   if (e.code === 'KeyC') {
     camMode = (camMode + 1) % 3;
     flashMsg(CAM_NAMES[camMode], C.yel, 1.2);

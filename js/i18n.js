@@ -297,7 +297,7 @@ const EN = {
   'Cambiar de cámara': 'Switch camera',
   'Zoom de la cámara': 'Camera zoom',
   'Cámara térmica (FLIR)': 'Thermal camera (FLIR)',
-  'Zoom del minimapa': 'Minimap zoom',
+  'Zoom del minimapa (Mayús: alejar)': 'Minimap zoom (Shift: zoom out)',
   'Objetivos y mapa': 'Objectives and map',
   'Pausa y menú': 'Pause and menu',
   'Flechas · AvPág / RePág': 'Arrows · PgDn / PgUp',
