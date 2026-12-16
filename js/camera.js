@@ -18,10 +18,9 @@ const TOUCH_FOV = 72,
   TOUCH_ZOOM = 1.2;
 // teclado numérico: mirar alrededor en la cámara de persecución. Ángulo respecto al morro, positivo a la
 // izquierda (mismo convenio que el rumbo); 5 mira al suelo desde encima de la aeronave.
-// Sin control manual, mientras se mantiene la tecla (al soltar vuelve al frente); con control manual
-// (opción, Mayús o Bloq Mayús, ver manualMode) en el momento de pulsarla, la vista se queda hasta volver
-// al frente con 8 (o pulsar otra sin control manual), aunque luego se suelte Mayús. Se borra también al
-// quitar el control manual fijo (opción o Bloq Mayús).
+// Según Bloq Num (no depende del modo de pilotaje): activo, la vista elegida se queda hasta volver al
+// frente con 8; apagado, solo mientras se mantiene la tecla. Pulsar Bloq Num vuelve al frente.
+// numLockOn lo deduce input.js de cada pulsación del bloque (con Bloq Num, una cifra; sin él, flechas).
 const LOOK_KEYS = [
   ['Numpad5', 'down'],
   ['Numpad8', 0],
@@ -35,9 +34,8 @@ const LOOK_KEYS = [
 ];
 let lookOff = 0,
   lookDown = 0, // 0…1: mezcla hacia la vista del suelo
-  lookLatch = null, // vista fijada en control manual
-  lookPrev, // tecla del cuadro anterior (para ver cuándo se pulsa una nueva)
-  holdPrev = false; // control manual fijo en el cuadro anterior
+  lookLatch = null, // vista fijada (con Bloq Num)
+  lookPrev; // tecla del cuadro anterior (para ver cuándo se pulsa una nueva)
 const _lookV = new THREE.Vector3();
 function updateCamera(dt) {
   const touch = document.body.classList.contains('touch');
@@ -50,12 +48,9 @@ function updateCamera(dt) {
   camYaw += shortTurn(camYaw, camMode ? S.yaw : 0) * (1 - Math.exp(-(camMode === 2 ? 2.2 : camMode ? 2 : 3) * dt));
   let desired, target, k, viewFar;
   const pressed = LOOK_KEYS.find(([k]) => held(k))?.[1];
-  // se decide al pulsar, no en cada cuadro: con Mayús, la vista no se pierde al soltarla
-  if (pressed !== undefined && pressed !== lookPrev) lookLatch = manualMode() && pressed !== 0 ? pressed : null;
-  const hold = !isTouch() && (settings.attHold || capsOn);
-  if (holdPrev && !hold) lookLatch = null;
+  if (pressed !== undefined && pressed !== lookPrev) lookLatch = numLockOn && pressed !== 0 ? pressed : null;
+  if (numLockHit) lookLatch = numLockHit = null;
   lookPrev = pressed;
-  holdPrev = hold;
   const look = pressed ?? lookLatch ?? 0;
   if (look !== 'down') lookOff += shortTurn(lookOff, look) * (1 - Math.exp(-6 * dt));
   lookDown = THREE.MathUtils.damp(lookDown, look === 'down' ? 1 : 0, 5, dt);

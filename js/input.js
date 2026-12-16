@@ -140,8 +140,14 @@ let rebinding = null; // acción esperando su tecla nueva (página TECLADO)
 // Se deduce de las letras (mayúscula sin Mayús, o minúscula con ella) y, entre letra y letra, se
 // alterna al pulsar la propia tecla.
 let capsOn = false;
+// Bloq Num, también de la propia pulsación (getModifierState tampoco es fiable): con él, las teclas del
+// bloque dan cifras; sin él, flechas, Inicio, Fin… (cámara: la vista elegida se queda o no, camera.js)
+let numLockOn = false,
+  numLockHit = false; // se pulsó Bloq Num (la cámara vuelve al frente)
 function readCaps(e) {
   if (e.type !== 'keydown') return;
+  if (/^Numpad\d$/.test(e.code)) numLockOn = /^\d$/.test(e.key);
+  if (e.code === 'NumLock') numLockHit = true;
   if (e.code === 'CapsLock') {
     if (!e.repeat) capsOn = !capsOn;
   } else if (/^Key[A-Z]$/.test(e.code) && e.key.length === 1 && e.key.toLowerCase() !== e.key.toUpperCase())

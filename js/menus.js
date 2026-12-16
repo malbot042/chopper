@@ -72,7 +72,7 @@ const helpHtml = () => `<div class="help">
 ${
   isTouch()
     ? ''
-    : `<p><b>Control manual</b> (teclado). Por defecto las tres aeronaves se estabilizan solas al soltar las teclas. Con «Control manual» en Opciones, o mientras mantengas Mayús o tengas Bloq Mayús activo, lo que marcas se mantiene al soltar: en el A-10 y el F-14, el alabeo y la subida o bajada; en el Apache, el avance, el giro y la subida o bajada. Se corrige pulsando hacia el otro lado (pasa por el centro de seguido) y ${keyLabel('level')} lo nivela o estabiliza. Teclado numérico: mirar alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales, 5 al suelo), mientras mantienes la tecla; en control manual la vista se queda hasta volver al frente con 8.</p>`
+    : `<p><b>Control manual</b> (teclado). Por defecto las tres aeronaves se estabilizan solas al soltar las teclas. Con «Control manual» en Opciones, o mientras mantengas Mayús o tengas Bloq Mayús activo, lo que marcas se mantiene al soltar: en el A-10 y el F-14, el alabeo y la subida o bajada; en el Apache, el avance, el giro y la subida o bajada. Se corrige pulsando hacia el otro lado (pasa por el centro de seguido) y ${keyLabel('level')} lo nivela o estabiliza. Teclado numérico: mirar alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales, 5 al suelo), con Bloq Num activo la vista se queda hasta volver al frente con 8; sin él, solo mientras mantienes la tecla.</p>`
 }</div>`;
 
 const helpHtmlEN = () => `<div class="help">
@@ -97,7 +97,7 @@ const helpHtmlEN = () => `<div class="help">
 ${
   isTouch()
     ? ''
-    : `<p><b>Manual control</b> (keyboard). By default all three aircraft settle by themselves when you let go of the keys. With “Manual control” on in Options, or while you hold Shift or have Caps Lock on, what you set is held when you let go: on the A-10 and F-14, bank and climb or descent; on the Apache, forward speed, turn and climb or descent. Correct by pressing the other way (it goes straight through center) and ${keyLabel('level')} levels or steadies it. Numeric keypad: look around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals, 5 down) while you hold the key; in manual control the view stays until you go back to the front with 8.</p>`
+    : `<p><b>Manual control</b> (keyboard). By default all three aircraft settle by themselves when you let go of the keys. With “Manual control” on in Options, or while you hold Shift or have Caps Lock on, what you set is held when you let go: on the A-10 and F-14, bank and climb or descent; on the Apache, forward speed, turn and climb or descent. Correct by pressing the other way (it goes straight through center) and ${keyLabel('level')} levels or steadies it. Numeric keypad: look around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals, 5 down) with Num Lock on the view stays until you go back to the front with 8; with it off, only while you hold the key.</p>`
 }</div>`;
 
 const menuEl = $('menu'),

@@ -781,9 +781,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Mirar alrededor (teclado numérico, en persecución):**
   - 8 delante, 2 atrás, 4 / 6 a los lados, 7 / 9 en diagonal delante, 1 / 3 en diagonal detrás.
   - 5 mira al suelo desde encima de la aeronave.
-  - Sin control manual, funciona mientras se mantiene la tecla.
-  - Si al pulsarla hay control manual (opción, Mayús o Bloq Mayús), la vista se queda aunque se suelten las teclas (también Mayús), hasta volver con 8, pulsar otra sin control manual o quitar la opción o Bloq Mayús.
-  - Funciona igual con Bloq Num activo o no (se usa la tecla física).
+  - Con **Bloq Num activo**, la vista elegida se queda hasta volver al frente con 8; con Bloq Num apagado, solo mientras se mantiene la tecla. No depende del modo de pilotaje (asistido o manual).
+  - El estado de Bloq Num se deduce de cada pulsación del bloque (cifra = activo; flechas, Inicio… = apagado), no de `getModifierState`. Pulsar Bloq Num vuelve al frente.
 - **Táctil:** campo de visión de 72° (88° en vertical) y la cámara ×1,2 más lejos.
 - **Plano lejano:** ajustado a cada vista.
 - **Temblor:** al recibir impactos y en explosiones.
