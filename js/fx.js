@@ -5,8 +5,12 @@
 // ================================================================ AUDIO (sintetizado)
 // → requirements.md §14 Audio y radio
 let audio = null,
+  master = null, // volumen general (Opciones › SONIDO): todo pasa por aquí
   rotorFilter = null,
   noiseBuf = null;
+// ganancia de cada escalón del volumen: 4 (por defecto) = la de antes, 5 algo más alto; en curva
+// porque el oído percibe el volumen de forma logarítmica
+const masterGain = () => (settings.volume ? Math.pow(settings.volume / 4, 1.6) : 0);
 function unlockAudio() {
   if (!settings.sound) return;
   if (audio) {
@@ -15,6 +19,9 @@ function unlockAudio() {
   }
   try {
     audio = new AudioContext();
+    master = audio.createGain();
+    master.gain.value = masterGain();
+    master.connect(audio.destination);
     noiseBuf = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -34,7 +41,7 @@ function unlockAudio() {
     lfo.connect(depth).connect(am.gain);
     const vol = audio.createGain();
     vol.gain.value = 0.22;
-    src.connect(rotorFilter).connect(am).connect(vol).connect(audio.destination);
+    src.connect(rotorFilter).connect(am).connect(vol).connect(master);
     src.start();
     lfo.start();
   } catch {}
@@ -51,7 +58,7 @@ function noise(sec, vol, tone, toneEnd = tone) {
   f.frequency.exponentialRampToValueAtTime(toneEnd, t + sec);
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
-  s.connect(f).connect(g).connect(audio.destination);
+  s.connect(f).connect(g).connect(master);
   s.start(t, Math.random() * 1.5, sec);
 }
 function beep(freq, sec, type = 'square', vol = 0.05, freqEnd = freq) {
@@ -64,7 +71,7 @@ function beep(freq, sec, type = 'square', vol = 0.05, freqEnd = freq) {
   o.frequency.exponentialRampToValueAtTime(freqEnd, t + sec);
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
-  o.connect(g).connect(audio.destination);
+  o.connect(g).connect(master);
   o.start(t);
   o.stop(t + sec);
 }

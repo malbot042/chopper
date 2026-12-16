@@ -20,6 +20,9 @@ if ('night' in settings) {
   delete settings.night;
 } // ajuste antiguo día/noche
 if (typeof settings.crt !== 'number') settings.crt = settings.crt ? 3 : 0; // ajustes antiguos (sí/no)
+// volumen 0-5 (0: sin sonido); settings.sound se deriva de él (volume > 0) para el resto del código
+if (typeof settings.volume !== 'number') settings.volume = settings.sound === false ? 0 : 4; // antes, sí/no
+settings.sound = settings.volume > 0;
 // gráficos ligeros por defecto (con la GPU cargada los mandos respondían tarde): una sola vez, también
 // a quien ya tenía otra calidad guardada; luego se puede volver a subir en Opciones
 if ((settings.gfxRev ?? 0) < 1) {

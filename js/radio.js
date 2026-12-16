@@ -44,7 +44,7 @@ function radio(text, urgent = false) {
   if (radioVoice) u.voice = radioVoice;
   u.rate = 1.15;
   u.pitch = 0.85;
-  u.volume = 0.9;
+  u.volume = Math.min(1, 0.25 + 0.15 * settings.volume); // sigue al volumen general (0,4 … 1)
   beep(1800, 0.04, 'square', 0.025); // chasquido del micrófono
   speechSynthesis.speak(u);
   return u;

@@ -265,13 +265,13 @@ function pages() {
       title: tr('OPCIONES'),
       items: [
         [
-          `${tr('MODO CRT')} <span class="val">${settings.crt ? '▮'.repeat(settings.crt) + '▯'.repeat(5 - settings.crt) + ' ' + settings.crt : tr('NO')}</span>`,
+          `${tr('MODO CRT')} <span class="val">${settings.crt ? bar(settings.crt, 5) + ' ' + settings.crt : tr('NO')}</span>`,
           () => setCrt((settings.crt + 1) % 6),
           'crt-opt',
         ],
         [`${tr('HORA')} <span class="val">${tr(TIMES[settings.time].name)}</span>`, () => setTime(settings.time + 1)],
         [
-          `${tr('CALIDAD GRÁFICA')} <span class="val">${tr(QUALITY[settings.quality].name)}</span>`,
+          `${tr('CALIDAD GRÁFICA')} <span class="val">${bar(settings.quality + 1, 3)} ${tr(QUALITY[settings.quality].name)}</span>`,
           () => setQuality((settings.quality + 1) % 3),
         ],
         [
@@ -284,12 +284,8 @@ function pages() {
           },
         ],
         [
-          `${tr('SONIDO')} <span class="val">${tr(settings.sound ? 'SÍ' : 'NO')}</span>`,
-          () => {
-            settings.sound = !settings.sound;
-            applySettings();
-            go('options', 4);
-          },
+          `${tr('SONIDO')} <span class="val">${settings.volume ? bar(settings.volume, 5) + ' ' + settings.volume : tr('NO')}</span>`,
+          () => setVolume((settings.volume + 1) % 6),
         ],
         [`${tr('DIFICULTAD')} <span class="val">${tr(D().name)}</span>`, () => setDiff((settings.diff + 1) % 3)],
         [
@@ -390,11 +386,20 @@ function setTime(v) {
   applySettings();
   go('options', 1);
 }
+// barra de nivel para Opciones (como el modo CRT): ▮▮▮▯▯
+const bar = (n, max) => '▮'.repeat(n) + '▯'.repeat(max - n);
+function setVolume(v) {
+  settings.volume = THREE.MathUtils.clamp(v, 0, 5);
+  applySettings();
+  go('options', 4);
+}
 function setCrt(v) {
   settings.crt = THREE.MathUtils.clamp(v, 0, 5);
   applySettings();
   go('options', 0);
 }
+// opciones de barra por fila de la página de opciones: [función, ajuste] (← → las bajan o suben)
+const OPT_SLIDERS = { 0: [setCrt, 'crt'], 1: [setTime, 'time'], 2: [setQuality, 'quality'], 4: [setVolume, 'volume'] };
 const isTouch = () => document.body.classList.contains('touch');
 // columnas de la página (p.cols): menuCols guarda dónde empieza y acaba cada una, para ← →
 let menuCols = [];
@@ -466,9 +471,15 @@ function menuKey(e) {
     menuFocus = Math.min(to[0] + row, to[1] - 1);
     paintFocus();
     beep(520, 0.03, 'square', 0.03);
-  } else if (menuPage === 'options' && menuFocus < 3 && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
-    const d = ['ArrowRight', 'KeyD'].includes(e.code) ? 1 : -1;
-    [setCrt, setTime, setQuality][menuFocus]([settings.crt, settings.time, settings.quality][menuFocus] + d);
+  } else if (
+    menuPage === 'options' &&
+    OPT_SLIDERS[menuFocus] &&
+    ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)
+  ) {
+    // ← →: bajar o subir las opciones de barra (CRT, hora, calidad, sonido)
+    const d = ['ArrowRight', 'KeyD'].includes(e.code) ? 1 : -1,
+      [set, key] = OPT_SLIDERS[menuFocus];
+    set(settings[key] + d);
     beep(660, 0.04, 'square', 0.03);
   } else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) activate();
   else if (e.code === 'Escape') {

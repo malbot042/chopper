@@ -1066,16 +1066,18 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 | Opción | Valores (por defecto) |
 |---|---|
-| Modo CRT | NO, 1–5 (NO). Líneas de barrido, máscara RGB, viñeta, parpadeo, contraste y saturación crecientes, brillo en el HUD |
+| Modo CRT | NO, 1–5 en barra (NO). Líneas de barrido, máscara RGB, viñeta, parpadeo, contraste y saturación crecientes, brillo en el HUD |
 | Hora | Amanecer, DÍA, Atardecer, Noche |
-| Calidad gráfica | BAJA, Media, Alta |
+| Calidad gráfica | Barra de 3: BAJA, Media, Alta (BAJA) |
 | Calidad automática | SÍ / NO (muestra «REBAJADA n» si ha bajado) |
-| Sonido | SÍ / NO |
+| Sonido | Volumen general: NO, 1–5 en barra (4). Afecta a todos los sonidos y a la voz de radio |
 | Dificultad | Fácil, NORMAL, Difícil |
 | Meteorología | DESPEJADO, Variable, Tormenta (en misión muestra el tiempo actual) |
 | Voz de radio | SÍ / NO (o NO DISPONIBLE) |
 | Idioma · Language | Español / English (por defecto, el del navegador) |
 | Control manual | SÍ / NO (no en táctil) |
+
+- En CRT, calidad y sonido (barras) y en la hora, ← → bajan o suben el valor; Intro o un clic pasan al siguiente (del máximo vuelve al mínimo).
 
 - **Calidades:**
   - BAJA: resolución ×1, sombras de 1024, sin antialiasing, árboles sin sombra.

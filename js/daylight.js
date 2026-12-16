@@ -213,6 +213,8 @@ function applySettings() {
   applyWeather();
   applyQuality();
   needsRender = true;
+  settings.sound = settings.volume > 0;
+  if (master) master.gain.value = masterGain();
   if (audio) {
     if (!settings.sound) audio.suspend();
     else if (!menuMode) audio.resume();
