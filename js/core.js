@@ -20,6 +20,7 @@ if ('night' in settings) {
   delete settings.night;
 } // ajuste antiguo día/noche
 if (typeof settings.crt !== 'number') settings.crt = settings.crt ? 3 : 0; // ajustes antiguos (sí/no)
+// → requirements.md §16 Menús y opciones · §14 Audio y radio
 // volumen 0-5 (0: sin sonido); settings.sound se deriva de él (volume > 0) para el resto del código
 if (typeof settings.volume !== 'number') settings.volume = settings.sound === false ? 0 : 4; // antes, sí/no
 settings.sound = settings.volume > 0;

@@ -35,7 +35,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
 - **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `camera`, `hud`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
 - **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → requirements.md §N Título` con la sección de este documento que describe lo que hace.
-- **Referencias a la implementación:** bajo cada sección, una línea `> Código:` indica los ficheros (y, entre paréntesis, las funciones o constantes) donde está implementada. Las dos direcciones deben mantenerse en sincronía.
+- **Referencias a la implementación:** bajo cada sección, una línea `> Código:` indica los ficheros (y, entre paréntesis, las funciones o constantes) donde está implementada. Esas líneas las genera `npm run refs` (§20): no se editan a mano.
 - **Arranque (`boot.js`):**
   - Si falta three.js, muestra un aviso centrado.
   - Servido por http(s), añade el manifiesto y registra el service worker.
@@ -231,7 +231,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 4.4 F-14 Tomcat (modelo)
 
-> Código: `js/aircraft.js`, `js/flight.js` (`wingOpen`)
+> Código: `js/aircraft.js` (`buildF14`), `js/flight.js` (`wingOpen`)
 - **Forma:**
   - Morro largo y fino: radomo gris claro con sonda; el radio crece de 0,42 junto al radomo a 0,62 en la cabina trasera.
   - Cabina en tándem.
@@ -323,7 +323,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 5.3 Control manual (teclado)
 
-> Código: `js/flight.js`
+> Código: `js/flight.js` (`manualMode`), `js/input.js` (`capsOn`)
 - **Comportamiento por defecto:** las aeronaves se estabilizan solas al soltar las teclas.
 - **Activación:** con la opción «Control manual», o mientras se mantenga **Mayús** o esté activo **Bloq Mayús**. Bloq Mayús se deduce de las letras pulsadas (no de `getModifierState`, que en Linux/Wayland puede confundirlo con Bloq Num).
 - **Qué se conserva al soltar:**
@@ -355,7 +355,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 6.1 Arsenal
 
-> Código: `js/fx.js` (`makeParticles`), `js/weapons.js`
+> Código: `js/fx.js` (`makeParticles`), `js/weapons.js` (`predictGun`)
 | | Apache | A-10 | F-14 |
 |---|---|---|---|
 | Cañón | M230 de 30 mm: 1200 disparos, 14/s, daño 7, metralla 2,4 m / 11 | GAU-8 de 30 mm: 1150 disparos, 30/s, daño 11, metralla 3,2 m / 12 | M61 Vulcan de 20 mm: 675 disparos, 40/s, daño 6, metralla 1,5 m / 4 |
@@ -571,7 +571,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 8.3 Flota y relevo de aeronave (tecla T)
 
-> Código: `js/ferry.js`, `js/objectives.js`
+> Código: `index.html`, `js/ferry.js`, `js/objectives.js` (`HANDOVER_KEY`, `SWAP_FADE`)
 - **Cuándo se puede cambiar:** en cualquier misión y en cualquier momento, también en vuelo (no muerto, no en autorrotación, sin menú abierto).
 - **Rotación fija:** **F-14 → A-10 → Apache → F-14** (el orden de las fases).
 - **Cómo funciona:**
@@ -769,7 +769,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 11. Cámara
 
-> Código: `js/camera.js`
+> Código: `js/camera.js` (`LOOK_KEYS`), `js/input.js` (`capsOn`)
 
 - **Modos (tecla C, aviso con el nombre):**
   - **Persecución** (la de inicio): detrás y algo por encima.
@@ -821,7 +821,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 12.4 Cámara térmica FLIR (tecla V)
 
-> Código: `js/flir.js`
+> Código: `index.html`, `js/flir.js`
 - **Ciclo:** normal → «blanco caliente» → «negro caliente» (invertido) → normal.
 - **Primera pasada:** el entorno se dibuja atenuado (×0,38) en blanco y negro con contraste, por filtro CSS.
 - **Segunda pasada:** respeta la profundidad y pinta casi blanco lo «caliente», marcado en la capa 1 de three.js y revisado cada 0,5 s:
@@ -913,7 +913,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 13.3 HUD de puntería (las tres aeronaves)
 
-> Código: `js/airhud.js`, `js/weapons.js`
+> Código: `js/airhud.js`, `js/weapons.js` (`predictGun`)
 - **Estilo:** simbología 2D de tamaño fijo en un lienzo aparte, en rojo con contorno negro y brillo; nada se proyecta en el suelo.
 - **Blancos:**
   - Cuadrado rojo con la distancia sobre los blancos aéreos y, en ataque a tierra, sobre el objetivo preferente y el blanco fijado.
@@ -948,7 +948,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 14. Audio y radio
 
-> Código: `js/fx.js`, `js/radio.js`
+> Código: `js/core.js`, `js/fx.js`, `js/objectives.js` (`SWAP_FADE`), `js/radio.js`
 
 - **Sonido sintetizado** con Web Audio, sin ficheros de audio:
   - Zumbido continuo de ruido grave filtrado y modulado: al ritmo de las palas en el Apache (16 Hz) y como reactor en los aviones (45 Hz, modulación suave). Sube con el esfuerzo o la velocidad.
@@ -1030,7 +1030,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 15.3 Pantalla táctil
 
-> Código: `index.html`, `js/input.js`
+> Código: `index.html`, `js/input.js` (`touchEl`)
 - **Aparición:** los controles aparecen al tocar la pantalla (o si el dispositivo es táctil), solo en vuelo.
 - **Disposición:**
   - **Stick:** a la derecha, encima del minimapa.
@@ -1049,7 +1049,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 16. Menús y opciones
 
-> Código: `index.html`, `js/core.js`, `js/daylight.js` (`applyQuality`), `js/menus.js` (`helpHtml`)
+> Código: `index.html`, `js/core.js`, `js/daylight.js` (`applyQuality`), `js/fx.js` (`masterGain`), `js/menus.js` (`helpHtml`, `bar`)
 
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
   - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil).
@@ -1140,11 +1140,15 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 20. Herramientas de desarrollo
 
-> Código: `tools/smoke.mjs`, `tools/sw-version.mjs`
+> Código: `tools/req-refs.mjs`, `tools/smoke.mjs`, `tools/sw-version.mjs`
 
 - **Formato y lint:**
   - Node.js con ESLint y Prettier (`npm run format`, `lint` y `check`).
   - ESLint da a cada fichero como globales los nombres declarados en los demás.
+- **Relación requisitos ↔ código (`tools/req-refs.mjs`):**
+  - `npm run refs` reescribe las líneas `> Código:` de este documento a partir de los comentarios `// → requirements.md §N Título` del código; el nombre entre paréntesis es la función o constante que sigue al comentario.
+  - Avisa (y falla) si un comentario cita una sección que no existe o con un título distinto del de aquí.
+  - `npm run check` incluye `--check`: falla si este documento no está al día con el código.
 - **Hook `pre-commit`:** `tools/sw-version.mjs` calcula un hash del contenido, lo pone como `VERSION` en `sw.js` y actualiza la lista de ficheros.
 - **CI (`.github/workflows/ci.yml`):**
   - Comprueba el formato, ESLint, que `sw.js` esté al día y una prueba de humo (`tools/smoke.mjs`).

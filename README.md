@@ -18,7 +18,8 @@ Requiere Node.js:
 npm install        # ESLint, Prettier y el hook de git (.githooks)
 npm run format     # formatea con Prettier
 npm run lint       # revisa con ESLint
-npm run check      # las dos comprobaciones, sin cambiar nada
+npm run check      # las dos comprobaciones y que requirements.md esté al día, sin cambiar nada
+npm run refs       # regenera en requirements.md las referencias al código
 ```
 
 Si clonas sin `npm install`, activa el hook con `git config core.hooksPath .githooks`.

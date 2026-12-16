@@ -8,6 +8,7 @@ let audio = null,
   master = null, // volumen general (Opciones › SONIDO): todo pasa por aquí
   rotorFilter = null,
   noiseBuf = null;
+// → requirements.md §16 Menús y opciones
 // ganancia de cada escalón del volumen: 4 (por defecto) = la de antes, 5 algo más alto; en curva
 // porque el oído percibe el volumen de forma logarítmica
 const masterGain = () => (settings.volume ? Math.pow(settings.volume / 4, 1.6) : 0);

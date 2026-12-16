@@ -16,6 +16,7 @@ const shortTurn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - fr
 const TOUCH_FOV = 72,
   TOUCH_FOV_PORTRAIT = 88,
   TOUCH_ZOOM = 1.2;
+// → requirements.md §11 Cámara
 // teclado numérico: mirar alrededor en la cámara de persecución. Ángulo respecto al morro, positivo a la
 // izquierda (mismo convenio que el rumbo); 5 mira al suelo desde encima de la aeronave.
 // Según Bloq Num (no depende del modo de pilotaje): activo, la vista elegida se queda hasta volver al

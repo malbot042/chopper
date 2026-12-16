@@ -386,6 +386,7 @@ function setTime(v) {
   applySettings();
   go('options', 1);
 }
+// → requirements.md §16 Menús y opciones
 // barra de nivel para Opciones (como el modo CRT): ▮▮▮▯▯
 const bar = (n, max) => '▮'.repeat(n) + '▯'.repeat(max - n);
 function setVolume(v) {

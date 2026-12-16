@@ -654,6 +654,7 @@ const otherName = () => AIRCRAFT_INFO[otherAircraft()].short;
 let handedOver = false,
   swapping = false; // fundido en curso: T no vuelve a contar
 const canSwap = () => !!MISSION && !missionDone && !S.dead && !S.autorot && !menuMode && !swapping;
+// → requirements.md §8.3 Flota y relevo de aeronave (tecla T) · §14 Audio y radio
 // Para que no parezca un refresco: aviso de radio y fundido a negro antes de recargar, y desde negro al
 // cargar la otra. El aviso se dice aquí porque tras recargar el navegador no deja hablar hasta que se
 // pulse algo; se espera a que acabe (como mucho SWAP_WAIT s) para no cortarlo.

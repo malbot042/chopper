@@ -854,6 +854,7 @@ function buildF14() {
 const A10_LIVERY = MISSION?.scenario === 'pacifico';
 const TAIL_CODE = { desierto: 'DT', selva: 'SV', nieve: 'NV', pacifico: 'PC' }[MISSION?.scenario] ?? 'DT';
 let A10_DECALS = null;
+// → requirements.md §4.3 A-10 Thunderbolt II (modelo)
 function a10Details(g) {
   A10_DECALS ??= {
     code: textDecal(TAIL_CODE, 256, 160, 'bold 120px Arial, sans-serif', 'rgba(24,26,28,.9)'),
@@ -879,6 +880,7 @@ function a10Details(g) {
   decalOn(g, lowVisInsignia(), 1.2, 0.6, -4.2, -0.19, -0.31, 'up');
   decalOn(g, lowVisInsignia(), 1.2, 0.6, 4.2, -0.385, -0.31, 'up').rotation.x = Math.PI / 2;
 }
+// → requirements.md §4.3 A-10 Thunderbolt II (modelo)
 // librea del Pacífico: panel antirreflejos negro del morro hasta la cabina, número 103 en el morro,
 // franja amarilla en el costado, calavera en los motores y paneles verdosos en las alas
 function a10Livery(g) {
@@ -915,6 +917,7 @@ function a10Livery(g) {
       add(new THREE.BoxGeometry(0.7, 0.01, 0.32), panelMat, s * x, -0.195, z, g).castShadow = false;
   }
 }
+// → requirements.md §4.2 AH-64 Apache (modelo)
 function apacheDetails(b) {
   const army = textDecal('U.S. ARMY', 512, 80, 'bold 64px Arial, sans-serif', 'rgba(22,24,20,.9)'),
     tail = textDecal('0-476', 256, 80, 'bold 56px Arial, sans-serif', 'rgba(22,24,20,.9)');

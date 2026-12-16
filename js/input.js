@@ -134,6 +134,7 @@ const keyName = code =>
 const keyLabel = id => keyName(keyOf(id)); // para los textos: «T CAMBIA», «bengalas (X)»…
 let rebinding = null; // acción esperando su tecla nueva (página TECLADO)
 
+// → requirements.md §5.3 Control manual (teclado) · §11 Cámara
 // Bloq Mayús: con él activo, o Mayús pulsada, las tres aeronaves vuelan en control manual (flight.js)
 // No se usa getModifierState('CapsLock'): en Linux (Wayland) algunos navegadores lo confunden con Bloq
 // Num, y con el bloque numérico activo la vista se quedaba fija como en control manual (camera.js).
