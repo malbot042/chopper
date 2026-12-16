@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ PAREJA
+// → requirements.md §8.4 Pareja (wingman)
 // settings.wing (se elige en la ficha de la misión): 0 sin pareja · 1 te acompaña una · 2 eres el punto.
 //  · Te acompaña (tú lideras): vuela en formación a tu derecha y algo por detrás y, cuando hay enemigos
 //    a tiro cerca de ti, rompe la formación, los ataca y vuelve a ella.

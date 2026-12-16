@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ VUELO LIBRE Y ENTRENAMIENTO
+// → requirements.md §10 Entrenamiento y vuelo libre
 // Misiones «free». En el vuelo libre no hay nada: solo el escenario. En el entrenamiento (training: la
 // aeronave) el mapa empieza vacío y aparece un grupo enemigo al azar, de los que tocan a esa aeronave,
 // a unos cientos de metros; al destruirlo aparece otro. El grupo queda como objetivo preferente (flecha

@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ EVENTOS DINÁMICOS
+// → requirements.md §9.4 Eventos dinámicos (misiones)
 // Durante la misión el enemigo reacciona:
 //  · Refuerzos: un camión sale del norte con una escuadra hacia una zona que has limpiado (de
 //    preferencia, la de unos rehenes que esperan al Black Hawk) y la descarga allí: la zona vuelve

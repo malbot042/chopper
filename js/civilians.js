@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ REGLAS DE ENFRENTAMIENTO
+// → requirements.md §9.5 Civiles y reglas de enfrentamiento
 // Por los pueblos circulan coches civiles (blancos en el minimapa, sin aro rojo) y los pueblos
 // no son objetivo. Destruir un coche civil o hacer estallar munición dentro de un pueblo cuenta
 // como daño civil: avisa y quita la estrella de misión limpia. Los misiles guiados no fijan coches.

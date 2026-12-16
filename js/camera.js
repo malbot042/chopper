@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ CÁMARA
+// → requirements.md §11 Cámara
 // Cenital con algo de inclinación; mira por delante de la aeronave, sube con la altitud y el zoom.
 // C alterna: cenital con norte fijo, cenital orientada al rumbo y persecución (detrás de la aeronave,
 // viendo el horizonte; la de inicio). El plano lejano se ajusta a cada vista.

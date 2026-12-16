@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ HUD DE PUNTERÍA
+// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
 // Simbología 2D de tamaño fijo en pantalla, la misma en el Apache, el A-10 y el F-14 (nada se proyecta
 // en el suelo):
 //  · blancos: cuadrado rojo con su distancia sobre los blancos aéreos y, en ataque a tierra, sobre el

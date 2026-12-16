@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ OBJETIVOS DE LA MISIÓN (tecla O)
+// → requirements.md §13.4 Otros elementos · §9.2 Las tres fases (todas las misiones)
 const OBJ_ICON = {
   sam: '<rect x="1" y="10" width="21" height="3.5" rx="1"/><circle cx="5" cy="14.4" r="1.6"/><circle cx="11" cy="14.4" r="1.6"/><circle cx="18" cy="14.4" r="1.6"/><rect x="18" y="6" width="6" height="5" rx="1"/><path d="M3 9.5 L19 2 L20 3.8 L4.2 11Z"/><path d="M19 2 l4.6 -1.6 l-2.2 3.8z"/>',
   helicóptero:
@@ -72,6 +73,7 @@ function objectiveStatus(o) {
   return { list, total: list.length, count: dead, done: list.length > 0 && dead === list.length };
 }
 // ---- Misiones coordinadas por fases ----
+// → requirements.md §9.2 Las tres fases (todas las misiones)
 // fase en curso (índice 0…): la primera con objetivos sin cumplir; phases.length si están todas
 function phaseNow(m = MISSION) {
   if (!m?.phases) return -1;
@@ -470,6 +472,7 @@ function drawMissionMap(cv, m, a, live) {
   }
 }
 // ---- Objetivo preferente ----
+// → requirements.md §9.7 Objetivo preferente
 // En el mapa de la tecla O, un clic sobre un grupo enemigo lo marca como preferente (en azul): el
 // minimapa y la brújula señalan su rumbo y distancia, y los misiles guiados lo eligen antes que otros.
 const PREF_COL = '#4aa3ff';
@@ -581,6 +584,7 @@ function drawObjectives(dt) {
 }
 let newRecord = false,
   rating = null;
+// → requirements.md §9.6 Valoración y progreso
 // Valoración al cumplir la misión: ★ cumplida · ★ limpia (sin derribos, sin rehenes perdidos, sin
 // daños civiles y con menos de CLEAN_DMG de daño recibido) · ★ completa (todos los secundarios)
 const CLEAN_DMG = 100;
@@ -634,6 +638,7 @@ function checkMission(dt) {
 }
 
 // ---- Cambio de aeronave en la base ----
+// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
 // En cualquier misión y en cualquier momento, T cambia de aeronave para seguir la misión. La que dejas
 // vuelve sola a la base (ferry.js) salvo que ya esté posada en ella; si la retomas antes de que llegue,
 // sigue donde esté. La aeronave define física, modelo y armas, así que la página se recarga con la otra

@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ VUELO ARCADE
+// → requirements.md §5.1 Apache · §5.2 Aviones (A-10 y F-14)
 // Apache: velocidad en ejes locales con rozamiento, giro con inercia, ascenso independiente.
 // A-10 (stepPlane): siempre avanza, el alabeo manda el viraje, despega y aterriza en la pista.
 // Colisiones: cajas alineadas (obstacles) indexadas en una rejilla; groundHeightAt() da la altura
@@ -177,6 +178,7 @@ function step(dt) {
   S.crash = Math.max(0, S.crash - dt);
 }
 
+// → requirements.md §5.2 Aviones (A-10 y F-14)
 // A-10: S/W subir/bajar, R/F acelerar/reducir, A/D viraje con alabeo.
 // Despega y aterriza en la pista: parte de parado, rueda hasta la velocidad de rotación y sube;
 // para aterrizar, baja sobre la pista despacio, toca tierra y frena hasta pararse.
@@ -185,6 +187,7 @@ const GEAR_Y = 1.1,
   LAND_SPEED = P.land ?? 42;
 let outOfZone = false,
   overRunway = false;
+// → requirements.md §5.2 Aviones (A-10 y F-14)
 // Aviones (F-14 y A-10): tonel (Q a la izquierda, E a la derecha). Una vuelta completa sobre su eje que acaba nivelado,
 // con un desplazamiento lateral: las balas enemigas fallan más mientras dura y, con bengalas (X) en el
 // aire, los misiles se van tras ellas (enemies.js, rolling()).
@@ -196,6 +199,7 @@ let rollT = 0,
   rollDir = 0,
   rollCd = 0;
 const rolling = () => rollT > 0;
+// → requirements.md §4.4 F-14 Tomcat (modelo)
 // F-14: alas de flecha variable. Despacio (despegue, aterrizaje, virajes lentos) se abren; al ganar
 // velocidad se pliegan hacia atrás sobre los estabilizadores. wingOpen: 1 abiertas, 0 plegadas.
 let wingOpen = 1;
@@ -222,6 +226,7 @@ function barrelRoll(dt) {
   if (rollT === 0) S.roll = 0; // acaba nivelado
   return true;
 }
+// → requirements.md §5.3 Control manual (teclado)
 // CONTROL MANUAL (las tres aeronaves, con teclado). Por defecto se estabilizan solas al soltar las
 // teclas. En manual (opción settings.attHold, Mayús pulsada o Bloq Mayús activo) lo que se marca se
 // conserva al soltar: en los aviones el alabeo (A/D) y la subida o bajada (W/S) (holdRoll, holdVy);

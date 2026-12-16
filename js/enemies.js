@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ FUEGO ENEMIGO Y BLINDAJE DEL JUGADOR
+// → requirements.md §7.1 Unidades de tierra · §5.4 Daños y derribo
 Object.assign(S, { armor: 100, dead: false, deadTimer: 0 });
 let hitFlash = 0,
   threat = false,
@@ -27,6 +28,7 @@ const angleDiff = (a, b) => Math.abs(THREE.MathUtils.euclideanModulo(a - b + Mat
 // tgt: otro blanco ({ pos, vel, alive }, el Black Hawk aliado; con hy, la altura a la que apuntar, y
 // hit(dmg), lo que pasa al darle: las tropas del desembarco y los enemigos a los que ellas disparan,
 // ver landing.js); por defecto, tu aeronave. mat: color de la trazadora (por defecto, la enemiga)
+// → requirements.md §12.2 De noche: luces de la aeronave (tecla H)
 // de noche el enemigo te ve según tus luces (H, daylight.js): a oscuras, más tarde y apunta peor
 // (r: alcance de detección, acc: dispersión del disparo)
 const NIGHT_SIGHT = { day: { r: 1, acc: 1 }, dark: { r: 0.7, acc: 1.5 }, lit: { r: 1.15, acc: 1 } };
@@ -77,6 +79,7 @@ function hitPlayer(dmg) {
     } else playerDown();
   }
 }
+// → requirements.md §5.4 Daños y derribo
 // derribado: explota y cuenta como derribo
 function playerDown() {
   S.autorot = false;
@@ -187,6 +190,7 @@ function heliStep(t, dt, dist, yawTo, safe) {
 }
 
 // ---- Misiles SAM y bengalas ----
+// → requirements.md §7.2 Misiles enemigos y bengalas
 const samMissiles = [],
   flares = [];
 let flareCd = 0,

@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ BLACK HAWK ALIADO (rescate)
+// → requirements.md §8.1 Black Hawk (UH-60), en las misiones de rescate
 // Ni el Apache ni el A-10 llevan pasajeros: los rehenes los recoge un UH-60 que controla el juego.
 // Cuando no queda ningún enemigo armado cerca de un grupo de rehenes (zona despejada), el Black Hawk
 // sale de la base, aterriza junto a ellos, los sube a bordo y vuelve. Tu trabajo es despejar la

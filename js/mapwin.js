@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ VENTANA DEL MAPA
+// → requirements.md §13.4 Otros elementos
 // Se abre tocando el minimapa y pone el juego en pausa. Ocupa toda la pantalla: el mapa de la misión,
 // lo más grande que cabe y con letra legible (el lienzo se dibuja a su tamaño real en pantalla, así
 // los rótulos no se encogen), una lista corta de objetivos y los botones que en vuelo sobrarían:

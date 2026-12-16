@@ -32,6 +32,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Debe funcionar abriendo `index.html` con `file://`.
   - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
 - **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `camera`, `hud`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
+- **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → requirements.md §N Título` con la sección de este documento que describe lo que hace.
 - **Arranque (`boot.js`):**
   - Si falta three.js, muestra un aviso centrado.
   - Servido por http(s), añade el manifiesto y registra el service worker.

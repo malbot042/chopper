@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ OBJETIVOS SECUNDARIOS, REHENES Y BASE PROPIA
+// → requirements.md §7.1 Unidades de tierra · §8.1 Black Hawk (UH-60), en las misiones de rescate · §3.3 Base propia (en tierra)
 const PRIMARY = ['tanque', 'camión', 'antiaéreo', 'soldado'];
 const SECONDARY = ['edificio', 'refinería', 'radar'];
 const roleOf = kind => (PRIMARY.includes(kind) ? 'primary' : SECONDARY.includes(kind) ? 'secondary' : 'hostage');
@@ -294,6 +295,7 @@ for (const e of LAYOUT.entries) {
 }
 
 // ---- rescate ----
+// → requirements.md §8.1 Black Hawk (UH-60), en las misiones de rescate
 // Los rehenes los recoge el Black Hawk aliado (js/blackhawk.js): cuando aterriza junto a ellos,
 // corren a la puerta y suben a bordo.
 let rescued = 0,
@@ -350,6 +352,7 @@ function hostagesStep(dt) {
 }
 
 // ---------------------------------------------------------------- base propia: lejos del frente, amurallada
+// → requirements.md §3.3 Base propia (en tierra)
 const BASE_HX = 46,
   BASE_HZ = 40;
 // (en el Pacífico la base es el portaaviones: carrier.js)

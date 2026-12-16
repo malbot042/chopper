@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ BUCLE PRINCIPAL
+// → requirements.md §2 Plataforma y requisitos técnicos
 // La simulación avanza a paso fijo (STEP) para que el vuelo y las armas no dependan de los fps;
 // los efectos visuales, la cámara y el HUD se actualizan una vez por fotograma.
 const clock = new THREE.Clock();

@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ MENÚS: PRINCIPAL, PAUSA, FIN DE MISIÓN
+// → requirements.md §16 Menús y opciones · §9.6 Valoración y progreso
 const AIRCRAFT_INFO = {
   apache: {
     name: 'AH-64 APACHE',
@@ -48,6 +49,7 @@ const keysFixed = () =>
   ]
     .map(([k, v]) => `<tr><td>${k}</td><td>${tr(v)}</td></tr>`)
     .join('')}</table>`;
+// → requirements.md §16 Menús y opciones
 const helpHtml = () => `<div class="help">
 <p><b>Misión.</b> Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>${keyLabel('obj')}</b> para verlos.</p>
 <p><b>Base.</b> Al sur, amurallada y fuera del alcance enemigo. Posa el Apache en el helipuerto, o aterriza el A-10 en la pista y detente, para <b>rearmar y reparar</b>. El A-10 despega y aterriza siempre en la pista; tras rearmarse, los aviones se colocan en la cabecera para volver a despegar. La defienden dos lanzadores SAM y cuatro antiaéreos propios que derriban cazas y helicópteros enemigos; los cazas no se atreven a entrar en su paraguas (unos 850 m), así que es tu refugio en apuros.</p>
@@ -109,6 +111,7 @@ let missionTime = 0,
   missionDone = false,
   endTimer = -1;
 
+// → requirements.md §9.6 Valoración y progreso
 function statsHtml() {
   const hs = targets.filter(t => t.kind === 'rehén');
   const sec = objectivesOf(MISSION).filter(o => !o.primary && objectiveStatus(o).total);

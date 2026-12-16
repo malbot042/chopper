@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ CÁMARA TÉRMICA (tecla V)
+// → requirements.md §12.4 Cámara térmica FLIR (tecla V) · §12.3 Visión nocturna (tecla N)
 // V alterna: normal → FLIR «blanco caliente» → FLIR «negro caliente» → normal.
 // La escena se dibuja en blanco y negro (filtro CSS sobre el lienzo) y, en una segunda pasada que
 // respeta la profundidad, lo que está «caliente» —vehículos y soldados vivos, restos que arden,
@@ -10,6 +11,7 @@
 // Los objetos calientes se marcan con la capa 1 de three.js (se revisa cada medio segundo).
 const FLIR_MODES = ['', 'FLIR · BLANCO CALIENTE', 'FLIR · NEGRO CALIENTE'];
 const flir = { mode: 0, scanT: 0, nvg: false };
+// → requirements.md §12.3 Visión nocturna (tecla N)
 // Visión nocturna (tecla N): intensificador de luz. La escena se dibuja con más luz ambiente (más
 // cuanto más oscuro: NVG_GAIN según la hora) y un filtro CSS la tiñe de verde, con grano y viñeta.
 // No se combina con la cámara térmica: activar una apaga la otra.

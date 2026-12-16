@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ AJUSTES GUARDADOS (localStorage)
+// → requirements.md §2 Plataforma y requisitos técnicos · §16 Menús y opciones · §9.6 Valoración y progreso
 // crt: 0-5 · time: 0 amanecer, 1 día, 2 atardecer, 3 noche · quality: 0 baja, 1 media, 2 alta
 const settings = Object.assign(
   { crt: 0, time: 1, quality: 0, sound: true, autoQ: true, attHold: false }, // attHold: control manual de las tres aeronaves (flight.js)
@@ -76,6 +77,7 @@ function recordMission(id, aircraft, time, diff, stars = 1) {
 }
 
 // ================================================================ RENDER, ESCENA, LUCES
+// → requirements.md §2 Plataforma y requisitos técnicos
 const renderer = new THREE.WebGLRenderer({
   antialias: QUALITY[settings.quality].aa,
   powerPreference: 'high-performance',

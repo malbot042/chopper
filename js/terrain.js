@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ TERRENO
+// → requirements.md §3.1 Coordenadas y tamaños · §3.2 Escenarios
 // Suelo con textura generada en un canvas (colores del escenario), río o lagos, carretera, pista,
 // pueblo, rocas y vegetación. Todo lo que se puede chocar se registra en `obstacles`.
 function groundTexture(repeat = GROUND / 50) {
@@ -152,6 +153,7 @@ for (const [x, z, rx, rz] of SC.lakes ?? []) {
 }
 const inWater = (x, z, m = 0) => waterAt(SC, x, z, m);
 
+// → requirements.md §3.1 Coordenadas y tamaños
 // carretera (con puente si cruza el río)
 // en la isla, la carretera la cruza de costa a costa (llega a la playa, no al portaaviones)
 const ROAD_X = SC.carrier ? BASE0.x : BASE.x,
@@ -181,6 +183,7 @@ if (SC.river)
     scene.add(rail);
   }
 
+// → requirements.md §3.1 Coordenadas y tamaños
 // pista para el A-10, fuera de la base
 const runway = new THREE.Mesh(
   new THREE.PlaneGeometry(RW.w, RW.len),
@@ -206,6 +209,7 @@ for (const e of [-1, 1])
     scene.add(l);
   }
 
+// → requirements.md §3.1 Coordenadas y tamaños
 // obstáculos (cajas con colisión: {x, z, hw, hd, h}), indexados en una rejilla
 const obstacles = [];
 const GRID = 16,
@@ -244,6 +248,7 @@ for (let i = 0; i < 4; i++) {
   obstacles.push({ x: t.position.x, z: 12, hw: 3, hd: 3, h: 6 });
 }
 
+// → requirements.md §3.2 Escenarios · §18 Rendimiento
 // rocas y vegetación (instanciadas: miles de piezas en pocas llamadas de dibujo)
 const nearBase = (x, z, m = 20) =>
   (Math.abs(x - BASE.x) < 46 + m && Math.abs(z - BASE.z) < 40 + m) ||

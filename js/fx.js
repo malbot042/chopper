@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ AUDIO (sintetizado)
+// → requirements.md §14 Audio y radio
 let audio = null,
   rotorFilter = null,
   noiseBuf = null;
@@ -69,6 +70,7 @@ function beep(freq, sec, type = 'square', vol = 0.05, freqEnd = freq) {
 }
 
 // ================================================================ PARTÍCULAS
+// → requirements.md §6.1 Arsenal
 // Un sistema de puntos con tamaño (en metros) y transparencia por partícula.
 function makeParticles(max, additive) {
   const geo = new THREE.BufferGeometry();

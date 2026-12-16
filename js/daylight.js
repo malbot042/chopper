@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ HORA DEL DÍA, CALIDAD Y LUCES DE NOCHE
+// → requirements.md §12.1 Hora del día (Opciones › HORA) · §4.5 Luces de la aeronave
 // foco bajo el morro y luces de navegación (se ven sobre todo de noche)
 const searchlight = new THREE.SpotLight('#fff1d0', 0, 110, 0.42, 0.6, 1.3);
 searchlight.position.set(0, -0.6, PLANE ? -5 : -3.4);
@@ -56,6 +57,7 @@ const baseLights = (
   scene.add(bulb);
   return l;
 });
+// → requirements.md §12.2 De noche: luces de la aeronave (tecla H)
 // De noche, el foco y las luces de navegación delatan la aeronave: se encienden y apagan con H y
 // salen apagadas. A oscuras el enemigo te ve más tarde (alcances ×0,7) y apunta peor; con las luces
 // encendidas te ve desde más lejos (×1,15). De día no cambia nada. Ver nightSight() en enemies.js.
@@ -84,6 +86,7 @@ function toggleLights() {
   );
   beep(acLights.on ? 880 : 520, 0.06, 'square', 0.03);
 }
+// → requirements.md §12.1 Hora del día (Opciones › HORA)
 // amanecer, día, atardecer, noche: cielo, luces y dirección del sol (rasante al amanecer y al atardecer)
 const TIMES = [
   {
@@ -142,6 +145,7 @@ function applyTimeOfDay(i) {
     l.visible = l.intensity > 0;
   }
 }
+// → requirements.md §16 Menús y opciones · §18 Rendimiento
 function applyQuality() {
   const Q = QUALITY[settings.quality];
   renderer.setPixelRatio(Math.min(devicePixelRatio, Q.dpr) * AUTO_Q[autoQ.level].dpr);
@@ -157,6 +161,7 @@ function applyQuality() {
   }); // recompilar sombras
 }
 // ---------------------------------------------------------------- CALIDAD AUTOMÁTICA
+// → requirements.md §18 Rendimiento
 // Si en vuelo los fps se quedan por debajo de AUTO_LOW, se baja un escalón (primero la resolución,
 // luego la densidad de vegetación y rocas); si se recuperan con holgura un buen rato, se sube.
 // No cambia el ajuste guardado: solo rebaja sobre él. Se desactiva en Opciones.

@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ FLOTA Y REGRESO A LA BASE
+// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
 // En cualquier misión, T cambia de aeronave en cualquier momento (swapAircraft, objectives.js). La que
 // dejas la toma el piloto automático y vuelve a la base: el Apache se posa en el helipuerto y los aviones
 // hacen la aproximación por el sur y aterrizan en la pista. Al llegar queda reparada y rearmada.

@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ VOZ DE RADIO (síntesis de voz del navegador)
+// → requirements.md §14 Audio y radio
 // Los avisos importantes (los que flashMsg muestra 2 s o más) se dicen por radio, con un chasquido
 // de micrófono antes. Opciones › VOZ DE RADIO lo activa o desactiva; sin sonido no habla.
 // Si el navegador no tiene síntesis de voz (o ninguna voz), simplemente no suena.

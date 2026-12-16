@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ ARMAS
+// → requirements.md §6.1 Arsenal
 // en el A-10 el misil guiado (Maverick) usa la lógica del Hellfire; los del F-14 son aire-aire
 const ROCKETS = F14
   ? [
@@ -101,6 +102,7 @@ const craters = Array.from({ length: 80 }, () => {
 });
 let craterNext = 0;
 
+// → requirements.md §6.1 Arsenal · §13.3 HUD de puntería (las tres aeronaves)
 // Puntería. Cada arma dispara en una dirección que depende solo de la aeronave (rumbo y ángulo de picado),
 // y la retícula se coloca donde de verdad impactará, simulando la misma trayectoria que el proyectil
 // (predictGun / predictRocket): así la retícula es exacta.
@@ -418,6 +420,7 @@ function findLock() {
   return best;
 }
 
+// → requirements.md §7.1 Unidades de tierra
 // Convoy: avanza por su ruta de ida y vuelta; al llegar a un extremo todos dan la vuelta a la vez
 let simTick = 0;
 function convoyStep(t, dt) {
@@ -577,6 +580,7 @@ function weaponsStep(dt) {
     }
   }
 
+  // → requirements.md §6.2 Rearme
   // rearme en el helipuerto
   const onPad =
     !S.dead &&

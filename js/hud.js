@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ HUD INFERIOR
+// → requirements.md §13.1 Panel inferior
 // Panel único abajo: instrumentos (altitud, velocidad, brújula, blindaje) en un canvas 2D,
 // fichas de armas en HTML, minimapa centrado en la aeronave y avisos (toast) arriba.
 // fitPanel() lo escala para que nunca se salga de la ventana.
@@ -314,6 +315,7 @@ function drawInstruments(alt, speed, hdg) {
 }
 
 // --- minimapa: centrado en el Apache, norte arriba, 360 m de lado; la base siempre señalada ---
+// → requirements.md §13.1 Panel inferior
 const mmc = hiDPI($('minimap')),
   MM = mmc.w,
   MAP_ZOOMS = [180, 360, 720];
@@ -577,6 +579,7 @@ function drawMinimap() {
 }
 
 // --- avisos arriba: solo cuando hace falta ---
+// → requirements.md §13.2 Avisos (toast)
 const toast = $('toast');
 let toastLast = '';
 function drawToast() {

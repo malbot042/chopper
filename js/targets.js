@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ OBJETIVOS (enemigos)
+// → requirements.md §7.1 Unidades de tierra
 const targets = [];
 const tankMat2 = new THREE.MeshStandardMaterial({ color: '#7d7150', roughness: 0.8, metalness: 0.2 });
 const truckMat = new THREE.MeshStandardMaterial({ color: '#6b6e4e', roughness: 0.8 });

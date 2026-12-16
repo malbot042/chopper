@@ -2,6 +2,7 @@
 // con cada aeronave que la puede volar. Falla si hay errores de JavaScript, si la escena no se
 // dibuja o si el bucle no avanza. Uso: npm run smoke (en CI lo lanza .github/workflows/ci.yml);
 // con otro Chromium: CHROME_PATH=/usr/bin/chromium npm run smoke
+// → requirements.md §20 Herramientas de desarrollo
 /* eslint-disable no-undef -- lo de page.evaluate/waitForFunction se ejecuta dentro del juego */
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';

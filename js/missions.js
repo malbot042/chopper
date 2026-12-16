@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ ESCENARIOS Y MISIONES (datos)
+// → requirements.md §3.1 Coordenadas y tamaños · §3.2 Escenarios · §9.1 Lista (8 misiones, dos por escenario) · §9.2 Las tres fases (todas las misiones) · §10 Entrenamiento y vuelo libre
 // El mapa mide WORLD × WORLD m, con el origen en el centro: es el espacio aéreo y el terreno, amplio
 // para el combate aéreo. El frente terrestre (donde se despliega todo lo que hay en tierra) ocupa el
 // cuadrado central de 2·HALF m de lado. La base propia está al sur del frente, cerca de su borde; el
@@ -314,6 +315,7 @@ const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
   MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste
 // objetivos que cuentan para una aeronave (hoy, todos: el rescate lo hace el Black Hawk aliado)
 const objectivesOf = m => m.objectives;
+// → requirements.md §3.4 Portaaviones (Pacífico)
 // Portaaviones (escenario con carrier): centro, eslora y manga de la cubierta y su altura sobre el mar.
 // La pista es la cubierta (a lo largo, por babor) y el helipuerto (BASE) está a popa, por estribor.
 const CARRIER = { x: BASE0.x, z: BASE0.z, len: 300, beam: 44, deck: 9 };
@@ -324,6 +326,7 @@ const RW = SC.carrier
   : { x: BASE.x + MX * 100, z: BASE.z - 10, len: 360, w: 14, y: 0 }; // pista del A-10
 
 // ---- Despliegue enemigo aleatorio ----
+// → requirements.md §9.3 Despliegue enemigo
 // Cada partida coloca los grupos de la misión en sitios distintos, repartidos por todo el frente.
 // El despliegue sale solo de (misión, semilla): la ficha del menú lo dibuja con la misma semilla que
 // luego recibe la partida (#s=), así que el mapa de la ficha coincide con lo que encontrarás.
@@ -337,6 +340,7 @@ function mulberry32(a) {
   };
 }
 const riverZ = x => 320 + 45 * Math.sin(x / 130) + 18 * Math.sin(x / 47);
+// → requirements.md §3.2 Escenarios
 // Isla del Pacífico: superelipse algo irregular; la costa sur, casi recta, es la playa del desembarco.
 // m > 0 la agranda (m metros más de tierra), m < 0 la encoge.
 const ISLAND = { x: 0, z: -290, rx: 1180, rz: 760 };

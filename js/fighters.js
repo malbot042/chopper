@@ -3,6 +3,7 @@
 'use strict';
 
 // ================================================================ CAZAS ENEMIGOS
+// → requirements.md §7.3 Cazas enemigos (Sukhoi)
 // Cada caza es un blanco aéreo (t.air, t.fighter) que vuela en 3D: rumbo (yaw), velocidad y velocidad
 // vertical. Patrulla en círculo hasta que el F-14 despega y se acerca; entonces lo persigue apuntando
 // por delante de él, le dispara ráfagas de cañón de cerca y misiles de lejos (los esquivan las bengalas,
@@ -366,6 +367,7 @@ function fighterMissile(t) {
 }
 
 // ---- Oleadas de las misiones de combate aéreo ----
+// → requirements.md §7.3 Cazas enemigos (Sukhoi) · §9.2 Las tres fases (todas las misiones)
 // MISSION.waves: lista de oleadas; cada una, { tipo: [fácil, normal, difícil] }. Al derribar una oleada
 // aparece la siguiente, lejos y por delante. Total de cazas: airTotal() (cuenta para el objetivo).
 const waves = { i: 0, site: null, t: 2 };
@@ -428,6 +430,7 @@ function wavesStep(dt) {
 }
 
 // ---- Entrenamiento: un caza tras otro, cada vez más difícil (Su-27 → Su-30 → Su-35) ----
+// → requirements.md §10 Entrenamiento y vuelo libre
 function trainingFighter() {
   const kind =
     kills < 3
