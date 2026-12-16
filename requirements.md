@@ -325,7 +325,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `js/flight.js`
 - **Comportamiento por defecto:** las aeronaves se estabilizan solas al soltar las teclas.
-- **Activación:** con la opción «Control manual», o mientras se mantenga **Mayús** o esté activo **Bloq Mayús**.
+- **Activación:** con la opción «Control manual», o mientras se mantenga **Mayús** o esté activo **Bloq Mayús**. Bloq Mayús se deduce de las letras pulsadas (no de `getModifierState`, que en Linux/Wayland puede confundirlo con Bloq Num).
 - **Qué se conserva al soltar:**
   - Aviones: el alabeo (A/D, 1,3 rad/s) y la subida o bajada (W/S).
   - Apache: el avance (W/S), el giro (A/D) y la subida o bajada (R/F).

@@ -134,9 +134,19 @@ const keyName = code =>
 const keyLabel = id => keyName(keyOf(id)); // para los textos: «T CAMBIA», «bengalas (X)»…
 let rebinding = null; // acción esperando su tecla nueva (página TECLADO)
 
-// Bloq Mayús: se lee del propio evento (F-14: con él activo, o Mayús pulsada, vuela en modo manual)
+// Bloq Mayús: con él activo, o Mayús pulsada, las tres aeronaves vuelan en control manual (flight.js)
+// No se usa getModifierState('CapsLock'): en Linux (Wayland) algunos navegadores lo confunden con Bloq
+// Num, y con el bloque numérico activo la vista se quedaba fija como en control manual (camera.js).
+// Se deduce de las letras (mayúscula sin Mayús, o minúscula con ella) y, entre letra y letra, se
+// alterna al pulsar la propia tecla.
 let capsOn = false;
-const readCaps = e => (capsOn = e.getModifierState?.('CapsLock') ?? capsOn);
+function readCaps(e) {
+  if (e.type !== 'keydown') return;
+  if (e.code === 'CapsLock') {
+    if (!e.repeat) capsOn = !capsOn;
+  } else if (/^Key[A-Z]$/.test(e.code) && e.key.length === 1 && e.key.toLowerCase() !== e.key.toUpperCase())
+    capsOn = (e.key === e.key.toUpperCase()) !== e.shiftKey;
+}
 addEventListener('keydown', e => {
   readCaps(e);
   if (rebinding) {
