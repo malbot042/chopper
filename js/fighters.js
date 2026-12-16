@@ -208,7 +208,8 @@ function fighterStep(t, dt, safe) {
   const gp = t.group.position,
     f = t.fighter,
     sk = skill();
-  const air = !S.dead && !S.onGround && !safe; // en la base (o posado) no atacan
+  // en la base (o posado) no atacan; en el entrenamiento pasivo, nunca: patrullan y esquivan
+  const air = !S.dead && !S.onGround && !safe && !trainPassive();
   const dx = S.pos.x - gp.x,
     dy = S.pos.y - gp.y,
     dz = S.pos.z - gp.z,
@@ -440,5 +441,9 @@ function trainingFighter() {
           ? 'su-30'
           : 'su-27'
         : FIGHTER_KINDS[(Math.random() * 3) | 0];
-  return spawnFighters([kind])[0];
+  // con «PAREJA» (opciones del entrenamiento, tecla I), dos a la vez: el segundo, del mismo nivel
+  const list = [kind];
+  if (settings.train.bandits === 2)
+    list.push(kills < 3 ? 'su-27' : kills < 6 ? kind : FIGHTER_KINDS[(Math.random() * 3) | 0]);
+  return spawnFighters(list)[0];
 }

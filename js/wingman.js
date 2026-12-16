@@ -15,8 +15,9 @@
 // derribos no cuentan como tuyos (baseKill). Se ve en el minimapa como un punto azul.
 const WING_MODES = ['NO', 'TE ACOMPAÑA', 'ERES EL PUNTO'];
 settings.wing = THREE.MathUtils.clamp(settings.wing ?? 1, 0, 2);
-const WING_ON = !!MISSION && settings.wing > 0;
-const WING_LEADS = WING_ON && settings.wing === 2; // la IA lidera
+// en el entrenamiento manda settings.train.wing (tecla I): 0 no · 1 en defensa · 2 activa; nunca lidera
+let WING_ON = !!MISSION && (MISSION.training ? settings.train.wing > 0 : settings.wing > 0);
+const WING_LEADS = WING_ON && !MISSION.training && settings.wing === 2; // la IA lidera
 // por aeronave: velocidad de crucero y máxima, giro (rad/s), altura sobre el suelo, hueco en la
 // formación (a la derecha, detrás), alcance de ataque, qué ataca y sus armas
 const WP = {
@@ -80,6 +81,18 @@ function wingSpawn() {
   flashMsg(WING_LEADS ? 'LÍDER EN EL AIRE · SÍGUELO Y CÚBRELO' : 'PAREJA EN FORMACIÓN', '#7fd8ff', 3);
 }
 
+// entrenamiento: al cambiar la opción en vuelo, la pareja aparece (al despegar) o se va
+function wingTrainApply() {
+  WING_ON = settings.train.wing > 0;
+  wing.tgt = null;
+  if (WING_ON || !wing.on) return;
+  scene.remove(wing.g);
+  wing.on = false;
+  for (const w of wingMissiles) scene.remove(w.m);
+  wingMissiles.length = 0;
+}
+// entrenamiento con la pareja activa: va a por el objetivo preferente (o lo más cercano), lejos o cerca
+const wingHunts = () => !!MISSION?.training && settings.train.wing === 2;
 // ¿puede atacarlo esta pareja?
 const wingCan = t => t.alive && t.group.visible && (WPA.air ? !!t.fighter : !t.fighter && WPA.kinds.includes(t.kind));
 // el más cercano a (x, z) dentro de r, de los que puede atacar (y, si se da, de esos tipos)
@@ -122,12 +135,14 @@ function wingStep(dt) {
   if ((wing.scanT -= dt) <= 0) {
     wing.scanT = 0.5;
     const prev = wing.tgt;
-    if (WING_LEADS) wing.tgt = leaderTarget();
+    if (WING_LEADS || wingHunts()) wing.tgt = S.dead && !WING_LEADS ? null : leaderTarget();
     else {
-      // te acompaña: ataca lo que esté a tiro cerca de ti (sigue con el que tenga mientras lo esté)
+      // te acompaña: ataca lo que esté a tiro cerca de ti (sigue con el que tenga mientras lo esté);
+      // en el entrenamiento «en defensa», solo lo que se te acerca (la mitad del alcance)
+      const r = MISSION.training ? WPA.range * 0.5 : WPA.range;
       const keep =
-        prev?.alive && Math.hypot(prev.group.position.x - S.pos.x, prev.group.position.z - S.pos.z) < WPA.range * 1.3;
-      wing.tgt = keep ? prev : S.dead ? null : wingNearest(S.pos.x, S.pos.z, WPA.range);
+        prev?.alive && Math.hypot(prev.group.position.x - S.pos.x, prev.group.position.z - S.pos.z) < r * 1.3;
+      wing.tgt = keep ? prev : S.dead ? null : wingNearest(S.pos.x, S.pos.z, r);
     }
     if (wing.tgt && !wingCan(wing.tgt)) wing.tgt = null;
     if (wing.tgt !== prev && wing.tgt) {

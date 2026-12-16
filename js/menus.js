@@ -50,55 +50,204 @@ const keysFixed = () =>
     .map(([k, v]) => `<tr><td>${k}</td><td>${tr(v)}</td></tr>`)
     .join('')}</table>`;
 // → requirements.md §16 Menús y opciones
-const helpHtml = () => `<div class="help">
-<p><b>Misión.</b> Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>${keyLabel('obj')}</b> para verlos.</p>
-<p><b>Base.</b> Al sur, amurallada y fuera del alcance enemigo. Posa el Apache en el helipuerto, o aterriza el A-10 en la pista y detente, para <b>rearmar y reparar</b>. El A-10 despega y aterriza siempre en la pista; tras rearmarse, los aviones se colocan en la cabecera para volver a despegar. La defienden dos lanzadores SAM y cuatro antiaéreos propios que derriban cazas y helicópteros enemigos; los cazas no se atreven a entrar en su paraguas (unos 850 m), así que es tu refugio en apuros.</p>
-<p><b>Armas.</b> Las miras rojas del HUD marcan dónde impacta cada arma: el retículo del cañón, el rombo de los cohetes y el círculo de la bomba (con una línea desde la aeronave). Si van a dar en un blanco parpadean y suena un pitido. El Hellfire y el Maverick fijan solos el blanco que tengas delante: cuadrado con rombo y LOCK. Contra helicópteros o cazas, el cañón muestra el punto de adelanto. El objetivo preferente va en un cuadrado rojo (fuera de la vista, un triángulo en el borde).</p>
-<p><b>Amenazas.</b> Los <b>antiaéreos</b> alcanzan a cualquier altura; destruye el <b>radar</b> y perderán precisión. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.</p>
-<p><b>Misiles SAM.</b> Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (${keyLabel('flares')})</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.</p>
-<p><b>Calidad automática.</b> Si los fps bajan de 50, el juego rebaja la resolución y la vegetación, y las recupera cuando va sobrado. Se desactiva en Opciones.</p>
-<p><b>Radio.</b> Los avisos importantes se oyen por radio (síntesis de voz del navegador); se desactiva en Opciones › VOZ DE RADIO.</p>
-<p><b>Pareja.</b> En la ficha de la misión, PAREJA: que te acompañe otra aeronave de tu tipo (vuela en formación y ataca lo que tengas cerca) o ser el punto de un líder que va a por los objetivos de la fase. Rombo azul en pantalla, punto azul en el minimapa.</p>
-<p><b>De noche.</b> El foco y las luces de navegación te delatan: salen apagadas y se encienden con ${keyLabel('lights')}. A oscuras el enemigo te ve más tarde y apunta peor. ${keyLabel('nvg')}: visión nocturna (verde), que aclara la escena; ${keyLabel('flir')}: cámara térmica.</p>
-<p><b>Meteorología.</b> Con viento, los cohetes y las bombas derivan (las retículas lo corrigen). En las tormentas se ve poco: acércate más o usa la cámara térmica.</p>
-<p><b>Colisiones.</b> Cualquier choque con un árbol, un edificio u otro obstáculo destruye la aeronave. El Apache puede posarse encima de un tejado, pero no sobre un árbol.</p>
-<p><b>Averías.</b> Con poco blindaje el motor pierde potencia. Si el Apache se queda sin blindaje en el aire, entra en autorrotación: pósalo despacio en llano y la tripulación se salva.</p>
-<p><b>Civiles.</b> Los coches de los pueblos y los propios pueblos no son objetivo: dañarlos te quita la estrella de misión limpia.</p>
-<p><b>Dificultad</b> en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.</p>
-<p><b>Rehenes.</b> Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.</p>
-<p><b>Misiones.</b> Todas en tres fases, cada una con una aeronave recomendada: el F-14 derriba los cazas; el A-10 limpia el terreno (SAM, radar, antiaéreos y blindados); el Apache apoya a las tropas propias (aro verde) hasta la base enemiga, que toman, o hasta los rehenes, que saca el Black Hawk. Puedes hacerlo todo con una sola o cambiar de aeronave en cualquier momento (${keyLabel('swap')}): la que dejas vuelve sola a la base, donde se repara y rearma.</p>
-<p><b>Pacífico.</b> En el Pacífico la base es un <b>portaaviones</b>: los aviones despegan y aterrizan en la cubierta, a 9 m sobre el mar (si te quedas corto, chocas con el casco), y el Apache se posa en el helipuerto de popa. Tres <b>lanchas de desembarco</b> llevan tanques e infantería propios (aro verde) a la playa; el enemigo les dispara y ellos responden. Cúbrelas y apóyalas luego hasta que tomen el <b>puesto de mando</b>. Si hunden una lancha o caen todas las tropas, salen más del portaaviones.</p>
-<p><b>F-14.</b> Combate aéreo: sus misiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) son solo aire-aire y fijan solos al caza que tienes delante, dentro de su alcance. En su HUD cada caza va en un cuadrado rojo (fuera de la vista, un triángulo rojo en el borde señala hacia él). Con el cañón, el retículo rojo marca el punto de adelanto y parpadea con un pitido cuando la ráfaga va a acertar; con los misiles, el círculo del buscador y LOCK sobre el caza fijado. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: tonel a la izquierda / derecha para esquivar, mejor con bengalas (${keyLabel('flares')}) en el aire (el A-10 también, algo más lento).  Las alas se abren despacio y se pliegan a alta velocidad. Techo: 520 m.</p>
-${
-  isTouch()
-    ? ''
-    : `<p><b>Control manual</b> (teclado). Por defecto las tres aeronaves se estabilizan solas al soltar las teclas. Con «Control manual» en Opciones, o mientras mantengas Mayús o tengas Bloq Mayús activo, lo que marcas se mantiene al soltar: en el A-10 y el F-14, el alabeo y la subida o bajada; en el Apache, el avance, el giro y la subida o bajada. Se corrige pulsando hacia el otro lado (pasa por el centro de seguido) y ${keyLabel('level')} lo nivela o estabiliza. Teclado numérico: mirar alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales, 5 al suelo), con Bloq Num activo la vista se queda hasta volver al frente con 8; sin él, solo mientras mantienes la tecla.</p>`
-}</div>`;
-
-const helpHtmlEN = () => `<div class="help">
-<p><b>Mission.</b> Complete the <b>primary</b> objectives to finish it; <b>secondary</b> ones add to your rating. Press <b>${keyLabel('obj')}</b> to see them.</p>
-<p><b>Base.</b> To the south, walled and out of enemy range. Set the Apache down on the helipad, or land the A-10 on the runway and stop, to <b>rearm and repair</b>. The A-10 always takes off and lands on the runway; once rearmed, planes are placed at the runway threshold to take off again. Two friendly SAM launchers and four AA guns defend it and shoot down enemy fighters and helicopters; fighters won't enter their umbrella (about 850 m), so it's your refuge when in trouble.</p>
-<p><b>Collisions.</b> Any crash into a tree, a building or another obstacle destroys the aircraft. The Apache can set down on a roof, but not on a tree.</p>
-<p><b>Weapons.</b> The red HUD sights mark where each weapon hits: the gun reticle, the rocket diamond and the bomb circle (with a line from the aircraft). When they're on a target they blink and beep. The Hellfire and the Maverick lock on by themselves to the target ahead of you: box with a diamond and LOCK. Against helicopters or fighters, the gun shows the lead point. The priority target is boxed in red (off screen, a triangle at the edge).</p>
-<p><b>Threats.</b> <b>AA guns</b> reach any altitude; destroy the <b>radar</b> and they lose accuracy. <b>Tanks</b> only hit you if you fly low; <b>infantry</b>, up close.</p>
-<p><b>SAM missiles.</b> Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.</p>
-<p><b>Auto quality.</b> If the frame rate drops below 50 fps, the game lowers the resolution and the vegetation, and restores them when there is headroom. Turn it off in Options.</p>
-<p><b>Radio.</b> Important alerts are spoken over the radio (the browser's speech synthesis); turn it off in Options › RADIO VOICE.</p>
-<p><b>Wingman.</b> In the mission briefing, WINGMAN: have another aircraft of your type fly with you (it holds formation and attacks what is near you) or be the wingman of a lead who goes after the phase's objectives. Blue diamond on screen, blue dot on the minimap.</p>
-<p><b>At night.</b> The searchlight and navigation lights give you away: they start off and ${keyLabel('lights')} turns them on. Flying dark, the enemy spots you later and aims worse. ${keyLabel('nvg')}: night vision (green), which brightens the scene; ${keyLabel('flir')}: thermal camera.</p>
-<p><b>Weather.</b> Wind makes rockets and bombs drift (the reticles account for it). Visibility is poor in storms: get closer or use the thermal camera.</p>
-<p><b>Damage.</b> With little armor left the engine loses power. If the Apache runs out of armor in the air, it autorotates: set it down gently on flat ground and the crew survives.</p>
-<p><b>Civilians.</b> Town cars and the towns themselves are not targets: damaging them costs you the clean-mission star.</p>
-<p><b>Difficulty</b> in Options. Completed missions keep your best time. In the mission briefing, click on the map to pick a priority target before taking off.</p>
-<p><b>Hostages.</b> An allied <b>Black Hawk</b> picks them up. Take out the armed enemies near a group of hostages: the UH-60 will take off, land next to them and fly back to base. Escort it: if the zone gets hot it holds, and if it is shot down the hostages aboard are lost. Watch out for friendly fire.</p>
-<p><b>Missions.</b> All in three phases, each with a recommended aircraft: the F-14 shoots down the fighters; the A-10 clears the ground (SAMs, radar, AA guns and armor); the Apache supports your own troops (green ring) up to the enemy base, which they take, or up to the hostages, whom the Black Hawk picks up. You can do it all with one aircraft or switch at any time (${keyLabel('swap')}): the one you leave flies back to base by itself, where it is repaired and rearmed.</p>
-<p><b>Pacific.</b> In the Pacific the base is an <b>aircraft carrier</b>: planes take off and land on the deck, 9 m above the sea (come in short and you hit the hull), and the Apache sets down on the aft helipad. Three <b>landing craft</b> carry friendly tanks and infantry (green ring) to the beach; the enemy fires at them and they fire back. Cover them, then support them until they take the <b>command post</b>. If a landing craft is sunk or all the troops fall, more leave the carrier.</p>
-<p><b>F-14.</b> Air combat: its missiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) are air-to-air only and lock on to the fighter ahead of you, within range. Its HUD boxes each fighter in red (off screen, a red triangle at the edge points to it). With the gun, the red reticle marks the lead point and blinks with a beep when the burst will hit; with missiles, the seeker circle and LOCK on the locked fighter. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: barrel roll left / right to dodge, best with flares (${keyLabel('flares')}) in the air (the A-10 too, a bit slower).  The wings spread out when slow and sweep back at high speed. Ceiling: 520 m.</p>
-${
-  isTouch()
-    ? ''
-    : `<p><b>Manual control</b> (keyboard). By default all three aircraft settle by themselves when you let go of the keys. With “Manual control” on in Options, or while you hold Shift or have Caps Lock on, what you set is held when you let go: on the A-10 and F-14, bank and climb or descent; on the Apache, forward speed, turn and climb or descent. Correct by pressing the other way (it goes straight through center) and ${keyLabel('level')} levels or steadies it. Numeric keypad: look around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals, 5 down) with Num Lock on the view stays until you go back to the front with 8; with it off, only while you hold the key.</p>`
-}</div>`;
+// Ayuda por secciones: el índice (página «help») agrupa los temas en columnas y cada tema abre su propia
+// página («helpSec»). Cada tema: [título ES, título EN, texto ES, texto EN, solo con teclado].
+const HELP = () =>
+  [
+    [
+      'MISIONES',
+      'MISSIONS',
+      [
+        [
+          'Misión',
+          'Mission',
+          `Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>${keyLabel('obj')}</b> para verlos.`,
+          `Complete the <b>primary</b> objectives to finish it; <b>secondary</b> ones add to your rating. Press <b>${keyLabel('obj')}</b> to see them.`,
+          false,
+        ],
+        [
+          'Misiones',
+          'Missions',
+          `Todas en tres fases, cada una con una aeronave recomendada: el F-14 derriba los cazas; el A-10 limpia el terreno (SAM, radar, antiaéreos y blindados); el Apache apoya a las tropas propias (aro verde) hasta la base enemiga, que toman, o hasta los rehenes, que saca el Black Hawk. Puedes hacerlo todo con una sola o cambiar de aeronave en cualquier momento (${keyLabel('swap')}): la que dejas vuelve sola a la base, donde se repara y rearma.`,
+          `All in three phases, each with a recommended aircraft: the F-14 shoots down the fighters; the A-10 clears the ground (SAMs, radar, AA guns and armor); the Apache supports your own troops (green ring) up to the enemy base, which they take, or up to the hostages, whom the Black Hawk picks up. You can do it all with one aircraft or switch at any time (${keyLabel('swap')}): the one you leave flies back to base by itself, where it is repaired and rearmed.`,
+          false,
+        ],
+        [
+          'Relevo de aeronave',
+          'Switching aircraft',
+          `En cualquier misión, <b>${keyLabel('swap')}</b> cambia de aeronave (F-14 → A-10 → Apache) para seguir la misión: suena el aviso por radio, la pantalla funde a negro y apareces con la otra. La que dejas vuelve sola a la base, salvo que ya esté posada en ella.`,
+          `In any mission, <b>${keyLabel('swap')}</b> switches aircraft (F-14 → A-10 → Apache) to carry on: the radio call plays, the screen fades to black and you continue with the other one. The one you leave flies back to base by itself, unless it is already parked there.`,
+          false,
+        ],
+        [
+          'Base',
+          'Base',
+          `Al sur, amurallada y fuera del alcance enemigo. Posa el Apache en el helipuerto, o aterriza el A-10 en la pista y detente, para <b>rearmar y reparar</b>. El A-10 despega y aterriza siempre en la pista; tras rearmarse, los aviones se colocan en la cabecera para volver a despegar. La defienden dos lanzadores SAM y cuatro antiaéreos propios que derriban cazas y helicópteros enemigos; los cazas no se atreven a entrar en su paraguas (unos 850 m), así que es tu refugio en apuros.`,
+          `To the south, walled and out of enemy range. Set the Apache down on the helipad, or land the A-10 on the runway and stop, to <b>rearm and repair</b>. The A-10 always takes off and lands on the runway; once rearmed, planes are placed at the runway threshold to take off again. Two friendly SAM launchers and four AA guns defend it and shoot down enemy fighters and helicopters; fighters won't enter their umbrella (about 850 m), so it's your refuge when in trouble.`,
+          false,
+        ],
+        [
+          'Pacífico',
+          'Pacific',
+          `En el Pacífico la base es un <b>portaaviones</b>: los aviones despegan y aterrizan en la cubierta, a 9 m sobre el mar (si te quedas corto, chocas con el casco), y el Apache se posa en el helipuerto de popa. Tres <b>lanchas de desembarco</b> llevan tanques e infantería propios (aro verde) a la playa; el enemigo les dispara y ellos responden. Cúbrelas y apóyalas luego hasta que tomen el <b>puesto de mando</b>. Si hunden una lancha o caen todas las tropas, salen más del portaaviones.`,
+          `In the Pacific the base is an <b>aircraft carrier</b>: planes take off and land on the deck, 9 m above the sea (come in short and you hit the hull), and the Apache sets down on the aft helipad. Three <b>landing craft</b> carry friendly tanks and infantry (green ring) to the beach; the enemy fires at them and they fire back. Cover them, then support them until they take the <b>command post</b>. If a landing craft is sunk or all the troops fall, more leave the carrier.`,
+          false,
+        ],
+        [
+          'Rehenes',
+          'Hostages',
+          `Los recoge un <b>Black Hawk</b> aliado. Elimina a los enemigos armados cerca de un grupo de rehenes: el UH-60 despegará, aterrizará junto a ellos y volverá a la base. Escóltalo: si la zona se calienta espera, y si lo derriban se pierden los rehenes a bordo. Cuidado con el fuego amigo.`,
+          `An allied <b>Black Hawk</b> picks them up. Take out the armed enemies near a group of hostages: the UH-60 will take off, land next to them and fly back to base. Escort it: if the zone gets hot it holds, and if it is shot down the hostages aboard are lost. Watch out for friendly fire.`,
+          false,
+        ],
+        [
+          'Pareja',
+          'Wingman',
+          `En la ficha de la misión, PAREJA: que te acompañe otra aeronave de tu tipo (vuela en formación y ataca lo que tengas cerca) o ser el punto de un líder que va a por los objetivos de la fase. Rombo azul en pantalla, punto azul en el minimapa.`,
+          `In the mission briefing, WINGMAN: have another aircraft of your type fly with you (it holds formation and attacks what is near you) or be the wingman of a lead who goes after the phase's objectives. Blue diamond on screen, blue dot on the minimap.`,
+          false,
+        ],
+        [
+          'Civiles',
+          'Civilians',
+          `Los coches de los pueblos y los propios pueblos no son objetivo: dañarlos te quita la estrella de misión limpia.`,
+          `Town cars and the towns themselves are not targets: damaging them costs you the clean-mission star.`,
+          false,
+        ],
+        [
+          'Dificultad',
+          'Difficulty',
+          `La <b>dificultad</b> se elige en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.`,
+          `Set the <b>difficulty</b> in Options. Completed missions keep your best time. In the mission briefing, click on the map to pick a priority target before taking off.`,
+          false,
+        ],
+        [
+          'Entrenamiento',
+          'Training',
+          `Menú › ENTRENAMIENTO: aparece un blanco y, al destruirlo, otro; no se acaba (se sale desde la pausa). En vuelo, <b>I</b> abre sus opciones, que se aplican al momento: <b>dificultad</b>, <b>bandidos</b> a la vez con el F-14 (uno o dos), <b>actitud</b> del enemigo (agresiva, o pasiva: no dispara), <b>defensa de la base</b> (sí o no) y <b>pareja</b> (no; en defensa: solo ataca lo que se te acerca; activa: va a por el objetivo preferente).`,
+          `Menu › TRAINING: a target appears and, once destroyed, another; it never ends (leave from the pause menu). In flight, <b>I</b> opens its options, applied at once: <b>difficulty</b>, <b>bandits</b> at a time with the F-14 (one or two), enemy <b>attitude</b> (aggressive, or passive: it does not fire), <b>base defense</b> (on or off) and <b>wingman</b> (off; defensive: only attacks what comes near you; active: goes after the priority target).`,
+          false,
+        ],
+      ],
+    ],
+    [
+      'VUELO',
+      'FLIGHT',
+      [
+        [
+          'Control manual',
+          'Manual control',
+          `Por defecto las tres aeronaves se estabilizan solas al soltar las teclas. Con «Control manual» en Opciones, o mientras mantengas Mayús o tengas Bloq Mayús activo, lo que marcas se mantiene al soltar: en el A-10 y el F-14, el alabeo y la subida o bajada; en el Apache, el avance, el giro y la subida o bajada. Se corrige pulsando hacia el otro lado (pasa por el centro de seguido) y ${keyLabel('level')} lo nivela o estabiliza. Teclado numérico: mirar alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales, 5 al suelo), con Bloq Num activo la vista se queda hasta volver al frente con 8; sin él, solo mientras mantienes la tecla.`,
+          `By default all three aircraft settle by themselves when you let go of the keys. With “Manual control” on in Options, or while you hold Shift or have Caps Lock on, what you set is held when you let go: on the A-10 and F-14, bank and climb or descent; on the Apache, forward speed, turn and climb or descent. Correct by pressing the other way (it goes straight through center) and ${keyLabel('level')} levels or steadies it. Numeric keypad: look around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals, 5 down) with Num Lock on the view stays until you go back to the front with 8; with it off, only while you hold the key.`,
+          true,
+        ],
+        [
+          'Tonel',
+          'Barrel roll',
+          `Con el A-10 y el F-14, <b>${keyLabel('strafeL')}</b> y <b>${keyLabel('strafeR')}</b> hacen un tonel a la izquierda o a la derecha: una vuelta completa sobre su eje con un desplazamiento lateral. Mientras dura, las balas enemigas fallan más y, con bengalas en el aire, los misiles se van tras ellas. El A-10 lo hace algo más despacio. Con el Apache, esas teclas lo desplazan de lado.`,
+          `With the A-10 and F-14, <b>${keyLabel('strafeL')}</b> and <b>${keyLabel('strafeR')}</b> roll left or right: a full turn around the long axis with a sideways slide. While it lasts enemy bullets miss more and, with flares in the air, missiles go after them. The A-10 rolls a bit slower. With the Apache, those keys sidestep.`,
+          false,
+        ],
+        [
+          'Cámara',
+          'Camera',
+          `${keyLabel('cam')} cambia de cámara: cenital con el norte arriba, cenital orientada al rumbo y persecución (detrás de la aeronave). ${keyLabel('zoom')}, + − o la rueda: zoom. En persecución, el <b>teclado numérico</b> mira alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales, 5 al suelo): con <b>Bloq Num</b> activo la vista se queda hasta volver al frente con 8; sin él, solo mientras mantienes la tecla.`,
+          `${keyLabel('cam')} switches camera: top-down with north up, top-down aligned with your heading, and chase (behind the aircraft). ${keyLabel('zoom')}, + − or the wheel: zoom. In chase view the <b>numeric keypad</b> looks around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals, 5 down): with <b>Num Lock</b> on the view stays until you go back to the front with 8; with it off, only while you hold the key.`,
+          false,
+        ],
+        [
+          'Colisiones',
+          'Collisions',
+          `Cualquier choque con un árbol, un edificio u otro obstáculo destruye la aeronave. El Apache puede posarse encima de un tejado, pero no sobre un árbol.`,
+          `Any crash into a tree, a building or another obstacle destroys the aircraft. The Apache can set down on a roof, but not on a tree.`,
+          false,
+        ],
+        [
+          'Averías',
+          'Damage',
+          `Con poco blindaje el motor pierde potencia. Si el Apache se queda sin blindaje en el aire, entra en autorrotación: pósalo despacio en llano y la tripulación se salva.`,
+          `With little armor left the engine loses power. If the Apache runs out of armor in the air, it autorotates: set it down gently on flat ground and the crew survives.`,
+          false,
+        ],
+      ],
+    ],
+    [
+      'COMBATE',
+      'COMBAT',
+      [
+        [
+          'Armas',
+          'Weapons',
+          `Las miras rojas del HUD marcan dónde impacta cada arma: el retículo del cañón, el rombo de los cohetes y el círculo de la bomba (con una línea desde la aeronave). Si van a dar en un blanco parpadean y suena un pitido. El Hellfire y el Maverick fijan solos el blanco que tengas delante: cuadrado con rombo y LOCK. Contra helicópteros o cazas, el cañón muestra el punto de adelanto. El objetivo preferente va en un cuadrado rojo (fuera de la vista, un triángulo en el borde).`,
+          `The red HUD sights mark where each weapon hits: the gun reticle, the rocket diamond and the bomb circle (with a line from the aircraft). When they're on a target they blink and beep. The Hellfire and the Maverick lock on by themselves to the target ahead of you: box with a diamond and LOCK. Against helicopters or fighters, the gun shows the lead point. The priority target is boxed in red (off screen, a triangle at the edge).`,
+          false,
+        ],
+        [
+          'F-14',
+          'F-14',
+          `Combate aéreo: sus misiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) son solo aire-aire y fijan solos al caza que tienes delante, dentro de su alcance. En su HUD cada caza va en un cuadrado rojo (fuera de la vista, un triángulo rojo en el borde señala hacia él). Con el cañón, el retículo rojo marca el punto de adelanto y parpadea con un pitido cuando la ráfaga va a acertar; con los misiles, el círculo del buscador y LOCK sobre el caza fijado. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: tonel a la izquierda / derecha para esquivar, mejor con bengalas (${keyLabel('flares')}) en el aire (el A-10 también, algo más lento).  Las alas se abren despacio y se pliegan a alta velocidad. Techo: 520 m.`,
+          `Air combat: its missiles (${keyLabel('w1')} Sidewinder, ${keyLabel('w2')} Sparrow, ${keyLabel('w3')} Phoenix) are air-to-air only and lock on to the fighter ahead of you, within range. Its HUD boxes each fighter in red (off screen, a red triangle at the edge points to it). With the gun, the red reticle marks the lead point and blinks with a beep when the burst will hit; with missiles, the seeker circle and LOCK on the locked fighter. ${keyLabel('strafeL')} / ${keyLabel('strafeR')}: barrel roll left / right to dodge, best with flares (${keyLabel('flares')}) in the air (the A-10 too, a bit slower).  The wings spread out when slow and sweep back at high speed. Ceiling: 520 m.`,
+          false,
+        ],
+        [
+          'Amenazas',
+          'Threats',
+          `Los <b>antiaéreos</b> alcanzan a cualquier altura; destruye el <b>radar</b> y perderán precisión. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.`,
+          `<b>AA guns</b> reach any altitude; destroy the <b>radar</b> and they lose accuracy. <b>Tanks</b> only hit you if you fly low; <b>infantry</b>, up close.`,
+          false,
+        ],
+        [
+          'Misiles SAM',
+          'SAM missiles',
+          `Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (${keyLabel('flares')})</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.`,
+          `Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.`,
+          false,
+        ],
+      ],
+    ],
+    [
+      'ENTORNO',
+      'ENVIRONMENT',
+      [
+        [
+          'De noche',
+          'At night',
+          `El foco y las luces de navegación te delatan: salen apagadas y se encienden con ${keyLabel('lights')}. A oscuras el enemigo te ve más tarde y apunta peor. ${keyLabel('nvg')}: visión nocturna (verde), que aclara la escena; ${keyLabel('flir')}: cámara térmica.`,
+          `The searchlight and navigation lights give you away: they start off and ${keyLabel('lights')} turns them on. Flying dark, the enemy spots you later and aims worse. ${keyLabel('nvg')}: night vision (green), which brightens the scene; ${keyLabel('flir')}: thermal camera.`,
+          false,
+        ],
+        [
+          'Meteorología',
+          'Weather',
+          `Con viento, los cohetes y las bombas derivan (las retículas lo corrigen). En las tormentas se ve poco: acércate más o usa la cámara térmica.`,
+          `Wind makes rockets and bombs drift (the reticles account for it). Visibility is poor in storms: get closer or use the thermal camera.`,
+          false,
+        ],
+        [
+          'Radio',
+          'Radio',
+          `Los avisos importantes se oyen por radio (síntesis de voz del navegador); se desactiva en Opciones › VOZ DE RADIO.`,
+          `Important alerts are spoken over the radio (the browser's speech synthesis); turn it off in Options › RADIO VOICE.`,
+          false,
+        ],
+        [
+          'Calidad automática',
+          'Auto quality',
+          `Si los fps bajan de 50, el juego rebaja la resolución y la vegetación, y las recupera cuando va sobrado. Se desactiva en Opciones.`,
+          `If the frame rate drops below 50 fps, the game lowers the resolution and the vegetation, and restores them when there is headroom. Turn it off in Options.`,
+          false,
+        ],
+      ],
+    ],
+  ].map(([es, en, items]) => [isEN() ? en : es, items.filter(it => !it[4] || !isTouch())]);
+let helpSec = [0, 0]; // [columna, fila] del tema abierto
+const helpTopic = () => HELP()[helpSec[0]][1][helpSec[1]];
+// posición del tema abierto en el índice (para volver a él) y fila del menú desde la que se abrió
+const helpIndex = () =>
+  HELP()
+    .slice(0, helpSec[0])
+    .reduce((n, [, items]) => n + items.length, 0) + helpSec[1];
+let helpBack = 0;
 
 const menuEl = $('menu'),
   menuBody = $('menuBody');
@@ -170,8 +319,9 @@ function pages() {
                 else objOpen = true;
               },
             ],
+            ...(MISSION?.training ? [[tr('OPCIONES DEL ENTRENAMIENTO'), () => go('train')]] : []),
             [tr('OPCIONES'), () => go('options')],
-            [tr('AYUDA'), () => go('help')],
+            [tr('AYUDA'), () => ((helpBack = menuFocus), go('help'))],
             ...(isTouch() ? [] : [[tr('TECLADO'), () => go('keys')]]),
             [tr('REINICIAR MISIÓN'), () => startMission(MISSION.id)],
             [tr('MENÚ PRINCIPAL'), toTitle],
@@ -183,7 +333,7 @@ function pages() {
             [tr('ENTRENAMIENTO'), () => go('training')],
             [tr('VUELO LIBRE'), () => go('free')],
             [tr('OPCIONES'), () => go('options')],
-            [tr('AYUDA'), () => go('help')],
+            [tr('AYUDA'), () => ((helpBack = menuFocus), go('help'))],
             ...(isTouch() ? [] : [[tr('TECLADO'), () => go('keys')]]),
           ],
         },
@@ -332,10 +482,50 @@ function pages() {
         [tr('VOLVER'), () => go('main', 3)],
       ],
     },
+    // opciones del entrenamiento (tecla I en vuelo; también desde la pausa). ← → cambian el valor
+    train: {
+      title: tr('OPCIONES DEL ENTRENAMIENTO'),
+      items: [
+        trainItem('DIFICULTAD', tr(D().name), d => setDiffTrain(settings.diff + d)),
+        ...(MISSION?.training === 'f14'
+          ? [
+              trainItem('BANDIDOS', tr(settings.train.bandits === 2 ? 'DOS' : 'UNO'), () =>
+                setTrain('bandits', 3 - settings.train.bandits),
+              ),
+            ]
+          : []),
+        trainItem('ACTITUD', tr(settings.train.passive ? 'PASIVA' : 'AGRESIVA'), () =>
+          setTrain('passive', !settings.train.passive),
+        ),
+        trainItem('DEFENSA DE LA BASE', tr(settings.train.baseDef ? 'SÍ' : 'NO'), () =>
+          setTrain('baseDef', !settings.train.baseDef),
+        ),
+        trainItem('PAREJA', tr(TRAIN_WING[settings.train.wing]), d =>
+          setTrain('wing', (settings.train.wing + d + 3) % 3),
+        ),
+        [tr('CONTINUAR'), closeMenu],
+      ],
+      html: `<p class="bdesc">${tr('Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Pasiva: el enemigo no dispara. Pareja en defensa: solo ataca lo que se te acerca; activa: va a por el objetivo preferente.')}</p>`,
+    },
+    // ayuda: índice por columnas (MISIONES, VUELO, COMBATE, ENTORNO); cada tema, su página
     help: {
       title: tr('AYUDA'),
-      html: isEN() ? helpHtmlEN() : helpHtml(),
-      items: [[tr('VOLVER'), () => go('main', 4)]],
+      cols: HELP().map(([name, items], c) => ({
+        name,
+        items: items.map((it, r) => [
+          isEN() ? it[1] : it[0],
+          () => {
+            helpSec = [c, r];
+            go('helpSec');
+          },
+        ]),
+      })),
+      items: [[tr('VOLVER'), () => go('main', helpBack)]],
+    },
+    helpSec: {
+      title: `${tr('AYUDA')} · ${(isEN() ? helpTopic()[1] : helpTopic()[0]).toUpperCase()}`,
+      html: `<div class="help"><p>${isEN() ? helpTopic()[3] : helpTopic()[2]}</p></div>`,
+      items: [[tr('VOLVER'), () => go('help', helpIndex())]],
     },
     // reasignar teclas: una columna por grupo; Intro (o clic) en una acción y luego la tecla nueva
     keys: {
@@ -393,6 +583,18 @@ function setVolume(v) {
   settings.volume = THREE.MathUtils.clamp(v, 0, 5);
   applySettings();
   go('options', 4);
+}
+// fila de las opciones del entrenamiento: Intro o clic avanzan (+1); ← → cambian (−1 / +1)
+function trainItem(label, val, change) {
+  const run = d => {
+    change(d);
+    go('train', menuFocus);
+  };
+  return [`${tr(label)} <span class="val">${val}</span>`, () => run(1), '', run];
+}
+function setDiffTrain(v) {
+  settings.diff = (v + 3) % 3;
+  saveSettings();
 }
 function setCrt(v) {
   settings.crt = THREE.MathUtils.clamp(v, 0, 5);
@@ -482,9 +684,14 @@ function menuKey(e) {
       [set, key] = OPT_SLIDERS[menuFocus];
     set(settings[key] + d);
     beep(660, 0.04, 'square', 0.03);
+  } else if (menuItems[menuFocus]?.[3] && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
+    menuItems[menuFocus][3](['ArrowRight', 'KeyD'].includes(e.code) ? 1 : -1); // filas con ← → propias
+    beep(660, 0.04, 'square', 0.03);
   } else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) activate();
   else if (e.code === 'Escape') {
     if (menuPage === 'brief') backFromBrief();
+    else if (menuPage === 'train') closeMenu();
+    else if (menuPage === 'helpSec') go('help', helpIndex());
     else if (!['main', 'end'].includes(menuPage)) go('main');
     else if (menuMode === 'pause') closeMenu();
   }

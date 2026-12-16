@@ -176,7 +176,9 @@
   .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-left: 6px; }
   #menu[data-page=brief] .menu-box { width: min(820px, 94vw); }
   /* TECLADO: una columna por grupo de acciones */
-  #menu[data-page=keys] .menu-box { width: min(1040px, 96vw); }
+  #menu[data-page=keys] .menu-box, #menu[data-page=help] .menu-box { width: min(1040px, 96vw); }
+  #menu[data-page=helpSec] .menu-box { width: min(720px, 94vw); }
+  #menu[data-page=help] .col .item { min-height: 0; padding: 6px 10px; font-size: 14px; }
   #menu.title[data-page=keys] .brand { display: none; }
   #menu[data-page=keys] .items { flex-direction: row; }
   #menu[data-page=keys] .items .item { flex: 1; justify-content: center; }

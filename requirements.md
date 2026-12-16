@@ -157,6 +157,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Usa los misiles aire-aire del jugador (guía y espoleta de proximidad) y avisa «DEFENSA DE LA BASE: ¡MISIL FUERA!».
 - **Antiaéreo:** apunta al punto de adelanto y dispara ráfagas de 14 disparos/s por cañón, con proyectiles a 420 m/s y 4 de daño.
 - **Blancos y derribos:** solo dispara a cazas y helicópteros enemigos. Sus derribos cuentan para el objetivo de cazas, pero no como derribos tuyos.
+- **Entrenamiento:** se puede desactivar en sus opciones (tecla I, §10).
 
 ---
 
@@ -624,6 +625,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Helicóptero: vuela a su punto y, en formación, suma tu velocidad.
   - Aviones: pasadas de ataque (correr y extender), persecución de cazas, ajuste de velocidad en formación y viraje en el borde del mapa.
 - **Limitaciones:** el enemigo no le dispara y sus derribos no cuentan como tuyos.
+- **En el entrenamiento** no se elige en la ficha sino en sus opciones (tecla I, §10): NO, EN DEFENSA o ACTIVA.
 - **Indicadores:** rombo azul en pantalla con «PAREJA» o «LÍDER» y la distancia (flecha en el borde si está fuera de la vista) y punto azul en el minimapa.
 
 ---
@@ -760,10 +762,16 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - **Ataque (A-10):** grupos de tanques, camiones, antiaéreos o SAM. Peso y número de unidades (fácil / normal / difícil): tanques peso 3 y 2/3/4; camiones peso 2 y 2/3/4; antiaéreo peso 2 y 1/1/2; SAM peso 2 y 1/1/2.
     - **Apoyo (Apache):** helicópteros (peso 3, 1/1/2), infantería (peso 3, 3/5/7), camiones (peso 2, 1/2/3) y tanque (peso 1, 1/1/2).
   - Los enemigos disparan según la dificultad.
+  - **Opciones del entrenamiento** (tecla **I** en vuelo, o PAUSA › OPCIONES DEL ENTRENAMIENTO). Se aplican al momento y se guardan (`settings.train`); ← → o Intro cambian cada fila y Esc vuelve al vuelo:
+    - **Dificultad:** la general (la misma de Opciones).
+    - **Bandidos** (solo F-14): UNO o DOS a la vez; el segundo es del mismo nivel que el primero.
+    - **Actitud:** AGRESIVA (como en las misiones) o PASIVA: el enemigo no dispara (ni cañón, ni misiles, ni SAM) y los cazas patrullan y esquivan sin atacar.
+    - **Defensa de la base:** SÍ / NO (sus SAM y antiaéreos, §3.5). Los cazas siguen sin entrar en su escudo.
+    - **Pareja:** NO (por defecto), EN DEFENSA (solo ataca lo que está a media distancia de ataque de ti) o ACTIVA (va a por el objetivo preferente o, si no hay, lo más cercano). Nunca lidera. Al cambiarla en vuelo aparece (al despegar) o se va.
 - **Vuelo libre** (menú › VUELO LIBRE; id `libre-<escenario>`):
   - Los 4 escenarios × las 3 aeronaves.
   - Sin objetivos ni enemigos.
-- En los dos modos no hay eventos dinámicos ni fases; la pareja solo existe en las misiones.
+- En los dos modos no hay eventos dinámicos ni fases. En el vuelo libre no hay pareja; en el entrenamiento, según sus opciones.
 
 ---
 
@@ -991,6 +999,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Zoom del minimapa | M | Vista |
 | Objetivos y mapa | O | Misión |
 | Cambiar de aeronave | T | Misión |
+| Opciones del entrenamiento | I | Misión |
 
 - **Teclas fijas (no se reasignan):**
   - Esc: pausa y menú.
@@ -1049,7 +1058,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 16. Menús y opciones
 
-> Código: `index.html`, `js/core.js`, `js/daylight.js` (`applyQuality`), `js/fx.js` (`masterGain`), `js/menus.js` (`helpHtml`, `bar`)
+> Código: `index.html`, `js/core.js`, `js/daylight.js` (`applyQuality`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `bar`)
 
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
   - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil).
@@ -1061,7 +1070,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Botones: «DESPEGAR · <aeronave>» por cada aeronave, PAREJA (cicla entre los tres modos) y VOLVER.
 - **ENTRENAMIENTO:** aeronave (aire-aire F-14, ataque A-10, apoyo Apache) → escenario.
 - **VUELO LIBRE:** 4 escenarios × 3 aeronaves.
-- **PAUSA** (Esc en vuelo): CONTINUAR, OBJETIVOS, OPCIONES, AYUDA, TECLADO, REINICIAR MISIÓN y MENÚ PRINCIPAL.
+- **PAUSA** (Esc en vuelo): CONTINUAR, OBJETIVOS, OPCIONES DEL ENTRENAMIENTO (solo en el entrenamiento), OPCIONES, AYUDA, TECLADO, REINICIAR MISIÓN y MENÚ PRINCIPAL.
 - **OPCIONES** (se guardan):
 
 | Opción | Valores (por defecto) |
@@ -1087,7 +1096,12 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Fácil: 0,55 / 1,5 / 1,5 / 1,6 / 95 %.
   - Normal: 1 / 1 / 1 / 1 / 85 %.
   - Difícil: 1,4 / 0,75 / 0,7 / 0,7 / 70 %.
-- **AYUDA:** los apartados Misión, Base, Colisiones, Armas, Amenazas, Misiles SAM, Calidad automática, Radio, Pareja, De noche, Meteorología, Averías, Civiles, Dificultad, Rehenes, Misiones, Pacífico, F-14 y Control manual (este último no en táctil). En español y en inglés.
+- **AYUDA:** un índice en cuatro columnas y una página por tema (Esc o VOLVER regresan al índice, al mismo tema):
+  - **MISIONES:** Misión, Misiones, Relevo de aeronave, Base, Pacífico, Rehenes, Pareja, Civiles, Dificultad, Entrenamiento.
+  - **VUELO:** Control manual (no en táctil), Tonel, Cámara, Colisiones, Averías.
+  - **COMBATE:** Armas, F-14, Amenazas, Misiles SAM.
+  - **ENTORNO:** De noche, Meteorología, Radio, Calidad automática.
+  - Los textos citan las teclas asignadas en cada momento (TECLADO). En español y en inglés.
 
 ---
 

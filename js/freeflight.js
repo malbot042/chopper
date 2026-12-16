@@ -25,6 +25,25 @@ const FREE_TYPES = {
     { make: 'tank', grp: 'tanksN', w: 1, n: [1, 1, 2] },
   ],
 };
+
+// ---- Opciones del entrenamiento (tecla I) ----
+// → requirements.md §10 Entrenamiento y vuelo libre
+// Se guardan (settings.train) y se cambian en vuelo con la tecla I (menús: página «train»):
+//  · dificultad (la general, settings.diff) · bandidos (F-14): uno o una pareja
+//  · actitud: agresiva (como en las misiones) o pasiva (no disparan: blancos para practicar)
+//  · defensa de la base: sí o no · pareja: no, en defensa (solo lo que se te acerca) o activa (caza)
+settings.train = Object.assign({ bandits: 1, passive: false, baseDef: true, wing: 0 }, settings.train);
+const TRAIN_WING = ['NO', 'DEFENSA', 'ACTIVA'];
+const inTraining = () => !!MISSION?.training;
+// entrenamiento en pasivo: el enemigo no dispara (enemies.js, fighters.js)
+const trainPassive = () => inTraining() && settings.train.passive;
+const baseDefOn = () => !inTraining() || settings.train.baseDef;
+function setTrain(key, v) {
+  settings.train[key] = v;
+  saveSettings();
+  if (key === 'wing') wingTrainApply(); // la pareja aparece o se va ya (wingman.js)
+}
+
 const FREE_MIN = 380, // m desde la aeronave a los que aparece el siguiente grupo
   FREE_MAX = 850,
   FREE_DELAY = 2.5; // s entre destruir un grupo y que aparezca el siguiente

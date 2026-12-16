@@ -42,6 +42,7 @@ const ACTIONS = [
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
   ['swap', 'KeyT', 'mision', 'Cambiar de aeronave (la que dejas vuelve sola a la base)'],
+  ['train', 'KeyI', 'mision', 'Opciones del entrenamiento'],
 ].map(([id, code, group, label]) => ({ id, code, group, label }));
 const KEY_GROUPS = { vuelo: 'VUELO', armas: 'ARMAS', vista: 'VISTA', mision: 'MISIÓN' };
 const ACTION = Object.fromEntries(ACTIONS.map(a => [a.id, a]));
@@ -207,6 +208,7 @@ function act(code, shift = false) {
   if (e.code === 'Tab')
     selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
   if (e.code === 'KeyT' && canSwap()) swapAircraft();
+  if (e.code === 'KeyI' && MISSION?.training && !S.dead) openMenu('pause', 'train'); // freeflight.js
   if (e.code === 'KeyX') dropFlares();
   if (e.code === 'KeyV') toggleFlir();
   if (e.code === 'KeyN') toggleNvg();

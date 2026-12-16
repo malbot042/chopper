@@ -174,6 +174,7 @@ function aimDef(d, tp, dt, rate, pitchObj) {
 }
 
 function baseDefenseStep(dt) {
+  if (!baseDefOn()) return; // entrenamiento sin defensa de la base (tecla I, freeflight.js)
   baseMsgT -= dt;
   for (const d of baseDefs) {
     const p = d.g.position;

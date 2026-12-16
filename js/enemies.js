@@ -34,6 +34,7 @@ const angleDiff = (a, b) => Math.abs(THREE.MathUtils.euclideanModulo(a - b + Mat
 const NIGHT_SIGHT = { day: { r: 1, acc: 1 }, dark: { r: 0.7, acc: 1.5 }, lit: { r: 1.15, acc: 1 } };
 const nightSight = () => NIGHT_SIGHT[!isNight() ? 'day' : acLights.on ? 'lit' : 'dark'];
 function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = null) {
+  if (!tgt && trainPassive()) return; // entrenamiento pasivo: no te disparan (freeflight.js)
   const b = enemyBullets.find(b => b.life <= 0);
   if (!b) return;
   const tp = tgt ? tgt.pos : S.pos,
@@ -197,6 +198,7 @@ let flareCd = 0,
   samWarnT = 0;
 const _samTp = new THREE.Vector3();
 function launchSam(src, tgt = null) {
+  if (!tgt && trainPassive()) return;
   src.updateMatrixWorld(true);
   const pos = src.getWorldPosition(new THREE.Vector3());
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(src.getWorldQuaternion(new THREE.Quaternion()));
