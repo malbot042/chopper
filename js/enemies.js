@@ -64,6 +64,7 @@ function hitPlayer(dmg) {
   if (S.dead) return;
   dmg *= D().dmg;
   S.armor -= dmg;
+  if (inTraining() && settings.train.infArmor) S.armor = 100; // blindaje infinito (freeflight.js): se nota el impacto, no el daño
   dmgTaken += dmg;
   hitFlash = Math.min(1, hitFlash + 0.2 + dmg * 0.04);
   shake = Math.max(shake, 0.12 + dmg * 0.03);

@@ -452,14 +452,19 @@ function damage(t, amount) {
   t.hp -= amount;
   if (t.hp <= 0) destroyTarget(t);
 }
+// devuelve cuántos blancos alcanza (marcador del entrenamiento)
 function damageArea(p, radius, amount) {
+  let n = 0;
   for (const t of targets) {
     if (!t.alive || !t.group.visible) continue;
     const d = Math.hypot(p.x - t.group.position.x, p.z - t.group.position.z) - t.r;
     const by = t.air ? t.group.position.y - 1.6 : 0;
-    if (d < radius && p.y < by + t.h + radius && p.y > by - radius)
+    if (d < radius && p.y < by + t.h + radius && p.y > by - radius) {
       damage(t, amount * (1 - (Math.max(0, d) / radius) * 0.6));
+      n++;
+    }
   }
+  return n;
 }
 // quiet: sin explosión, avisos ni fuego (al restaurar una misión tras cambiar de aeronave)
 function destroyTarget(t, quiet = false) {

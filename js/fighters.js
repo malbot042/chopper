@@ -396,8 +396,9 @@ function fighterPoint(dMin, dMax) {
   }
   return { x: THREE.MathUtils.clamp(x, -lim, lim), z: THREE.MathUtils.clamp(z, -lim, lim) };
 }
-function spawnFighters(list) {
-  const p = fighterPoint(1300, 1700),
+// k: escala la distancia (entrenamiento, opción DISTANCIA)
+function spawnFighters(list, k = 1) {
+  const p = fighterPoint(1300 * k, 1700 * k),
     site = nextSite++,
     made = [];
   let i = 0;
@@ -433,17 +434,19 @@ function wavesStep(dt) {
 // ---- Entrenamiento: un caza tras otro, cada vez más difícil (Su-27 → Su-30 → Su-35) ----
 // → requirements.md §10 Entrenamiento y vuelo libre
 function trainingFighter() {
+  const fixed = settings.train.fighter > 0 ? FIGHTER_KINDS[settings.train.fighter - 1] : null; // tecla I
   const kind =
-    kills < 3
+    fixed ??
+    (kills < 3
       ? 'su-27'
       : kills < 6
         ? Math.random() < 0.6
           ? 'su-30'
           : 'su-27'
-        : FIGHTER_KINDS[(Math.random() * 3) | 0];
+        : FIGHTER_KINDS[(Math.random() * 3) | 0]);
   // con «PAREJA» (opciones del entrenamiento, tecla I), dos a la vez: el segundo, del mismo nivel
   const list = [kind];
   if (settings.train.bandits === 2)
-    list.push(kills < 3 ? 'su-27' : kills < 6 ? kind : FIGHTER_KINDS[(Math.random() * 3) | 0]);
-  return spawnFighters(list)[0];
+    list.push(fixed ?? (kills < 3 ? 'su-27' : kills < 6 ? kind : FIGHTER_KINDS[(Math.random() * 3) | 0]));
+  return spawnFighters(list, DIST_K[settings.train.dist])[0];
 }

@@ -231,8 +231,10 @@ function fireGun() {
   b.m.position.copy(muzzle);
   b.vel.copy(_v.normalize()).multiplyScalar(BULLET_SPEED).add(S.vel);
   b.life = BULLET_LIFE;
+  b.hitCounted = false; // las balas se reutilizan (marcador del entrenamiento)
   b.m.visible = true;
   ammo.gun--;
+  trainShot(); // marcador del entrenamiento (freeflight.js)
   emit(fire, muzzle, S.vel, 0.05, 1.4, 0.4, 0.9, [1, 0.85, 0.4]); // fogonazo
   noise(0.07, 0.09, 2400, 600);
 }
@@ -294,6 +296,7 @@ function fireRocket() {
     const b = launch('bomb', pod, fwd, S.speed);
     b.vel.copy(S.vel).add(_v.set(0, -2, 0));
     ammo.bomb--;
+    trainShot();
     rocketCd = ROCKETS[rocketSel].cooldown;
     noise(0.15, 0.1, 900, 300);
     return;
@@ -310,6 +313,7 @@ function fireRocket() {
     type === 'hellfire' || AAM[type] ? lockTarget : null,
   );
   ammo[type]--;
+  trainShot();
   rocketCd = ROCKETS[rocketSel].cooldown;
   for (let i = 0; i < 6; i++)
     emit(smoke, pod, _v.set(rv(2), rv(1), rv(2)).add(S.vel), 0.8, 0.8, 2.5, 0.5, [0.8, 0.8, 0.78]);
@@ -377,7 +381,7 @@ function explode(p, power, doDamage = true) {
     1400,
     60,
   );
-  if (doDamage) damageArea(p, 2.5 + 2.2 * power, 60 * power);
+  return doDamage ? damageArea(p, 2.5 + 2.2 * power, 60 * power) : 0; // cuántos blancos alcanza
 }
 
 // F-14: blanco aéreo más centrado dentro del alcance y del cono del misil elegido (en 3D)
@@ -483,6 +487,7 @@ function weaponsStep(dt) {
     const gh = groundHeightAt(p.x, p.z, 0);
     if (t || p.y <= gh) {
       if (t) {
+        trainHit(b);
         damage(t, GUN.dmg);
         for (let i = 0; i < 4; i++)
           emit(fire, p, randomDir(_v).multiplyScalar(10), 0.25, 0.3, 0.1, 1, [1, 0.9, 0.5], [1, 0.4, 0.1], 20);
@@ -556,6 +561,7 @@ function weaponsStep(dt) {
           .add(_v.set(rv(9), 2 + Math.random() * 4, rv(9)));
         const b = launch('bomblet', r.pos, v.clone().normalize(), v.length());
         b.vel.copy(v);
+        b.parent = r; // el acierto cuenta para el racimo (marcador del entrenamiento)
       }
       for (let k = 0; k < 10; k++) emit(fire, r.pos, randomDir(_v).multiplyScalar(6), 0.2, 1.5, 0.4, 1, [1, 0.9, 0.5]);
       noise(0.2, 0.15, 3000, 800);
@@ -574,7 +580,8 @@ function weaponsStep(dt) {
         baseKill = false;
       }
       if (t && (r.type === 'hellfire' || r.type === 'bomb')) damage(t, 400); // impacto directo: destruye un tanque
-      explode(r.pos, { hellfire: 1.8, bomblet: 0.65, bomb: 2.6, aim54: 1.4 }[r.type] ?? 1, !AAM[r.type]); // los aire-aire solo dañan al caza alcanzado: ni metralla ni daño en tierra
+      const hit = explode(r.pos, { hellfire: 1.8, bomblet: 0.65, bomb: 2.6, aim54: 1.4 }[r.type] ?? 1, !AAM[r.type]); // los aire-aire solo dañan al caza alcanzado: ni metralla ni daño en tierra
+      if ((t || hit) && !r.base) trainHit(r.parent ?? r);
       scene.remove(r.obj);
       rockets.splice(i, 1);
     }

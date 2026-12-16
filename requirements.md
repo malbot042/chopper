@@ -768,6 +768,13 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - **Actitud:** AGRESIVA (como en las misiones) o PASIVA: el enemigo no dispara (ni cañón, ni misiles, ni SAM) y los cazas patrullan y esquivan sin atacar.
     - **Defensa de la base:** SÍ / NO (sus SAM y antiaéreos, §3.5). Los cazas siguen sin entrar en su escudo.
     - **Pareja:** NO (por defecto), EN DEFENSA (solo ataca lo que está a media distancia de ataque de ti) o ACTIVA (va a por el objetivo preferente o, si no hay, lo más cercano). Nunca lidera. Al cambiarla en vuelo aparece (al despegar) o se va.
+    - **Caza** (solo F-14): PROGRESIVO (por defecto, la secuencia de arriba) o siempre SU-27, SU-30 o SU-35.
+    - **Blancos** (A-10 y Apache): AL AZAR (por defecto) o un tipo. A-10: BLINDADOS (tanques y camiones) o DEFENSAS ANTIAÉREAS (antiaéreos y SAM). Apache: HELICÓPTEROS, INFANTERÍA o VEHÍCULOS (camiones y tanques).
+    - **Tamaño del grupo** (A-10 y Apache): PEQUEÑO, NORMAL o GRANDE: ×0,5, ×1 o ×1,6 las unidades de la tabla (al menos una).
+    - **Distancia** de aparición: CERCA, NORMAL o LEJOS: ×0,5, ×1 o ×1,7 (grupos de tierra: 380–850 m; cazas: 1300–1700 m).
+    - **Munición infinita:** la munición, cohetes, misiles, bombas y bengalas, siempre al máximo.
+    - **Blindaje infinito:** los impactos se notan (destello, temblor) pero el blindaje no baja. Los choques siguen destruyendo la aeronave.
+    - **Marcador** (por aeronave, se guarda): blancos destruidos, precisión (aciertos / disparos: cada bala del cañón y cada cohete, misil o bomba; un racimo acierta si acierta alguna submunición) y tiempo medio por blanco desde que aparece. Se muestra en este menú; MARCADOR A CERO lo borra. Lo que aparece restaurado tras un relevo (T) no cuenta en el tiempo.
 - **Vuelo libre** (menú › VUELO LIBRE; id `libre-<escenario>`):
   - Los 4 escenarios × las 3 aeronaves.
   - Sin objetivos ni enemigos.

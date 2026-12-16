@@ -124,8 +124,8 @@ const HELP = () =>
         [
           'Entrenamiento',
           'Training',
-          `Menú › ENTRENAMIENTO: aparece un blanco y, al destruirlo, otro; no se acaba (se sale desde la pausa). En vuelo, <b>I</b> abre sus opciones, que se aplican al momento: <b>dificultad</b>, <b>bandidos</b> a la vez con el F-14 (uno o dos), <b>actitud</b> del enemigo (agresiva, o pasiva: no dispara), <b>defensa de la base</b> (sí o no) y <b>pareja</b> (no; en defensa: solo ataca lo que se te acerca; activa: va a por el objetivo preferente).`,
-          `Menu › TRAINING: a target appears and, once destroyed, another; it never ends (leave from the pause menu). In flight, <b>I</b> opens its options, applied at once: <b>difficulty</b>, <b>bandits</b> at a time with the F-14 (one or two), enemy <b>attitude</b> (aggressive, or passive: it does not fire), <b>base defense</b> (on or off) and <b>wingman</b> (off; defensive: only attacks what comes near you; active: goes after the priority target).`,
+          `Menú › ENTRENAMIENTO: aparece un blanco y, al destruirlo, otro; no se acaba (se sale desde la pausa). En vuelo, <b>I</b> abre sus opciones, que se aplican al momento: <b>dificultad</b>, <b>bandidos</b> a la vez con el F-14 (uno o dos), <b>actitud</b> del enemigo (agresiva, o pasiva: no dispara), <b>defensa de la base</b> (sí o no) y <b>pareja</b> (no; en defensa: solo ataca lo que se te acerca; activa: va a por el objetivo preferente), tipo de <b>caza</b> o de <b>blancos</b>, <b>tamaño</b> del grupo, <b>distancia</b> de aparición y <b>munición</b> o <b>blindaje</b> infinitos. El <b>marcador</b> (blancos, precisión y tiempo medio por blanco) se ve en ese menú y se pone a cero allí.`,
+          `Menu › TRAINING: a target appears and, once destroyed, another; it never ends (leave from the pause menu). In flight, <b>I</b> opens its options, applied at once: <b>difficulty</b>, <b>bandits</b> at a time with the F-14 (one or two), enemy <b>attitude</b> (aggressive, or passive: it does not fire), <b>base defense</b> (on or off) and <b>wingman</b> (off; defensive: only attacks what comes near you; active: goes after the priority target), <b>fighter</b> or <b>target</b> type, group <b>size</b>, spawn <b>distance</b> and infinite <b>ammo</b> or <b>armor</b>. The <b>scoreboard</b> (targets, accuracy and average time per target) is shown in that menu and reset there.`,
           false,
         ],
       ],
@@ -483,30 +483,46 @@ function pages() {
       ],
     },
     // opciones del entrenamiento (tecla I en vuelo; también desde la pausa). ← → cambian el valor
-    train: {
-      title: tr('OPCIONES DEL ENTRENAMIENTO'),
-      items: [
-        trainItem('DIFICULTAD', tr(D().name), d => setDiffTrain(settings.diff + d)),
-        ...(MISSION?.training === 'f14'
-          ? [
-              trainItem('BANDIDOS', tr(settings.train.bandits === 2 ? 'DOS' : 'UNO'), () =>
-                setTrain('bandits', 3 - settings.train.bandits),
-              ),
-            ]
-          : []),
-        trainItem('ACTITUD', tr(settings.train.passive ? 'PASIVA' : 'AGRESIVA'), () =>
-          setTrain('passive', !settings.train.passive),
-        ),
-        trainItem('DEFENSA DE LA BASE', tr(settings.train.baseDef ? 'SÍ' : 'NO'), () =>
-          setTrain('baseDef', !settings.train.baseDef),
-        ),
-        trainItem('PAREJA', tr(TRAIN_WING[settings.train.wing]), d =>
-          setTrain('wing', (settings.train.wing + d + 3) % 3),
-        ),
-        [tr('CONTINUAR'), closeMenu],
-      ],
-      html: `<p class="bdesc">${tr('Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Pasiva: el enemigo no dispara. Pareja en defensa: solo ataca lo que se te acerca; activa: va a por el objetivo preferente.')}</p>`,
-    },
+    train: (() => {
+      const T = settings.train,
+        f14 = MISSION?.training === 'f14',
+        yn = v => tr(v ? 'SÍ' : 'NO'),
+        cyc = (key, n) => d => setTrain(key, (T[key] + d + n) % n),
+        kinds = MISSION?.training ? trainKinds() : [];
+      return {
+        title: tr('OPCIONES DEL ENTRENAMIENTO'),
+        items: [
+          trainItem('DIFICULTAD', tr(D().name), d => setDiffTrain(settings.diff + d)),
+          ...(f14
+            ? [
+                trainItem('BANDIDOS', tr(T.bandits === 2 ? 'DOS' : 'UNO'), () => setTrain('bandits', 3 - T.bandits)),
+                trainItem('CAZA', tr(TRAIN_FIGHTER[T.fighter]), cyc('fighter', TRAIN_FIGHTER.length)),
+              ]
+            : [
+                trainItem('BLANCOS', tr(kinds[T.kind % kinds.length]?.[0] ?? 'AL AZAR'), d =>
+                  setTrain('kind', ((T.kind % kinds.length) + d + kinds.length) % kinds.length),
+                ),
+                trainItem('TAMAÑO DEL GRUPO', tr(TRAIN_SIZE[T.size]), cyc('size', 3)),
+              ]),
+          trainItem('DISTANCIA', tr(TRAIN_DIST[T.dist]), cyc('dist', 3)),
+          trainItem('ACTITUD', tr(T.passive ? 'PASIVA' : 'AGRESIVA'), () => setTrain('passive', !T.passive)),
+          trainItem('DEFENSA DE LA BASE', yn(T.baseDef), () => setTrain('baseDef', !T.baseDef)),
+          trainItem('PAREJA', tr(TRAIN_WING[T.wing]), cyc('wing', 3)),
+          trainItem('MUNICIÓN INFINITA', yn(T.infAmmo), () => setTrain('infAmmo', !T.infAmmo)),
+          trainItem('BLINDAJE INFINITO', yn(T.infArmor), () => setTrain('infArmor', !T.infArmor)),
+          [
+            tr('MARCADOR A CERO'),
+            () => {
+              settings.trainStats[MISSION.training] = { n: 0, time: 0, shots: 0, hits: 0 };
+              saveSettings();
+              go('train', menuFocus);
+            },
+          ],
+          [tr('CONTINUAR'), closeMenu],
+        ],
+        html: `${MISSION?.training ? `<p class="bdesc"><b>${trainStatsHtml()}</b></p>` : ''}<p class="bdesc">${tr('Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Pasiva: el enemigo no dispara. Pareja en defensa: solo ataca lo que se te acerca; activa: va a por el objetivo preferente.')}</p>`,
+      };
+    })(),
     // ayuda: índice por columnas (MISIONES, VUELO, COMBATE, ENTORNO); cada tema, su página
     help: {
       title: tr('AYUDA'),
