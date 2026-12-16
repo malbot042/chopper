@@ -26,6 +26,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 2. Plataforma y requisitos técnicos
 
+> Código: `js/boot.js`, `js/core.js` (`renderer`), `js/loop.js`
+
 - **Motor:** three.js 0.180, incluido en `vendor/three.min.js` como script clásico (objeto global `THREE`). No depende de CDN.
 - **Scripts y arranque:**
   - Sin compilación ni módulos: scripts clásicos `js/*.js` que comparten el ámbito global, cargados en un orden fijo desde `index.html`.
@@ -33,6 +35,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
 - **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `camera`, `hud`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
 - **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → requirements.md §N Título` con la sección de este documento que describe lo que hace.
+- **Referencias a la implementación:** bajo cada sección, una línea `> Código:` indica los ficheros (y, entre paréntesis, las funciones o constantes) donde está implementada. Las dos direcciones deben mantenerse en sincronía.
 - **Arranque (`boot.js`):**
   - Si falta three.js, muestra un aviso centrado.
   - Servido por http(s), añade el manifiesto y registra el service worker.
@@ -63,6 +66,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ## 3. Mundo
 
 ### 3.1 Coordenadas y tamaños
+
+> Código: `js/missions.js`, `js/terrain.js` (`ROAD_X`, `runway`, `obstacles`)
 - El mapa (espacio aéreo y terreno) mide **4000 × 4000 m**, con el origen en el centro.
 - El morro de las aeronaves apunta a −Z, que es el norte.
 - **Frente terrestre:** el cuadrado central de 2400 × 2400 m (`HALF = 1200`).
@@ -85,6 +90,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - En el Pacífico, la pista es la cubierta del portaaviones.
 
 ### 3.2 Escenarios
+
+> Código: `js/missions.js` (`ISLAND`), `js/terrain.js` (`nearBase`)
 | Escenario | Suelo | Vegetación | Agua | Otros |
 |---|---|---|---|---|
 | Desierto | arena `#c9b07a` | 800 palmeras | — | — |
@@ -112,6 +119,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - `groundHeightAt(x, z)` devuelve la altura del obstáculo más alto bajo un punto.
 
 ### 3.3 Base propia (en tierra)
+
+> Código: `js/secondary.js` (`BASE_HX`)
 - **Recinto:** muro perimetral de barreras Hesco con la puerta al norte y torres de vigilancia en las esquinas y junto a la puerta.
 - **Helipuerto del Apache:** con la H. Junto a él, el helipuerto del Black Hawk.
 - **Equipamiento:** hangar abovedado, tiendas, bidones de combustible, cajas de munición y un mástil con bandera azul.
@@ -119,6 +128,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Iluminación:** cuatro farolas que se encienden según la hora.
 
 ### 3.4 Portaaviones (Pacífico)
+
+> Código: `js/carrier.js`, `js/missions.js` (`CARRIER`)
 - **Dimensiones:** cubierta de 300 × 44 m a **9 m sobre el mar**, centrada en la base.
 - **Cubierta:**
   - Es un obstáculo de esa altura: el Apache se posa en ella como en un tejado.
@@ -131,6 +142,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Estela:** espuma blanca a popa y a los lados de la proa.
 
 ### 3.5 Defensa antiaérea de la base
+
+> Código: `js/basedefense.js`
 - **Composición:**
   - En tierra: dos **lanzadores SAM** (con radar) y cuatro **antiaéreos bitubo de 35 mm** en pozos de sacos terreros.
   - En el portaaviones: un SAM a proa de cada escolta, un antiaéreo a popa de cada escolta y dos antiaéreos en las esquinas de estribor del portaaviones.
@@ -150,6 +163,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ## 4. Aeronaves del jugador
 
 ### 4.1 Estructura común
+
+> Código: `js/aircraft.js` (`CAMO`, `decalTex`)
 - Un grupo `heli` lleva la posición y el rumbo; su hijo `body` lleva el cabeceo y el alabeo.
 - Los aviones se construyen vaciando `body` y montando su modelo dentro, de modo que armas, cámara y luces sirven para todos.
 - **Construcción de los modelos:**
@@ -170,6 +185,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Insignia de baja visibilidad:** estrella y barras dibujadas solo en contorno gris oscuro.
 
 ### 4.2 AH-64 Apache (modelo)
+
+> Código: `js/aircraft.js` (`olive`, `apacheDetails`, `DUST`)
 - **Fuselaje y cabina:**
   - Fuselaje estrecho con perfil lateral: morro inclinado hacia los sensores y lomo que sube hasta el mástil.
   - Abultamientos laterales bajos (cajas de aviónica).
@@ -190,6 +207,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Polvo del rotor:** a menos de 9 m del suelo levanta polvo (120 partículas).
 
 ### 4.3 A-10 Thunderbolt II (modelo)
+
+> Código: `js/aircraft.js` (`buildA10`, `a10Details`, `a10Livery`)
 - **Forma:**
   - Fuselaje de morro redondeado con cono de cola y cabina de burbuja.
   - Cañón GAU-8 bajo el morro.
@@ -211,6 +230,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Líneas de flaps, alerones y borde de ataque.
 
 ### 4.4 F-14 Tomcat (modelo)
+
+> Código: `js/aircraft.js`, `js/flight.js` (`wingOpen`)
 - **Forma:**
   - Morro largo y fino: radomo gris claro con sonda; el radio crece de 0,42 junto al radomo a 0,62 en la cabina trasera.
   - Cabina en tándem.
@@ -237,6 +258,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Con las alas abiertas vira mejor.
 
 ### 4.5 Luces de la aeronave
+
+> Código: `js/daylight.js`
 - **Foco bajo el morro:** `SpotLight` con 110 m de alcance.
 - **Luces de navegación:**
   - Roja a la izquierda, verde a la derecha y blanca en la cola, que destella.
@@ -249,6 +272,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ## 5. Modelo de vuelo
 
 ### 5.1 Apache
+
+> Código: `js/flight.js`
 - **Parámetros:**
   - Aceleración 40.
   - Velocidad máxima 32 m/s; marcha atrás 14 m/s; desplazamiento lateral 16 m/s.
@@ -267,6 +292,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Posarse sobre un árbol también la destruye.
 
 ### 5.2 Aviones (A-10 y F-14)
+
+> Código: `js/flight.js` (`GEAR_Y`, `ROLL_TIME`)
 | | A-10 | F-14 |
 |---|---|---|
 | Aceleración | 22 | 30 |
@@ -295,6 +322,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Con un misil a menos de 220 m: si hay bengalas en el aire, el misil se va tras ellas el 95 % de las veces; sin bengalas, pierde el blanco el 35 % de las veces.
 
 ### 5.3 Control manual (teclado)
+
+> Código: `js/flight.js`
 - **Comportamiento por defecto:** las aeronaves se estabilizan solas al soltar las teclas.
 - **Activación:** con la opción «Control manual», o mientras se mantenga **Mayús** o esté activo **Bloq Mayús**.
 - **Qué se conserva al soltar:**
@@ -307,6 +336,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - En pantallas táctiles no existe.
 
 ### 5.4 Daños y derribo
+
+> Código: `js/enemies.js` (`playerDown`)
 - **Blindaje:** 100. El daño recibido se multiplica por el factor de la dificultad.
 - **Motor dañado:**
   - Por debajo del 50 % pierde potencia (hasta un 40 % menos a 0).
@@ -323,6 +354,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ## 6. Armas del jugador
 
 ### 6.1 Arsenal
+
+> Código: `js/fx.js` (`makeParticles`), `js/weapons.js`
 | | Apache | A-10 | F-14 |
 |---|---|---|---|
 | Cañón | M230 de 30 mm: 1200 disparos, 14/s, daño 7, metralla 2,4 m / 11 | GAU-8 de 30 mm: 1150 disparos, 30/s, daño 11, metralla 3,2 m / 12 | M61 Vulcan de 20 mm: 675 disparos, 40/s, daño 6, metralla 1,5 m / 4 |
@@ -381,6 +414,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Las miras se colocan donde de verdad impacta cada arma, simulando la misma trayectoria (`predictGun` / `predictRocket`), con caída y viento.
 
 ### 6.2 Rearme
+
+> Código: `js/weapons.js` (`onPad`)
 - **Apache:** posado a menos de 7 m del centro del helipuerto y quieto.
 - **Aviones:** parados en la pista.
 - **Ritmo:**
@@ -394,6 +429,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ## 7. Enemigos
 
 ### 7.1 Unidades de tierra
+
+> Código: `js/enemies.js`, `js/secondary.js`, `js/targets.js`, `js/weapons.js` (`simTick`)
 - **Modelos:**
   - Construidos con muchas piezas pequeñas.
   - Las piezas fijas se funden en una malla por material y por grupo móvil (casco, torreta, cañones) para reducir las llamadas de dibujo.
@@ -426,6 +463,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Aviso «AMENAZA ANTIAÉREA» en el toast.
 
 ### 7.2 Misiles enemigos y bengalas
+
+> Código: `js/enemies.js` (`samMissiles`)
 - **Misil SAM:**
   - Sale a 30 m/s y acelera hasta 110 m/s.
   - Gira 1,9/s; vida 11 s; daño 32.
@@ -440,6 +479,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **En táctil las bengalas salen solas:** una tanda con el misil a 480 m y otra a 220 m.
 
 ### 7.3 Cazas enemigos (Sukhoi)
+
+> Código: `js/fighters.js` (`waves`)
 - **Modelo Flanker:**
   - Morro largo y caído con radomo grande y cabina alta con lomo de «cobra».
   - LERX curvas, alas trapezoidales con misil en la punta.
@@ -479,6 +520,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ## 8. Aliados
 
 ### 8.1 Black Hawk (UH-60), en las misiones de rescate
+
+> Código: `js/blackhawk.js`, `js/secondary.js` (`rescued`)
 - **Modelo:** fuselaje alto con la puerta corredera abierta, botalón largo y rotor de 4 palas.
 - **Parámetros:** 100 de blindaje, 24 m/s, crucero a 30 m sobre el suelo. Tiene su propio helipuerto en la base.
 - **Ciclo del rescate:**
@@ -502,6 +545,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Fuego amigo:** si matas a un rehén, aviso «REHÉN ABATIDO».
 
 ### 8.2 Tropas propias (todas las misiones de la lista)
+
+> Código: `js/landing.js`
 - **Columna:** tres carriles, cada uno con un tanque y cuatro soldados, con un **aro verde**.
 - **En tierra:**
   - Forman 150 m al norte de la base.
@@ -525,6 +570,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Aviso al perder un tanque:** «TANQUE PROPIO DESTRUIDO».
 
 ### 8.3 Flota y relevo de aeronave (tecla T)
+
+> Código: `js/ferry.js`, `js/objectives.js`
 - **Cuándo se puede cambiar:** en cualquier misión y en cualquier momento, también en vuelo (no muerto, no en autorrotación, sin menú abierto).
 - **Rotación fija:** **F-14 → A-10 → Apache → F-14** (el orden de las fases).
 - **Cómo funciona:**
@@ -546,6 +593,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Si la retomas antes de que llegue:** sigue donde esté, con su blindaje y su munición.
 
 ### 8.4 Pareja (wingman)
+
+> Código: `js/wingman.js`
 - **Modos** (se eligen en la ficha de la misión, opción **PAREJA**; por defecto «TE ACOMPAÑA»):
   - **NO:** se vuela solo.
   - **TE ACOMPAÑA:** tú lideras.
@@ -581,6 +630,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ## 9. Misiones
 
 ### 9.1 Lista (8 misiones, dos por escenario)
+
+> Código: `js/missions.js`
 | Id | Escenario | Tipo | Nombre |
 |---|---|---|---|
 | rescate | Desierto | Rescate | Rescate en el desierto |
@@ -596,6 +647,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - Todas se pueden volar con las tres aeronaves; la ficha las ofrece en el orden de las fases.
 
 ### 9.2 Las tres fases (todas las misiones)
+
+> Código: `js/fighters.js` (`waves`), `js/missions.js`, `js/objectives.js` (`phaseNow`)
 1. **Superioridad aérea (F-14):** «DERRIBA LOS CAZAS ENEMIGOS». Objetivo: todos los cazas de todas las oleadas. Hay dos oleadas por escenario, con cantidades para fácil, normal y difícil:
    - Desierto: Su-27 [1, 2, 2] y luego Su-27 [1, 1, 2].
    - Selva: Su-27 [1, 2, 2] y luego Su-30 [1, 1, 2].
@@ -618,6 +671,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - A los 3,5 s se abre la pantalla final.
 
 ### 9.3 Despliegue enemigo
+
+> Código: `js/missions.js` (`LAYOUT_SEED`)
 - **Aleatorio pero reproducible:** generador mulberry32 sembrado con la semilla. La ficha del menú dibuja el mismo despliegue que se encontrará al despegar.
 - **Restricciones de colocación:**
   - Dentro del frente y al norte de z = 400.
@@ -643,6 +698,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Grupos definidos pero sin usar en la lista actual:** convoy, camiones de carretera, puesto de mando y refinería. El menú principal muestra de fondo un despliegue completo del desierto con todos los grupos.
 
 ### 9.4 Eventos dinámicos (misiones)
+
+> Código: `js/events.js`
 - **Calendario:** el primero a los 110 s; luego cada 120–170 s × el factor de cadencia de la dificultad; como máximo 4 por misión.
 - **Refuerzos:**
   - Un camión sale del norte hacia una zona limpia (de preferencia, unos rehenes que esperan al Black Hawk).
@@ -655,11 +712,15 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - Las unidades nuevas cuentan para los objetivos.
 
 ### 9.5 Civiles y reglas de enfrentamiento
+
+> Código: `js/civilians.js`
 - **Coches civiles:** dos por pueblo, dando vueltas a la calle que lo rodea, en cinco colores. Puntos blancos en el minimapa y sin aro rojo.
 - **Daño civil:** destruir un coche, o hacer estallar munición propia dentro de un pueblo, avisa y quita la estrella de misión limpia.
 - Los misiles guiados no fijan coches civiles.
 
 ### 9.6 Valoración y progreso
+
+> Código: `js/core.js`, `js/menus.js` (`statsHtml`), `js/objectives.js` (`CLEAN_DMG`)
 - **Estrellas:**
   - ★ cumplida.
   - ★ limpia: sin derribos, sin rehenes perdidos, sin daños civiles y con menos de 100 de daño recibido.
@@ -672,6 +733,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - La lista muestra el mejor resultado de cada misión (estrellas, tiempo y dificultad).
 
 ### 9.7 Objetivo preferente
+
+> Código: `js/objectives.js` (`PREF_COL`)
 - **Cómo se elige:** clic en un grupo enemigo en el mapa de la ficha (antes de despegar), en el mapa de la tecla O o en la ventana del mapa. Otro clic lo quita.
 - **Efectos:**
   - Aros azules en el suelo.
@@ -684,6 +747,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ---
 
 ## 10. Entrenamiento y vuelo libre
+
+> Código: `js/fighters.js` (`trainingFighter`), `js/freeflight.js`, `js/missions.js`
 
 - **Entrenamiento** (menú › ENTRENAMIENTO › aeronave › escenario; id `entreno-<aeronave>-<escenario>`):
   - Funcionamiento: aparece un blanco o grupo y, al destruirlo, otro (a los 2,5 s, entre 380 y 850 m de la aeronave), marcado como objetivo preferente.
@@ -702,6 +767,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ---
 
 ## 11. Cámara
+
+> Código: `js/camera.js`
 
 - **Modos (tecla C, aviso con el nombre):**
   - **Persecución** (la de inicio): detrás y algo por encima.
@@ -723,6 +790,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ## 12. Visión, hora y meteorología
 
 ### 12.1 Hora del día (Opciones › HORA)
+
+> Código: `js/daylight.js` (`TIMES`)
 - **AMANECER:** cielo `#e7b9a0`, sol rasante anaranjado.
 - **DÍA:** el cielo del escenario.
 - **ATARDECER:** cielo `#d98a5f`, sol rasante.
@@ -731,6 +800,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - Las luces apagadas se ocultan (no cuestan en cada píxel) y solo se recompilan los shaders al cambiar la hora.
 
 ### 12.2 De noche: luces de la aeronave (tecla H)
+
+> Código: `js/daylight.js` (`acLights`), `js/enemies.js` (`NIGHT_SIGHT`)
 - El foco y las luces de navegación **delatan** la aeronave: salen apagadas.
 - **H** las enciende o apaga:
   - «LUCES ENCENDIDAS · EL ENEMIGO TE VE DE LEJOS».
@@ -739,12 +810,16 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - El foco se queda siempre en la escena de noche; solo cambia su intensidad, así no se recompilan los shaders.
 
 ### 12.3 Visión nocturna (tecla N)
+
+> Código: `index.html`, `js/flir.js` (`NVG_GAIN`)
 - **Imagen:** la escena se dibuja con más luz ambiente según la hora (amanecer ×1,8, día ×1,15, atardecer ×1,8, noche ×3,5).
 - **Filtro CSS:** escala de grises → sepia → tono verde fósforo, con contraste; viñeta oscura y líneas de grano.
 - La etiqueta superior pasa a verde.
 - Es excluyente con la cámara térmica: activar una apaga la otra.
 
 ### 12.4 Cámara térmica FLIR (tecla V)
+
+> Código: `js/flir.js`
 - **Ciclo:** normal → «blanco caliente» → «negro caliente» (invertido) → normal.
 - **Primera pasada:** el entorno se dibuja atenuado (×0,38) en blanco y negro con contraste, por filtro CSS.
 - **Segunda pasada:** respeta la profundidad y pinta casi blanco lo «caliente», marcado en la capa 1 de three.js y revisado cada 0,5 s:
@@ -756,6 +831,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - Etiqueta arriba a la izquierda y líneas de barrido finas.
 
 ### 12.5 Meteorología (Opciones)
+
+> Código: `js/weather.js`
 - **Ajustes:**
   - DESPEJADO.
   - VARIABLE: cada misión según su semilla (45 % despejado, 30 % viento, 25 % tormenta).
@@ -773,7 +850,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 13. HUD e interfaz en vuelo
 
+> Código: `index.html`
+
 ### 13.1 Panel inferior
+
+> Código: `js/hud.js` (`mmc`)
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana.
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 10 m y flecha de ascenso o descenso.
@@ -805,6 +886,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Al tocarlo se abre la ventana del mapa.
 
 ### 13.2 Avisos (toast)
+
+> Código: `js/hud.js` (`toast`)
 - Arriba y centrados, con el color del aviso. Solo se muestra uno, por esta **prioridad**:
   1. derribado o aterrizaje de emergencia;
   2. ¡misil!;
@@ -827,6 +910,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Viñeta roja** al recibir impactos.
 
 ### 13.3 HUD de puntería (las tres aeronaves)
+
+> Código: `js/airhud.js`, `js/weapons.js`
 - **Estilo:** simbología 2D de tamaño fijo en un lienzo aparte, en rojo con contorno negro y brillo; nada se proyecta en el suelo.
 - **Blancos:**
   - Cuadrado rojo con la distancia sobre los blancos aéreos y, en ataque a tierra, sobre el objetivo preferente y el blanco fijado.
@@ -844,6 +929,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **En el punto de mira:** la mira **parpadea** (unos 7 Hz) y suena un pitido, repetido cada 0,5 s.
 
 ### 13.4 Otros elementos
+
+> Código: `js/mapwin.js`, `js/objectives.js`
 - **Ventana del mapa** (al tocar el minimapa; pausa el juego):
   - El mapa de la misión a pantalla completa, con letra legible.
   - Lista corta de objetivos.
@@ -858,6 +945,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ---
 
 ## 14. Audio y radio
+
+> Código: `js/fx.js`, `js/radio.js`
 
 - **Sonido sintetizado** con Web Audio, sin ficheros de audio:
   - Zumbido continuo de ruido grave filtrado y modulado: al ritmo de las palas en el Apache (16 Hz) y como reactor en los aviones (45 Hz, modulación suave). Sube con el esfuerzo o la velocidad.
@@ -874,7 +963,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 15. Controles
 
+> Código: `js/input.js`
+
 ### 15.1 Teclado (reasignable)
+
+> Código: `js/input.js` (`ACTIONS`)
 | Acción | Tecla | Grupo |
 |---|---|---|
 | Apache: avanzar · aviones: bajar el morro | W | Vuelo |
@@ -913,6 +1006,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - Al perder el foco la ventana, se sueltan todas las teclas.
 
 ### 15.2 Mando (Gamepad API, mapeo estándar)
+
+> Código: `js/input.js` (`PAD_BTN`)
 - **Ejes (zona muerta de 0,15):**
   - Apache: stick izquierdo para avanzar y girar; stick derecho para desplazarse y subir o bajar.
   - Aviones: stick izquierdo como palanca (viraje y cabeceo); stick derecho vertical para la potencia.
@@ -932,6 +1027,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - Al conectarse: «MANDO CONECTADO».
 
 ### 15.3 Pantalla táctil
+
+> Código: `index.html`, `js/input.js`
 - **Aparición:** los controles aparecen al tocar la pantalla (o si el dispositivo es táctil), solo en vuelo.
 - **Disposición:**
   - **Stick:** a la derecha, encima del minimapa.
@@ -949,6 +1046,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ---
 
 ## 16. Menús y opciones
+
+> Código: `index.html`, `js/core.js`, `js/daylight.js` (`applyQuality`), `js/menus.js` (`helpHtml`)
 
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
   - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil).
@@ -990,6 +1089,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 17. Idioma
 
+> Código: `js/i18n.js`
+
 - **Mecanismo:**
   - El código y los datos están en español.
   - `tr(texto, vars)` devuelve la traducción del diccionario `EN` (la clave es el texto en español; `{n}` se sustituye por las variables).
@@ -1002,6 +1103,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ---
 
 ## 18. Rendimiento
+
+> Código: `js/daylight.js` (`applyQuality`, `AUTO_Q`), `js/terrain.js` (`nearBase`)
 
 - **Calidad automática** (activada por defecto):
   - Mide los fps en ventanas de 2 s en vuelo; tras reanudar, los primeros fotogramas no cuentan.
@@ -1021,6 +1124,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 19. Sin conexión e instalación
 
+> Código: `js/boot.js`, `sw.js`
+
 - **Service worker (`sw.js`):**
   - Precarga todos los ficheros del juego.
   - Responde desde la caché al instante y la actualiza por detrás si hay red, así que los cambios se ven en la visita siguiente.
@@ -1030,6 +1135,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ---
 
 ## 20. Herramientas de desarrollo
+
+> Código: `tools/smoke.mjs`, `tools/sw-version.mjs`
 
 - **Formato y lint:**
   - Node.js con ESLint y Prettier (`npm run format`, `lint` y `check`).
