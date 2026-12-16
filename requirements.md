@@ -576,6 +576,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Rotación fija:** **F-14 → A-10 → Apache → F-14** (el orden de las fases).
 - **Cómo funciona:**
   - La página se recarga con la otra aeronave y el mismo despliegue (`#s=`).
+  - Para que no parezca un refresco: aviso en pantalla y por radio («Relevo en A-10 · el Apache vuelve a la base») y fundido a negro de 0,6 s; se recarga al acabar el aviso (como mucho 4 s) y la otra aeronave aparece desde negro con el aviso en pantalla, sin repetirlo por radio. Si te derriban durante el fundido, se cancela. Mientras dura, T no hace nada.
   - El estado de la misión viaja en `sessionStorage` y se restaura sin explosiones ni avisos. Incluye:
     - los enemigos destruidos, los cazas derribados y las oleadas;
     - el Black Hawk con sus rehenes;
@@ -780,7 +781,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Mirar alrededor (teclado numérico, en persecución):**
   - 8 delante, 2 atrás, 4 / 6 a los lados, 7 / 9 en diagonal delante, 1 / 3 en diagonal detrás.
   - 5 mira al suelo desde encima de la aeronave.
-  - Sin control manual, funciona mientras se mantiene la tecla; en control manual la vista se queda hasta volver con 8.
+  - Sin control manual, funciona mientras se mantiene la tecla.
+  - Si al pulsarla hay control manual (opción, Mayús o Bloq Mayús), la vista se queda aunque se suelten las teclas (también Mayús), hasta volver con 8, pulsar otra sin control manual o quitar la opción o Bloq Mayús.
+  - Funciona igual con Bloq Num activo o no (se usa la tecla física).
 - **Táctil:** campo de visión de 72° (88° en vertical) y la cámara ×1,2 más lejos.
 - **Plano lejano:** ajustado a cada vista.
 - **Temblor:** al recibir impactos y en explosiones.

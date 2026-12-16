@@ -29,15 +29,16 @@ const radioText = t =>
     .replace(/A-10/g, isEN() ? 'A ten' : 'A diez')
     .replace(/(\d+)\s*%/g, isEN() ? '$1 percent' : '$1 por ciento')
     .toLowerCase();
+// devuelve la locución (para esperar a que acabe, ver swapAircraft) o null si no se dice
 function radio(text, urgent = false) {
-  if (!radioOk || !settings.voice || !settings.sound || menuMode || document.hidden) return;
+  if (!radioOk || !settings.voice || !settings.sound || menuMode || document.hidden) return null;
   const now = performance.now();
-  if (text === lastSaid && now - lastSaidT < 8000) return; // no repetir el mismo aviso seguido
+  if (text === lastSaid && now - lastSaidT < 8000) return null; // no repetir el mismo aviso seguido
   lastSaid = text;
   lastSaidT = now;
   if (urgent)
     speechSynthesis.cancel(); // lo urgente pasa delante
-  else if (speechSynthesis.pending) return; // no acumular una cola de avisos atrasados
+  else if (speechSynthesis.pending) return null; // no acumular una cola de avisos atrasados
   const u = new SpeechSynthesisUtterance(radioText(text));
   u.lang = radioVoice?.lang ?? (isEN() ? 'en-US' : 'es-ES');
   if (radioVoice) u.voice = radioVoice;
@@ -46,6 +47,7 @@ function radio(text, urgent = false) {
   u.volume = 0.9;
   beep(1800, 0.04, 'square', 0.025); // chasquido del micrófono
   speechSynthesis.speak(u);
+  return u;
 }
 function radioStop() {
   if (radioOk) speechSynthesis.cancel();

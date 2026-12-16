@@ -651,9 +651,39 @@ function otherAircraft() {
   return SWAP_ORDER[(SWAP_ORDER.indexOf(AIRCRAFT) + 1) % SWAP_ORDER.length];
 }
 const otherName = () => AIRCRAFT_INFO[otherAircraft()].short;
-let handedOver = false;
-const canSwap = () => !!MISSION && !missionDone && !S.dead && !S.autorot && !menuMode;
+let handedOver = false,
+  swapping = false; // fundido en curso: T no vuelve a contar
+const canSwap = () => !!MISSION && !missionDone && !S.dead && !S.autorot && !menuMode && !swapping;
+// Para que no parezca un refresco: aviso de radio y fundido a negro antes de recargar, y desde negro al
+// cargar la otra. El aviso se dice aquí porque tras recargar el navegador no deja hablar hasta que se
+// pulse algo; se espera a que acabe (como mucho SWAP_WAIT s) para no cortarlo.
+const SWAP_FADE = 0.6,
+  SWAP_WAIT = 4;
+const fadeEl = $('fade');
 function swapAircraft() {
+  swapping = true;
+  const text = `RELEVO EN ${otherName()}${atBase ? '' : ` · EL ${AC_SHORT[AIRCRAFT]} VUELVE A LA BASE`}`;
+  flashMsg(text, C.yel, 1.9); // < 2 s: sin radio, se dice abajo y como urgente
+  const u = radio(text, true);
+  fadeEl.classList.add('on');
+  const t0 = performance.now();
+  let spoken = !u;
+  if (u) u.onend = u.onerror = () => (spoken = true);
+  const wait = () => {
+    const t = (performance.now() - t0) / 1000;
+    // si te derriban durante el fundido, se cancela
+    if (S.dead || missionDone) {
+      swapping = false;
+      fadeEl.classList.remove('on');
+      return;
+    }
+    if (t >= SWAP_FADE && (spoken || t >= SWAP_WAIT)) handOver();
+    else setTimeout(wait, 50);
+  };
+  wait();
+}
+// guarda el estado de la misión y carga la otra aeronave
+function handOver() {
   // la que dejas: en la base si está posada en ella; si no, el piloto automático la lleva de vuelta
   const left = atBase
     ? { where: 'base' }
@@ -786,7 +816,14 @@ function swapAircraft() {
       }`,
       C.yel,
       3.5,
+      false, // ya se dijo por radio antes de recargar
     );
+    // llega desde negro (el fundido de salida lo hizo swapAircraft)
+    fadeEl.style.transition = 'none';
+    fadeEl.classList.add('on');
+    void fadeEl.offsetWidth;
+    fadeEl.style.transition = '';
+    requestAnimationFrame(() => requestAnimationFrame(() => fadeEl.classList.remove('on')));
   }
   // flota (ferry.js): esta aeronave, si venía de vuelta, sigue donde estaba; las demás que vuelven, en vuelo
   if (st?.fleet && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED) {

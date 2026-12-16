@@ -302,11 +302,12 @@ let rescued = 0,
   msgText = '',
   msgColor = '',
   msgT = 0;
-function flashMsg(text, color, seconds = 3) {
+// say: false para no decirlo por radio (p. ej. si ya se dijo antes de recargar)
+function flashMsg(text, color, seconds = 3, say = true) {
   msgText = text;
   msgColor = color;
   msgT = seconds;
-  if (seconds >= 2) radio(text, color === C.red);
+  if (say && seconds >= 2) radio(text, color === C.red);
 }
 const radarUp = () => targets.some(t => t.kind === 'radar' && t.alive);
 

@@ -49,6 +49,8 @@
            letter-spacing: 3px; background: rgba(10, 14, 9, .6); border: 1px solid currentColor; opacity: 0; transition: opacity .25s;
            pointer-events: none; white-space: nowrap; }
   #toast.show { opacity: 1; }
+  #fade { position: fixed; inset: 0; z-index: 1000; background: #000; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  #fade.on { opacity: 1; }
   /* menú */
   #menu { position: fixed; inset: 0; display: none; place-items: center; background: rgba(4, 8, 4, .6); z-index: 20; }
   #menu.show { display: grid; }
@@ -244,6 +246,7 @@
   <canvas id="minimap" width="110" height="110"></canvas>
 </div>
 <div id="toast"></div>
+<div id="fade"></div>
 <div id="touch">
   <div class="alt"><span class="up">▲</span><div class="knob"></div><span class="dn">▼</span></div>
   <div class="stick"><div class="knob"></div></div>
