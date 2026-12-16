@@ -1,0 +1,1058 @@
+# Apache · A-10 — Requisitos para crear el juego desde cero
+
+Este documento describe el juego **tal y como está ahora**: plataforma, mundo, aeronaves, armas,
+enemigos, aliados, misiones, modos, controles, interfaz, opciones y herramientas. Con él se debería
+poder reconstruir el juego sin ver el código. Las cifras son las del código actual (unidades del
+juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
+
+---
+
+## 1. Visión general
+
+- Juego **arcade de ataque aéreo en 3D** para el navegador.
+- Tres aeronaves pilotables:
+  - **AH-64 Apache:** helicóptero de ataque a tierra.
+  - **A-10 Thunderbolt II:** avión de apoyo cercano.
+  - **F-14 Tomcat:** caza de combate aéreo.
+- Cuatro escenarios: **desierto**, **selva**, **tundra helada** y **Pacífico** (una isla con un portaaviones como base).
+- Modos:
+  - **Misiones:** 8 misiones combinadas de tres fases.
+  - **Entrenamiento:** uno por aeronave y escenario.
+  - **Vuelo libre:** cualquier escenario con cualquier aeronave.
+- Idiomas: español (el del código y los datos) e inglés.
+- Funciona sin conexión y se puede instalar como aplicación (PWA).
+
+---
+
+## 2. Plataforma y requisitos técnicos
+
+- **Motor:** three.js 0.180, incluido en `vendor/three.min.js` como script clásico (objeto global `THREE`). No depende de CDN.
+- **Scripts y arranque:**
+  - Sin compilación ni módulos: scripts clásicos `js/*.js` que comparten el ámbito global, cargados en un orden fijo desde `index.html`.
+  - Debe funcionar abriendo `index.html` con `file://`.
+  - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
+- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `camera`, `hud`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
+- **Arranque (`boot.js`):**
+  - Si falta three.js, muestra un aviso centrado.
+  - Servido por http(s), añade el manifiesto y registra el service worker.
+- **Render (`core.js`):**
+  - `WebGLRenderer` con sombras activadas y `powerPreference: 'high-performance'`.
+  - El antialiasing depende de la calidad y solo cambia al recargar.
+  - Cámara en perspectiva: 50° de campo de visión, plano cercano 0,5 m y plano lejano ajustado a cada vista.
+  - Luz hemisférica, más una luz direccional (el sol) con sombras en un volumen de ±110 m. El sol sigue a la aeronave para que la sombra llegue siempre.
+- **Bucle principal (`loop.js`):**
+  - Simulación a **paso fijo de 1/120 s**; dt por fotograma limitado a 0,1 s.
+  - Cada paso, en este orden: vuelo, armas, defensa de la base, enemigos, rehenes, Black Hawk, tropas propias, flota en regreso, pareja, eventos y civiles.
+  - Una vez por fotograma: efectos, meteorología, radio, cámara, HUD y render.
+  - En pausa no se redibuja (salvo cuando se pide un fotograma).
+  - El menú principal muestra de fondo la base, con la cámara girando a 30 fps.
+- **Persistencia en `localStorage`:**
+  - `apache-a10:settings`: opciones y teclas.
+  - `apache-a10:progress`: récords.
+  - El relevo de aeronave usa `sessionStorage` (`apache-a10:handover`).
+- **Parámetros de URL (hash):**
+  - `#m=<misión>`: sin él se muestra el menú principal.
+  - `&a=<apache|a10|f14>`: la aeronave.
+  - `&s=<semilla>`: semilla del despliegue.
+  - `&p=<sitio>`: objetivo preferente elegido en la ficha.
+  - El menú pone el hash y recarga la página.
+
+---
+
+## 3. Mundo
+
+### 3.1 Coordenadas y tamaños
+- El mapa (espacio aéreo y terreno) mide **4000 × 4000 m**, con el origen en el centro.
+- El morro de las aeronaves apunta a −Z, que es el norte.
+- **Frente terrestre:** el cuadrado central de 2400 × 2400 m (`HALF = 1200`).
+- **Base propia:** en (36, 920), al sur. Nada enemigo se despliega al sur de z = 400 (`ENEMY_MAX_Z`).
+- **Zona segura:** dentro de 150 m de la base el enemigo no dispara.
+- **Suelo visible:** un plano de 8000 m (más allá del mapa) con textura repetida.
+- **Pueblos:** cinco, decorados y con colisión. Centro, semiancho, semifondo y número de casas:
+  - (89, −60), 61 × 118, 40 casas.
+  - (−520, −560), 48 × 48, 18 casas.
+  - (610, −780), 44 × 56, 16 casas.
+  - (−700, 180), 40 × 40, 12 casas.
+  - (420, 250), 36 × 36, 10 casas.
+- **Decorado fijo:** una torre alta (6 × 6 × 22 m) en (−54, −150) y cuatro depósitos cilíndricos.
+- **Carretera:**
+  - Va de norte a sur por x = base, hasta la base, con líneas centrales discontinuas.
+  - En la isla cruza de costa a costa.
+  - Si hay río, tiene un puente con barandillas.
+- **Pista:**
+  - En tierra: 360 × 14 m, a 100 m de la base, con líneas centrales y marcas de umbral.
+  - En el Pacífico, la pista es la cubierta del portaaviones.
+
+### 3.2 Escenarios
+| Escenario | Suelo | Vegetación | Agua | Otros |
+|---|---|---|---|---|
+| Desierto | arena `#c9b07a` | 800 palmeras | — | — |
+| Selva | verde `#4f6b33` | 2200 árboles de selva (escala ×1,25) | río serpenteante | despliegue reflejado este-oeste (`mx = −1`) |
+| Tundra helada | nieve `#e3e9ec` | 2000 pinos con la punta nevada | 7 lagos helados | — |
+| Pacífico | mar `#2a6f8f` | 1300 palmeras | océano alrededor de la isla | portaaviones, playa, defensa de alcance reducido |
+
+- **Colores propios de cada escenario:** cielo, color del suelo de la luz hemisférica, motas y manchas de la textura del suelo, rocas, colores de las casas y colores del minimapa.
+- **Río (selva):**
+  - Recorrido `z = 320 + 45·sin(x/130) + 18·sin(x/47)`, con 13 m de semiancho.
+  - Se cruza por el puente de la carretera.
+- **Isla (Pacífico):**
+  - Superelipse irregular de 1180 × 760 m centrada en (0, −290); la costa sur es casi recta (la playa).
+  - Tres capas planas: aguas someras (+14 m), arena y tierra (−34 m).
+  - Cada capa lleva `polygonOffset` creciente para evitar el z-fighting al ganar altura.
+- **Textura del suelo:** generada en un lienzo de 1024 px con motas y manchas, repetida sin costuras y con anisotropía ×8. El mar tiene su propia textura de rizos.
+- **Rocas y vegetación:**
+  - Se dibujan con `InstancedMesh`, repartidas en casillas de 400 m (descarte por cámara).
+  - Rocas: 1650 dodecaedros (unos 1100 en el frente, el resto alrededor).
+  - Las piezas de cada árbol se funden en una sola geometría con color por vértice.
+  - Cada árbol es un **obstáculo** con colisión.
+  - No hay vegetación en los pueblos, la base, la carretera ni el agua.
+- **Colisiones:**
+  - Cajas alineadas `{x, z, hw, hd, h}` indexadas en una rejilla de 16 m.
+  - `groundHeightAt(x, z)` devuelve la altura del obstáculo más alto bajo un punto.
+
+### 3.3 Base propia (en tierra)
+- **Recinto:** muro perimetral de barreras Hesco con la puerta al norte y torres de vigilancia en las esquinas y junto a la puerta.
+- **Helipuerto del Apache:** con la H. Junto a él, el helipuerto del Black Hawk.
+- **Equipamiento:** hangar abovedado, tiendas, bidones de combustible, cajas de munición y un mástil con bandera azul.
+- **Aeronaves aparcadas:** otro Apache, y un A-10 junto a la pista.
+- **Iluminación:** cuatro farolas que se encienden según la hora.
+
+### 3.4 Portaaviones (Pacífico)
+- **Dimensiones:** cubierta de 300 × 44 m a **9 m sobre el mar**, centrada en la base.
+- **Cubierta:**
+  - Es un obstáculo de esa altura: el Apache se posa en ella como en un tejado.
+  - Los aviones despegan y aterrizan en la pista pintada a lo largo, con bordes amarillos.
+  - Quedarse corto supone chocar con el casco.
+- **Puente de mando (isla) a estribor:** con mástil y radar.
+- **Marcas y helipuertos:** número del barco a proa. Helipuerto del Apache a popa por estribor, con H y círculo amarillo; helipuerto del Black Hawk a popa del puente.
+- **Aparcado:** un F-14 en la cubierta, a proa.
+- **Escoltas:** dos, con casco, superestructura y chimenea.
+- **Estela:** espuma blanca a popa y a los lados de la proa.
+
+### 3.5 Defensa antiaérea de la base
+- **Composición:**
+  - En tierra: dos **lanzadores SAM** (con radar) y cuatro **antiaéreos bitubo de 35 mm** en pozos de sacos terreros.
+  - En el portaaviones: un SAM a proa de cada escolta, un antiaéreo a popa de cada escolta y dos antiaéreos en las esquinas de estribor del portaaviones.
+- **Alcances (en tierra / en el portaaviones):**
+  - SAM: 1150 m / 720 m.
+  - Antiaéreo: 600 m / 460 m.
+  - **Escudo:** 850 m / 620 m. Los cazas enemigos no entran en ese radio y nunca aparecen dentro de él.
+- **SAM:**
+  - Tres misiles en el raíl; recarga de 12 s por misil y 4 s entre lanzamientos.
+  - Lanza al blanco aéreo más cercano que no tenga ya un misil encima.
+  - Usa los misiles aire-aire del jugador (guía y espoleta de proximidad) y avisa «DEFENSA DE LA BASE: ¡MISIL FUERA!».
+- **Antiaéreo:** apunta al punto de adelanto y dispara ráfagas de 14 disparos/s por cañón, con proyectiles a 420 m/s y 4 de daño.
+- **Blancos y derribos:** solo dispara a cazas y helicópteros enemigos. Sus derribos cuentan para el objetivo de cazas, pero no como derribos tuyos.
+
+---
+
+## 4. Aeronaves del jugador
+
+### 4.1 Estructura común
+- Un grupo `heli` lleva la posición y el rumbo; su hijo `body` lleva el cabeceo y el alabeo.
+- Los aviones se construyen vaciando `body` y montando su modelo dentro, de modo que armas, cámara y luces sirven para todos.
+- **Construcción de los modelos:**
+  - Formas procedurales: perfiles laterales extruidos con bisel, plantas extruidas (alas), cajas, cilindros, cápsulas y esferas.
+  - Sin ficheros de modelo externos.
+- **Calcomanías (`decalOn`):**
+  - Planos con textura de lienzo, `alphaTest`, `polygonOffset` y `renderOrder = 2`; no proyectan sombra.
+  - Las líneas de paneles son tiras finas extruidas (`seamOn`).
+- **Camuflaje por escenario (Apache y A-10):**
+  - Material `MeshStandardMaterial` modificado con `onBeforeCompile`: ruido 3D (fbm) de tres tonos calculado en el fragment shader.
+  - Usa un atributo `camoPos` con la posición de cada vértice en el espacio de la aeronave (`bakeCamo`), así las manchas siguen de una pieza a otra.
+  - El color del material multiplica el camuflaje (más oscuro en los paneles).
+  - Paletas:
+    - Desierto: `#c4aa7a`, `#9b7f57`, `#6c5839`.
+    - Selva: `#55633a`, `#313c23`, `#5e4d32`.
+    - Nieve: `#d9dee1`, `#9aa3a9`, `#59626a`.
+    - Pacífico: `#8e9aa2`, `#6b7984`, `#4b5965`.
+- **Insignia de baja visibilidad:** estrella y barras dibujadas solo en contorno gris oscuro.
+
+### 4.2 AH-64 Apache (modelo)
+- **Fuselaje y cabina:**
+  - Fuselaje estrecho con perfil lateral: morro inclinado hacia los sensores y lomo que sube hasta el mástil.
+  - Abultamientos laterales bajos (cajas de aviónica).
+  - Cabina en tándem de paneles planos: artillero delante y abajo, piloto detrás y más alto, con marcos.
+- **Sensores:** TADS (cajón con dos «ojos» cilíndricos) y PNVS encima.
+- **Armamento visible:**
+  - Cañón M230 bajo la barbilla.
+  - Alas cortas con carenado en la punta, un lanzador de 4 Hellfire por dentro y un contenedor de 19 Hydra por fuera (frontal en panal).
+- **Motores y caseta:** motores altos a los lados, con tomas redondas y toberas hacia fuera, y la caseta entre los motores, bajo el mástil.
+- **Tren de aterrizaje:** tren principal adelantado con brazos inclinados y rueda de cola.
+- **Cola:**
+  - Viga de cola larga y cónica (radio 0,4 → 0,2).
+  - Deriva en flecha y estabilizador bajo.
+  - **Rotor de cola en tijera** a la izquierda, que gira.
+- **Rotor principal:** mástil, rotor de 4 palas que gira y radar **Longbow** (disco) sobre el buje.
+- **Pintura:** camuflaje del escenario.
+- **Rótulos:** «U.S. ARMY» en la viga de cola, inclinado como ella; insignia de baja visibilidad en los motores; «0-476» en la deriva.
+- **Polvo del rotor:** a menos de 9 m del suelo levanta polvo (120 partículas).
+
+### 4.3 A-10 Thunderbolt II (modelo)
+- **Forma:**
+  - Fuselaje de morro redondeado con cono de cola y cabina de burbuja.
+  - Cañón GAU-8 bajo el morro.
+  - Alas rectas (algo de flecha en el borde de ataque) con punteras.
+  - Góndolas del tren y soportes de armas bajo el ala.
+  - Dos motores altos atrás, sobre pilones.
+  - Estabilizador horizontal con dos derivas en los extremos.
+- **Pintura según el escenario:**
+  - Desierto, selva y nieve: camuflaje (escala 0,5).
+  - **Pacífico:** librea de escuadrón embarcado:
+    - Gris claro, morro y panel antirreflejos negros hasta la cabina.
+    - **«103»** en el morro y franja amarilla con borde negro en el costado.
+    - Derivas negras con la punta amarilla, **calavera y tibias** en las derivas y en los motores.
+    - Paneles verdosos en las alas.
+- **Detalles comunes:**
+  - Insignia de baja visibilidad en el costado, sobre el ala izquierda y bajo la derecha.
+  - Letras de cola por escenario (**DT / SV / NV**; en el Pacífico, la calavera) y matrícula «AF 82-204» en las derivas.
+  - «204» en el morro (solo fuera del Pacífico).
+  - Líneas de flaps, alerones y borde de ataque.
+
+### 4.4 F-14 Tomcat (modelo)
+- **Forma:**
+  - Morro largo y fino: radomo gris claro con sonda; el radio crece de 0,42 junto al radomo a 0,62 en la cabina trasera.
+  - Cabina en tándem.
+  - Fuselaje central plano y ancho («pancake») con grandes guantes.
+  - Góndolas de motor muy separadas, con tomas rectangulares y toberas con anillos.
+  - Alas largas de **flecha variable** que giran sobre su pivote.
+  - Estabilizadores grandes tras las toberas, con línea de charnela.
+  - Dos derivas abiertas hacia fuera sobre los motores.
+- **Librea del escuadrón (inspirada en los Jolly Rogers, VF-84):**
+  - Gris claro, con panel antirreflejos y marco de la cabina negros (bajan por los costados).
+  - Derivas negras con la **punta amarilla**, luz roja arriba y **calavera y tibias** con letras amarillas por fuera.
+  - En el costado: flecha amarilla con borde negro tras el morro, número **200** e insignia de estrella y barras (azul marino, estrella blanca, barras blancas con franja roja) en la toma de aire.
+  - **NAVY** en la góndola.
+  - Carenados de los guantes y línea roja en el lomo.
+  - **En las alas:**
+    - Flaps blancos y listón del borde de ataque.
+    - Líneas de paneles.
+    - Insignia en el ala derecha y debajo de la izquierda; «200» en el ala izquierda.
+    - Luces de posición en las puntas (roja a la izquierda, verde a la derecha).
+  - Misiles blancos: Sidewinder en el pilón del guante y Phoenix bajo el túnel.
+- **Alas en vuelo:** se abren despacio (despegue, aterrizaje, virajes lentos) y se pliegan hacia atrás al ganar velocidad.
+  - Ala abierta = `1 − clamp((v − 48)/34, 0, 1)`.
+  - Cambia a 0,6/s como máximo (unos 1,7 s de un extremo a otro).
+  - Con las alas abiertas vira mejor.
+
+### 4.5 Luces de la aeronave
+- **Foco bajo el morro:** `SpotLight` con 110 m de alcance.
+- **Luces de navegación:**
+  - Roja a la izquierda, verde a la derecha y blanca en la cola, que destella.
+  - Baliza roja que parpadea.
+- **De día:** las luces de navegación se ven y el foco está apagado.
+- **De noche:** salen **apagadas** y la tecla **H** enciende o apaga el foco y las luces de navegación juntos (ver §12.2).
+
+---
+
+## 5. Modelo de vuelo
+
+### 5.1 Apache
+- **Parámetros:**
+  - Aceleración 40.
+  - Velocidad máxima 32 m/s; marcha atrás 14 m/s; desplazamiento lateral 16 m/s.
+  - Rozamiento 1,2/s.
+  - Giro: máximo 1,05 rad/s, con inercia (entra a 1,3/s y sale a 2/s).
+  - Ascenso: aceleración 32, máximo 11 m/s.
+  - Altura mínima 1,5 m sobre el suelo o un obstáculo; techo 60 m.
+- **Mandos:** W/S avanza o frena, A/D gira, Q/E se desplaza de lado y R/F (o AvPág/RePág) sube o baja.
+- **Integración:** la velocidad se calcula en ejes locales, con límite por eje.
+- **Viento:** deriva con él cuando no está posado (0,12 × viento).
+- **Inclinación visual:** morro abajo al acelerar y alabeo según el giro real y el desplazamiento lateral.
+- **Balanceo:** ligero vaivén vertical en vuelo estacionario.
+- **Colisión:**
+  - Entrar de lado en algo más alto que los patines destruye la aeronave.
+  - Viniendo desde arriba, se posa en un tejado.
+  - Posarse sobre un árbol también la destruye.
+
+### 5.2 Aviones (A-10 y F-14)
+| | A-10 | F-14 |
+|---|---|---|
+| Aceleración | 22 | 30 |
+| Velocidad mínima / máxima en vuelo | 24 / 70 m/s | 36 / 95 m/s |
+| Giro máximo | 0,7 rad/s | 1,0 rad/s (×0,9 + 0,25 × ala abierta) |
+| Ascenso máximo | 16 m/s | 45 m/s |
+| Techo | 90 m | 520 m |
+| Velocidad de rotación (despegue) | 28 m/s | 38 m/s |
+| Velocidad máxima para aterrizar | 42 m/s | 52 m/s |
+
+- **Mandos:** W baja el morro y S lo sube (como una palanca), R/F acelera o frena, y A/D vira con alabeo (máximo unos 65°).
+- **En pista:**
+  - Rodaje: gas suave (+9 m/s²), freno fuerte (−16 m/s²) y dirección por la rueda de morro.
+  - Salirse de la pista rodando (o caer por la borda en el portaaviones) causa «SALIDA DE PISTA» y destruye la aeronave.
+  - Despega al tirar (S) por encima de la velocidad de rotación.
+- **Aterrizaje:**
+  - Solo sobre la pista, por debajo de la velocidad de aterrizaje y con menos de 0,3 rad de alabeo.
+  - Si se llega demasiado rápido, aviso: «DEMASIADO RÁPIDO · ATERRIZA A MENOS DE … km/h».
+- **Fuera de zona:** a 70 m del borde del mapa vira solo hacia el centro, con el aviso «FUERA DE ZONA · VIRANDO».
+- **Colisión:** cualquier contacto con un obstáculo fuera de la pista destruye la aeronave.
+- **Tonel (Q / E), en los dos aviones:**
+  - Una vuelta completa sobre su eje que acaba nivelado, con desplazamiento lateral; mantiene el rumbo.
+  - F-14: 1,1 s y 16 m/s de desplazamiento. A-10: 1,5 s y 12 m/s.
+  - Después espera 1,2 s antes de poder repetirlo.
+  - Mientras dura, el 75 % de las balas enemigas falla.
+  - Con un misil a menos de 220 m: si hay bengalas en el aire, el misil se va tras ellas el 95 % de las veces; sin bengalas, pierde el blanco el 35 % de las veces.
+
+### 5.3 Control manual (teclado)
+- **Comportamiento por defecto:** las aeronaves se estabilizan solas al soltar las teclas.
+- **Activación:** con la opción «Control manual», o mientras se mantenga **Mayús** o esté activo **Bloq Mayús**.
+- **Qué se conserva al soltar:**
+  - Aviones: el alabeo (A/D, 1,3 rad/s) y la subida o bajada (W/S).
+  - Apache: el avance (W/S), el giro (A/D) y la subida o bajada (R/F).
+- **Ajuste:**
+  - Al entrar en modo manual se congela lo que se lleva.
+  - Se corrige pulsando hacia el otro lado, y pasa por el cero sin pararse.
+  - **L** nivela o estabiliza suavemente, con el aviso «NIVELANDO» o «ESTABILIZANDO».
+- En pantallas táctiles no existe.
+
+### 5.4 Daños y derribo
+- **Blindaje:** 100. El daño recibido se multiplica por el factor de la dificultad.
+- **Motor dañado:**
+  - Por debajo del 50 % pierde potencia (hasta un 40 % menos a 0).
+  - Por debajo del 30 % echa humo gris (con fuego cuanto peor).
+- **Autorrotación del Apache:**
+  - Si se queda sin blindaje a más de 8 m de altura, el motor se para (aviso y tres pitidos).
+  - Cae a 5,5 m/s (9 m/s con F).
+  - Si se posa a menos de 9 m/s en suelo llano: «ATERRIZAJE DE EMERGENCIA · TRIPULACIÓN A SALVO», y no cuenta como derribo.
+- **Derribo:** explosión y la aeronave desaparece; cuenta como derribo en la valoración.
+- **Reaparición:** a los 4 s, en la base, con blindaje y munición completos.
+
+---
+
+## 6. Armas del jugador
+
+### 6.1 Arsenal
+| | Apache | A-10 | F-14 |
+|---|---|---|---|
+| Cañón | M230 de 30 mm: 1200 disparos, 14/s, daño 7, metralla 2,4 m / 11 | GAU-8 de 30 mm: 1150 disparos, 30/s, daño 11, metralla 3,2 m / 12 | M61 Vulcan de 20 mm: 675 disparos, 40/s, daño 6, metralla 1,5 m / 4 |
+| Arma 1 | Hydra 70 ×38 (cada 0,11 s) | Hydra 70 ×28 (cada 0,09 s) | AIM-9 Sidewinder ×4 (cada 0,6 s) |
+| Arma 2 | Hellfire ×8 (cada 0,9 s) | Maverick ×6 (cada 0,8 s) | AIM-7 Sparrow ×4 (cada 1 s) |
+| Arma 3 | Racimo ×6 (cada 1 s) | MK-82 ×10 (cada 0,35 s) | AIM-54 Phoenix ×2 (cada 1,5 s) |
+| Bengalas | 20 | 30 | 30 |
+
+- **Selección y disparo:**
+  - **0** elige el cañón; **1 2 3** las armas del soporte.
+  - **Tab** recorre todas las armas (con Mayús, hacia atrás).
+  - **Espacio** dispara la seleccionada.
+- **Sin munición:** pitido grave y aviso «SIN …».
+- **Balas:**
+  - Velocidad 160 m/s (280 en el F-14), con la velocidad de la aeronave sumada; vida 1,6 s.
+  - Caída de 6 m/s² y algo de dispersión.
+  - Ayuda contra blancos aéreos: si hay uno cerca de la línea de tiro (a 0,2 rad y 320 m, o a 0,12 rad y 450 m en el F-14), la ráfaga va a su punto de adelanto.
+- **Hydra:**
+  - Acelera hasta 130 m/s; cae ligeramente y el viento lo desvía.
+  - Sale alternando los soportes izquierdo y derecho.
+- **Hellfire / Maverick:**
+  - Se guía al blanco fijado: hasta 95 m/s y giro de 4,5/s.
+  - Impacto directo: 400 de daño, que destruye un tanque.
+  - Explosión de potencia 1,8.
+  - El viento no lo desvía.
+- **Racimo (Apache):** se abre a menos de 9 m del suelo (o a los 1,1 s) en **14 submuniciones**, de potencia 0,65 cada una.
+- **MK-82 (A-10):**
+  - Cae con la inercia del avión (gravedad 22 m/s²) y el viento la desvía.
+  - Impacto directo: 400 de daño. Explosión de potencia 2,6.
+- **Misiles aire-aire del F-14:**
+  - Solo contra blancos aéreos; el cañón sí dispara a todo.
+  - Fijan solos el blanco aéreo más centrado dentro de su alcance, su cono y una elevación de 0,6 rad.
+  - Salen a la velocidad del avión más 20 m/s y aceleran 120 m/s².
+  - Guían al punto de intercepción y tienen **espoleta de proximidad** a 7 m.
+  - No hacen daño en tierra.
+
+| Misil | Alcance | Cono | Vel. máx. | Giro | Vida | Daño |
+|---|---|---|---|---|---|---|
+| AIM-9 | 700 m | 0,5 rad | 190 m/s | 6,5 | 5 s | 260 |
+| AIM-7 | 1200 m | 0,3 rad | 210 m/s | 4 | 8 s | 320 |
+| AIM-54 | 1900 m | 0,18 rad | 230 m/s | 2,6 | 13 s | 420 |
+
+- **Fijado de guiados de tierra (Hellfire / Maverick):**
+  - El blanco más cercano y centrado dentro de 150 m (Apache) o 280 m (A-10) y de 0,55 rad.
+  - El objetivo preferente se fija antes, más lejos (×1,3) y más de lado (0,8 rad).
+  - Nunca fijan soldados, rehenes ni coches civiles.
+  - Pitido al fijar.
+- **Explosiones:**
+  - Partículas de fuego y humo, más un fogonazo de luz puntual.
+  - Cráter oscuro en el suelo (hasta 80).
+  - Daño de área: radio 2,5 + 2,2 × potencia, daño 60 × potencia, decreciente con la distancia.
+- **Puntería (dirección de disparo):**
+  - En la cámara de persecución, picado suave de 5–9° en los aviones y 6–11° en el Apache, según la altura.
+  - En las cámaras cenitales, hacia un punto por delante que crece con la altura.
+  - El F-14 dispara por donde apunta el morro.
+  - Las miras se colocan donde de verdad impacta cada arma, simulando la misma trayectoria (`predictGun` / `predictRocket`), con caída y viento.
+
+### 6.2 Rearme
+- **Apache:** posado a menos de 7 m del centro del helipuerto y quieto.
+- **Aviones:** parados en la pista.
+- **Ritmo:**
+  - Repara 20/s (aviones 45/s) y repone el cañón a 500/s (aviones 900/s).
+  - Repone una unidad de cada arma y de bengalas cada 0,15 s (aviones cada 0,07 s), con un pitido.
+- **Base bajo ataque:** no se rearma.
+- **Aviones, al terminar (o si no hacía falta):** al cabo de 1 s se colocan en la **cabecera de la pista**, con el aviso «LISTO PARA DESPEGAR».
+
+---
+
+## 7. Enemigos
+
+### 7.1 Unidades de tierra
+- **Modelos:**
+  - Construidos con muchas piezas pequeñas.
+  - Las piezas fijas se funden en una malla por material y por grupo móvil (casco, torreta, cañones) para reducir las llamadas de dibujo.
+  - Todas llevan un **aro rojo** en el suelo mientras están vivas (soldados y rehenes, uno propio).
+
+| Unidad | Vida | Modelo y comportamiento |
+|---|---|---|
+| Tanque | 160 | Casco, glacis, cadenas con ruedas, torreta con cesta, cúpula, ametralladora, lanzafumígenos, antena y cañón con freno de boca. **Solo te alcanza si vuelas por debajo de 14 m** y a menos de 75 m. Proyectil de 14 de daño a 95 m/s, cada 4,5–6,5 s. |
+| Camión | 50 | Cabina, capó, caja con lona y arcos, depósitos, rueda de repuesto. Algunos circulan por la carretera (9 m/s, en los dos sentidos) o en convoy por una ruta recta de ida y vuelta. |
+| Antiaéreo | 110 | Autopropulsado con 4 cañones y radar giratorio. Alcance de 70 m, o **115 m con su radar en pie**. Ráfagas de 9 disparos (3 de daño); dispersión 0,09 (0,03 guiado). |
+| Lanzadera SAM | 120 | Camión con raíl de 2 misiles que gira y se eleva, gatos estabilizadores y radar de guiado. Alcance de 480 m si vuelas a más de 5 m del suelo; lanza cada 8–12 s; recarga los dos misiles a los 18 s. |
+| Soldado | 10 | Algo exagerado para verse desde el aire. Patrulla cerca de su posición (1,6 m/s) y dispara si estás a menos de 48 m (1 de daño, cada 1,2–3,4 s). Al morir cae al suelo. |
+| Helicóptero | 90 | Fuselaje, cabina, motores, botalón, alas cortas con cohetes, patines y cañón de morro; rotor y rotor de cola giratorios. Patrulla en círculo de 140 m; si te ve a menos de 320 m te rodea a 110 m (al menos a 18 m y 6 m por encima de ti) y dispara ráfagas de 7 disparos a menos de 230 m, cada 3–5 s. Al derribarlo cae y arde. |
+| Cuartel | 280 | Nave con tejado, puerta, sacos terreros y bandera; es un obstáculo. |
+| Refinería | depósitos 120, columna 150 | Tres depósitos y una columna de destilación unidos por tuberías; al destruir uno hay reacción en cadena. |
+| Radar | 160 | Torre de celosía con antena parabólica giratoria y caseta. Al destruirlo: «RADAR DESTRUIDO · ANTIAÉREOS SIN GUÍA». |
+| Rehén | 4 | Civil con las manos en alto que agita los brazos; aro verde. |
+
+- **Destrucción:** materiales calcinados, torreta desplazada, restos que arden de 10 a 16 s y luego dejan siempre una columna de humo. Edificios, refinería y radar se aplastan.
+- **Disparo enemigo:**
+  - Trazadoras naranjas (un grupo de 140) que apuntan al punto de adelanto del blanco.
+  - Dispersión según la dificultad.
+  - En el tanque, el proyectil es más grueso.
+- **Vista nocturna del enemigo (`nightSight`):**
+  - De día: alcance ×1 y dispersión ×1.
+  - De noche con las luces apagadas: alcance ×0,7 y dispersión ×1,5.
+  - De noche con las luces encendidas: alcance ×1,15.
+- **Avisos:**
+  - Pitido de radar mientras hay una amenaza antiaérea.
+  - Aviso «AMENAZA ANTIAÉREA» en el toast.
+
+### 7.2 Misiles enemigos y bengalas
+- **Misil SAM:**
+  - Sale a 30 m/s y acelera hasta 110 m/s.
+  - Gira 1,9/s; vida 11 s; daño 32.
+  - Deja estela de humo y fuego.
+- **Aviso de misil:**
+  - Pitido rápido mientras te persigue (tono suave en el F-14).
+  - Toast «¡MISIL! · X BENGALAS» (o «SIN BENGALAS · ESQUIVA»).
+  - Por radio, «¡Misil, misil! Bengalas».
+- **Bengalas (X):**
+  - Un par por pulsación, cada 0,45 s como mínimo; duran 3,2 s.
+  - Cada misil a menos de 900 m se desvía con la probabilidad de la dificultad (95 %, 85 % o 70 %).
+- **En táctil las bengalas salen solas:** una tanda con el misil a 480 m y otra a 220 m.
+
+### 7.3 Cazas enemigos (Sukhoi)
+- **Modelo Flanker:**
+  - Morro largo y caído con radomo grande y cabina alta con lomo de «cobra».
+  - LERX curvas, alas trapezoidales con misil en la punta.
+  - Motores separados con el «aguijón» de cola, vigas de cola con derivas rectas y estrella roja.
+  - El Su-30 lleva canards y cabina biplaza; el Su-35, toberas mayores.
+
+| Tipo | Vida | Giro | Velocidad | Misiles | Alcance de misil | Bengalas | Color |
+|---|---|---|---|---|---|---|---|
+| Su-27 | 220 | 0,62 | 78 m/s | 2 | 800 m | 25 % | `#6f8fb3` |
+| Su-30 | 260 | 0,72 | 82 m/s | 3 | 950 m | 35 % | `#5c636b` |
+| Su-35 | 300 | 0,86 | 88 m/s | 4 | 1100 m | 45 % | `#a7b9c8` |
+
+- **Pericia según la dificultad:** 0,62, 0,85 o 1,05. Escala el viraje, las esperas entre disparos y la puntería.
+- **Comportamiento:**
+  - Patrulla en círculo hasta que despegas.
+  - Ataca apuntando por delante de ti (más adelanto cuanto más diestro); si te tiene a la cola, iguala tu velocidad.
+- **Ruptura (break):**
+  - Si le llega un misil, o si lo tienes a la cola (a menos de 420 m), rompe en viraje cerrado soltando bengalas.
+  - Acaba en un rumbo fijo y no repite enseguida.
+- **Evitar el círculo de Lufbery:**
+  - Tras cruzarse sigue recto unos segundos.
+  - Si se cruzan dos veces o lleva un rato sin poder apuntarte, se aleja trepando («extender») y vuelve a entrar.
+- **Límites de vuelo:** nunca por debajo de 30 m sobre el suelo ni por encima de 480 m; nunca dentro del escudo de la base; nunca fuera del mapa.
+- **Armas:**
+  - Misil: a más de 220 m, dentro de su alcance y con un ángulo menor de 0,35 rad. Hasta 135 m/s, giro 1,6, daño 34. Espera de (9–14 s)/pericia.
+  - Cañón: a menos de 380 m y con un ángulo menor de 0,14 rad. Ráfagas de 6 a 300 m/s, daño 2,5.
+- **Defensa contra tus misiles:** una vez por misil, cerca, suelta bengalas y puede engañarlo (el Sidewinder es el más fácil de engañar).
+- **Avisos:** mientras haya uno en combate, «BANDIDO EN COMBATE».
+- **Oleadas:**
+  - Cada oleada aparece a 1300–1700 m por delante de ti (o al norte si estás en pista), en fila con 40 m entre aviones.
+  - Queda como objetivo preferente.
+  - La siguiente oleada sale 4 s después de derribar la anterior.
+  - Avisos «CONTACTO · n × SU-27» y «NUEVOS CONTACTOS …».
+
+---
+
+## 8. Aliados
+
+### 8.1 Black Hawk (UH-60), en las misiones de rescate
+- **Modelo:** fuselaje alto con la puerta corredera abierta, botalón largo y rotor de 4 palas.
+- **Parámetros:** 100 de blindaje, 24 m/s, crucero a 30 m sobre el suelo. Tiene su propio helipuerto en la base.
+- **Ciclo del rescate:**
+  - Solo despega en la **fase 3**, cuando un grupo de rehenes tiene la zona despejada (ningún enemigo armado cerca).
+  - Aterriza a unos 20 m de los rehenes, por el lado de la base.
+  - Los rehenes corren a la puerta (3,2 m/s) y suben, con un pitido creciente por cada uno.
+  - Vuelve a la base; al llegar, los rehenes quedan rescatados.
+- **Si la zona se calienta:** espera dando vueltas.
+- **Fuego enemigo contra él:**
+  - Antiaéreo: 380 m.
+  - Helicóptero: 230 m.
+  - Tanque: 260 m, si vuela por debajo de 25 m.
+  - Soldado: 130 m.
+  - SAM: 480 m.
+- **Bengalas:** las suelta solo y desvían el misil con la probabilidad de la dificultad × 0,75.
+- **Si lo derriban:** se pierden los rehenes a bordo y sale otro a los **40 s**.
+- **HUD del Black Hawk:**
+  - Rombo blanco con barra de blindaje (o flecha en el borde de la pantalla).
+  - Rojo y parpadeando cuando le disparan, con el aviso «¡BLACK HAWK BAJO FUEGO! · BLINDAJE n%».
+  - Rombo en el minimapa y su ruta en el mapa.
+- **Fuego amigo:** si matas a un rehén, aviso «REHÉN ABATIDO».
+
+### 8.2 Tropas propias (todas las misiones de la lista)
+- **Columna:** tres carriles, cada uno con un tanque y cuatro soldados, con un **aro verde**.
+- **En tierra:**
+  - Forman 150 m al norte de la base.
+  - En la fase 2 se acercan al frente (`ENEMY_MAX_Z + 70`): «LA COLUMNA PROPIA SE ACERCA AL FRENTE».
+  - En la fase 3 avanzan: «LAS TROPAS AVANZAN · APÓYALAS».
+  - Marchan 1,5 veces más rápido en tierra.
+  - Cruzan el río por el puente.
+- **En el Pacífico:**
+  - Tres **lanchas de desembarco** (casco plano, bordas, rampa y puente; 160 de blindaje, 7 m/s) esperan junto al portaaviones.
+  - Salen 10 s después de empezar la fase 2: «LAS LANCHAS DE DESEMBARCO SALEN HACIA LA PLAYA · CÚBRELAS».
+  - En la arena bajan la rampa y desembarcan un tanque y cuatro soldados: «UNA LANCHA HA DESEMBARCADO» y luego «TROPAS EN TIERRA · CABEZA DE PLAYA ESTABLECIDA».
+  - Una lancha hundida se repone a los 30 s.
+- **Destino del avance:** la base enemiga; en el rescate, los rehenes pendientes más cercanos a la base.
+- **Captura:** cuando un aliado llega a 45 m del cuartel enemigo sin enemigos armados cerca: «BASE ENEMIGA TOMADA».
+- **Combate:**
+  - Disparan a tanques, camiones, antiaéreos, SAM y soldados.
+  - Sus bajas no cuentan como tuyas y su fuego solo daña a su blanco.
+  - El enemigo les dispara con las mismas balas.
+  - Tus armas no les hacen daño.
+- **Reposición:** si caen todas las tropas, sale otra columna u oleada a los 35 s («NUEVA COLUMNA EN CAMINO» o «NUEVA OLEADA DE DESEMBARCO EN CAMINO»).
+- **Aviso al perder un tanque:** «TANQUE PROPIO DESTRUIDO».
+
+### 8.3 Flota y relevo de aeronave (tecla T)
+- **Cuándo se puede cambiar:** en cualquier misión y en cualquier momento, también en vuelo (no muerto, no en autorrotación, sin menú abierto).
+- **Rotación fija:** **F-14 → A-10 → Apache → F-14** (el orden de las fases).
+- **Cómo funciona:**
+  - La página se recarga con la otra aeronave y el mismo despliegue (`#s=`).
+  - El estado de la misión viaja en `sessionStorage` y se restaura sin explosiones ni avisos. Incluye:
+    - los enemigos destruidos, los cazas derribados y las oleadas;
+    - el Black Hawk con sus rehenes;
+    - los refuerzos;
+    - las tropas;
+    - el tiempo de misión;
+    - la flota.
+- **La aeronave que dejas** la toma el piloto automático y vuelve sola a la base:
+  - Apache: crucero a 28 m/s y 30 m de altura, recto al helipuerto, donde se posa.
+  - A-10: crucero a 45 m/s y 60 m de altura; aterriza a 34 m/s.
+  - F-14: crucero a 65 m/s y 70 m de altura; aterriza a 46 m/s.
+  - Los aviones hacen la aproximación por el sur: van a un punto a 900 m de la cabecera, bajan por el eje de la pista hasta la toma y ruedan hasta parar. Si llegan mal alineados, dan otra vuelta.
+- **Mientras regresa:** no la atacan y se ve en el minimapa y en el mapa con un punto amarillo.
+- **Al llegar:** «… EN LA BASE · REPARADO Y REARMADO».
+- **Si la retomas antes de que llegue:** sigue donde esté, con su blindaje y su munición.
+
+### 8.4 Pareja (wingman)
+- **Modos** (se eligen en la ficha de la misión, opción **PAREJA**; por defecto «TE ACOMPAÑA»):
+  - **NO:** se vuela solo.
+  - **TE ACOMPAÑA:** tú lideras.
+    - La pareja vuela en formación a tu derecha y algo por detrás.
+    - Si hay enemigos a tiro cerca de ti, rompe la formación, los ataca y vuelve.
+    - Aviso «PAREJA: ATACO …».
+  - **ERES EL PUNTO:** lidera la IA.
+    - El líder va a por los objetivos de la fase en curso (o lo más cercano que pueda atacar), y ese grupo queda como tu objetivo preferente.
+    - Avisos «LÍDER: VOY A POR … · CÚBREME» y, si te separas más de 1,6 km, «LÍDER: TE HAS SEPARADO · VUELVE A LA FORMACIÓN».
+- **Tipo y aparición:**
+  - Es del mismo tipo que tu aeronave (con T cambia con ella).
+  - Aparece a tu lado (o delante, si lidera) al despegar: «PAREJA EN FORMACIÓN» o «LÍDER EN EL AIRE · SÍGUELO Y CÚBRELO».
+
+| | Apache | A-10 | F-14 |
+|---|---|---|---|
+| Crucero / máxima | 26 / 38 m/s | 85 / 105 m/s | 120 / 160 m/s |
+| Giro | 1,4 | 0,75 | 0,9 |
+| Altura de crucero | 26 m | 140 m | 260 m |
+| Hueco en formación (derecha, detrás) | 16, 14 m | 45, 40 m | 55, 50 m |
+| Alcance de ataque | 300 m (se queda a 170 m) | 900 m | 1400 m |
+| Cañón | ráfagas de 10, daño 3 | ráfagas de 22, daño 6 | ráfagas de 16, daño 5 |
+| Misil guiado | cada 7 s, daño 70 | cada 9 s, daño 90 | cada 6 s, daño 120 |
+| Ataca | tierra y helicópteros | tierra | solo cazas |
+
+- **Vuelo de la pareja:**
+  - Helicóptero: vuela a su punto y, en formación, suma tu velocidad.
+  - Aviones: pasadas de ataque (correr y extender), persecución de cazas, ajuste de velocidad en formación y viraje en el borde del mapa.
+- **Limitaciones:** el enemigo no le dispara y sus derribos no cuentan como tuyos.
+- **Indicadores:** rombo azul en pantalla con «PAREJA» o «LÍDER» y la distancia (flecha en el borde si está fuera de la vista) y punto azul en el minimapa.
+
+---
+
+## 9. Misiones
+
+### 9.1 Lista (8 misiones, dos por escenario)
+| Id | Escenario | Tipo | Nombre |
+|---|---|---|---|
+| rescate | Desierto | Rescate | Rescate en el desierto |
+| escorpion | Desierto | Asalto | Operación Escorpión |
+| aldea | Selva | Rescate | La aldea |
+| rionegro | Selva | Asalto | Río Negro |
+| aurora | Tundra | Rescate | Aurora |
+| ojopolar | Tundra | Asalto | Ojo polar |
+| pacifico | Pacífico | Asalto | Tormenta del Pacífico |
+| arrecife | Pacífico | Rescate | Arrecife |
+
+- Cada misión tiene una descripción de una o dos frases, que aparece en la ficha.
+- Todas se pueden volar con las tres aeronaves; la ficha las ofrece en el orden de las fases.
+
+### 9.2 Las tres fases (todas las misiones)
+1. **Superioridad aérea (F-14):** «DERRIBA LOS CAZAS ENEMIGOS». Objetivo: todos los cazas de todas las oleadas. Hay dos oleadas por escenario, con cantidades para fácil, normal y difícil:
+   - Desierto: Su-27 [1, 2, 2] y luego Su-27 [1, 1, 2].
+   - Selva: Su-27 [1, 2, 2] y luego Su-30 [1, 1, 2].
+   - Tundra: Su-30 [1, 2, 2] y luego Su-35 [1, 1, 2].
+   - Pacífico: Su-27 [1, 2, 2] y luego Su-30 [1, 1, 2].
+2. **Limpieza del terreno (A-10):** «LIMPIA EL TERRENO: DESTRUYE LAS DEFENSAS». Objetivos: las lanzaderas SAM, el radar, los antiaéreos y los tanques.
+   - En el Pacífico la fase se llama «Desembarco»: «CUBRE EL DESEMBARCO: DESTRUYE LAS DEFENSAS». Se añaden «Destruir las defensas de la playa» y «Desembarcar las tropas» (las tres lanchas en la arena).
+3. **Rescate o asalto (Apache):** «APOYA A LAS TROPAS HASTA LOS REHENES» o «… HASTA LA BASE ENEMIGA».
+   - Objetivos del rescate: «Despejar la zona de recogida» (cada grupo de rehenes sin enemigos armados cerca) y «Rescatar a los rehenes».
+   - Objetivo del asalto: «Tomar la base enemiga».
+   - En ambos casos, además, «Derribar los helicópteros».
+- **Objetivos secundarios:** «Abatir a la infantería» y «Destruir los cuarteles».
+- **Avance de fase:**
+  - La fase en curso es la primera con objetivos sin cumplir; no retrocede.
+  - Al cumplir una fase: «FASE n CUMPLIDA · RECOMENDADO EL … · T CAMBIA», con dos notas.
+  - En la base, si la fase recomienda otra aeronave, se sugiere el relevo. Es una recomendación, no una obligación.
+  - Al despegar (y tras cada relevo) se muestra la orden de la fase.
+- **Fin de la misión:**
+  - Se completa cuando se cumplen todos los objetivos principales: «MISIÓN CUMPLIDA» con cuatro notas.
+  - A los 3,5 s se abre la pantalla final.
+
+### 9.3 Despliegue enemigo
+- **Aleatorio pero reproducible:** generador mulberry32 sembrado con la semilla. La ficha del menú dibuja el mismo despliegue que se encontrará al despegar.
+- **Restricciones de colocación:**
+  - Dentro del frente y al norte de z = 400.
+  - Fuera de los pueblos, la carretera, la torre, los depósitos y el agua.
+  - Con separación entre sitios, que se relaja si el frente está lleno.
+- **Grupos de cada misión:**
+  - Rescate: complejos A y B. Asalto: base enemiga (fortress).
+  - En el Pacífico, además, las defensas de la playa.
+  - Siempre: SAM, radar, antiaéreos, blindados N y W, infantería y helicópteros.
+
+| Grupo | Contenido |
+|---|---|
+| Base enemiga (fortress) | Cuartel en el centro, 2 antiaéreos, 1 SAM, 2 tanques de cara al sur, 3 escuadras de 4. Zona en tierra x ±700, z −1040…−700; en la isla x ±450, z −780…−480. |
+| Complejo A / B | Cuartel, 4 rehenes, escuadra de 4, antiaéreo y tanque. Zona en tierra x ±850, z −1000…−450; en la isla x ±650, z −820…−380. |
+| Blindados N / W | 3 tanques en cuña / 2 tanques. |
+| SAM | 2 lanzaderas, cada una en su sitio. |
+| Radar | Radar con un antiaéreo. |
+| Antiaéreo | 3 baterías, cada una por su lado. |
+| Infantería | 4 escuadras de 3 a 5. |
+| Helicópteros | 2. |
+| Defensas de la playa | 2 tanques de cara al mar, antiaéreo con escuadra de 3, 2 escuadras de 4 (entre la costa y 200 m tierra adentro). |
+
+- **Grupos definidos pero sin usar en la lista actual:** convoy, camiones de carretera, puesto de mando y refinería. El menú principal muestra de fondo un despliegue completo del desierto con todos los grupos.
+
+### 9.4 Eventos dinámicos (misiones)
+- **Calendario:** el primero a los 110 s; luego cada 120–170 s × el factor de cadencia de la dificultad; como máximo 4 por misión.
+- **Refuerzos:**
+  - Un camión sale del norte hacia una zona limpia (de preferencia, unos rehenes que esperan al Black Hawk).
+  - Allí descarga una escuadra.
+  - Avisos: «REFUERZOS ENEMIGOS EN CAMINO · INTERCEPTA EL CAMIÓN» y «LOS REFUERZOS HAN DESEMBARCADO».
+- **Contraataque:**
+  - Una vez por misión, a partir de los 200 s y con un 40 % de probabilidad. No ocurre en el portaaviones.
+  - Dos tanques y un camión con infantería se plantan ante la base: «¡CONTRAATAQUE! BLINDADOS AVANZAN HACIA LA BASE».
+  - Con enemigos armados a menos de 240 m de la base, no se rearma ni despega el Black Hawk: «BASE BAJO ATAQUE · NO SE PUEDE REARMAR».
+- Las unidades nuevas cuentan para los objetivos.
+
+### 9.5 Civiles y reglas de enfrentamiento
+- **Coches civiles:** dos por pueblo, dando vueltas a la calle que lo rodea, en cinco colores. Puntos blancos en el minimapa y sin aro rojo.
+- **Daño civil:** destruir un coche, o hacer estallar munición propia dentro de un pueblo, avisa y quita la estrella de misión limpia.
+- Los misiles guiados no fijan coches civiles.
+
+### 9.6 Valoración y progreso
+- **Estrellas:**
+  - ★ cumplida.
+  - ★ limpia: sin derribos, sin rehenes perdidos, sin daños civiles y con menos de 100 de daño recibido.
+  - ★ completa: todos los objetivos secundarios.
+- **Pantalla final:**
+  - Datos: estrellas y criterios, tiempo («¡RÉCORD!» si lo es), dificultad, destruidos, secundarios, rehenes a salvo, derribos y daños civiles.
+  - Botones: SEGUIR VOLANDO, REPETIR MISIÓN y MENÚ PRINCIPAL.
+- **Progreso guardado:**
+  - Por misión: mejor tiempo, dificultad más alta superada y más estrellas.
+  - La lista muestra el mejor resultado de cada misión (estrellas, tiempo y dificultad).
+
+### 9.7 Objetivo preferente
+- **Cómo se elige:** clic en un grupo enemigo en el mapa de la ficha (antes de despegar), en el mapa de la tecla O o en la ventana del mapa. Otro clic lo quita.
+- **Efectos:**
+  - Aros azules en el suelo.
+  - Cuadrado rojo con su distancia en el HUD (triángulo en el borde si está fuera de la vista).
+  - Línea azul en el minimapa con el rumbo y la distancia.
+  - Marca azul en la brújula.
+  - Los guiados lo fijan antes que otros blancos.
+- **Anulación:** se anula solo cuando el grupo queda destruido: «OBJETIVO PREFERENTE DESTRUIDO».
+
+---
+
+## 10. Entrenamiento y vuelo libre
+
+- **Entrenamiento** (menú › ENTRENAMIENTO › aeronave › escenario; id `entreno-<aeronave>-<escenario>`):
+  - Funcionamiento: aparece un blanco o grupo y, al destruirlo, otro (a los 2,5 s, entre 380 y 850 m de la aeronave), marcado como objetivo preferente.
+  - No se acaba: se sale desde la pausa.
+  - El único objetivo es «Blancos destruidos».
+  - Variantes:
+    - **Aire-aire (F-14):** un caza tras otro. Los 3 primeros son Su-27; hasta el 6.º, Su-30 (60 %) o Su-27; después, cualquiera.
+    - **Ataque (A-10):** grupos de tanques, camiones, antiaéreos o SAM. Peso y número de unidades (fácil / normal / difícil): tanques peso 3 y 2/3/4; camiones peso 2 y 2/3/4; antiaéreo peso 2 y 1/1/2; SAM peso 2 y 1/1/2.
+    - **Apoyo (Apache):** helicópteros (peso 3, 1/1/2), infantería (peso 3, 3/5/7), camiones (peso 2, 1/2/3) y tanque (peso 1, 1/1/2).
+  - Los enemigos disparan según la dificultad.
+- **Vuelo libre** (menú › VUELO LIBRE; id `libre-<escenario>`):
+  - Los 4 escenarios × las 3 aeronaves.
+  - Sin objetivos ni enemigos.
+- En los dos modos no hay eventos dinámicos ni fases; la pareja solo existe en las misiones.
+
+---
+
+## 11. Cámara
+
+- **Modos (tecla C, aviso con el nombre):**
+  - **Persecución** (la de inicio): detrás y algo por encima.
+    - Distancia 16 m (aviones 26 m) × zoom; altura 6 m (aviones 8 m) × zoom.
+    - Mira por delante y algo hacia abajo; el F-14 mira casi al horizonte.
+  - **Cenital con el norte fijo.**
+  - **Cenital orientada al rumbo.**
+- **Zoom:** ×1, ×1,45, ×2 y ×2,7. Empieza en ×1,45; se cambia con Z, + − y la rueda.
+- **Mirar alrededor (teclado numérico, en persecución):**
+  - 8 delante, 2 atrás, 4 / 6 a los lados, 7 / 9 en diagonal delante, 1 / 3 en diagonal detrás.
+  - 5 mira al suelo desde encima de la aeronave.
+  - Sin control manual, funciona mientras se mantiene la tecla; en control manual la vista se queda hasta volver con 8.
+- **Táctil:** campo de visión de 72° (88° en vertical) y la cámara ×1,2 más lejos.
+- **Plano lejano:** ajustado a cada vista.
+- **Temblor:** al recibir impactos y en explosiones.
+
+---
+
+## 12. Visión, hora y meteorología
+
+### 12.1 Hora del día (Opciones › HORA)
+- **AMANECER:** cielo `#e7b9a0`, sol rasante anaranjado.
+- **DÍA:** el cielo del escenario.
+- **ATARDECER:** cielo `#d98a5f`, sol rasante.
+- **NOCHE:** cielo `#0a1020`, luz azulada.
+- Cada hora cambia el cielo, la luz hemisférica, el color, la intensidad y la dirección del sol, y la intensidad de las farolas de la base.
+- Las luces apagadas se ocultan (no cuestan en cada píxel) y solo se recompilan los shaders al cambiar la hora.
+
+### 12.2 De noche: luces de la aeronave (tecla H)
+- El foco y las luces de navegación **delatan** la aeronave: salen apagadas.
+- **H** las enciende o apaga:
+  - «LUCES ENCENDIDAS · EL ENEMIGO TE VE DE LEJOS».
+  - «LUCES APAGADAS · VUELO A OSCURAS».
+- De día, H solo avisa «LUCES: SOLO DE NOCHE».
+- El foco se queda siempre en la escena de noche; solo cambia su intensidad, así no se recompilan los shaders.
+
+### 12.3 Visión nocturna (tecla N)
+- **Imagen:** la escena se dibuja con más luz ambiente según la hora (amanecer ×1,8, día ×1,15, atardecer ×1,8, noche ×3,5).
+- **Filtro CSS:** escala de grises → sepia → tono verde fósforo, con contraste; viñeta oscura y líneas de grano.
+- La etiqueta superior pasa a verde.
+- Es excluyente con la cámara térmica: activar una apaga la otra.
+
+### 12.4 Cámara térmica FLIR (tecla V)
+- **Ciclo:** normal → «blanco caliente» → «negro caliente» (invertido) → normal.
+- **Primera pasada:** el entorno se dibuja atenuado (×0,38) en blanco y negro con contraste, por filtro CSS.
+- **Segunda pasada:** respeta la profundidad y pinta casi blanco lo «caliente», marcado en la capa 1 de three.js y revisado cada 0,5 s:
+  - vehículos y soldados vivos,
+  - restos que arden,
+  - aeronaves,
+  - rehenes.
+- Las miras del HUD de puntería siguen en color.
+- Etiqueta arriba a la izquierda y líneas de barrido finas.
+
+### 12.5 Meteorología (Opciones)
+- **Ajustes:**
+  - DESPEJADO.
+  - VARIABLE: cada misión según su semilla (45 % despejado, 30 % viento, 25 % tormenta).
+  - TORMENTA.
+- **Viento:** 1,5, 8 o 14 m/s (±20 %) y de dirección aleatoria.
+  - Desvía cohetes, bombas y submuniciones (0,55 de su velocidad). Las miras ya lo tienen en cuenta y los guiados se corrigen solos.
+  - Hace derivar al Apache.
+- **Tormenta:**
+  - Tipo por escenario: de arena en el desierto, tropical en la selva y el Pacífico, ventisca en la tundra.
+  - Niebla de 25 m hasta 240 m (aviones 330 m, F-14 520 m).
+  - 1400 partículas en una caja de 140 m que acompaña a la cámara, arrastradas por el viento.
+- **Indicador:** arriba a la izquierda, por ejemplo «TORMENTA DE ARENA · VIENTO DEL NE 12 m/s».
+
+---
+
+## 13. HUD e interfaz en vuelo
+
+### 13.1 Panel inferior
+- Un panel único abajo y centrado que se escala para caber siempre en la ventana.
+- **Instrumentos (lienzo 2D nítido en HiDPI):**
+  - Cinta de altitud con marcas cada 10 m y flecha de ascenso o descenso.
+  - Velocímetro de 270° con aguja (km/h).
+  - Brújula: rosa con el norte arriba (o girando con la cámara orientada), flecha del rumbo y marca azul del objetivo preferente.
+  - **Horizonte artificial (aviones):**
+    - Cielo y tierra que giran con el alabeo y se desplazan con el cabeceo.
+    - Escalera de cabeceo cada 10°.
+    - Escala de alabeo con índice (0°, ±30°, ±60°) y el símbolo del avión fijo.
+  - **Blindaje:** escudo y barra por segmentos (verde → amarillo → rojo).
+- **Fichas de armas:** una por arma y una de bengalas.
+  - Contenido: tecla, icono SVG, cantidad y barra de munición.
+  - Iconos: los misiles aire-aire se distinguen por las aletas.
+  - Estados: seleccionada (amarillo), fijado (rojo), vacía (atenuada), disparando y rearmando (verde).
+  - Al tocarla o pulsarla se elige el arma; la ficha de bengalas las lanza.
+- **Minimapa:**
+  - 110 px, centrado en la aeronave y con el norte arriba.
+  - Zoom con M: 180, 360 (por defecto) o 720 m de lado.
+  - Fondo pre-renderizado: suelo, agua, pueblos y pista (en el portaaviones, sobre la cubierta).
+  - Iconos de los objetivos:
+    - rojos los principales, naranjas los secundarios, cian los rehenes;
+    - coches civiles blancos;
+    - Black Hawk: rombo blanco;
+    - tropas y lanchas propias en verde;
+    - aeronaves en regreso en amarillo;
+    - pareja en azul.
+  - Línea azul hacia el objetivo preferente con el rumbo y la distancia.
+  - Flecha verde en el borde hacia la base si queda fuera.
+  - Al tocarlo se abre la ventana del mapa.
+
+### 13.2 Avisos (toast)
+- Arriba y centrados, con el color del aviso. Solo se muestra uno, por esta **prioridad**:
+  1. derribado o aterrizaje de emergencia;
+  2. ¡misil!;
+  3. Black Hawk bajo fuego;
+  4. mensaje puntual;
+  5. sugerencia de relevo;
+  6. estado del Black Hawk;
+  7. estado de las tropas;
+  8. fuera de zona;
+  9. en pista o rodando (con las teclas y la velocidad de despegue);
+  10. demasiado rápido para aterrizar;
+  11. autorrotación;
+  12. blindaje crítico;
+  13. motor dañado;
+  14. bandido en combate;
+  15. amenaza antiaérea;
+  16. base bajo ataque;
+  17. rearmando o en base (con «T CAMBIA A …»);
+  18. sin munición.
+- **Viñeta roja** al recibir impactos.
+
+### 13.3 HUD de puntería (las tres aeronaves)
+- **Estilo:** simbología 2D de tamaño fijo en un lienzo aparte, en rojo con contorno negro y brillo; nada se proyecta en el suelo.
+- **Blancos:**
+  - Cuadrado rojo con la distancia sobre los blancos aéreos y, en ataque a tierra, sobre el objetivo preferente y el blanco fijado.
+  - Fuera de la vista, un triángulo rojo en el borde.
+- **Ataque a tierra (Apache y A-10):** cada mira se une a la aeronave con una línea fina.
+  - Cañón: retículo (anillo, marcas y punto central) sobre el punto de impacto real.
+  - Cohetes y racimo: rombo.
+  - Bomba: círculo con cruz.
+- **Cañón contra un blanco aéreo:**
+  - Retículo en el **punto de adelanto**, con un arco exterior que se acorta con la distancia y marca del alcance eficaz (450 m).
+  - Línea del blanco al pipper.
+  - El F-14 sin blanco lleva la mira a 350 m por delante.
+- **Guiados:** cuadrado con rombo y **LOCK** sobre el fijado, sin parpadeo.
+  - El F-14 añade el círculo del buscador, más amplio cuanto más abierto es el cono del misil.
+- **En el punto de mira:** la mira **parpadea** (unos 7 Hz) y suena un pitido, repetido cada 0,5 s.
+
+### 13.4 Otros elementos
+- **Ventana del mapa** (al tocar el minimapa; pausa el juego):
+  - El mapa de la misión a pantalla completa, con letra legible.
+  - Lista corta de objetivos.
+  - Botones: T, CÁMARA, ZOOM, FLIR, NVG, LUCES, PAUSA y SEGUIR (o Esc).
+  - En vertical, el mapa va encima.
+- **Panel de objetivos (tecla O):** la misma ficha que en el menú, con el estado real (se refresca cada 0,25 s).
+  - Objetivos agrupados por fases: la actual resaltada, las cumplidas en verde.
+  - Iconos por cada unidad, viva o muerta.
+  - Mapa de todo el frente: cada grupo con su icono, su nombre y las unidades que quedan; tropas propias en verde; línea del frente; rumbo de las lanchas.
+- **Etiquetas en la esquina superior izquierda:** cámara térmica o visión nocturna y la meteorología.
+
+---
+
+## 14. Audio y radio
+
+- **Sonido sintetizado** con Web Audio, sin ficheros de audio:
+  - Zumbido continuo de ruido grave filtrado y modulado: al ritmo de las palas en el Apache (16 Hz) y como reactor en los aviones (45 Hz, modulación suave). Sube con el esfuerzo o la velocidad.
+  - Ruido (`noise`) para disparos, explosiones, lanzamientos y bengalas.
+  - Pitidos (`beep`) para el fijado, los avisos, el rearme, la selección de arma y la misión cumplida.
+- **Voz de radio:** la síntesis de voz del navegador dice los avisos que se muestran 2 s o más.
+  - Antes suena un chasquido de micrófono.
+  - Velocidad 1,15 y tono 0,85.
+  - Voz en es-ES o en-US según el idioma.
+  - Lo urgente (en rojo) interrumpe; no repite el mismo aviso en 8 s ni acumula cola.
+  - Se desactiva en Opciones, sin sonido, en los menús y con la pestaña oculta.
+
+---
+
+## 15. Controles
+
+### 15.1 Teclado (reasignable)
+| Acción | Tecla | Grupo |
+|---|---|---|
+| Apache: avanzar · aviones: bajar el morro | W | Vuelo |
+| Apache: frenar · aviones: subir el morro | S | Vuelo |
+| Girar a la izquierda / derecha | A / D | Vuelo |
+| Apache: subir · aviones: acelerar | R | Vuelo |
+| Apache: bajar · aviones: frenar | F | Vuelo |
+| Apache: desplazarse · aviones: tonel (izquierda / derecha) | Q / E | Vuelo |
+| Control manual: nivelar o estabilizar | L | Vuelo |
+| Foco y luces de navegación | H | Vuelo |
+| Disparar | Espacio | Armas |
+| Siguiente arma (Mayús: anterior) | Tab | Armas |
+| Cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 | Armas |
+| Bengalas | X | Armas |
+| Cambiar de cámara | C | Vista |
+| Zoom de la cámara | Z | Vista |
+| Cámara térmica | V | Vista |
+| Visión nocturna | N | Vista |
+| Zoom del minimapa | M | Vista |
+| Objetivos y mapa | O | Misión |
+| Cambiar de aeronave | T | Misión |
+
+- **Teclas fijas (no se reasignan):**
+  - Esc: pausa y menú.
+  - Flechas y AvPág/RePág: alternativas de vuelo.
+  - \+ − y rueda del ratón: zoom de la cámara.
+  - Teclado numérico: mirar alrededor.
+  - Mayús o Bloq Mayús: control manual.
+- **Reasignación (página TECLADO):**
+  - Una columna por grupo; se elige la acción y se pulsa la tecla nueva (Esc cancela).
+  - Si otra acción ya la usaba, se intercambian.
+  - Cada acción tiene una tecla canónica; la tecla física se traduce a ella, y la tecla de fábrica de una acción reasignada deja de hacer nada.
+  - Hay un botón para restablecer las teclas.
+  - Los nombres de las teclas se muestran según el idioma (teclado español o estadounidense).
+  - En táctil la página no aparece.
+- Al perder el foco la ventana, se sueltan todas las teclas.
+
+### 15.2 Mando (Gamepad API, mapeo estándar)
+- **Ejes (zona muerta de 0,15):**
+  - Apache: stick izquierdo para avanzar y girar; stick derecho para desplazarse y subir o bajar.
+  - Aviones: stick izquierdo como palanca (viraje y cabeceo); stick derecho vertical para la potencia.
+- **Botones:**
+  - RT: disparar.
+  - LB / RB: arma anterior / siguiente.
+  - A: bengalas.
+  - B: cambiar de aeronave.
+  - X: zoom del mapa.
+  - Y: cámara.
+  - Back: objetivos.
+  - Start: pausa.
+  - Pulsar el stick izquierdo: nivelar.
+  - Cruceta arriba / abajo: zoom de la cámara.
+  - Cruceta izquierda: FLIR.
+- **En los menús:** cruceta o stick para moverse (con repetición), A acepta y B o Start vuelven.
+- Al conectarse: «MANDO CONECTADO».
+
+### 15.3 Pantalla táctil
+- **Aparición:** los controles aparecen al tocar la pantalla (o si el dispositivo es táctil), solo en vuelo.
+- **Disposición:**
+  - **Stick:** a la derecha, encima del minimapa.
+    - Apache: arriba avanza y los lados giran.
+    - Aviones: es la palanca (los lados viran, arriba sube y abajo baja).
+  - **Barra vertical:** encima del stick.
+    - Apache: altura; al soltarla mantiene la altura.
+    - Aviones: velocidad, con + y −; al soltarla la mantiene.
+  - **Botón FUEGO:** a la izquierda.
+- **Armas:** se eligen tocando su ficha. Las bengalas salen solas cuando se acerca un misil.
+- **Resto de funciones:** en la ventana del mapa.
+- **Ficha de la misión en táctil:** mapa a pantalla completa a la izquierda (arriba en vertical) y texto y botones a la derecha.
+- Sin control manual ni página TECLADO.
+
+---
+
+## 16. Menús y opciones
+
+- **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
+  - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil).
+- **Navegación:** ↑ ↓ eligen, ← → ajustan o cambian de columna, Intro acepta y Esc vuelve. También se usa con el ratón y con el mando.
+- **MISIONES:**
+  - Lista numerada con el nombre, el récord, «RESCATE · » o «ASALTO · », el escenario y las aeronaves.
+  - **Ficha de la misión:**
+    - Contenido: nombre, descripción, objetivos por fases y mapa del despliegue (clic para el objetivo preferente) con leyenda.
+    - Botones: «DESPEGAR · <aeronave>» por cada aeronave, PAREJA (cicla entre los tres modos) y VOLVER.
+- **ENTRENAMIENTO:** aeronave (aire-aire F-14, ataque A-10, apoyo Apache) → escenario.
+- **VUELO LIBRE:** 4 escenarios × 3 aeronaves.
+- **PAUSA** (Esc en vuelo): CONTINUAR, OBJETIVOS, OPCIONES, AYUDA, TECLADO, REINICIAR MISIÓN y MENÚ PRINCIPAL.
+- **OPCIONES** (se guardan):
+
+| Opción | Valores (por defecto) |
+|---|---|
+| Modo CRT | NO, 1–5 (NO). Líneas de barrido, máscara RGB, viñeta, parpadeo, contraste y saturación crecientes, brillo en el HUD |
+| Hora | Amanecer, DÍA, Atardecer, Noche |
+| Calidad gráfica | BAJA, Media, Alta |
+| Calidad automática | SÍ / NO (muestra «REBAJADA n» si ha bajado) |
+| Sonido | SÍ / NO |
+| Dificultad | Fácil, NORMAL, Difícil |
+| Meteorología | DESPEJADO, Variable, Tormenta (en misión muestra el tiempo actual) |
+| Voz de radio | SÍ / NO (o NO DISPONIBLE) |
+| Idioma · Language | Español / English (por defecto, el del navegador) |
+| Control manual | SÍ / NO (no en táctil) |
+
+- **Calidades:**
+  - BAJA: resolución ×1, sombras de 1024, sin antialiasing, árboles sin sombra.
+  - MEDIA: resolución ×1,25, sombras de 2048, antialiasing, árboles con sombra.
+  - ALTA: resolución ×2, sombras suaves de 2048.
+- **Dificultad** (daño recibido / tiempo entre ráfagas / dispersión / cadencia de los SAM / eficacia de las bengalas):
+  - Fácil: 0,55 / 1,5 / 1,5 / 1,6 / 95 %.
+  - Normal: 1 / 1 / 1 / 1 / 85 %.
+  - Difícil: 1,4 / 0,75 / 0,7 / 0,7 / 70 %.
+- **AYUDA:** los apartados Misión, Base, Colisiones, Armas, Amenazas, Misiles SAM, Calidad automática, Radio, Pareja, De noche, Meteorología, Averías, Civiles, Dificultad, Rehenes, Misiones, Pacífico, F-14 y Control manual (este último no en táctil). En español y en inglés.
+
+---
+
+## 17. Idioma
+
+- **Mecanismo:**
+  - El código y los datos están en español.
+  - `tr(texto, vars)` devuelve la traducción del diccionario `EN` (la clave es el texto en español; `{n}` se sustituye por las variables).
+- **Avisos y radio:**
+  - Se traducen enteros.
+  - Si no están tal cual en el diccionario, se traducen por tramos separados por « · ».
+  - Los que llevan números, nombres o teclas usan expresiones regulares (`EN_PATTERNS`).
+- **Radio:** pronuncia «A-10» y los porcentajes en el idioma elegido.
+
+---
+
+## 18. Rendimiento
+
+- **Calidad automática** (activada por defecto):
+  - Mide los fps en ventanas de 2 s en vuelo; tras reanudar, los primeros fotogramas no cuentan.
+  - Por debajo de 50 fps baja un escalón: resolución ×0,8; luego ×0,65 y vegetación ×0,6; luego ×0,5 y vegetación ×0,35.
+  - Con 12 s seguidos de holgura, recupera un escalón.
+  - Al bajar avisa con «n FPS · QUALITY REDUCED» y no cambia la calidad guardada.
+- **Optimizaciones:**
+  - Vegetación y rocas en `InstancedMesh` por casillas.
+  - Modelos de enemigos fundidos por material.
+  - Plano lejano ajustado a la vista.
+  - Luces apagadas ocultas.
+  - Sin redibujar en pausa; fondo del menú a 30 fps.
+  - Solo la aeronave proyecta sombra: el escenario y los objetivos la reciben.
+- **Fondo y capas planas:** sin niebla salvo en las tormentas. Las capas planas superpuestas (isla, ríos, carretera, pista y sus líneas) usan `polygonOffset` para no dar rayas al ganar altura.
+
+---
+
+## 19. Sin conexión e instalación
+
+- **Service worker (`sw.js`):**
+  - Precarga todos los ficheros del juego.
+  - Responde desde la caché al instante y la actualiza por detrás si hay red, así que los cambios se ven en la visita siguiente.
+- **Manifiesto:** nombre «Apache · A-10», pantalla completa, horizontal, iconos de 192 y 512 px y SVG.
+- **Iconos:** favicon, icono SVG e icono para iOS.
+
+---
+
+## 20. Herramientas de desarrollo
+
+- **Formato y lint:**
+  - Node.js con ESLint y Prettier (`npm run format`, `lint` y `check`).
+  - ESLint da a cada fichero como globales los nombres declarados en los demás.
+- **Hook `pre-commit`:** `tools/sw-version.mjs` calcula un hash del contenido, lo pone como `VERSION` en `sw.js` y actualiza la lista de ficheros.
+- **CI (`.github/workflows/ci.yml`):**
+  - Comprueba el formato, ESLint, que `sw.js` esté al día y una prueba de humo (`tools/smoke.mjs`).
+  - La prueba de humo carga cada misión con cada aeronave en un Chromium sin ventana y falla ante errores de JavaScript.
+  - Si todo pasa, un push a `main` se publica en GitHub Pages.
+
+---
+
+## 21. Criterios de aceptación (resumen)
+
+1. Abre con `file://` y por http(s), sin conexión, y se puede instalar como aplicación.
+2. Las 8 misiones arrancan con las tres aeronaves. Las tres fases avanzan en orden y la misión se completa con sus objetivos principales.
+3. T cambia F-14 → A-10 → Apache en cualquier momento. La aeronave dejada vuelve sola, aterriza (los aviones por el sur) y queda reparada; la misión conserva su estado.
+4. Las tropas propias forman, se acercan en la fase 2, avanzan en la fase 3 (por el puente si hay río) y toman la base. En el Pacífico desembarcan de las lanchas. Si caen todas, sale otra columna.
+5. El Black Hawk rescata a los rehenes en la fase 3 con la zona despejada.
+6. El entrenamiento genera blancos sin fin para cada aeronave; el vuelo libre no tiene enemigos.
+7. De noche las luces salen apagadas y H las alterna; el enemigo detecta según las luces. N y V son excluyentes.
+8. El Apache y el A-10 llevan el camuflaje de cada escenario (el A-10, librea de escuadrón en el Pacífico) y el F-14 su librea, todos con sus calcomanías.
+9. La pareja vuela en formación o lidera según la opción, ataca y se ve en el HUD y en el minimapa.
+10. El tonel funciona en los dos aviones con sus tiempos.
+11. Todas las teclas se pueden reasignar; el mando y la pantalla táctil funcionan.
+12. Las opciones se guardan y el idioma cambia todos los textos y la radio.
+13. No hay rayas de z-fighting en las capas planas al volar alto.
