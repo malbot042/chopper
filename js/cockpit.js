@@ -404,7 +404,7 @@ function drawDamageZones(ctx, f) {
   ctx.lineJoin = 'round';
   for (const z of SCHEME.zones) {
     const d = zoneDmg[z.id],
-      hit = (zoneHit[z.id] = Math.max(0, zoneHit[z.id] - 1 / 30)), // destello al recibir (~0,5 s)
+      hit = (zoneHit[z.id] = Math.max(0, zoneHit[z.id] - 1 / 15)), // destello al recibir (~0,5 s: el panel va a 30 fps)
       col = hit > 0 && blink ? '#ffffff' : zoneColor(d);
     zonePath(ctx, z, f);
     if (z.ring) {
@@ -793,44 +793,73 @@ function crosshair(ctx, w, h, color) {
   ctx.stroke();
 }
 // la imagen de la cámara: la escena desde la aeronave hacia el blanco, en el hueco del panel
+// Rendimiento: la escena se dibuja en una textura pequeña (TGP_RT) solo unas veces por segundo
+// (TGP_HZ según la calidad) y cada fotograma solo se copia al hueco con un rectángulo, que no cuesta
+// casi nada. La posición del hueco en pantalla se guarda y se refresca cada medio segundo.
 const _tgpFog = { near: 0, far: 0 };
+const TGP_HZ = [8, 15, 24], // BAJA, MEDIA, ALTA
+  tgpRT = new THREE.WebGLRenderTarget(TG.w, TG.h),
+  tgpBlit = new THREE.Scene(),
+  tgpBlitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+tgpBlit.add(
+  new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.MeshBasicMaterial({ map: tgpRT.texture, depthTest: false, depthWrite: false }),
+  ),
+);
+const tgpRender = { last: 0, t: null, rect: null, rectT: 0 };
+addEventListener('resize', () => (tgpRender.rectT = 0));
 function renderTgp() {
   if (!tgp.t || S.dead || mapOpen || document.body.classList.contains('at-title')) return;
-  const r = tgpEl.getBoundingClientRect();
-  if (r.width < 4 || r.height < 4) return;
-  tgpCam.position.set(S.pos.x, S.pos.y - 1.2, S.pos.z).addScaledVector(fwd, 2);
-  const dist = tgpCam.position.distanceTo(tgp.look);
-  tgpCam.fov = tgp.fov;
-  tgpCam.aspect = r.width / r.height;
-  tgpCam.near = THREE.MathUtils.clamp(dist * 0.05, 0.5, 8);
-  tgpCam.far = dist + 900;
-  tgpCam.updateProjectionMatrix();
-  tgpCam.lookAt(tgp.look);
-  // el sensor ve más lejos que la niebla: se aparta lo que dista el blanco
-  const fog = scene.fog;
-  if (fog) {
-    _tgpFog.near = fog.near;
-    _tgpFog.far = fog.far;
-    fog.near += dist;
-    fog.far += dist;
+  const now = performance.now();
+  if (now >= tgpRender.rectT) {
+    tgpRender.rect = tgpEl.getBoundingClientRect();
+    tgpRender.rectT = now + 500;
   }
-  const shadows = renderer.shadowMap.autoUpdate,
-    vis = heli.visible,
-    y = innerHeight - r.bottom;
-  renderer.shadowMap.autoUpdate = false; // las sombras del fotograma ya están calculadas
-  heli.visible = false; // la cámara va bajo el morro: la propia aeronave no se ve
+  const r = tgpRender.rect;
+  if (r.width < 4 || r.height < 4) return;
+  // 1) la escena en la textura, a su ritmo (en seguida si el blanco es nuevo)
+  if (now - tgpRender.last >= 1000 / TGP_HZ[settings.quality] || tgpRender.t !== tgp.t) {
+    tgpRender.last = now;
+    tgpRender.t = tgp.t;
+    tgpCam.position.set(S.pos.x, S.pos.y - 1.2, S.pos.z).addScaledVector(fwd, 2);
+    const dist = tgpCam.position.distanceTo(tgp.look);
+    tgpCam.fov = tgp.fov;
+    tgpCam.aspect = TG.w / TG.h;
+    tgpCam.near = THREE.MathUtils.clamp(dist * 0.05, 0.5, 8);
+    tgpCam.far = dist + 900;
+    tgpCam.updateProjectionMatrix();
+    tgpCam.lookAt(tgp.look);
+    // el sensor ve más lejos que la niebla: se aparta lo que dista el blanco
+    const fog = scene.fog;
+    if (fog) {
+      _tgpFog.near = fog.near;
+      _tgpFog.far = fog.far;
+      fog.near += dist;
+      fog.far += dist;
+    }
+    const shadows = renderer.shadowMap.autoUpdate,
+      vis = heli.visible;
+    renderer.shadowMap.autoUpdate = false; // las sombras del fotograma ya están calculadas
+    heli.visible = false; // la cámara va bajo el morro: la propia aeronave no se ve
+    renderer.setRenderTarget(tgpRT);
+    renderer.render(scene, tgpCam);
+    renderer.setRenderTarget(null);
+    heli.visible = vis;
+    renderer.shadowMap.autoUpdate = shadows;
+    if (fog) {
+      fog.near = _tgpFog.near;
+      fog.far = _tgpFog.far;
+    }
+  }
+  // 2) la textura, copiada al hueco del panel
+  const y = innerHeight - r.bottom;
   renderer.setScissorTest(true);
   renderer.setViewport(r.left, y, r.width, r.height);
   renderer.setScissor(r.left, y, r.width, r.height);
-  renderer.render(scene, tgpCam);
+  renderer.render(tgpBlit, tgpBlitCam);
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, innerWidth, innerHeight);
-  heli.visible = vis;
-  renderer.shadowMap.autoUpdate = shadows;
-  if (fog) {
-    fog.near = _tgpFog.near;
-    fog.far = _tgpFog.far;
-  }
 }
 
 // el fondo del panel deja un hueco donde va la imagen de la cámara (la escena 3D se ve a través)
@@ -843,6 +872,7 @@ function cutPanelHole() {
     w = tgpEl.offsetWidth,
     h = tgpEl.offsetHeight;
   if (!W) return; // oculto
+  tgpRender.rectT = 0;
   $('panelBg').style.clipPath = `path(evenodd, "M0 0 H${W} V${H} H0 Z M${x} ${y} h${w} v${h} h${-w} Z")`;
 }
 // se recalcula cuando el panel cambia de tamaño o aparece (en el título está oculto)

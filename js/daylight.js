@@ -146,9 +146,14 @@ function applyTimeOfDay(i) {
   }
 }
 // → requirements.md §16 Menús y opciones · §18 Rendimiento
+// resolución interna: la de la calidad, por la rebaja automática y por la forzada en Opciones
+const renderDpr = (level = autoQ.level) =>
+  Math.min(devicePixelRatio, QUALITY[settings.quality].dpr) * AUTO_Q[level].dpr * RES[settings.res].k;
 function applyQuality() {
   const Q = QUALITY[settings.quality];
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Q.dpr) * AUTO_Q[autoQ.level].dpr);
+  renderer.setPixelRatio(renderDpr());
+  // en BAJA el fondo del panel no desenfoca lo que hay detrás (backdrop-filter cuesta en cada fotograma)
+  document.body.classList.toggle('lowq', settings.quality === 0);
   renderer.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   for (const m of vegMeshes) m.castShadow = Q.vegShadow; // árboles sin sombra en BAJA
   if (sun.shadow.mapSize.x !== Q.shadow) {
@@ -177,7 +182,7 @@ const AUTO_LOW = 50, // por debajo, se nota en la respuesta de los mandos: se ba
 const autoQ = { level: 0, t: 0, frames: 0, good: 0, warm: 3 };
 function setAutoLevel(l) {
   autoQ.level = l;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[settings.quality].dpr) * AUTO_Q[l].dpr);
+  renderer.setPixelRatio(renderDpr(l));
   for (const m of instancedAll) m.count = Math.ceil(m.userData.full * AUTO_Q[l].veg);
 }
 // se llama una vez por fotograma en vuelo (no en pausa ni en menús)

@@ -46,6 +46,16 @@ const QUALITY = [
   { name: 'ALTA', dpr: 2, shadow: 2048, soft: true, aa: true, vegShadow: true },
 ];
 settings.quality = THREE.MathUtils.clamp(settings.quality | 0, 0, 2);
+// Resolución forzada (Opciones › RESOLUCIÓN): fracción de la resolución interna que se dibuja, sobre la
+// de la calidad y la rebaja automática. Menos píxeles = mucho menos trabajo de la GPU; la imagen se
+// estira a la ventana (algo más borrosa).
+const RES = [
+  { name: '100 %', k: 1 },
+  { name: '85 %', k: 0.85 },
+  { name: '70 %', k: 0.7 },
+  { name: '50 %', k: 0.5 },
+];
+settings.res = THREE.MathUtils.clamp(settings.res | 0, 0, RES.length - 1);
 
 // Dificultad: multiplica el daño que recibes, el tiempo entre ráfagas enemigas, su dispersión y la
 // cadencia de los SAM; flare = probabilidad de que una bengala desvíe cada misil.

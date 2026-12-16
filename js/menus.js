@@ -425,12 +425,16 @@ function pages() {
           () => setQuality((settings.quality + 1) % 3),
         ],
         [
+          `${tr('RESOLUCIÓN')} <span class="val">${bar(RES.length - settings.res, RES.length)} ${RES[settings.res].name}</span>`,
+          () => setRes((settings.res + 1) % RES.length),
+        ],
+        [
           `${tr('CALIDAD AUTOMÁTICA')} <span class="val">${settings.autoQ ? (autoQ.level ? `${tr('SÍ')} · ${tr('REBAJADA {n}', { n: autoQ.level })}` : tr('SÍ')) : tr('NO')}</span>`,
           () => {
             settings.autoQ = !settings.autoQ;
             if (!settings.autoQ) setAutoLevel(0);
             saveSettings();
-            go('options', 3);
+            go('options', 4);
           },
         ],
         [
@@ -443,7 +447,7 @@ function pages() {
           () => {
             settings.weather = (settings.weather + 1) % 3;
             applySettings();
-            go('options', 6);
+            go('options', 7);
           },
         ],
         [
@@ -452,7 +456,7 @@ function pages() {
             settings.voice = !settings.voice;
             saveSettings();
             if (!settings.voice) radioStop();
-            go('options', 7);
+            go('options', 8);
           },
         ],
         [
@@ -460,7 +464,7 @@ function pages() {
           () => {
             settings.lang = isEN() ? 'es' : 'en';
             applySettings();
-            go('options', 8);
+            go('options', 9);
           },
         ],
         // solo con teclado: en táctil el stick ya vuelve solo al centro
@@ -475,7 +479,7 @@ function pages() {
                   holdRoll = holdVy = HH.thr = HH.turn = HH.lift = 0;
                   leveling = false;
                   saveSettings();
-                  go('options', 9);
+                  go('options', 10);
                 },
               ],
             ]),
@@ -582,10 +586,16 @@ function setQuality(v) {
   applySettings();
   go('options', 2);
 }
+// → requirements.md §16 Menús y opciones · §18 Rendimiento
+function setRes(v) {
+  settings.res = THREE.MathUtils.clamp(v, 0, RES.length - 1);
+  applySettings();
+  go('options', 3);
+}
 function setDiff(v) {
   settings.diff = v;
   saveSettings();
-  go('options', 5);
+  go('options', 6);
 }
 function setTime(v) {
   settings.time = (v + 4) % 4;
@@ -598,7 +608,7 @@ const bar = (n, max) => '▮'.repeat(n) + '▯'.repeat(max - n);
 function setVolume(v) {
   settings.volume = THREE.MathUtils.clamp(v, 0, 5);
   applySettings();
-  go('options', 4);
+  go('options', 5);
 }
 // fila de las opciones del entrenamiento: Intro o clic avanzan (+1); ← → cambian (−1 / +1)
 function trainItem(label, val, change) {
@@ -618,7 +628,14 @@ function setCrt(v) {
   go('options', 0);
 }
 // opciones de barra por fila de la página de opciones: [función, ajuste] (← → las bajan o suben)
-const OPT_SLIDERS = { 0: [setCrt, 'crt'], 1: [setTime, 'time'], 2: [setQuality, 'quality'], 4: [setVolume, 'volume'] };
+// (RESOLUCIÓN: → llena la barra, más resolución; su índice va al revés)
+const OPT_SLIDERS = {
+  0: [setCrt, 'crt'],
+  1: [setTime, 'time'],
+  2: [setQuality, 'quality'],
+  3: [v => setRes(2 * settings.res - v), 'res'],
+  5: [setVolume, 'volume'],
+};
 const isTouch = () => document.body.classList.contains('touch');
 // columnas de la página (p.cols): menuCols guarda dónde empieza y acaba cada una, para ← →
 let menuCols = [];

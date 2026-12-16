@@ -21,7 +21,8 @@ function rwrContacts() {
   if (S.dead) return out;
   const nr = nightSight().r,
     agl = S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0),
-    safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS;
+    safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS,
+    aaR = (radarUp() ? 115 : 70) * nr; // una vez, no por cada antiaéreo
   for (const t of targets) {
     if (!t.alive) continue;
     const gp = t.group.position,
@@ -38,7 +39,7 @@ function rwrContacts() {
     } else if (t.kind === 'antiaéreo') {
       if (d > 260) continue;
       sym = 'A';
-      hot = !safe && d < (radarUp() ? 115 : 70) * nr;
+      hot = !safe && d < aaR;
     } else if (t.kind === 'helicóptero') {
       if (d > 500) continue;
       sym = 'H';

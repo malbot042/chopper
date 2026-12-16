@@ -291,6 +291,16 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
     );
   else g.strokeRect((BASE.x - 46 + W) * k, (BASE.z - 40 + W) * k, 92 * k, 80 * k);
 }
+// el mapa de fondo, también a la mitad, la cuarta parte…: cada vista copia del más pequeño que aún
+// tenga detalle (copiar los 2000 px enteros en cada fotograma con el mapa entero cuesta mucho)
+const mmMips = [{ c: mmBase, res: BASE_RES }];
+while (mmMips.at(-1).c.width > 200) {
+  const prev = mmMips.at(-1),
+    c = document.createElement('canvas');
+  c.width = c.height = prev.c.width / 2;
+  c.getContext('2d').drawImage(prev.c, 0, 0, c.width, c.height);
+  mmMips.push({ c, res: prev.res / 2 });
+}
 // Iconos de los objetivos (los mismos de la ficha) como imágenes, por color, para los mapas
 const MAPCOL = { pri: '#ff5a4a', sec: '#ffb84a', host: '#6fe3ff', dead: '#3a3a3a' };
 const PRIMARY_KINDS = new Set(
@@ -333,12 +343,14 @@ function drawMinimap() {
     W = WORLD / 2;
   ctx.fillStyle = '#5a4b30';
   ctx.fillRect(0, 0, MM, MM);
+  const need = MM * Math.min(devicePixelRatio || 1, 2),
+    mip = mmMips.findLast(m => VIEW * m.res >= need) ?? mmMips[0];
   ctx.drawImage(
-    mmBase,
-    (mmCx - VIEW / 2 + W) * BASE_RES,
-    (mmCz - VIEW / 2 + W) * BASE_RES,
-    VIEW * BASE_RES,
-    VIEW * BASE_RES,
+    mip.c,
+    (mmCx - VIEW / 2 + W) * mip.res,
+    (mmCz - VIEW / 2 + W) * mip.res,
+    VIEW * mip.res,
+    VIEW * mip.res,
     0,
     0,
     MM,
@@ -596,12 +608,18 @@ function fitPanel() {
 addEventListener('resize', fitPanel);
 fitPanel();
 
+// el panel se redibuja a unos 30 fps (los avisos, en cada fotograma): sus lienzos 2D no necesitan más
+// → requirements.md §18 Rendimiento
+let panelLast = 0;
 function drawPanel(alt, speed, hdg) {
+  drawToast();
+  const now = performance.now();
+  if (now - panelLast < 30) return;
+  panelLast = now;
   drawWeaponMap();
   drawTgp();
   drawRwr();
   drawRadar();
   drawInstruments(alt, speed, hdg);
   drawMinimap();
-  drawToast();
 }

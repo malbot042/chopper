@@ -1117,7 +1117,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 16. Menús y opciones
 
-> Código: `index.html`, `js/core.js`, `js/daylight.js` (`applyQuality`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `bar`)
+> Código: `index.html`, `js/core.js`, `js/daylight.js` (`renderDpr`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `setRes`, `bar`)
 
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
   - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil).
@@ -1137,6 +1137,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Modo CRT | NO, 1–5 en barra (NO). Líneas de barrido, máscara RGB, viñeta, parpadeo, contraste y saturación crecientes, brillo en el HUD |
 | Hora | Amanecer, DÍA, Atardecer, Noche |
 | Calidad gráfica | Barra de 3: BAJA, Media, Alta (BAJA) |
+| Resolución | Barra de 4: 100 %, 85 %, 70 %, 50 % (100 %). Fracción de la resolución interna, forzada sobre la de la calidad y la rebaja automática |
 | Calidad automática | SÍ / NO (muestra «REBAJADA n» si ha bajado) |
 | Sonido | Volumen general: NO, 1–5 en barra (4). Afecta a todos los sonidos y a la voz de radio |
 | Dificultad | Fácil, NORMAL, Difícil |
@@ -1145,10 +1146,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Idioma · Language | Español / English (por defecto, el del navegador) |
 | Control manual | SÍ / NO (no en táctil) |
 
-- En CRT, calidad y sonido (barras) y en la hora, ← → bajan o suben el valor; Intro o un clic pasan al siguiente (del máximo vuelve al mínimo).
+- En CRT, calidad, resolución y sonido (barras) y en la hora, ← → bajan o suben el valor; Intro o un clic pasan al siguiente (del máximo vuelve al mínimo).
 
 - **Calidades:**
-  - BAJA: resolución ×1, sombras de 1024, sin antialiasing, árboles sin sombra.
+  - BAJA: resolución ×1, sombras de 1024, sin antialiasing, árboles sin sombra y el fondo del panel sin desenfoque (más opaco).
   - MEDIA: resolución ×1,25, sombras de 2048, antialiasing, árboles con sombra.
   - ALTA: resolución ×2, sombras suaves de 2048.
 - **Dificultad** (daño recibido / tiempo entre ráfagas / dispersión / cadencia de los SAM / eficacia de las bengalas):
@@ -1181,7 +1182,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 18. Rendimiento
 
-> Código: `js/daylight.js` (`applyQuality`, `AUTO_Q`), `js/terrain.js` (`nearBase`)
+> Código: `js/daylight.js` (`renderDpr`, `AUTO_Q`), `js/hud.js` (`panelLast`), `js/menus.js` (`setRes`), `js/terrain.js` (`nearBase`)
 
 - **Calidad automática** (activada por defecto):
   - Mide los fps en ventanas de 2 s en vuelo; tras reanudar, los primeros fotogramas no cuentan.
@@ -1195,6 +1196,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Luces apagadas ocultas.
   - Sin redibujar en pausa; fondo del menú a 30 fps.
   - Solo la aeronave proyecta sombra: el escenario y los objetivos la reciben.
+  - **Resolución interna** = la de la calidad × la rebaja automática × la forzada en Opciones (RESOLUCIÓN).
+  - **Cámara del blanco:** la escena se dibuja en una textura de 200 × 96 solo 8, 15 o 24 veces por segundo (calidad BAJA, MEDIA o ALTA; en seguida al cambiar de blanco), sin recalcular sombras; en cada fotograma solo se copia al hueco del panel con un rectángulo. La posición del hueco se guarda y se refresca cada 0,5 s o al cambiar la ventana.
+  - **Panel inferior:** sus lienzos 2D (instrumentos, armamento y daños, cámara, RWR, radar y minimapa) se redibujan a unos 30 fps; los avisos, en cada fotograma.
+  - **Minimapa:** el mapa de fondo se guarda también a la mitad, la cuarta parte… de tamaño, y cada vista copia del más pequeño que aún tenga detalle (con el mapa entero, 250 px en lugar de 2000).
+  - El detector de amenazas mira una sola vez por fotograma si el radar enemigo sigue en pie.
 - **Fondo y capas planas:** sin niebla salvo en las tormentas. Las capas planas superpuestas (isla, ríos, carretera, pista y sus líneas) usan `polygonOffset` para no dar rayas al ganar altura.
 
 ---
