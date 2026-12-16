@@ -39,6 +39,7 @@ const ACTIONS = [
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
   ['nvg', 'KeyN', 'vista', 'Visión nocturna'],
   ['lights', 'KeyH', 'vuelo', 'Foco y luces de navegación (de noche te delatan)'],
+  ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa (Mayús: alejar)'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
   ['swap', 'KeyT', 'mision', 'Cambiar de aeronave (la que dejas vuelve sola a la base)'],
@@ -211,6 +212,7 @@ function act(code, shift = false) {
   if (e.code === 'KeyT' && canSwap()) swapAircraft();
   if (e.code === 'KeyI' && MISSION?.training && !S.dead) openMenu('pause', 'train'); // freeflight.js
   if (e.code === 'KeyX') dropFlares();
+  if (e.code === 'KeyG') toggleGear(); // aviones: tren de aterrizaje (flight.js)
   if (e.code === 'KeyV') toggleFlir();
   if (e.code === 'KeyN') toggleNvg();
   if (e.code === 'KeyH') toggleLights();
@@ -330,6 +332,7 @@ for (const b of touchEl.querySelectorAll('button')) {
 // Apache: stick izq. avanza y gira, stick der. desplaza y sube/baja.
 // A-10: stick izq. palanca (cabeceo y viraje), stick der. vertical potencia.
 // RT dispara · LB/RB arma · A bengalas · B cambia aeronave · X mapa · Y cámara · Start pausa · Back objetivos
+// R3 (pulsar el stick derecho): tren de aterrizaje
 // En los menús: cruceta o stick para moverse, A acepta, B vuelve.
 const PAD_BTN = {
   0: 'KeyX',
@@ -342,6 +345,7 @@ const PAD_BTN = {
   13: 'Minus',
   12: 'Equal',
   14: 'KeyV',
+  11: 'KeyG', // pulsar el stick derecho: tren de aterrizaje
 };
 const PAD_MENU = {
   0: 'Enter',

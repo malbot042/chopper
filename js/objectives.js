@@ -846,6 +846,7 @@ function handOver() {
         S.speed = S.onGround ? f.speed : Math.max(f.speed, P.minSpeed);
         S.vy = 0;
         if (S.onGround) S.pos.y = RW.y + 1.1;
+        resetGear();
       } else S.vel.set(-Math.sin(f.yaw) * f.speed, 0, -Math.cos(f.yaw) * f.speed);
       camPos.set(S.pos.x + Math.sin(S.yaw) * 30, S.pos.y + 25, S.pos.z + Math.cos(S.yaw) * 30);
       camLook.copy(S.pos);

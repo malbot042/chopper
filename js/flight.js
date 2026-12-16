@@ -188,6 +188,50 @@ const GEAR_Y = 1.1,
 let outOfZone = false,
   overRunway = false;
 // → requirements.md §5.2 Aviones (A-10 y F-14)
+// Tren de aterrizaje (G): baja o sube en GEAR_TIME s (k: 0 recogido, 1 abajo). Sin él del todo abajo no
+// se puede tomar tierra; abajo frena el avión (velocidad máxima ×0,75). En tierra no se recoge. En
+// táctil va solo: baja al aproximarse a la pista y sube tras el despegue.
+const GEAR_TIME = 2.5;
+const gear = { down: true, k: 1, hornT: 0 };
+function toggleGear() {
+  if (!PLANE || S.dead) return;
+  if (S.onGround) return flashMsg('TREN BLOQUEADO EN TIERRA', C.yel, 1.5);
+  gear.down = !gear.down;
+  flashMsg(gear.down ? 'BAJANDO EL TREN' : 'SUBIENDO EL TREN', C.yel, 1.5, false);
+  noise(0.6, 0.05, 300, 180);
+}
+// al reaparecer o retomar un avión: abajo si está en tierra, recogido si vuela
+function resetGear() {
+  gear.down = S.onGround;
+  gear.k = gear.down ? 1 : 0;
+}
+// aproximación a la pista: cerca de su eje, bajo y lento
+function onApproach() {
+  return (
+    !S.onGround &&
+    Math.abs(S.pos.x - RW.x) < 70 &&
+    Math.abs(S.pos.z - RW.z) < RW.len / 2 + 500 &&
+    S.pos.y - RW.y < 45 &&
+    S.speed < LAND_SPEED * 1.35
+  );
+}
+// aviso: en aproximación con el tren arriba (bocina cada segundo)
+const gearWarning = () => PLANE && !S.dead && gear.k < 1 && !gear.down && onApproach();
+function gearStep(dt) {
+  if (!PLANE) return;
+  if (isTouch() && !S.dead && !S.onGround) {
+    // táctil: automático
+    const agl = S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0);
+    if (!gear.down && onApproach()) gear.down = true;
+    else if (gear.down && !onApproach() && agl > 25) gear.down = false;
+  }
+  gear.k = THREE.MathUtils.clamp(gear.k + ((gear.down ? 1 : -1) * dt) / GEAR_TIME, 0, 1);
+  if (gearWarning() && (gear.hornT -= dt) <= 0) {
+    gear.hornT = 1;
+    beep(440, 0.25, 'square', 0.05, 330);
+  } else if (!gearWarning()) gear.hornT = 0;
+}
+// → requirements.md §5.2 Aviones (A-10 y F-14)
 // Aviones (F-14 y A-10): tonel (Q a la izquierda, E a la derecha). Una vuelta completa sobre su eje que acaba nivelado,
 // con un desplazamiento lateral: las balas enemigas fallan más mientras dura y, con bengalas (X) en el
 // aire, los misiles se van tras ellas (enemies.js, rolling()).
@@ -330,7 +374,8 @@ function stepPlane(dt) {
     return;
   }
 
-  S.speed = THREE.MathUtils.clamp(S.speed + thr * P.accel * engine() * dt, P.minSpeed, P.maxSpeed * engine());
+  const vmax = P.maxSpeed * engine() * (1 - 0.25 * gear.k); // con el tren abajo, más resistencia
+  S.speed = THREE.MathUtils.clamp(S.speed + thr * P.accel * engine() * dt, P.minSpeed, Math.max(P.minSpeed, vmax));
   // fuera de la zona de operaciones, vira solo hacia el centro
   const edge = WORLD / 2 - 70;
   outOfZone = Math.abs(S.pos.x) > edge || Math.abs(S.pos.z) > edge;
@@ -377,7 +422,7 @@ function stepPlane(dt) {
   next.x = THREE.MathUtils.clamp(next.x, -half, half);
   next.z = THREE.MathUtils.clamp(next.z, -half, half);
   const overRw = onRunwayAt(next.x, next.z),
-    canLand = overRw && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3;
+    canLand = overRw && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3 && gear.k >= 1; // sin tren no se toma tierra
   // cualquier contacto con un árbol, un edificio u otro obstáculo destruye el avión (sobre la pista no:
   // en el portaaviones la pista es la propia cubierta, que también es un obstáculo)
   const top = groundHeightAt(next.x, next.z, 3);

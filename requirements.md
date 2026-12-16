@@ -309,7 +309,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 5.2 Aviones (A-10 y F-14)
 
-> Código: `js/flight.js` (`GEAR_Y`, `ROLL_TIME`)
+> Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_TIME`)
 | | A-10 | F-14 |
 |---|---|---|
 | Aceleración | 22 | 30 |
@@ -325,8 +325,15 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Rodaje: gas suave (+9 m/s²), freno fuerte (−16 m/s²) y dirección por la rueda de morro.
   - Salirse de la pista rodando (o caer por la borda en el portaaviones) causa «SALIDA DE PISTA» y destruye la aeronave.
   - Despega al tirar (S) por encima de la velocidad de rotación.
+- **Tren de aterrizaje (G):**
+  - Baja o sube en 2,5 s; se ve en el modelo (patas con rueda: la de morro se pliega hacia delante y las principales hacia dentro) y en el panel (§13.1).
+  - Sale abajo en la pista y recogido al retomar un avión en vuelo. En tierra no se puede recoger («TREN BLOQUEADO EN TIERRA»).
+  - Abajo frena el avión: velocidad máxima ×0,75 (sin bajar de la mínima).
+  - **Aproximación:** a menos de 70 m del eje de la pista, hasta 500 m antes de sus extremos, a menos de 45 m de altura sobre ella y por debajo de 1,35 × la velocidad de aterrizaje.
+  - **Aviso:** en aproximación con el tren arriba, «¡TREN ARRIBA! · G BAJA EL TREN» en rojo y una bocina cada segundo.
+  - **Táctil:** automático; baja al entrar en la aproximación y sube al salir de ella a más de 25 m del suelo.
 - **Aterrizaje:**
-  - Solo sobre la pista, por debajo de la velocidad de aterrizaje y con menos de 0,3 rad de alabeo.
+  - Solo sobre la pista, con el **tren del todo abajo**, por debajo de la velocidad de aterrizaje y con menos de 0,3 rad de alabeo. Sin tren el avión no toma tierra: sigue a la altura mínima sobre la pista.
   - Si se llega demasiado rápido, aviso: «DEMASIADO RÁPIDO · ATERRIZA A MENOS DE … km/h».
 - **Fuera de zona:** a 70 m del borde del mapa vira solo hacia el centro, con el aviso «FUERA DE ZONA · VIRANDO».
 - **Colisión:** cualquier contacto con un obstáculo fuera de la pista destruye la aeronave.
@@ -892,7 +899,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 13.1 Panel inferior
 
-> Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawWind`, `weaponEnvelope`)
+> Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana.
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 10 m y flecha de ascenso o descenso.
@@ -902,6 +909,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Cielo y tierra que giran con el alabeo y se desplazan con el cabeceo.
     - Escalera de cabeceo cada 10°.
     - Escala de alabeo con índice (0°, ±30°, ±60°) y el símbolo del avión fijo.
+  - **Tren (aviones):** recuadro propio a la derecha de los gases con «TREN», tres luces en el sitio de las ruedas (morro arriba, principales abajo) y el estado escrito: **ABAJO** en verde (luces y borde verdes), **ARRIBA** en gris (luces apagadas), **BAJANDO** / **SUBIENDO** en ámbar parpadeando; con el aviso de tren arriba en la aproximación, «¡ARRIBA!» y todo en rojo parpadeando.
   - **Gases y postquemador (aviones):** barra de velocidad de 0 a la máxima (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador.
 - **Disposición del armamento y daños** (lienzo 2D, en lugar de las antiguas fichas y del blindaje):
   - La aeronave en planta, un solo esquema para las dos cosas:
@@ -966,16 +974,18 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   6. estado del Black Hawk;
   7. estado de las tropas;
   8. fuera de zona;
-  9. en pista o rodando (con las teclas y la velocidad de despegue);
-  10. demasiado rápido para aterrizar;
-  11. autorrotación;
-  12. blindaje crítico;
-  13. motor dañado;
-  14. bandido en combate;
-  15. amenaza antiaérea;
-  16. base bajo ataque;
-  17. rearmando o en base (con «T CAMBIA A …»);
-  18. sin munición.
+  9. ¡tren arriba! (aviones en aproximación con el tren recogido, en rojo);
+  10. en pista o rodando (con las teclas y la velocidad de despegue);
+  11. demasiado rápido para aterrizar;
+  12. autorrotación;
+  13. blindaje crítico;
+  14. motor dañado;
+  15. bandido en combate;
+  16. amenaza antiaérea;
+  17. base bajo ataque;
+  18. rearmando o en base (con «T CAMBIA A …»);
+  19. tren abajo en vuelo, fuera de la aproximación («G SUBE EL TREN», en amarillo; no en táctil);
+  20. sin munición.
 - **Viñeta roja** al recibir impactos.
 
 ### 13.3 HUD de puntería (las tres aeronaves)
@@ -1047,6 +1057,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Apache: desplazarse · aviones: tonel (izquierda / derecha) | Q / E | Vuelo |
 | Control manual: nivelar o estabilizar | L | Vuelo |
 | Foco y luces de navegación | H | Vuelo |
+| Aviones: bajar o subir el tren de aterrizaje | G | Vuelo |
 | Disparar | Espacio | Armas |
 | Siguiente arma (Mayús: anterior) | Tab | Armas |
 | Cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 | Armas |
@@ -1091,6 +1102,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Back: objetivos.
   - Start: pausa.
   - Pulsar el stick izquierdo: nivelar.
+  - Pulsar el stick derecho: tren de aterrizaje (aviones).
   - Cruceta arriba / abajo: zoom de la cámara.
   - Cruceta izquierda: FLIR.
 - **En los menús:** cruceta o stick para moverse (con repetición), A acepta y B o Start vuelven.
@@ -1108,6 +1120,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Apache: altura; al soltarla mantiene la altura.
     - Aviones: velocidad, con + y −; al soltarla la mantiene.
   - **Botón FUEGO:** a la izquierda.
+- **Tren de aterrizaje:** automático (§5.2).
 - **Armas:** se eligen tocando su ficha o su estación en el esquema del armamento. Las bengalas salen solas cuando se acerca un misil.
 - **Resto de funciones:** en la ventana del mapa.
 - **Ficha de la misión en táctil:** mapa a pantalla completa a la izquierda (arriba en vertical) y texto y botones a la derecha.

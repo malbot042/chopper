@@ -299,6 +299,54 @@ function drawThrottle(ctx, x, h) {
   ctx.shadowBlur = 0;
 }
 
+// ================================================================ TREN DE ATERRIZAJE (aviones)
+// → requirements.md §13.1 Panel inferior
+// Recuadro propio a la derecha de los gases: «TREN», tres luces en el sitio de las ruedas (morro arriba,
+// principales abajo) y el estado escrito: ABAJO en verde, ARRIBA en gris, BAJANDO / SUBIENDO en ámbar
+// parpadeando; con el aviso de tren arriba en la aproximación, todo en rojo parpadeando.
+function drawGearPanel(ctx, x, h) {
+  const w = 50,
+    blink = Math.sin(performance.now() / 120) > 0,
+    warn = gearWarning(),
+    moving = gear.k > 0 && gear.k < 1,
+    col = warn ? C.red : gear.k >= 1 ? C.grn : moving ? '#ffb84a' : 'rgba(233,228,207,.55)',
+    lit = warn ? blink : moving ? blink : gear.k >= 1;
+  ctx.fillStyle = warn && blink ? 'rgba(255,90,74,.18)' : 'rgba(0,0,0,.3)';
+  ctx.strokeStyle = warn ? C.red : gear.k >= 1 ? 'rgba(143,224,122,.6)' : 'rgba(255,255,255,.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x + 0.5, 4.5, w - 1, h - 9, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 9px ui-monospace, monospace';
+  ctx.fillStyle = C.dim;
+  ctx.fillText(tr('TREN'), x + w / 2, 14);
+  // las tres ruedas: morro arriba, principales abajo
+  const cx = x + w / 2,
+    cy = h / 2 + 2;
+  for (const [dx, dy] of [
+    [0, -11],
+    [-11, 7],
+    [11, 7],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(cx + dx, cy + dy, 5, 0, 7);
+    ctx.fillStyle = lit ? col : 'rgba(0,0,0,.55)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.25)';
+    ctx.stroke();
+  }
+  ctx.font = 'bold 9px ui-monospace, monospace';
+  ctx.fillStyle = warn && !blink ? 'rgba(255,90,74,.4)' : col;
+  ctx.fillText(
+    tr(warn ? '¡ARRIBA!' : gear.k >= 1 ? 'ABAJO' : moving ? (gear.down ? 'BAJANDO' : 'SUBIENDO') : 'ARRIBA'),
+    cx,
+    h - 15,
+  );
+}
+
 // ================================================================ VIENTO (en el minimapa)
 // → requirements.md §13.1 Panel inferior
 // Arriba a la derecha del minimapa: flecha hacia donde empuja el viento (norte arriba) y su fuerza.

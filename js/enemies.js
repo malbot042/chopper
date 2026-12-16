@@ -143,6 +143,7 @@ function respawn() {
   S.vel.set(0, 0, 0);
   Object.assign(ammo, AMMO_MAX);
   resetDamage();
+  resetGear();
   heli.visible = true;
   beep(440, 0.15, 'square', 0.05, 880);
 }

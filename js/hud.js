@@ -26,7 +26,7 @@ function hiDPI(canvas) {
 }
 
 // --- instrumentos: cinta de altitud, velocímetro y brújula ---
-$('inst').width = PLANE ? 366 : 246; // los aviones llevan además el horizonte artificial y los gases
+$('inst').width = PLANE ? 420 : 246; // los aviones llevan además el horizonte, los gases y el tren
 const inst = hiDPI($('inst'));
 // horizonte artificial (aviones): cielo y tierra que giran con el alabeo y se desplazan con el
 // cabeceo, escala de alabeo arriba (0°, ±30°, ±60°) con su índice y el símbolo fijo del avión
@@ -162,6 +162,7 @@ function drawInstruments(alt, speed, hdg) {
 
   if (PLANE) drawHorizon(ctx, 292, h / 2, 36);
   if (PLANE) drawThrottle(ctx, 336, h); // gases y postquemador (sensors.js)
+  if (PLANE) drawGearPanel(ctx, 368, h); // tren de aterrizaje (sensors.js)
 
   // brújula: rosa con norte arriba (o girando con la cámara orientada) y flecha del rumbo
   const cx = 205,
@@ -543,6 +544,9 @@ function drawToast() {
   } else if (PLANE && outOfZone) {
     msg = 'FUERA DE ZONA · VIRANDO';
     color = C.yel;
+  } else if (gearWarning()) {
+    msg = `¡TREN ARRIBA! · ${keyLabel('gear')} BAJA EL TREN`;
+    color = C.red;
   } else if (PLANE && S.onGround && S.speed < ROTATE_SPEED && !rearming) {
     msg =
       S.speed < 1
@@ -576,6 +580,9 @@ function drawToast() {
   } else if (atBase && canSwap()) {
     msg = `EN BASE · ${keyLabel('swap')} CAMBIA A ${otherName()}`;
     color = C.grn;
+  } else if (PLANE && !S.onGround && gear.down && !onApproach() && !isTouch()) {
+    msg = `TREN ABAJO · ${keyLabel('gear')} SUBE EL TREN`;
+    color = C.yel;
   } else if (ammo[sel.id] <= 0 && ammo.gun <= 0) {
     msg = 'SIN MUNICIÓN · VUELVE A LA BASE';
     color = C.red;

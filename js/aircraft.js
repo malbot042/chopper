@@ -990,6 +990,49 @@ function addAfterburner(g, { r, len, at }) {
   }
 }
 if (AB_NOZZLES) addAfterburner(body.children[0], AB_NOZZLES);
+
+// ---- Tren de aterrizaje de los aviones ----
+// → requirements.md §5.2 Aviones (A-10 y F-14)
+// Patas con su rueda (la de morro hacia delante y las principales hacia dentro al recogerse) que
+// siguen a gear.k (flight.js): abajo, la rueda toca el suelo (la aeronave va a 1,1 sobre él).
+// x, z: sitio; top: altura del anclaje; r: radio de la rueda
+const GEAR_LEGS =
+  AIRCRAFT === 'a10'
+    ? [
+        { x: 0.3, z: -3.2, top: -0.6, r: 0.22 },
+        { x: -1.75, z: -0.55, top: -0.75, r: 0.3 },
+        { x: 1.75, z: -0.55, top: -0.75, r: 0.3 },
+      ]
+    : F14
+      ? [
+          { x: 0, z: -4.6, top: -0.3, r: 0.2 },
+          { x: -2.0, z: 0.8, top: -0.15, r: 0.3 },
+          { x: 2.0, z: 0.8, top: -0.15, r: 0.3 },
+        ]
+      : [];
+const gearLegs = [];
+{
+  const strutMat = new THREE.MeshStandardMaterial({ color: '#b9bcb8', roughness: 0.5, metalness: 0.5 }),
+    tyreMat = new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.9 });
+  for (const l of GEAR_LEGS) {
+    const leg = new THREE.Group(),
+      len = -1.1 + l.r - l.top; // del anclaje al eje de la rueda (negativo: hacia abajo)
+    leg.position.set(l.x, l.top, l.z);
+    add(new THREE.BoxGeometry(0.09, -len, 0.09), strutMat, 0, len / 2, 0, leg);
+    add(alongX(new THREE.CylinderGeometry(l.r, l.r, 0.16, 14)), tyreMat, 0, len, 0, leg);
+    leg.traverse(o => (o.castShadow = true));
+    body.children[0].add(leg);
+    gearLegs.push({ leg, nose: l.x === 0 || Math.abs(l.x) < 0.5, s: Math.sign(l.x) });
+  }
+}
+function gearVisualStep() {
+  for (const { leg, nose, s } of gearLegs) {
+    const fold = (1 - gear.k) * (Math.PI / 2);
+    leg.visible = gear.k > 0.03; // recogido del todo: dentro del avión
+    if (nose) leg.rotation.x = fold;
+    else leg.rotation.z = -s * fold;
+  }
+}
 // enciende el postquemador con el gas (throttleIn, flight.js) y hace temblar la llama
 function afterburnerStep(dt) {
   if (!ab.flames.length) return;

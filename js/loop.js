@@ -37,6 +37,7 @@ renderer.setAnimationLoop(() => {
   acc += dt;
   while (acc >= STEP) {
     step(STEP);
+    gearStep(STEP);
     weaponsStep(STEP);
     baseDefenseStep(STEP);
     enemiesStep(STEP);
@@ -62,6 +63,7 @@ renderer.setAnimationLoop(() => {
   navLights[0].visible = navLights[1].visible = lit;
   navLights[2].visible = lit && performance.now() % 1200 < 90;
   afterburnerStep(dt);
+  gearVisualStep();
 
   const gh = groundHeightAt(S.pos.x, S.pos.z, 0);
   const alt = S.pos.y - gh;
