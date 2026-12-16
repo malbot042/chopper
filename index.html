@@ -14,25 +14,17 @@
   canvas { display: block; }
   /* HUD inferior */
   #panel { position: fixed; z-index: 10; left: 50%; bottom: 10px; transform-origin: 50% 100%; display: flex; gap: 14px; align-items: center;
-           padding: 8px 12px; background: rgba(10, 14, 9, .62); border: 1px solid rgba(255, 215, 106, .22); border-radius: 12px;
-           pointer-events: none; backdrop-filter: blur(3px); }
+           padding: 8px 12px; pointer-events: none; }
+  /* fondo del panel, aparte: cockpit.js le recorta el hueco de la cámara del blanco (clip-path) */
+  #panelBg { position: absolute; inset: 0; z-index: -1; background: rgba(10, 14, 9, .62); border: 1px solid rgba(255, 215, 106, .22);
+             border-radius: 12px; box-sizing: border-box; backdrop-filter: blur(3px); }
   .sep { width: 1px; align-self: stretch; background: rgba(255, 215, 106, .18); }
   #inst, #minimap { display: block; }
-  #weapons { display: flex; gap: 6px; }
-  #weapons .tile { pointer-events: auto; cursor: pointer; touch-action: none; }
-  .tile { position: relative; width: 54px; height: 86px; border: 1px solid rgba(255, 255, 255, .15); border-radius: 8px; background: rgba(0, 0, 0, .25);
-          display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0 7px; box-sizing: border-box;
-          color: #e9e4cf; transition: border-color .15s, background .1s; }
-  .tile svg { width: 28px; height: 34px; fill: currentColor; }
-  .tile .key { position: absolute; top: 2px; left: 5px; font-size: 10px; opacity: .5; }
-  .tile .n { font-size: 15px; font-weight: bold; line-height: 1; }
-  .tile .bar { width: 40px; height: 4px; background: #0009; border-radius: 2px; overflow: hidden; }
-  .tile .bar i { display: block; height: 100%; background: currentColor; }
-  .tile.sel { border-color: #ffd76a; color: #ffd76a; background: rgba(255, 215, 106, .12); box-shadow: inset 0 0 10px rgba(255, 215, 106, .25); }
-  .tile.lock { border-color: #ff5a4a; color: #ff7a6a; box-shadow: inset 0 0 14px rgba(255, 90, 74, .5); }
-  .tile.empty { opacity: .35; }
-  .tile.firing { background: rgba(255, 230, 150, .28); }
-  .tile.rearm { border-color: #8fe07a; }
+  /* disposición del armamento (cockpit.js): se toca para elegir arma */
+  #wpnMap { display: block; pointer-events: auto; cursor: pointer; touch-action: none; }
+  /* cámara del blanco: la escena 3D se ve por el hueco del fondo; encima, la simbología */
+  #tgp { position: relative; width: 200px; height: 96px; border: 1px solid rgba(207, 238, 192, .35); border-radius: 4px; box-sizing: content-box; }
+  #tgpHud, #rwr, #radar { display: block; }
   #pipSoldiers { grid-template-columns: repeat(12, 7px); }
   .sec .icons i { background: #ffb84a; box-shadow: 0 0 4px rgba(255, 184, 74, .6); }
   .icons i.host { background: transparent; box-shadow: none; outline: 1px solid #fff; outline-offset: -1px; }
@@ -241,9 +233,15 @@
 </head>
 <body>
 <div id="panel">
+  <div id="panelBg"></div>
   <canvas id="inst" width="292" height="96"></canvas>
   <div class="sep"></div>
-  <div id="weapons"></div>
+  <canvas id="wpnMap" width="300" height="96"></canvas>
+  <div class="sep"></div>
+  <div id="tgp"><canvas id="tgpHud" width="200" height="96"></canvas></div>
+  <div class="sep"></div>
+  <canvas id="rwr" width="96" height="96"></canvas>
+  <canvas id="radar" width="110" height="96"></canvas>
   <div class="sep"></div>
   <canvas id="minimap" width="110" height="110"></canvas>
 </div>
@@ -302,6 +300,8 @@
 <script src="js/wingman.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/hud.js"></script>
+<script src="js/cockpit.js"></script>
+<script src="js/sensors.js"></script>
 <script src="js/daylight.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/menus.js"></script>

@@ -291,12 +291,15 @@ function heliHold(dt) {
   const c = v => THREE.MathUtils.clamp(v, -1, 1);
   return { thr: c(HH.thr + analog.thr), turn: c(HH.turn + analog.turn), lift: c(HH.lift + analog.lift) };
 }
+// gas del avión (−1…1) en este paso: el postquemador lo sigue (afterburnerStep, aircraft.js)
+let throttleIn = 0;
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
   if (F14) wingSweep(dt);
   const thr = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.thr);
   let turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
   let lift = axis((held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0), analog.lift); // como una palanca: S tira (sube), W empuja (baja)
+  throttleIn = thr;
   overRunway = onRunwayAt(S.pos.x, S.pos.z);
 
   if (S.onGround) {

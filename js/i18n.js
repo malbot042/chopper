@@ -253,6 +253,18 @@ const EN = {
   Soldado: 'Soldier',
   // armas
   RACIMO: 'CLUSTER',
+  // cuadro de mandos (cockpit.js)
+  DAÑOS: 'DAMAGE',
+  INTEGRIDAD: 'INTEGRITY',
+  'SIN BLANCO': 'NO TARGET',
+  'SIN SEÑAL': 'NO SIGNAL',
+  ADQUIRIENDO: 'ACQUIRING',
+  GAS: 'THR',
+  'EN ALCANCE': 'IN RANGE',
+  ACÉRCATE: 'CLOSE IN',
+  ALÉJATE: 'BACK OFF',
+  'ARMA NO VÁLIDA': 'WRONG WEAPON',
+  CAÍDA: 'FALL',
   'MUNICIÓN DE CAÑÓN': 'CANNON AMMO',
   // teclado
   VUELO: 'FLIGHT',

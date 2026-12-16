@@ -839,6 +839,7 @@ function handOver() {
       S.pos.fromArray(f.pos);
       S.yaw = f.yaw;
       S.armor = f.armor ?? 100;
+      resetDamage();
       if (f.ammo) Object.assign(ammo, f.ammo);
       if (PLANE) {
         S.onGround = f.phase === 'roll';

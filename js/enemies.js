@@ -60,11 +60,14 @@ function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = n
   emit(fire, from, _v.set(0, 0, 0), 0.06, shell ? 2.2 : 0.8, 0.3, 1, [1, 0.8, 0.4]);
 }
 
-function hitPlayer(dmg) {
+// from: punto del impacto (bala o misil), para saber qué parte de la aeronave recibe (damageZone, cockpit.js)
+function hitPlayer(dmg, from = null) {
   if (S.dead) return;
   dmg *= D().dmg;
   S.armor -= dmg;
-  if (inTraining() && settings.train.infArmor) S.armor = 100; // blindaje infinito (freeflight.js): se nota el impacto, no el daño
+  const inf = inTraining() && settings.train.infArmor;
+  if (inf) S.armor = 100; // blindaje infinito (freeflight.js): se nota el impacto, no el daño
+  damageZone(dmg, from, !inf);
   dmgTaken += dmg;
   hitFlash = Math.min(1, hitFlash + 0.2 + dmg * 0.04);
   shake = Math.max(shake, 0.12 + dmg * 0.03);
@@ -139,6 +142,7 @@ function respawn() {
   S.pos.copy(START);
   S.vel.set(0, 0, 0);
   Object.assign(ammo, AMMO_MAX);
+  resetDamage();
   heli.visible = true;
   beep(440, 0.15, 'square', 0.05, 880);
 }
@@ -297,7 +301,7 @@ function samStep(dt) {
     const ground = groundHeightAt(m.pos.x, m.pos.z, 0);
     const hit = !m.decoy && !m.lost && tp && m.pos.distanceTo(tp) < 4.5;
     if (hit || m.pos.y < ground + 0.3 || m.life <= 0 || (m.decoy && m.pos.distanceTo(m.decoy.pos) < 4)) {
-      if (hit) m.tgt ? bhHit(40) : hitPlayer(m.dmg ?? 32);
+      if (hit) m.tgt ? bhHit(40) : hitPlayer(m.dmg ?? 32, m.pos);
       explode(m.pos.clone(), 1.4, false);
       scene.remove(m.obj);
       samMissiles.splice(i, 1);
@@ -453,7 +457,7 @@ function enemiesStep(dt) {
       b.life = 0;
     } else if (!b.tgt && !S.dead && p.distanceToSquared(S.pos) < (b.shell ? 2.6 : 2.0) ** 2) {
       if (rolling() && Math.random() < 0.75) continue; // en pleno tonel, casi todas pasan de largo
-      hitPlayer(b.dmg);
+      hitPlayer(b.dmg, p);
       if (b.shell) explode(p, 0.6, false);
       b.life = 0;
     } else if (p.y <= groundHeightAt(p.x, p.z, 0)) {

@@ -4,8 +4,9 @@
 
 // ================================================================ HUD INFERIOR
 // → requirements.md §13.1 Panel inferior
-// Panel único abajo: instrumentos (altitud, velocidad, brújula, blindaje) en un canvas 2D,
-// fichas de armas en HTML, minimapa centrado en la aeronave y avisos (toast) arriba.
+// Panel único abajo: instrumentos (altitud, velocidad, brújula y horizonte) en un canvas 2D,
+// esquema del armamento y de daños y cámara del blanco (cockpit.js), minimapa centrado en la
+// aeronave y avisos (toast) arriba.
 // fitPanel() lo escala para que nunca se salga de la ventana.
 const $ = id => document.getElementById(id);
 const C = { yel: '#ffd76a', dim: 'rgba(255,255,255,.22)', txt: '#e9e4cf', red: '#ff5a4a', grn: '#8fe07a' };
@@ -24,70 +25,8 @@ function hiDPI(canvas) {
   return { ctx, w, h };
 }
 
-// --- iconos (SVG) ---
-const rocketSvg = (cx, w, top, bot) =>
-  `<path d="M${cx - w / 2} ${top + w * 1.5} Q${cx} ${top - 1} ${cx + w / 2} ${top + w * 1.5} V${bot} H${cx - w / 2} Z"/>` +
-  `<path d="M${cx - w / 2} ${bot - 6} L${cx - w / 2 - 4} ${bot + 1} H${cx - w / 2} Z M${cx + w / 2} ${bot - 6} L${cx + w / 2 + 4} ${bot + 1} H${cx + w / 2} Z"/>`;
-const ICONS = {
-  gun: [4, 12, 20].map(x => `<path d="M${x} 32 V15 Q${x + 3} 3 ${x + 6} 15 V32 Z"/>`).join(''),
-  hydra: rocketSvg(9, 4, 3, 31) + rocketSvg(21, 4, 3, 31),
-  hellfire: rocketSvg(15, 7, 2, 31) + '<path d="M11.5 13 l-4 6 h4z M18.5 13 l4 6 h-4z"/>',
-  // aire-aire: con aletas delanteras (Sidewinder), medianas (Sparrow) o grandes (Phoenix)
-  aim9: rocketSvg(15, 3, 2, 31) + '<path d="M12 9 l-3 4 h3z M18 9 l3 4 h-3z M11.5 26 l-4 6 h4z M18.5 26 l4 6 h-4z"/>',
-  aim7:
-    rocketSvg(15, 4, 2.2, 31) +
-    '<path d="M11.5 14 l-4 6 h4z M18.5 14 l4 6 h-4z M11.5 26 l-3 5 h3z M18.5 26 l3 5 h-3z"/>',
-  aim54: rocketSvg(15, 3, 3, 31) + '<path d="M11 12 l-5 8 h5z M19 12 l5 8 h-5z M11 25 l-5 7 h5z M19 25 l5 7 h-5z"/>',
-  bomb: '<path d="M15 2 Q21.5 7 21.5 15 V23 Q21.5 28 15 29 Q8.5 28 8.5 23 V15 Q8.5 7 15 2Z"/><path d="M9.5 27 L6 34 H24 L20.5 27Z"/>',
-  flare:
-    '<circle cx="15" cy="8" r="5"/><path d="M15 13 L8 33 M15 13 L15 34 M15 13 L22 33" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>',
-  cluster:
-    rocketSvg(10, 5, 9, 32) +
-    '<circle cx="21" cy="5" r="2"/><circle cx="26" cy="11" r="2"/><circle cx="19" cy="13" r="2"/><circle cx="25" cy="19" r="2"/>',
-};
-
-// --- fichas de armas ---
-const tiles = {};
-for (const [k, key] of [['gun', '0'], ...ROCKETS.map((r, i) => [r.id, String(i + 1)]), ['flare', 'X']]) {
-  const el = document.createElement('div');
-  el.className = 'tile';
-  el.innerHTML = `<span class="key">${key}</span><svg viewBox="0 0 30 36">${ICONS[k]}</svg><span class="n"></span><span class="bar"><i></i></span>`;
-  $('weapons').appendChild(el);
-  // tocar (o pulsar) la ficha elige esa arma; la de bengalas las lanza
-  el.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    unlockAudio();
-    if (!paused) act(k === 'flare' ? 'KeyX' : `Digit${key}`);
-  });
-  tiles[k] = { el, n: el.querySelector('.n'), bar: el.querySelector('.bar i'), last: '' };
-}
-function drawWeaponsHud() {
-  const sel = gunSel ? 'gun' : ROCKETS[rocketSel].id;
-  for (const k in tiles) {
-    const t = tiles[k],
-      left = Math.floor(ammo[k]);
-    const firing = k === 'flare' ? flareCd > 0.2 : k === sel && held('Space') && left > 0;
-    const cls = [
-      'tile',
-      k === sel && 'sel',
-      (k === 'hellfire' || k.startsWith('aim')) && k === sel && lockTarget && 'lock',
-      left <= 0 && 'empty',
-      firing && 'firing',
-      rearming && 'rearm',
-    ]
-      .filter(Boolean)
-      .join(' ');
-    if (cls !== t.last) {
-      t.el.className = cls;
-      t.last = cls;
-    }
-    t.n.textContent = left;
-    t.bar.style.width = `${(ammo[k] / AMMO_MAX[k]) * 100}%`;
-  }
-}
-
 // --- instrumentos: cinta de altitud, velocímetro y brújula ---
-$('inst').width = PLANE ? 372 : 292; // los aviones llevan además el horizonte artificial
+$('inst').width = PLANE ? 366 : 246; // los aviones llevan además el horizonte artificial y los gases
 const inst = hiDPI($('inst'));
 // horizonte artificial (aviones): cielo y tierra que giran con el alabeo y se desplazan con el
 // cabeceo, escala de alabeo arriba (0°, ±30°, ±60°) con su índice y el símbolo fijo del avión
@@ -222,33 +161,7 @@ function drawInstruments(alt, speed, hdg) {
   ctx.fillText('km/h', sx, sy + 31);
 
   if (PLANE) drawHorizon(ctx, 292, h / 2, 36);
-
-  // blindaje: escudo y barra por segmentos (verde → amarillo → rojo)
-  {
-    const ax = PLANE ? 348 : 268,
-      atop = 26,
-      abot = h - 6,
-      segs = 10,
-      frac = Math.max(0, S.armor) / 100;
-    const col = frac > 0.6 ? C.grn : frac > 0.3 ? C.yel : C.red;
-    const show = frac > 0.3 || Math.sin(performance.now() / 120) > -0.3;
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.moveTo(ax + 8, 4);
-    ctx.lineTo(ax + 16, 7);
-    ctx.lineTo(ax + 15, 14);
-    ctx.quadraticCurveTo(ax + 13, 19, ax + 8, 21);
-    ctx.quadraticCurveTo(ax + 3, 19, ax + 1, 14);
-    ctx.lineTo(ax, 7);
-    ctx.closePath();
-    ctx.fill();
-    const segH = (abot - atop) / segs,
-      lit = Math.ceil(frac * segs - 0.001);
-    for (let i = 0; i < segs; i++) {
-      ctx.fillStyle = i < lit && show ? col : 'rgba(0,0,0,.45)';
-      ctx.fillRect(ax + 1, abot - (i + 1) * segH + 1, 14, segH - 2);
-    }
-  }
+  if (PLANE) drawThrottle(ctx, 336, h); // gases y postquemador (sensors.js)
 
   // brújula: rosa con norte arriba (o girando con la cámara orientada) y flecha del rumbo
   const cx = 205,
@@ -314,14 +227,17 @@ function drawInstruments(alt, speed, hdg) {
   ctx.restore();
 }
 
-// --- minimapa: centrado en el Apache, norte arriba, 360 m de lado; la base siempre señalada ---
+// --- minimapa: norte arriba; por defecto el mapa entero (100 %); M lo amplía 5 veces, centrado en la
+// aeronave (cada vez a la mitad de lado), y vuelve al mapa entero; la base siempre señalada ---
 // → requirements.md §13.1 Panel inferior
 const mmc = hiDPI($('minimap')),
   MM = mmc.w,
-  MAP_ZOOMS = [180, 360, 720];
-let mapZoomIdx = 1,
-  VIEW = MAP_ZOOMS[1],
-  mmScale = MM / VIEW;
+  MAP_ZOOMS = [WORLD, WORLD / 2, WORLD / 4, WORLD / 8, WORLD / 16, WORLD / 32];
+let mapZoomIdx = 0,
+  VIEW = MAP_ZOOMS[0],
+  mmScale = MM / VIEW,
+  mmCx = 0, // centro del minimapa: el del mundo con el mapa entero; si no, la aeronave
+  mmCz = 0;
 const BASE_RES = 0.5; // píxeles por metro del mapa de fondo
 const mmBase = document.createElement('canvas');
 mmBase.width = mmBase.height = WORLD * BASE_RES;
@@ -405,18 +321,22 @@ function drawIcon(g, kind, color, x, y, w) {
   g.drawImage(img, x - w / 2, y - (w * 9) / 28, w, (w * 18) / 28);
   return true;
 }
-const toMM = (x, z) => [(x - S.pos.x) * mmScale + MM / 2, (z - S.pos.z) * mmScale + MM / 2];
+const toMM = (x, z) => [(x - mmCx) * mmScale + MM / 2, (z - mmCz) * mmScale + MM / 2];
 function drawMinimap() {
   VIEW = MAP_ZOOMS[mapZoomIdx];
   mmScale = MM / VIEW;
+  const full = mapZoomIdx === 0;
+  mmCx = full ? 0 : S.pos.x;
+  mmCz = full ? 0 : S.pos.z;
+  const [ax, ay] = toMM(S.pos.x, S.pos.z); // la aeronave en el minimapa
   const ctx = mmc.ctx,
     W = WORLD / 2;
   ctx.fillStyle = '#5a4b30';
   ctx.fillRect(0, 0, MM, MM);
   ctx.drawImage(
     mmBase,
-    (S.pos.x - VIEW / 2 + W) * BASE_RES,
-    (S.pos.z - VIEW / 2 + W) * BASE_RES,
+    (mmCx - VIEW / 2 + W) * BASE_RES,
+    (mmCz - VIEW / 2 + W) * BASE_RES,
     VIEW * BASE_RES,
     VIEW * BASE_RES,
     0,
@@ -444,7 +364,7 @@ function drawMinimap() {
     if (t.kind === 'soldado' || t.kind === 'rehén') {
       ctx.fillStyle = col;
       ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
-    } else drawIcon(ctx, t.kind, col, x, y, 13); // vehículos y edificios: su icono
+    } else drawIcon(ctx, t.kind, col, x, y, full ? 9 : 13); // vehículos y edificios: su icono
     if (t === lockTarget && blink) {
       ctx.strokeStyle = C.red;
       ctx.lineWidth = 1;
@@ -456,16 +376,16 @@ function drawMinimap() {
   const pp = prefPoint();
   if (pp && !S.dead) {
     let [qx, qy] = toMM(pp.x, pp.z);
-    const ddx = qx - MM / 2,
-      ddy = qy - MM / 2,
+    const ddx = qx - ax,
+      ddy = qy - ay,
       dl = Math.hypot(ddx, ddy),
-      inside = dl < MM / 2 - 8;
-    if (!inside) ((qx = MM / 2 + (ddx / dl) * (MM / 2 - 8)), (qy = MM / 2 + (ddy / dl) * (MM / 2 - 8)));
+      inside = full || dl < MM / 2 - 8;
+    if (!inside) ((qx = ax + (ddx / dl) * (MM / 2 - 8)), (qy = ay + (ddy / dl) * (MM / 2 - 8)));
     ctx.strokeStyle = PREF_COL;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    ctx.moveTo(MM / 2, MM / 2);
+    ctx.moveTo(ax, ay);
     ctx.lineTo(qx, qy);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -552,9 +472,9 @@ function drawMinimap() {
     ctx.fill();
     ctx.restore();
   }
-  // Apache en el centro
+  // la aeronave: en el centro, salvo con el mapa entero
   ctx.save();
-  ctx.translate(MM / 2, MM / 2);
+  ctx.translate(ax, ay);
   ctx.rotate(-S.yaw);
   ctx.fillStyle = C.yel;
   ctx.strokeStyle = '#000';
@@ -573,9 +493,10 @@ function drawMinimap() {
   ctx.textAlign = 'center';
   ctx.fillText('N', MM / 2, 9);
   ctx.textAlign = 'left';
+  drawWind(ctx, MM); // viento (sensors.js)
   ctx.font = '8px ui-monospace, monospace';
   ctx.fillStyle = 'rgba(255,255,255,.7)';
-  ctx.fillText(`${VIEW} m · ${keyLabel('mapZoom')}`, 4, MM - 4);
+  ctx.fillText(`${full ? '100%' : `×${WORLD / VIEW} ${fmtDist(VIEW)}`} · ${keyLabel('mapZoom')}`, 4, MM - 4);
 }
 
 // --- avisos arriba: solo cuando hace falta ---
@@ -676,7 +597,10 @@ addEventListener('resize', fitPanel);
 fitPanel();
 
 function drawPanel(alt, speed, hdg) {
-  drawWeaponsHud();
+  drawWeaponMap();
+  drawTgp();
+  drawRwr();
+  drawRadar();
   drawInstruments(alt, speed, hdg);
   drawMinimap();
   drawToast();

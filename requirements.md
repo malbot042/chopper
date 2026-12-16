@@ -33,7 +33,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Sin compilación ni módulos: scripts clásicos `js/*.js` que comparten el ámbito global, cargados en un orden fijo desde `index.html`.
   - Debe funcionar abriendo `index.html` con `file://`.
   - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
-- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `camera`, `hud`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
+- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
 - **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → requirements.md §N Título` con la sección de este documento que describe lo que hace.
 - **Referencias a la implementación:** bajo cada sección, una línea `> Código:` indica los ficheros (y, entre paréntesis, las funciones o constantes) donde está implementada. Esas líneas las genera `npm run refs` (§20): no se editan a mano.
 - **Arranque (`boot.js`):**
@@ -252,7 +252,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Líneas de paneles.
     - Insignia en el ala derecha y debajo de la izquierda; «200» en el ala izquierda.
     - Luces de posición en las puntas (roja a la izquierda, verde a la derecha).
-  - Misiles blancos: Sidewinder en el pilón del guante y Phoenix bajo el túnel.
+  - Misiles blancos: Sidewinder en el pilón del guante; Sparrow delante y Phoenix detrás, bajo el túnel.
 - **Alas en vuelo:** se abren despacio (despegue, aterrizaje, virajes lentos) y se pliegan hacia atrás al ganar velocidad.
   - Ala abierta = `1 − clamp((v − 48)/34, 0, 1)`.
   - Cambia a 0,6/s como máximo (unos 1,7 s de un extremo a otro).
@@ -267,6 +267,21 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Baliza roja que parpadea.
 - **De día:** las luces de navegación se ven y el foco está apagado.
 - **De noche:** salen **apagadas** y la tecla **H** enciende o apaga el foco y las luces de navegación juntos (ver §12.2).
+
+### 4.6 Postquemador (A-10 y F-14)
+
+> Código: `js/aircraft.js` (`ab`)
+
+- **Llama en cada tobera**, hacia atrás:
+  - Cono exterior naranja, cono intermedio ámbar y núcleo azulado más corto.
+  - Tres **diamantes de choque** a lo largo del chorro y disco incandescente en la tobera.
+  - Materiales aditivos, sin niebla, sin sombra y sin escribir profundidad.
+  - Largo: 2,2 unidades en el A-10 y 3,6 en el F-14.
+- **Encendido:** con el gas (**R**, la barra + en táctil o el eje del mando), también rodando por la pista; al soltarlo se apaga en menos de un segundo.
+  - Intensidad 0–1 que sigue al gas (sube rápido, baja más despacio).
+  - La llama tiembla: largo y opacidad cambian al azar en cada fotograma.
+- **Sonido:** el tono del reactor sube con la intensidad del postquemador.
+- Solo en la aeronave que pilotas (ni en la pareja ni en las que vuelven solas a la base).
 
 ---
 
@@ -338,8 +353,14 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 5.4 Daños y derribo
 
-> Código: `js/enemies.js` (`playerDown`)
-- **Blindaje:** 100. El daño recibido se multiplica por el factor de la dificultad.
+> Código: `js/cockpit.js` (`ZONE_HP`), `js/enemies.js` (`playerDown`)
+- **Blindaje:** 100. El daño recibido se multiplica por el factor de la dificultad. La **integridad** que muestra el panel es este blindaje.
+- **Daños por zonas** (solo visuales, para el esquema del armamento y de daños del panel, §13.1):
+  - Zonas: cabina, fuselaje, alas izquierda y derecha, motores izquierdo y derecho y cola; el Apache además el rotor.
+  - Cada impacto daña la zona por la que entra, según de dónde llega la bala o el misil (con dispersión); sin dirección, una al azar según su tamaño.
+  - Cada zona aguanta 35 de daño; una zona destruida pasa el 60 % del sobrante al fuselaje.
+  - La zona alcanzada destella en el esquema aunque el blindaje sea infinito (entrenamiento), pero entonces no acumula daño.
+  - Al reparar en la base todas mejoran a la vez y quedan limpias con el blindaje a 100; al reaparecer o retomar una aeronave, el daño se reparte según el blindaje que trae.
 - **Motor dañado:**
   - Por debajo del 50 % pierde potencia (hasta un 40 % menos a 0).
   - Por debajo del 30 % echa humo gris (con fuego cuanto peor).
@@ -871,7 +892,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 13.1 Panel inferior
 
-> Código: `js/hud.js` (`mmc`)
+> Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawWind`, `weaponEnvelope`)
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana.
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 10 m y flecha de ascenso o descenso.
@@ -881,15 +902,45 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Cielo y tierra que giran con el alabeo y se desplazan con el cabeceo.
     - Escalera de cabeceo cada 10°.
     - Escala de alabeo con índice (0°, ±30°, ±60°) y el símbolo del avión fijo.
-  - **Blindaje:** escudo y barra por segmentos (verde → amarillo → rojo).
-- **Fichas de armas:** una por arma y una de bengalas.
-  - Contenido: tecla, icono SVG, cantidad y barra de munición.
-  - Iconos: los misiles aire-aire se distinguen por las aletas.
-  - Estados: seleccionada (amarillo), fijado (rojo), vacía (atenuada), disparando y rearmando (verde).
-  - Al tocarla o pulsarla se elige el arma; la ficha de bengalas las lanza.
+  - **Gases y postquemador (aviones):** barra de velocidad de 0 a la máxima (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador.
+- **Disposición del armamento y daños** (lienzo 2D, en lugar de las antiguas fichas y del blindaje):
+  - La aeronave en planta, un solo esquema para las dos cosas:
+    - **Daño por zonas** (§5.4): cada zona rellena y perfilada de verde a amarillo y rojo según su daño; la destruida parpadea y la alcanzada destella en blanco. En el Apache, el rotor es un aro discontinuo.
+    - Debajo, la **integridad** (el blindaje, en %), verde, amarilla o roja, y parpadeando por debajo del 30 %.
+  - Encima, **cada arma en su estación** (con contorno oscuro para leerse sobre el color del daño):
+    - A-10: GAU-8 en el morro; bajo cada ala, de dentro afuera, MK-82, Maverick e Hydra.
+    - F-14: M61 en el costado izquierdo del morro; Sidewinder en los guantes; Sparrow y Phoenix bajo el túnel.
+    - Apache: M230 en la barbilla; en cada ala corta, Hellfire dentro, Hydra fuera y racimo en la punta.
+    - Bengalas en la cola.
+  - A los lados, una ficha por arma: tecla (las de siempre: **0**, **1 2 3**, **X**; reasignables), nombre, cantidad y barra de munición, unida por una línea a su estación.
+  - Estados: seleccionada (amarillo, y sus estaciones laten), fijado (rojo), vacía (atenuada, estaciones en contorno), disparando y rearmando (verde).
+  - Al tocar una ficha o una estación se elige el arma; la de bengalas las lanza.
+- **Cámara del blanco** (200 × 96 px, entre el armamento y el minimapa), como un pod de designación:
+  - **Blanco:** el fijado por el guiado; si no hay, el que elige el radar: el más cercano y centrado por delante (hasta 1,25 rad del rumbo) dentro de 1000 m (Apache), 1600 m (A-10) o 2600 m (F-14), con el objetivo preferente antes y los soldados después. El F-14 solo ve blancos aéreos; nunca civiles ni rehenes. Se revisa cada 0,25 s y no cambia de blanco sin motivo.
+  - **Imagen:** la misma escena, renderizada en un hueco del fondo del panel (tijera del `WebGLRenderer`, tras el fotograma), desde bajo el morro y sin la propia aeronave. Las sombras no se recalculan y la niebla se aparta la distancia del blanco.
+    - Gira y amplía con suavidad hacia el blanco (el campo de visión deja el blanco a un 80 % de la altura, entre 0,4° y 40°); al cambiar de blanco barre desde el morro y dice «ADQUIRIENDO».
+    - Con FLIR o visión nocturna, la imagen pasa por el mismo filtro.
+  - **Simbología:** líneas de barrido, retícula central, esquinas alrededor del blanco (rojas si está fijado) y:
+    - arriba: modo (**TV**, **IR** o **NVG**) y aumento, coordenadas del blanco (E/N en metros) y **TRK** o **LOCK**;
+    - abajo: tipo de blanco, distancia y rumbo hacia él; **velocidad** (km/h) y rumbo de marcha, y **altura** sobre el suelo.
+  - **Sin blanco:** imagen apagada con ruido, «SIN BLANCO» y el alcance del radar; derribado, «SIN SEÑAL».
+  - **Alcance del arma elegida:** barra vertical a la derecha de la imagen con la distancia al blanco (triángulo) y la franja verde en que el arma le alcanza:
+    - Hellfire / Maverick: de 8 m a su alcance de fijado (150 m Apache, 280 m A-10; ×1,3 el preferente). Aire-aire: de 60 m a su alcance. Cañón contra blancos aéreos: 450 m.
+    - Cañón contra tierra, cohetes y bomba: donde caen ahora (raya amarilla), con un margen de 10, 12 o 14 m; la distancia se mide en horizontal.
+    - Debajo, «EN ALCANCE» (verde), «ACÉRCATE …» o «ALÉJATE …» con lo que falta o sobra, o «ARMA NO VÁLIDA» si el arma no sirve contra ese blanco; con la bomba, además, su **tiempo de caída**.
+- **Detector de amenazas (RWR)** (96 px, junto al minimapa):
+  - Círculo con la aeronave en el centro y el morro arriba; cada amenaza en su dirección, más hacia dentro cuanto más cerca (raíz de la distancia, hasta 1600 m o 3000 m en el F-14), con anillos a mitad y al borde.
+  - Letras: **S** lanzador SAM (lo ve a 900 m), **A** antiaéreo (260 m), **F** caza, **H** helicóptero (500 m) y **M** misil que viene a por ti.
+  - Atenuadas si solo te ven; amarillas y con rombo si te tienen a tiro (los mismos alcances con que disparan, o el caza en ataque a menos de 1400 m); los misiles en rojo, parpadeando y con una línea hasta el centro (atenuados si ya persiguen una bengala).
+  - Arriba a la derecha, cuántas te tienen a tiro (en rojo si hay un misil).
+- **Radar (solo F-14)** (110 px, junto al detector): abanico de ±60° por delante hasta 3 km, con anillos cada kilómetro y un haz que barre.
+  - Cada blanco aéreo con su rumbo relativo (una raya) y su altura relativa en decenas de metros (+ por encima); los cazas en amarillo y el fijado en rojo con un aro.
+  - Arco discontinuo con el alcance del misil elegido y su cono, o el del cañón (450 m).
 - **Minimapa:**
-  - 110 px, centrado en la aeronave y con el norte arriba.
-  - Zoom con M: 180, 360 (por defecto) o 720 m de lado.
+  - 110 px, con el norte arriba.
+  - **Por defecto, el mapa entero** (100 %, 4 km de lado, centrado en el mundo), con la aeronave en su sitio e iconos más pequeños.
+  - **M amplía 5 veces**, cada vez a la mitad de lado (×2, ×4, ×8, ×16 y ×32: de 2 km a 125 m), centrado en la aeronave; la sexta pulsación vuelve al mapa entero.
+  - Abajo a la izquierda, el aumento (100 % o ×N con el lado) y la tecla.
   - Fondo pre-renderizado: suelo, agua, pueblos y pista (en el portaaviones, sobre la cubierta).
   - Iconos de los objetivos:
     - rojos los principales, naranjas los secundarios, cian los rehenes;
@@ -899,6 +950,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - aeronaves en regreso en amarillo;
     - pareja en azul.
   - Línea azul hacia el objetivo preferente con el rumbo y la distancia.
+  - **Viento**, arriba a la derecha: flecha hacia donde empuja (norte arriba) y su fuerza en m/s («0» en calma).
   - Flecha verde en el borde hacia la base si queda fuera.
   - Al tocarlo se abre la ventana del mapa.
 
@@ -1056,7 +1108,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Apache: altura; al soltarla mantiene la altura.
     - Aviones: velocidad, con + y −; al soltarla la mantiene.
   - **Botón FUEGO:** a la izquierda.
-- **Armas:** se eligen tocando su ficha. Las bengalas salen solas cuando se acerca un misil.
+- **Armas:** se eligen tocando su ficha o su estación en el esquema del armamento. Las bengalas salen solas cuando se acerca un misil.
 - **Resto de funciones:** en la ventana del mapa.
 - **Ficha de la misión en táctil:** mapa a pantalla completa a la izquierda (arriba en vertical) y texto y botones a la derecha.
 - Sin control manual ni página TECLADO.

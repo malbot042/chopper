@@ -26,6 +26,7 @@ renderer.setAnimationLoop(() => {
     } else if (!needsRender) return; // en pausa la imagen no cambia: no se redibuja
     needsRender = false;
     renderer.render(scene, camera);
+    if (menuMode !== 'title') renderTgp(); // la cámara del blanco, en su hueco del panel
     return;
   }
   checkMission(dt);
@@ -60,6 +61,7 @@ renderer.setAnimationLoop(() => {
   beacon.visible = lit && Math.sin(performance.now() / 160) > 0.6;
   navLights[0].visible = navLights[1].visible = lit;
   navLights[2].visible = lit && performance.now() % 1200 < 90;
+  afterburnerStep(dt);
 
   const gh = groundHeightAt(S.pos.x, S.pos.z, 0);
   const alt = S.pos.y - gh;
@@ -99,4 +101,5 @@ renderer.setAnimationLoop(() => {
   updateBhMark();
   updateWingMark();
   renderFrame();
+  renderTgp();
 });

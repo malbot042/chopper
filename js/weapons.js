@@ -598,6 +598,7 @@ function weaponsStep(dt) {
   rearming = onPad && !baseUnderAttack() && (S.armor < 100 || Object.keys(AMMO_MAX).some(k => ammo[k] < AMMO_MAX[k]));
   if (rearming) {
     S.armor = Math.min(100, S.armor + (PLANE ? 45 : 20) * dt); // y reparación
+    repairDamage((PLANE ? 45 : 20) * dt);
     rearmAcc += dt;
     ammo.gun = Math.min(AMMO_MAX.gun, ammo.gun + (PLANE ? 900 : 500) * dt);
     if (rearmAcc > (PLANE ? 0.07 : 0.15)) {
@@ -689,6 +690,6 @@ function updateFX(dt) {
   if (rotorFilter)
     // reactores: el mismo timbre en el A-10 y el F-14 (sin pasar del tono de la velocidad máxima del A-10)
     rotorFilter.frequency.value = PLANE
-      ? 260 + Math.min(S.speed, 70) * 9
+      ? 260 + Math.min(S.speed, 70) * 9 + ab.k * 420 // con postquemador, más agudo
       : 180 + S.vel.length() * 4 + Math.abs(S.vy) * 10;
 }

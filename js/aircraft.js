@@ -840,8 +840,9 @@ function buildF14() {
     add(new THREE.BoxGeometry(0.13, 0.3, 0.98), yellow, 0, 2.27, 4.97, fin);
     add(new THREE.BoxGeometry(0.06, 0.06, 0.08), red, 0, 2.44, 5.42, fin);
     decal(DEC.skull, 1.05, 1.05, s * 0.06, 1.2, 4.35, (s * Math.PI) / 2, fin);
-    // Sidewinder en el pilón del guante y Phoenix bajo el túnel, blancos
+    // Sidewinder en el pilón del guante; Sparrow delante y Phoenix detrás bajo el túnel, blancos
     put(alongZ(new THREE.CapsuleGeometry(0.08, 1.3, 4, 8)), missile, s * 2.2, -0.35, -0.3);
+    put(alongZ(new THREE.CapsuleGeometry(0.1, 1.3, 4, 8)), missile, s * 0.45, -0.42, -1.5);
     put(alongZ(new THREE.CapsuleGeometry(0.14, 1.9, 4, 8)), missile, s * 0.45, -0.45, 1.0);
   }
   // las calcomanías y las líneas no proyectan sombra
@@ -935,6 +936,74 @@ if (AIRCRAFT === 'a10') {
 } else if (F14) {
   body.clear();
   body.add(buildF14());
+}
+// ---- Postquemador (A-10 y F-14) ----
+// → requirements.md §4.6 Postquemador (A-10 y F-14)
+// Llama en cada tobera: cono exterior naranja, núcleo azulado, diamantes de choque y disco
+// incandescente, todo aditivo y sin sombra. Se enciende con el gas (R) y tiembla; ab.k (0–1) es su
+// intensidad, que también sube el tono del reactor (weapons.js).
+const ab = { k: 0, flames: [] };
+const AB_NOZZLES =
+  AIRCRAFT === 'a10'
+    ? { r: 0.33, len: 2.2, at: [-1, 1].map(s => [s * 1.2, 0.98, 3.76]) }
+    : F14
+      ? { r: 0.34, len: 3.6, at: [-1, 1].map(s => [s * 1.3, -0.3, 5.42]) }
+      : null;
+function addAfterburner(g, { r, len, at }) {
+  const mat = (color, opacity) =>
+    new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false,
+    });
+  // conos con la base en la tobera y la punta hacia atrás (+Z)
+  const cone = (rad, l) => new THREE.ConeGeometry(rad, l, 18, 1, true).rotateX(Math.PI / 2).translate(0, 0, l / 2);
+  for (const [x, y, z] of at) {
+    const f = new THREE.Group();
+    f.position.set(x, y, z);
+    const parts = [
+      new THREE.Mesh(cone(r * 1.05, len), mat('#ff7a2a', 0.55)),
+      new THREE.Mesh(cone(r * 0.8, len * 0.72), mat('#ffb050', 0.6)),
+      new THREE.Mesh(cone(r * 0.55, len * 0.5), mat('#9fc8ff', 0.75)),
+      new THREE.Mesh(new THREE.CircleGeometry(r * 0.95, 18), mat('#ffd27a', 0.9)),
+    ];
+    // diamantes de choque a lo largo del chorro
+    for (const k of [0.16, 0.34, 0.52]) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(r * (0.42 - k * 0.35), 10, 6), mat('#fff2c8', 0.8));
+      d.scale.set(1, 1, 0.55);
+      d.position.z = len * k;
+      parts.push(d);
+    }
+    parts[3].position.z = 0.01;
+    for (const m of parts) {
+      m.castShadow = false;
+      m.userData.op = m.material.opacity;
+      f.add(m);
+    }
+    f.visible = false;
+    g.add(f);
+    ab.flames.push(f);
+  }
+}
+if (AB_NOZZLES) addAfterburner(body.children[0], AB_NOZZLES);
+// enciende el postquemador con el gas (throttleIn, flight.js) y hace temblar la llama
+function afterburnerStep(dt) {
+  if (!ab.flames.length) return;
+  const on = !S.dead && heli.visible && throttleIn > 0.05;
+  ab.k = THREE.MathUtils.damp(ab.k, on ? throttleIn : 0, on ? 6 : 3, dt);
+  const vis = ab.k > 0.03;
+  for (const f of ab.flames) {
+    f.visible = vis;
+    if (!vis) continue;
+    const fl = 0.82 + Math.random() * 0.3;
+    f.scale.set(0.75 + 0.25 * ab.k, 0.75 + 0.25 * ab.k, ab.k * fl);
+    for (const m of f.children)
+      m.material.opacity = m.userData.op * Math.min(1, ab.k * 1.4) * (0.85 + Math.random() * 0.15);
+  }
 }
 const f14Wings = F14 ? body.children[0].userData.wings : [];
 // un A-10 aparcado junto a la pista (en el portaaviones, un F-14 en la cubierta, a proa)
