@@ -50,6 +50,7 @@ const S = {
   rotorSpin: 0,
   crash: 0,
   fuel: 1, // combustible, 0–1 (fuelStep)
+  throttle: null, // aviones: palanca de gases, 0–1 (null: la que mantiene la velocidad actual; stepPlane)
 };
 // 0 = cenital con el norte fijo, 1 = cenital orientada al rumbo, 2 = persecución (detrás, con horizonte)
 let camMode = 2; // persecución por defecto en las dos aeronaves
@@ -262,7 +263,7 @@ function fuelStep(dt) {
   // en la base (posado o parado en la pista) no gasta: si no, el repostaje nunca acabaría (weapons.js)
   if (S.dead || S.fuel <= 0 || atBase) return;
   const power = PLANE
-    ? (S.onGround ? 0 : Math.min(1, S.speed / P.maxSpeed)) + ab.k
+    ? S.throttle + ab.k // la palanca, no la velocidad: picando no gasta más
     : Math.min(1, Math.hypot(S.vel.x, S.vel.z) / P.maxSpeed);
   const rate = (0.4 + 0.6 * power) / (FUEL_MIN * 60);
   // la autonomía sigue al gasto en ~1 s, sin saltar con cada toque de gas
@@ -390,14 +391,21 @@ function heliHold(dt) {
 // postquemador encendido del todo (ab.k = 1): velocidad máxima +30 % en el F-14 y +20 % en el A-10, y
 // aceleración +50 %; al apagarlo, el avión vuelve poco a poco a su máxima
 const AB_BOOST = F14 ? 0.3 : PLANE ? 0.2 : 0;
-// energía en vuelo: deceleración por gravedad (m/s² × seno de la trayectoria), cuánto baja o sube el tope
-// de velocidad con la pendiente y cuánto puede pasarse de él picando
-const ENERGY_G = 14,
-  ENERGY_CAP = 0.5,
+// → requirements.md §5.2 Aviones (A-10 y F-14)
+// Gas y velocidad son cosas distintas: R/F mueven la palanca (S.throttle, 0–1, THR_RATE por segundo) y
+// se queda donde la dejas; la palanca fija la velocidad a la que tiende el avión en vuelo nivelado (de la
+// mínima a la máxima), que alcanza poco a poco (THR_K por segundo de la diferencia). Aparte, la
+// gravedad a lo largo de la trayectoria (ENERGY_G × su seno) frena al subir y acelera al picar, así que
+// al subir se va más lento y al picar más rápido con la misma palanca; picando puede pasar de la máxima
+// hasta ×(1 + DIVE_MAX).
+const THR_RATE = 0.6,
+  THR_K = 0.35,
+  ENERGY_G = 14,
   DIVE_MAX = 0.3;
-// gas pedido (−1…1) en este paso: en los aviones, la velocidad (el postquemador lo sigue, afterburnerStep,
-// aircraft.js); en el Apache, el avance. Lo muestra la palanca del panel (drawThrottle, sensors.js)
-let throttleIn = 0;
+// mando de gas (−1…1) en este paso: en los aviones mueve la palanca; en el Apache es el avance, y lo
+// muestra la palanca del panel (drawThrottle, sensors.js)
+let throttleIn = 0,
+  abIn = 0; // postquemador pedido: R con la palanca a fondo (afterburnerStep, aircraft.js)
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
   if (F14) wingSweep(dt);
@@ -405,11 +413,16 @@ function stepPlane(dt) {
   let turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
   let lift = axis((held('KeyS', 'ArrowDown') ? 1 : 0) - (held('KeyW', 'ArrowUp') ? 1 : 0), analog.lift); // como una palanca: S tira (sube), W empuja (baja)
   throttleIn = thr;
+  // al retomar un avión (o tras reaparecer), la palanca que mantiene su velocidad
+  if (S.throttle === null) S.throttle = THREE.MathUtils.clamp((S.speed - P.minSpeed) / (P.maxSpeed - P.minSpeed), 0, 1);
+  S.throttle = THREE.MathUtils.clamp(S.throttle + thr * THR_RATE * dt, 0, 1);
+  abIn = S.throttle >= 1 && thr > 0 ? thr : 0;
   overRunway = onRunwayAt(S.pos.x, S.pos.z);
 
   if (S.onGround) {
-    // rodando por la pista: gas suave, freno fuerte, dirección por la rueda de morro
-    S.speed = THREE.MathUtils.clamp(S.speed + (thr > 0 && S.fuel > 0 ? 9 : thr < 0 ? -16 : -1.5) * dt, 0, P.maxSpeed);
+    // rodando por la pista: empuje suave según la palanca, freno fuerte (F), dirección por la rueda de morro
+    const push = S.fuel > 0 ? 10.5 * S.throttle * engine() * (1 + 0.5 * ab.k) : 0;
+    S.speed = THREE.MathUtils.clamp(S.speed + (thr < 0 ? -16 : push - 1.5) * dt, 0, P.maxSpeed);
     S.yawVel = turn * 0.45 * Math.min(1, S.speed / 8);
     S.yaw += S.yawVel * dt;
     S.roll = THREE.MathUtils.damp(S.roll, 0, 6, dt);
@@ -437,17 +450,21 @@ function stepPlane(dt) {
 
   // con el tren abajo, más resistencia; con el postquemador, más velocidad máxima y más aceleración
   const vmax = P.maxSpeed * engine() * (1 - 0.25 * gear.k) * (1 + AB_BOOST * ab.k);
-  // energía: subir cuesta velocidad y picar la da (la gravedad a lo largo de la trayectoria), y el tope
-  // de velocidad baja al subir y sube al picar
-  const slope = THREE.MathUtils.clamp(S.vy / Math.max(S.speed, 1), -1, 1), // seno de la trayectoria
+  // la palanca fija la velocidad a la que tiende (en vuelo nivelado); la gravedad, subiendo o picando
+  const vt = Math.max(P.minSpeed, P.minSpeed + (vmax - P.minSpeed) * S.throttle),
+    slope = THREE.MathUtils.clamp(S.vy / Math.max(S.speed, 1), -1, 1), // seno de la trayectoria
     grav = -ENERGY_G * slope,
-    vcap = Math.max(P.minSpeed, vmax * Math.min(1 + DIVE_MAX, 1 - ENERGY_CAP * slope)),
-    over = S.speed > vcap,
-    thrust = S.fuel > 0 ? thr * P.accel * engine() * (1 + 0.5 * ab.k) : thr < 0 ? -P.accel : -3; // sin motor: F frena
-  // por encima del tope (al apagar el postquemador, al dejar de picar o al empezar a subir) frena hasta él
-  let v = S.speed + ((over ? Math.min(thrust, 0) - 2 - 0.3 * (S.speed - vcap) : thrust) + grav) * dt;
-  if (!over) v = Math.min(v, vcap);
-  S.speed = Math.max(P.minSpeed, v);
+    thrust =
+      S.fuel > 0
+        ? THREE.MathUtils.clamp(THR_K * (vt - S.speed), -8, P.accel * engine() * (1 + 0.5 * ab.k))
+        : thr < 0
+          ? -P.accel
+          : -3; // sin motor: pierde velocidad poco a poco (F frena)
+  S.speed = THREE.MathUtils.clamp(
+    S.speed + (thrust + grav) * dt,
+    P.minSpeed,
+    Math.max(P.minSpeed, vmax * (1 + DIVE_MAX)),
+  );
   // fuera de la zona de operaciones, vira solo hacia el centro
   const edge = WORLD / 2 - 70;
   outOfZone = Math.abs(S.pos.x) > edge || Math.abs(S.pos.z) > edge;
@@ -519,6 +536,7 @@ function stepPlane(dt) {
   if (canLand && S.pos.y <= RW.y + GEAR_Y + 0.01) {
     // toma de tierra
     S.onGround = true;
+    S.throttle = 0; // al tocar tierra, gas al ralentí
     S.roll = 0;
     S.yawVel = 0;
     noise(0.25, 0.12, 700, 200);

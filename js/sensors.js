@@ -252,18 +252,18 @@ function drawRadar() {
 
 // ================================================================ GASES Y POSTQUEMADOR (aviones)
 // → requirements.md §13.1 Panel inferior
-// Barra de velocidad entre 0 y la máxima con postquemador, con las marcas de despegue (amarilla), aterrizaje (verde), máxima sin postquemador (blanca) y,
-// con el motor dañado, el tope de potencia (rojo); a su izquierda la palanca: arriba acelera (R), abajo
-// frena (F), en medio mantiene. «AB» en naranja con el postquemador. En el Apache, la barra es su velocidad
-// horizontal y la palanca el avance pedido (W/S), sin marcas de despegue ni aterrizaje y sin «AB».
+// Aviones: la barra es la palanca de gases (S.throttle, de ralentí a fondo), no la velocidad: subir o
+// picar no la mueve; con el motor dañado, raya roja en la potencia que da; «AB» en naranja con el
+// postquemador (R con la palanca a fondo). En el Apache, la barra es su velocidad horizontal y la flecha
+// el avance pedido (W/S, en medio mantiene), sin «AB».
 function drawThrottle(ctx, x, h) {
   const top = 14,
     bot = h - 16,
     H = bot - top,
     bx = x + 12,
-    vTop = P.maxSpeed * (1 + AB_BOOST), // la escala llega a la máxima con postquemador
+    vTop = PLANE ? 1 : P.maxSpeed,
     yAt = v => bot - (H * Math.min(v, vTop)) / vTop,
-    v = PLANE ? S.speed : Math.hypot(S.vel.x, S.vel.z); // Apache: su velocidad horizontal
+    v = PLANE ? (S.throttle ?? 0) : Math.hypot(S.vel.x, S.vel.z); // aviones: la palanca; Apache: su velocidad
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '8px ui-monospace, monospace';
@@ -278,16 +278,11 @@ function drawThrottle(ctx, x, h) {
     ctx.fillStyle = col;
     ctx.fillRect(bx - 1, yAt(v) - 0.5, 10, 1.5);
   };
-  if (PLANE) {
-    mark(ROTATE_SPEED, C.yel);
-    mark(LAND_SPEED, C.grn);
-    mark(P.maxSpeed, C.txt); // máxima sin postquemador: por encima, solo con él
-  }
-  if (engine() < 1) mark(P.maxSpeed * engine(), C.red);
-  // palanca: a la altura del gas pedido
-  const ly = top + H / 2 - (throttleIn * H) / 2;
+  if (engine() < 1) mark(vTop * engine(), C.red);
+  // flecha: aviones, a la altura de la palanca; Apache, del avance pedido (en medio mantiene)
+  const ly = PLANE ? yAt(v) : top + H / 2 - (throttleIn * H) / 2;
   ctx.fillStyle = C.txt;
-  ctx.fillRect(x + 1, top + H / 2 - 0.5, 9, 1); // punto medio
+  if (!PLANE) ctx.fillRect(x + 1, top + H / 2 - 0.5, 9, 1); // punto medio
   ctx.beginPath();
   ctx.moveTo(x + 10, ly);
   ctx.lineTo(x + 3, ly - 4);

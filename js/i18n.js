@@ -294,8 +294,9 @@ const EN = {
   ESTABILIZANDO: 'STEADYING',
   'Control manual: nivelar o estabilizar': 'Manual control: level or steady',
   'Girar a la derecha': 'Turn right',
-  'Apache: subir · A-10: acelerar': 'Apache: climb · A-10: throttle up',
-  'Apache: bajar · A-10: frenar': 'Apache: descend · A-10: throttle down',
+  'Apache: subir · aviones: más gas': 'Apache: climb · jets: throttle up',
+  'Apache: bajar · aviones: menos gas (y frenar en pista)':
+    'Apache: descend · jets: throttle down (and brake on the runway)',
   'Apache: desplazarse a la izquierda · aviones: tonel a la izquierda':
     'Apache: strafe left · planes: barrel roll left',
   'Apache: desplazarse a la derecha · aviones: tonel a la derecha': 'Apache: strafe right · planes: barrel roll right',

@@ -22,8 +22,8 @@ const ACTIONS = [
   ['back', 'KeyS', 'vuelo', 'Apache: frenar · A-10: subir el morro'],
   ['left', 'KeyA', 'vuelo', 'Girar a la izquierda'],
   ['right', 'KeyD', 'vuelo', 'Girar a la derecha'],
-  ['up', 'KeyR', 'vuelo', 'Apache: subir · A-10: acelerar'],
-  ['down', 'KeyF', 'vuelo', 'Apache: bajar · A-10: frenar'],
+  ['up', 'KeyR', 'vuelo', 'Apache: subir · aviones: más gas'],
+  ['down', 'KeyF', 'vuelo', 'Apache: bajar · aviones: menos gas (y frenar en pista)'],
   ['strafeL', 'KeyQ', 'vuelo', 'Apache: desplazarse a la izquierda · aviones: tonel a la izquierda'],
   ['strafeR', 'KeyE', 'vuelo', 'Apache: desplazarse a la derecha · aviones: tonel a la derecha'],
   ['level', 'KeyL', 'vuelo', 'Control manual: nivelar o estabilizar'],
@@ -294,7 +294,7 @@ function moveAlt(e) {
     H = r.height / 2 - 23;
   const y = THREE.MathUtils.clamp((e.clientY - r.top - r.height / 2) / H, -1, 1);
   altKnob.style.transform = `translateY(${y * H}px)`;
-  // Apache: altura · A-10: velocidad (arriba acelera, abajo frena; al soltarla mantiene la velocidad)
+  // Apache: altura · aviones: mueve la palanca de gases (arriba sube, abajo baja; al soltarla se queda)
   analog[PLANE ? 'thr' : 'lift'] = -dz(y);
 }
 altEl.addEventListener('pointerdown', e => {

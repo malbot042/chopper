@@ -132,6 +132,7 @@ function respawn() {
     ditched: false,
     armor: 100,
     fuel: 1,
+    throttle: null,
     vy: 0,
     yaw: 0,
     yawVel: 0,

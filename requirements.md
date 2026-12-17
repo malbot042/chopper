@@ -278,10 +278,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Tres **diamantes de choque** a lo largo del chorro y disco incandescente en la tobera.
   - Materiales aditivos, sin niebla, sin sombra y sin escribir profundidad.
   - Largo: 2,2 unidades en el A-10 y 3,6 en el F-14.
-- **Encendido:** con el gas (**R**, la barra + en táctil o el eje del mando), también rodando por la pista; al soltarlo se apaga en menos de un segundo.
+- **Encendido:** con la palanca de gases a fondo, manteniendo **R** (la barra + en táctil o el eje del mando), también rodando por la pista; al soltarlo se apaga en menos de un segundo (la palanca sigue a fondo).
   - Intensidad 0–1 que sigue al gas (sube rápido, baja más despacio).
   - La llama tiembla: largo y opacidad cambian al azar en cada fotograma.
-- **Efecto:** con el postquemador del todo encendido, la velocidad máxima sube un **30 % en el F-14** (95 → 123,5 m/s) y un **20 % en el A-10** (70 → 84 m/s), y la aceleración un 50 %; en proporción a su intensidad. Al apagarlo, el avión frena hasta volver a su máxima (ver la energía en el vuelo de los aviones). Gasta más combustible (§5.5).
+- **Efecto:** con el postquemador del todo encendido, la velocidad máxima sube un **30 % en el F-14** (95 → 123,5 m/s) y un **20 % en el A-10** (70 → 84 m/s), y la aceleración un 50 %; en proporción a su intensidad. Al apagarlo, el avión frena hasta volver a su máxima (§5.2). Gasta más combustible (§5.5).
 - **Sonido:** el tono del reactor sube con la intensidad del postquemador.
 - Solo en la aeronave que pilotas (ni en la pareja ni en las que vuelven solas a la base).
 
@@ -311,7 +311,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 5.2 Aviones (A-10 y F-14)
 
-> Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_TIME`)
+> Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_TIME`, `THR_RATE`)
 | | A-10 | F-14 |
 |---|---|---|
 | Aceleración | 22 | 30 |
@@ -322,14 +322,17 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Velocidad de rotación (despegue) | 28 m/s | 38 m/s |
 | Velocidad máxima para aterrizar | 42 m/s | 52 m/s |
 
-- **Mandos:** W baja el morro y S lo sube (como una palanca), R/F acelera o frena, y A/D vira con alabeo (máximo unos 65°).
-- **Energía:** subir cuesta velocidad y picar la da.
-  - Aceleración extra de −14 m/s² × seno de la trayectoria (velocidad vertical / velocidad): frena al subir y acelera al picar, también sin gas.
-  - El tope de velocidad se multiplica por 1 − 0,5 × ese seno: baja al subir y, picando, puede pasar de la máxima (hasta ×1,3).
-  - Por encima del tope frena 2 m/s² + 0,3 × el exceso, hasta él.
+- **Mandos:** W baja el morro y S lo sube (como una palanca), R/F mueve la palanca de gases y A/D vira con alabeo (máximo unos 65°).
+- **Gas y velocidad son cosas distintas:**
+  - **Palanca de gases** (0 = ralentí, 1 = a fondo): R la sube y F la baja (0,6 por segundo; el eje del mando o la barra táctil, en proporción); al soltar se queda donde está. Subir o picar no la mueve.
+  - En vuelo nivelado el avión tiende a la velocidad que marca la palanca: de la mínima (ralentí) a la máxima (a fondo; con el tren, el motor dañado o el postquemador, la que corresponda), acelerando 0,35 × la diferencia por segundo (como mucho su aceleración, ×1,5 con el postquemador; frenando, como mucho 8 m/s²).
+  - Al despegar en vuelo (retomar un avión o reaparecer) la palanca empieza en la que mantiene su velocidad; al tomar tierra vuelve a ralentí; listo para despegar en la base, a ralentí.
+- **Energía:** subir cuesta velocidad y picar la da, con la misma palanca.
+  - Aceleración extra de −14 m/s² × seno de la trayectoria (velocidad vertical / velocidad): frena al subir y acelera al picar.
+  - Picando puede pasar de la máxima, hasta ×1,3.
   - Lento sube peor: el ascenso máximo va del 40 % a la velocidad mínima al 100 % a 1,3 × la mínima.
 - **En pista:**
-  - Rodaje: gas suave (+9 m/s²), freno fuerte (−16 m/s²) y dirección por la rueda de morro.
+  - Rodaje: empuje suave según la palanca (hasta +10,5 m/s²) menos 1,5 m/s² de rodadura, freno fuerte con F (−16 m/s²) y dirección por la rueda de morro.
   - Salirse de la pista rodando (o caer por la borda en el portaaviones) causa «SALIDA DE PISTA» y destruye la aeronave.
   - Despega al tirar (S) por encima de la velocidad de rotación.
 - **Tren de aterrizaje (G):**
@@ -390,7 +393,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `js/flight.js` (`FUEL_MIN`), `js/sensors.js` (`drawFuelGauge`)
 
 - **Depósito:** de 100 % a 0. Dura, a toda potencia, **9 min el Apache, 8 min el A-10 y 6 min el F-14**.
-- **Consumo:** en la base (donde se rearma) no gasta; al ralentí (o rodando) el 40 % de eso; crece con la velocidad (Apache: con su velocidad horizontal; aviones: con la velocidad respecto a la máxima) y el postquemador suma hasta otro 100 %.
+- **Consumo:** en la base (donde se rearma) no gasta; al ralentí (o rodando) el 40 % de eso; crece con la potencia (Apache: con su velocidad horizontal; aviones: con la palanca de gases, no con la velocidad, así que picar no gasta más) y el postquemador suma hasta otro 100 %.
 - **Autonomía:** el combustible que queda dividido por el gasto actual, suavizado (sigue los cambios de gas en ~1 s); se muestra en el panel (§13.1) y en la línea de datos del móvil (§15.3).
 - **Avisos:**
   - Por debajo del **25 %**: «COMBUSTIBLE BAJO · VUELVE A LA BASE» en amarillo y un pitido cada 4 s.
@@ -928,7 +931,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud, velocidad, brújula, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 20 m (40 m en el A-10, 100 m en el F-14) y flecha de ascenso o descenso.
-  - Velocímetro de 270° con aguja (km/h).
+  - Velocímetro de 270° con aguja (km/h); en los aviones, con marcas de despegue (amarilla) y aterrizaje (verde).
   - **Los km/h que se muestran están a escala:** las aeronaves van más despacio que las reales (el mundo es pequeño), así que el número es la velocidad del juego en m/s × 3,6 × **2,5** (Apache y A-10) o × **4** (F-14). Así la máxima marca unos 290 km/h el Apache, 630 el A-10 y 1370 el F-14. La misma escala se usa en los avisos de despegue y aterrizaje y en la velocidad de la cámara del blanco; la física no cambia.
   - Brújula: rosa con el norte arriba (o girando con la cámara orientada), flecha del rumbo y marca azul del objetivo preferente.
   - **Horizonte artificial:**
@@ -937,7 +940,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Escala de alabeo con índice (0°, ±30°, ±60°) y el símbolo del avión fijo.
   - **Tren:** recuadro estrecho (el ancho del de combustible) a la derecha de los gases con «TREN», tres luces pequeñas en el sitio de las ruedas (morro arriba, principales abajo) y el estado: **ABAJO** en verde (luces y borde verdes), **ARRIBA** en gris (luces apagadas), **↓** / **↑** en ámbar parpadeando mientras baja o sube; con el aviso de tren arriba en la aproximación, ARRIBA y todo en rojo parpadeando. El Apache tiene tren fijo: siempre en verde con **FIJO**.
   - **Combustible (las tres):** recuadro estrecho **en el mismo sitio en las tres aeronaves**, justo a la derecha de la brújula (antes del horizonte, los gases y el tren), con «COMB», una barra vertical con lo que queda, una raya en la reserva (25 %), el porcentaje y, debajo, la **autonomía**: el tiempo de vuelo que queda gastando como ahora (min:s; «--:--» en la base). Todo verde, ámbar por debajo del 25 % y rojo parpadeando por debajo del 10 %.
-  - **Gases y postquemador:** rotulado «POT» (potencia, para no confundirlo con el combustible); barra de velocidad de 0 a la máxima con postquemador (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde), máxima sin postquemador (blanca) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador. En el Apache la barra es su velocidad horizontal (de 0 a la máxima) y la palanca el avance pedido (W/S), sin marcas de despegue ni aterrizaje y sin «AB».
+  - **Gases y postquemador:** rotulado «POT» (potencia, para no confundirlo con el combustible); en los aviones, la barra es la palanca de gases (de ralentí a fondo; naranja con el postquemador) con una flecha a su altura, no la velocidad: subir o picar no la mueve; con el motor dañado, raya roja en la potencia que da; «AB» encendido en naranja con el postquemador. En el Apache la barra es su velocidad horizontal (de 0 a la máxima) y la flecha el avance pedido (W/S; en medio mantiene), sin «AB».
 - **Disposición del armamento y daños** (lienzo 2D, en lugar de las antiguas fichas y del blindaje):
   - La aeronave en planta, un solo esquema para las dos cosas:
     - **Daño por zonas** (§5.4): cada zona rellena y perfilada de verde a amarillo y rojo según su daño; la destruida parpadea y la alcanzada destella en blanco. En el Apache, el rotor es un aro discontinuo.
@@ -1080,8 +1083,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Apache: avanzar · aviones: bajar el morro | W | Vuelo |
 | Apache: frenar · aviones: subir el morro | S | Vuelo |
 | Girar a la izquierda / derecha | A / D | Vuelo |
-| Apache: subir · aviones: acelerar | R | Vuelo |
-| Apache: bajar · aviones: frenar | F | Vuelo |
+| Apache: subir · aviones: más gas | R | Vuelo |
+| Apache: bajar · aviones: menos gas (y frenar en pista) | F | Vuelo |
 | Apache: desplazarse · aviones: tonel (izquierda / derecha) | Q / E | Vuelo |
 | Control manual: nivelar o estabilizar | L | Vuelo |
 | Foco y luces de navegación | H | Vuelo |

@@ -145,6 +145,20 @@ function drawInstruments(alt, speed, hdg) {
     const a = a0 + (sweep * i) / 6;
     ctx.fillRect(sx + Math.cos(a) * (r - 10) - 1, sy + Math.sin(a) * (r - 10) - 1, 2, 2);
   }
+  // aviones: marcas de despegue (amarilla) y de aterrizaje (verde) en el arco
+  if (PLANE)
+    for (const [v, col] of [
+      [ROTATE_SPEED, C.yel],
+      [LAND_SPEED, C.grn],
+    ]) {
+      const a = a0 + sweep * Math.min(1, v / (P.maxSpeed * (1 + AB_BOOST)));
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(sx + Math.cos(a) * (r - 4), sy + Math.sin(a) * (r - 4));
+      ctx.lineTo(sx + Math.cos(a) * (r + 4), sy + Math.sin(a) * (r + 4));
+      ctx.stroke();
+    }
   const na = a0 + sweep * sf;
   ctx.strokeStyle = C.txt;
   ctx.lineWidth = 2;

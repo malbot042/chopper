@@ -853,6 +853,7 @@ function handOver() {
       if (PLANE) {
         S.onGround = f.phase === 'roll';
         S.speed = S.onGround ? f.speed : Math.max(f.speed, P.minSpeed);
+        S.throttle = null; // la palanca que mantiene esa velocidad (stepPlane)
         S.vy = 0;
         if (S.onGround) S.pos.y = RW.y + 1.1;
         resetGear();
