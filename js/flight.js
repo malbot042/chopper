@@ -12,7 +12,7 @@ const P = F14
   ? // F-14: rápido, ágil y alto; necesita más carrera para despegar y aterriza más rápido
     { accel: 30, minSpeed: 36, maxSpeed: 95, yawMax: 1.0, climbMax: 45, minAlt: 3, maxAlt: 520, rotate: 38, land: 52 }
   : AIRCRAFT === 'a10'
-    ? { accel: 22, minSpeed: 24, maxSpeed: 70, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 90 }
+    ? { accel: 22, minSpeed: 24, maxSpeed: 70, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 200 }
     : {
         accel: 40,
         maxSpeed: 32,
@@ -25,7 +25,7 @@ const P = F14
         climb: 32,
         climbMax: 11,
         minAlt: 1.5,
-        maxAlt: 60,
+        maxAlt: 120,
       };
 // los aviones, en la cabecera de la pista (o a popa en la cubierta del portaaviones); el Apache, en el helipuerto
 const START = PLANE
@@ -390,6 +390,11 @@ function heliHold(dt) {
 // postquemador encendido del todo (ab.k = 1): velocidad máxima +30 % en el F-14 y +20 % en el A-10, y
 // aceleración +50 %; al apagarlo, el avión vuelve poco a poco a su máxima
 const AB_BOOST = F14 ? 0.3 : PLANE ? 0.2 : 0;
+// energía en vuelo: deceleración por gravedad (m/s² × seno de la trayectoria), cuánto baja o sube el tope
+// de velocidad con la pendiente y cuánto puede pasarse de él picando
+const ENERGY_G = 14,
+  ENERGY_CAP = 0.5,
+  DIVE_MAX = 0.3;
 // gas pedido (−1…1) en este paso: en los aviones, la velocidad (el postquemador lo sigue, afterburnerStep,
 // aircraft.js); en el Apache, el avance. Lo muestra la palanca del panel (drawThrottle, sensors.js)
 let throttleIn = 0;
@@ -432,13 +437,17 @@ function stepPlane(dt) {
 
   // con el tren abajo, más resistencia; con el postquemador, más velocidad máxima y más aceleración
   const vmax = P.maxSpeed * engine() * (1 - 0.25 * gear.k) * (1 + AB_BOOST * ab.k);
-  if (S.fuel > 0)
-    S.speed = THREE.MathUtils.clamp(
-      S.speed + thr * P.accel * engine() * (1 + 0.5 * ab.k) * dt,
-      P.minSpeed,
-      Math.max(P.minSpeed, vmax, S.speed - 6 * dt), // por encima del tope (al apagarlo) pierde 6 m/s² hasta él
-    );
-  else S.speed = Math.max(P.minSpeed, S.speed - (thr < 0 ? P.accel : 3) * dt); // sin motor: pierde velocidad poco a poco (F frena)
+  // energía: subir cuesta velocidad y picar la da (la gravedad a lo largo de la trayectoria), y el tope
+  // de velocidad baja al subir y sube al picar
+  const slope = THREE.MathUtils.clamp(S.vy / Math.max(S.speed, 1), -1, 1), // seno de la trayectoria
+    grav = -ENERGY_G * slope,
+    vcap = Math.max(P.minSpeed, vmax * Math.min(1 + DIVE_MAX, 1 - ENERGY_CAP * slope)),
+    over = S.speed > vcap,
+    thrust = S.fuel > 0 ? thr * P.accel * engine() * (1 + 0.5 * ab.k) : thr < 0 ? -P.accel : -3; // sin motor: F frena
+  // por encima del tope (al apagar el postquemador, al dejar de picar o al empezar a subir) frena hasta él
+  let v = S.speed + ((over ? Math.min(thrust, 0) - 2 - 0.3 * (S.speed - vcap) : thrust) + grav) * dt;
+  if (!over) v = Math.min(v, vcap);
+  S.speed = Math.max(P.minSpeed, v);
   // fuera de la zona de operaciones, vira solo hacia el centro
   const edge = WORLD / 2 - 70;
   outOfZone = Math.abs(S.pos.x) > edge || Math.abs(S.pos.z) > edge;
@@ -477,7 +486,9 @@ function stepPlane(dt) {
   fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
   right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
   S.vel.copy(fwd).multiplyScalar(S.speed);
-  const wantVy = (lift > 0 ? lift * engine() : lift) * P.climbMax;
+  // lento, sube peor: a la velocidad mínima solo el 40 % del ascenso máximo
+  const climbK = THREE.MathUtils.clamp((S.speed - 0.8 * P.minSpeed) / (0.5 * P.minSpeed), 0, 1);
+  const wantVy = (lift > 0 ? lift * engine() * climbK : lift) * P.climbMax;
   S.vy = THREE.MathUtils.damp(S.vy, S.fuel > 0 ? wantVy : Math.min(wantVy, -4), 2.5, dt); // sin combustible, planea
 
   const next = S.pos.clone().addScaledVector(S.vel, dt);

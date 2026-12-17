@@ -176,6 +176,13 @@ const HELP = () =>
           `The FUEL gauge on the panel shows what is left: about 9 minutes on the Apache, 8 on the A-10 and 6 on the F-14 at full power (less at idle; the afterburner burns more). Below 25 % a warning sounds; below 10 % it blinks red. Out of fuel, the Apache autorotates and the jets glide: reach the runway with the gear down. You refuel at base along with rearming.`,
           false,
         ],
+        [
+          'Energía',
+          'Energy',
+          'En los aviones, subir cuesta velocidad y picar la da: tras una subida larga vas más lento, y en un picado puedes pasar de la velocidad máxima. Despacio, el avión sube peor.',
+          'On the jets, climbing costs speed and diving gives it: after a long climb you are slower, and in a dive you can exceed top speed. When slow, the jet climbs less.',
+          false,
+        ],
       ],
     ],
     [

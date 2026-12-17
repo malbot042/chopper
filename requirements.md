@@ -281,7 +281,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Encendido:** con el gas (**R**, la barra + en táctil o el eje del mando), también rodando por la pista; al soltarlo se apaga en menos de un segundo.
   - Intensidad 0–1 que sigue al gas (sube rápido, baja más despacio).
   - La llama tiembla: largo y opacidad cambian al azar en cada fotograma.
-- **Efecto:** con el postquemador del todo encendido, la velocidad máxima sube un **30 % en el F-14** (95 → 123,5 m/s) y un **20 % en el A-10** (70 → 84 m/s), y la aceleración un 50 %; en proporción a su intensidad. Al apagarlo, el avión pierde 6 m/s² hasta volver a su máxima. Gasta más combustible (§5.5).
+- **Efecto:** con el postquemador del todo encendido, la velocidad máxima sube un **30 % en el F-14** (95 → 123,5 m/s) y un **20 % en el A-10** (70 → 84 m/s), y la aceleración un 50 %; en proporción a su intensidad. Al apagarlo, el avión frena hasta volver a su máxima (ver la energía en el vuelo de los aviones). Gasta más combustible (§5.5).
 - **Sonido:** el tono del reactor sube con la intensidad del postquemador.
 - Solo en la aeronave que pilotas (ni en la pareja ni en las que vuelven solas a la base).
 
@@ -298,7 +298,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Rozamiento 1,2/s.
   - Giro: máximo 1,05 rad/s, con inercia (entra a 1,3/s y sale a 2/s).
   - Ascenso: aceleración 32, máximo 11 m/s.
-  - Altura mínima 1,5 m sobre el suelo o un obstáculo; techo 60 m.
+  - Altura mínima 1,5 m sobre el suelo o un obstáculo; techo 120 m.
 - **Mandos:** W/S avanza o frena, A/D gira, Q/E se desplaza de lado y R/F (o AvPág/RePág) sube o baja.
 - **Integración:** la velocidad se calcula en ejes locales, con límite por eje.
 - **Viento:** deriva con él cuando no está posado (0,12 × viento).
@@ -318,11 +318,16 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Velocidad mínima / máxima en vuelo | 24 / 70 m/s | 36 / 95 m/s |
 | Giro máximo | 0,7 rad/s | 1,0 rad/s (×0,9 + 0,25 × ala abierta) |
 | Ascenso máximo | 16 m/s | 45 m/s |
-| Techo | 90 m | 520 m |
+| Techo | 200 m | 520 m |
 | Velocidad de rotación (despegue) | 28 m/s | 38 m/s |
 | Velocidad máxima para aterrizar | 42 m/s | 52 m/s |
 
 - **Mandos:** W baja el morro y S lo sube (como una palanca), R/F acelera o frena, y A/D vira con alabeo (máximo unos 65°).
+- **Energía:** subir cuesta velocidad y picar la da.
+  - Aceleración extra de −14 m/s² × seno de la trayectoria (velocidad vertical / velocidad): frena al subir y acelera al picar, también sin gas.
+  - El tope de velocidad se multiplica por 1 − 0,5 × ese seno: baja al subir y, picando, puede pasar de la máxima (hasta ×1,3).
+  - Por encima del tope frena 2 m/s² + 0,3 × el exceso, hasta él.
+  - Lento sube peor: el ascenso máximo va del 40 % a la velocidad mínima al 100 % a 1,3 × la mínima.
 - **En pista:**
   - Rodaje: gas suave (+9 m/s²), freno fuerte (−16 m/s²) y dirección por la rueda de morro.
   - Salirse de la pista rodando (o caer por la borda en el portaaviones) causa «SALIDA DE PISTA» y destruye la aeronave.
@@ -393,7 +398,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - En la base no hay aviso.
 - **Sin combustible** (tres pitidos): el motor se para.
   - Apache: autorrotación, como sin blindaje (§5.4), con «¡SIN COMBUSTIBLE! AUTORROTACIÓN · POSA EL APACHE DESPACIO».
-  - Aviones: no aceleran (pierden 3 m/s² hasta la mínima; F frena), no suben y planean bajando a 4 m/s, sin postquemador; aviso «SIN COMBUSTIBLE · PLANEA HASTA LA PISTA» (con «G BAJA EL TREN» si está arriba). Aterrizan con normalidad; tocar el suelo fuera de la pista destruye el avión («SIN COMBUSTIBLE · AVIÓN PERDIDO»). En la pista no ruedan con gas.
+  - Aviones: no aceleran (pierden 3 m/s² hasta la mínima, menos lo que dan la bajada o un picado; F frena), no suben y planean bajando a 4 m/s, sin postquemador; aviso «SIN COMBUSTIBLE · PLANEA HASTA LA PISTA» (con «G BAJA EL TREN» si está arriba). Aterrizan con normalidad; tocar el suelo fuera de la pista destruye el avión («SIN COMBUSTIBLE · AVIÓN PERDIDO»). En la pista no ruedan con gas.
 - **Repostaje:** en la base, con el rearme (§6.2).
 - **Relevo (T):** la aeronave retomada en vuelo conserva su combustible.
 
@@ -922,7 +927,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`KMH`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud, velocidad, brújula, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
-  - Cinta de altitud con marcas cada 10 m y flecha de ascenso o descenso.
+  - Cinta de altitud con marcas cada 20 m (40 m en el A-10, 100 m en el F-14) y flecha de ascenso o descenso.
   - Velocímetro de 270° con aguja (km/h).
   - **Los km/h que se muestran están a escala:** las aeronaves van más despacio que las reales (el mundo es pequeño), así que el número es la velocidad del juego en m/s × 3,6 × **2,5** (Apache y A-10) o × **4** (F-14). Así la máxima marca unos 290 km/h el Apache, 630 el A-10 y 1370 el F-14. La misma escala se usa en los avisos de despegue y aterrizaje y en la velocidad de la cámara del blanco; la física no cambia.
   - Brújula: rosa con el norte arriba (o girando con la cámara orientada), flecha del rumbo y marca azul del objetivo preferente.
