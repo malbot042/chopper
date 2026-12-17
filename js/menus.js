@@ -213,8 +213,8 @@ const HELP = () =>
         [
           'Misiles SAM',
           'SAM missiles',
-          `Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (${keyLabel('flares')})</b> o esquiva con un giro brusco. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.`,
-          `Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.`,
+          `Las lanzaderas disparan misiles que te persiguen: suelta <b>bengalas (${keyLabel('flares')})</b> o esquiva con un giro brusco. <b>Volar bajo</b> ayuda: por debajo de 20 m el radar te ve más tarde y de más cerca, los edificios y árboles te esconden y los misiles que te persiguen pueden perderte; a 5 m o menos del suelo no te ve. Los <b>helicópteros</b> enemigos patrullan y te rodean al verte. Los <b>convoyes</b> recorren su ruta.`,
+          `Launchers fire missiles that chase you: drop <b>flares (${keyLabel('flares')})</b> or break hard. <b>Flying low</b> helps: below 20 m the radar sees you later and closer, buildings and trees hide you and missiles chasing you may lose you; at 5 m or less above the ground it can't see you. Enemy <b>helicopters</b> patrol and circle you once they spot you. <b>Convoys</b> follow their route.`,
           false,
         ],
       ],

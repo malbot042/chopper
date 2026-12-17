@@ -198,6 +198,33 @@ function heliStep(t, dt, dist, yawTo, safe) {
   }
 }
 
+// ---- Vuelo bajo frente a radares y misiles ----
+// → requirements.md §7.1 Unidades de tierra · §7.2 Misiles enemigos y bengalas
+// 1) Ocultación: un obstáculo (edificio, árbol…) entre la lanzadera y la aeronave le corta la vista.
+// 2) Ecos del suelo: por debajo de LOW_AGL el radar ve peor: el alcance baja hasta la mitad (a 5 m)
+//    y tarda más en fijar (hasta LOCK_LOW s); a 5 m o menos no te ve.
+// 3) Los misiles que te persiguen pierden el blanco con probabilidad LOST_RATE/s × lo bajo que vas
+//    (por debajo de LOW_AGL, más cuanto más cerca del suelo).
+const LOW_AGL = 20,
+  LOCK_LOW = 2.5,
+  LOST_RATE = 0.2;
+const playerAgl = () => S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0);
+// 0 a LOW_AGL o más, 1 pegado al suelo (a 5 m)
+const lowK = () => THREE.MathUtils.clamp((LOW_AGL - playerAgl()) / (LOW_AGL - 5), 0, 1);
+// ¿hay algún obstáculo más alto que la línea entre p (a la altura h) y la aeronave? Muestras cada 6 m,
+// sin contar los primeros 8 m (la propia lanzadera) ni los últimos 4
+function lineOfSight(p, h) {
+  const dx = S.pos.x - p.x,
+    dz = S.pos.z - p.z,
+    d = Math.hypot(dx, dz);
+  for (let s = 8; s < d - 4; s += 6) {
+    const k = s / d,
+      top = obstacleAt(p.x + dx * k, p.z + dz * k, 0)?.h ?? 0;
+    if (top > h + (S.pos.y - h) * k) return false;
+  }
+  return true;
+}
+
 // ---- Misiles SAM y bengalas ----
 // → requirements.md §7.2 Misiles enemigos y bengalas
 const samMissiles = [],
@@ -292,6 +319,8 @@ function samStep(dt) {
       if (fl.length && Math.random() < 0.95) m.decoy = fl[fl.length - 1];
       else if (Math.random() < 0.35) m.lost = true;
     }
+    // vuelo bajo: los ecos del suelo pueden hacerle perder el blanco (no a los que van a por el Black Hawk)
+    if (!m.tgt && tp && !m.decoy && !m.lost && Math.random() < LOST_RATE * lowK() * dt) m.lost = true;
     const goal = m.decoy ? m.decoy.pos : m.lost ? null : tp;
     if (goal) m.dir.lerp(_v.copy(goal).sub(m.pos).normalize(), Math.min(1, (m.turn ?? 1.9) * dt)).normalize();
     m.pos.addScaledVector(m.dir, m.speed * dt);
@@ -344,8 +373,15 @@ function enemiesStep(dt) {
     if (safe && t.kind !== 'soldado') continue;
 
     if (t.kind === 'sam') {
-      // gira el raíl hacia la aeronave y lanza un misil cada pocos segundos si la tiene a tiro
-      const inRange = !S.dead && dist3 < 480 * nightSight().r && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > 5;
+      // gira el raíl hacia la aeronave y lanza un misil cada pocos segundos si la tiene a tiro: a más de 5 m
+      // del suelo, sin obstáculos en medio (se mira cada 0,25 s) y, volando bajo, más cerca y tras fijarla
+      const low = lowK();
+      if ((t.losT = (t.losT ?? 0) - dt) <= 0 && dist3 < 480) {
+        t.losT = 0.25;
+        t.los = lineOfSight(gp, gp.y + 3); // el raíl, 3 m sobre la lanzadera
+      }
+      const inRange = !S.dead && playerAgl() > 5 && t.los && dist3 < 480 * nightSight().r * (1 - 0.5 * low);
+      t.lock = inRange ? (t.lock ?? 0) + dt : 0;
       t.dish.rotation.y += dt * 2.5;
       t.launcher.rotation.y = angleTo(t.launcher.rotation.y, inRange ? yawTo - t.group.rotation.y : 0, 1.2 * dt);
       t.rail.rotation.x = THREE.MathUtils.damp(
@@ -361,7 +397,13 @@ function enemiesStep(dt) {
       if (inRange) {
         threat = true;
         const ready = t.missiles.find(m => m.visible);
-        if ((t.fireCd -= dt) <= 0 && ready && angleDiff(t.launcher.rotation.y, yawTo - t.group.rotation.y) < 0.2) {
+        t.fireCd -= dt;
+        if (
+          t.fireCd <= 0 &&
+          t.lock >= LOCK_LOW * low &&
+          ready &&
+          angleDiff(t.launcher.rotation.y, yawTo - t.group.rotation.y) < 0.2
+        ) {
           launchSam(ready);
           t.fireCd = (8 + Math.random() * 4) * D().sam;
         }

@@ -312,6 +312,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 5.2 Aviones (A-10 y F-14)
 
 > Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_TIME`, `THR_RATE`)
+
 | | A-10 | F-14 |
 |---|---|---|
 | Aceleración | 22 | 30 |
@@ -488,7 +489,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 7.1 Unidades de tierra
 
-> Código: `js/enemies.js`, `js/secondary.js`, `js/targets.js`, `js/weapons.js` (`simTick`)
+> Código: `js/enemies.js` (`LOW_AGL`), `js/secondary.js`, `js/targets.js`, `js/weapons.js` (`simTick`)
 - **Modelos:**
   - Construidos con muchas piezas pequeñas.
   - Las piezas fijas se funden en una malla por material y por grupo móvil (casco, torreta, cañones) para reducir las llamadas de dibujo.
@@ -499,7 +500,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Tanque | 160 | Casco, glacis, cadenas con ruedas, torreta con cesta, cúpula, ametralladora, lanzafumígenos, antena y cañón con freno de boca. **Solo te alcanza si vuelas por debajo de 14 m** y a menos de 75 m. Proyectil de 14 de daño a 95 m/s, cada 4,5–6,5 s. |
 | Camión | 50 | Cabina, capó, caja con lona y arcos, depósitos, rueda de repuesto. Algunos circulan por la carretera (9 m/s, en los dos sentidos) o en convoy por una ruta recta de ida y vuelta. |
 | Antiaéreo | 110 | Autopropulsado con 4 cañones y radar giratorio. Alcance de 70 m, o **115 m con su radar en pie**. Ráfagas de 9 disparos (3 de daño); dispersión 0,09 (0,03 guiado). |
-| Lanzadera SAM | 120 | Camión con raíl de 2 misiles que gira y se eleva, gatos estabilizadores y radar de guiado. Alcance de 480 m si vuelas a más de 5 m del suelo; lanza cada 8–12 s; recarga los dos misiles a los 18 s. |
+| Lanzadera SAM | 120 | Camión con raíl de 2 misiles que gira y se eleva, gatos estabilizadores y radar de guiado. Alcance de 480 m si vuelas a más de 5 m del suelo y sin obstáculos en medio (menos volando bajo, §7.2); lanza cada 8–12 s; recarga los dos misiles a los 18 s. |
 | Soldado | 10 | Algo exagerado para verse desde el aire. Patrulla cerca de su posición (1,6 m/s) y dispara si estás a menos de 48 m (1 de daño, cada 1,2–3,4 s). Al morir cae al suelo. |
 | Helicóptero | 90 | Fuselaje, cabina, motores, botalón, alas cortas con cohetes, patines y cañón de morro; rotor y rotor de cola giratorios. Patrulla en círculo de 140 m; si te ve a menos de 320 m te rodea a 110 m (al menos a 18 m y 6 m por encima de ti) y dispara ráfagas de 7 disparos a menos de 230 m, cada 3–5 s. Al derribarlo cae y arde. |
 | Cuartel | 280 | Nave con tejado, puerta, sacos terreros y bandera; es un obstáculo. |
@@ -522,7 +523,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 7.2 Misiles enemigos y bengalas
 
-> Código: `js/enemies.js` (`samMissiles`)
+> Código: `js/enemies.js` (`LOW_AGL`, `samMissiles`)
 - **Misil SAM:**
   - Sale a 30 m/s y acelera hasta 110 m/s.
   - Gira 1,9/s; vida 11 s; daño 32.
@@ -535,6 +536,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Un par por pulsación, cada 0,45 s como mínimo; duran 3,2 s.
   - Cada misil a menos de 900 m se desvía con la probabilidad de la dificultad (95 %, 85 % o 70 %).
 - **En táctil las bengalas salen solas:** una tanda con el misil a 480 m y otra a 220 m.
+- **Vuelo bajo** (cuenta la altura sobre el suelo o el obstáculo que tengas debajo):
+  - **Ocultación:** un obstáculo (edificio, árbol, barco…) más alto que la línea entre el raíl de la lanzadera (3 m sobre ella) y la aeronave le corta la vista: ni te sigue ni dispara. Se comprueba cada 0,25 s, con muestras cada 6 m, a menos de 480 m.
+  - **Ecos del suelo:** por debajo de 20 m el radar ve peor, en proporción hasta 5 m: el alcance baja hasta la mitad (240 m) y, para lanzar, tiene que tenerte a tiro seguido hasta 2,5 s. A 5 m o menos no te ve.
+  - **Misiles que te persiguen** (de las lanzaderas y de los cazas): por debajo de 20 m pueden perder el blanco, con una probabilidad de hasta el 20 % por segundo pegado al suelo (en proporción entre 20 y 5 m). Se suma a las bengalas y al tonel. No afecta a los que van a por el Black Hawk.
 
 ### 7.3 Cazas enemigos (Sukhoi)
 

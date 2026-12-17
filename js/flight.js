@@ -188,7 +188,7 @@ function step(dt) {
 }
 
 // → requirements.md §5.2 Aviones (A-10 y F-14)
-// A-10: S/W subir/bajar, R/F acelerar/reducir, A/D viraje con alabeo.
+// A-10 y F-14: S/W subir/bajar, R/F mover la palanca de gases (THR_RATE), A/D viraje con alabeo.
 // Despega y aterriza en la pista: parte de parado, rueda hasta la velocidad de rotación y sube;
 // para aterrizar, baja sobre la pista despacio, toca tierra y frena hasta pararse.
 const GEAR_Y = 1.1,
@@ -389,7 +389,7 @@ function heliHold(dt) {
 }
 // → requirements.md §4.6 Postquemador (A-10 y F-14)
 // postquemador encendido del todo (ab.k = 1): velocidad máxima +30 % en el F-14 y +20 % en el A-10, y
-// aceleración +50 %; al apagarlo, el avión vuelve poco a poco a su máxima
+// aceleración +50 %; se enciende con R y la palanca a fondo (abIn); al apagarlo, vuelve poco a poco a su máxima
 const AB_BOOST = F14 ? 0.3 : PLANE ? 0.2 : 0;
 // → requirements.md §5.2 Aviones (A-10 y F-14)
 // Gas y velocidad son cosas distintas: R/F mueven la palanca (S.throttle, 0–1, THR_RATE por segundo) y
