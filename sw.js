@@ -2,13 +2,14 @@
 // Responde desde la caché al instante y, si hay red, la actualiza por detrás: los cambios publicados
 // se ven en la siguiente visita. VERSION y FILES los pone tools/sw-version.mjs en cada commit.
 // → requirements.md §19 Sin conexión e instalación
-const VERSION = 'apache-a10-22de8bccc2';
+const VERSION = 'apache-a10-1411369be0';
 const FILES = [
   './',
   'index.html',
   'favicon.ico',
   'icons/icon.svg',
   'icons/apple-touch-icon.png',
+  'main.css',
   'vendor/three.min.js',
   'js/boot.js',
   'js/core.js',
