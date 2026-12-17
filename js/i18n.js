@@ -90,6 +90,8 @@ const EN = {
   'ATAQUE AÉREO ARCADE': 'ARCADE AIR STRIKE',
   '↑ ↓ elegir · ← → ajustar · Enter aceptar · Esc volver': '↑ ↓ select · ← → adjust · Enter accept · Esc back',
   FUEGO: 'FIRE',
+  ARMA: 'WEAPON',
+  CAÑÓN: 'CANNON',
   // ajustes
   BAJA: 'LOW',
   MEDIA: 'MEDIUM',
@@ -269,9 +271,6 @@ const EN = {
   TREN: 'GEAR',
   ABAJO: 'DOWN',
   ARRIBA: 'UP',
-  BAJANDO: 'LOWERING',
-  SUBIENDO: 'RAISING',
-  '¡ARRIBA!': 'UP!',
   'TREN BLOQUEADO EN TIERRA': 'GEAR LOCKED ON THE GROUND',
   'BAJANDO EL TREN': 'GEAR DOWN',
   'SUBIENDO EL TREN': 'GEAR UP',

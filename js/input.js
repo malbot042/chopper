@@ -251,7 +251,10 @@ const touchEl = document.getElementById('touch'),
   altKnob = altEl.querySelector('.knob');
 // en el A-10 la barra es la velocidad: + y − en vez de ▲ ▼
 if (PLANE) [altEl.querySelector('.up').textContent, altEl.querySelector('.dn').textContent] = ['+', '−'];
-const enableTouch = () => document.body.classList.add('touch');
+const enableTouch = () => {
+  document.body.classList.add('touch');
+  dispatchEvent(new Event('resize')); // el panel desaparece y los mandos se recolocan (fitPanel, hud.js)
+};
 if (matchMedia('(pointer: coarse)').matches) enableTouch();
 addEventListener('touchstart', enableTouch, { passive: true, once: true });
 let stickId = null;

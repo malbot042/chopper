@@ -252,7 +252,7 @@ function drawRadar() {
 
 // ================================================================ GASES Y POSTQUEMADOR (aviones)
 // → requirements.md §13.1 Panel inferior
-// Barra de velocidad entre 0 y la máxima, con las marcas de despegue (amarilla), aterrizaje (verde) y,
+// Barra de velocidad entre 0 y la máxima con postquemador, con las marcas de despegue (amarilla), aterrizaje (verde), máxima sin postquemador (blanca) y,
 // con el motor dañado, el tope de potencia (rojo); a su izquierda la palanca: arriba acelera (R), abajo
 // frena (F), en medio mantiene. «AB» en naranja con el postquemador.
 function drawThrottle(ctx, x, h) {
@@ -260,7 +260,8 @@ function drawThrottle(ctx, x, h) {
     bot = h - 16,
     H = bot - top,
     bx = x + 12,
-    yAt = v => bot - (H * Math.min(v, P.maxSpeed)) / P.maxSpeed;
+    vTop = P.maxSpeed * (1 + AB_BOOST), // la escala llega a la máxima con postquemador
+    yAt = v => bot - (H * Math.min(v, vTop)) / vTop;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '8px ui-monospace, monospace';
@@ -277,6 +278,7 @@ function drawThrottle(ctx, x, h) {
   };
   mark(ROTATE_SPEED, C.yel);
   mark(LAND_SPEED, C.grn);
+  mark(P.maxSpeed, C.txt); // máxima sin postquemador: por encima, solo con él
   if (engine() < 1) mark(P.maxSpeed * engine(), C.red);
   // palanca: a la altura del gas pedido
   const ly = top + H / 2 - (throttleIn * H) / 2;
@@ -340,11 +342,12 @@ function drawFuelGauge(ctx, x, h) {
 
 // ================================================================ TREN DE ATERRIZAJE (aviones)
 // → requirements.md §13.1 Panel inferior
-// Recuadro propio a la derecha de los gases: «TREN», tres luces en el sitio de las ruedas (morro arriba,
-// principales abajo) y el estado escrito: ABAJO en verde, ARRIBA en gris, BAJANDO / SUBIENDO en ámbar
-// parpadeando; con el aviso de tren arriba en la aproximación, todo en rojo parpadeando.
+// Recuadro estrecho (el ancho del de combustible) a la derecha de los gases: «TREN», tres luces pequeñas
+// en el sitio de las ruedas (morro arriba, principales abajo) y el estado: ABAJO en verde, ARRIBA en
+// gris, ↓ / ↑ en ámbar parpadeando mientras se mueve; con el aviso de tren arriba en la aproximación,
+// ARRIBA y todo en rojo parpadeando.
 function drawGearPanel(ctx, x, h) {
-  const w = 50,
+  const w = 34,
     blink = Math.sin(performance.now() / 120) > 0,
     warn = gearWarning(),
     moving = gear.k > 0 && gear.k < 1,
@@ -359,31 +362,27 @@ function drawGearPanel(ctx, x, h) {
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = 'bold 9px ui-monospace, monospace';
+  ctx.font = 'bold 8px ui-monospace, monospace';
   ctx.fillStyle = C.dim;
-  ctx.fillText(tr('TREN'), x + w / 2, 14);
+  ctx.fillText(tr('TREN'), x + w / 2, 13);
   // las tres ruedas: morro arriba, principales abajo
   const cx = x + w / 2,
-    cy = h / 2 + 2;
+    cy = h / 2;
   for (const [dx, dy] of [
-    [0, -11],
-    [-11, 7],
-    [11, 7],
+    [0, -7],
+    [-7, 5],
+    [7, 5],
   ]) {
     ctx.beginPath();
-    ctx.arc(cx + dx, cy + dy, 5, 0, 7);
+    ctx.arc(cx + dx, cy + dy, 3.5, 0, 7);
     ctx.fillStyle = lit ? col : 'rgba(0,0,0,.55)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.25)';
     ctx.stroke();
   }
-  ctx.font = 'bold 9px ui-monospace, monospace';
-  ctx.fillStyle = warn && !blink ? 'rgba(255,90,74,.4)' : col;
-  ctx.fillText(
-    tr(warn ? '¡ARRIBA!' : gear.k >= 1 ? 'ABAJO' : moving ? (gear.down ? 'BAJANDO' : 'SUBIENDO') : 'ARRIBA'),
-    cx,
-    h - 15,
-  );
+  ctx.font = 'bold 8px ui-monospace, monospace';
+  ctx.fillStyle = col;
+  ctx.fillText(warn || gear.k <= 0 ? tr('ARRIBA') : gear.k >= 1 ? tr('ABAJO') : gear.down ? '↓' : '↑', cx, h - 12);
 }
 
 // ================================================================ VIENTO (en el minimapa)

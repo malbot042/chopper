@@ -26,7 +26,7 @@ function hiDPI(canvas) {
 }
 
 // --- instrumentos: cinta de altitud, velocímetro y brújula ---
-$('inst').width = PLANE ? 458 : 284; // las tres: combustible tras la brújula; los aviones, además, horizonte, gases y tren
+$('inst').width = PLANE ? 442 : 284; // las tres: combustible tras la brújula; los aviones, además, horizonte, gases y tren
 const inst = hiDPI($('inst'));
 // horizonte artificial (aviones): cielo y tierra que giran con el alabeo y se desplazan con el
 // cabeceo, escala de alabeo arriba (0°, ±30°, ±60°) con su índice y el símbolo fijo del avión
@@ -137,7 +137,7 @@ function drawInstruments(alt, speed, hdg) {
     r = 38,
     a0 = Math.PI * 0.75,
     sweep = Math.PI * 1.5;
-  const sf = Math.min(1, speed / (P.maxSpeed * KMH));
+  const sf = Math.min(1, speed / (P.maxSpeed * (1 + AB_BOOST) * KMH));
   arc(ctx, sx, sy, r, a0, a0 + sweep, 'rgba(0,0,0,.45)', 7);
   arc(ctx, sx, sy, r, a0, a0 + sweep * sf, C.yel, 7);
   ctx.fillStyle = C.dim;
@@ -613,6 +613,17 @@ function drawToast() {
 // --- el panel se encoge para caber siempre en la ventana ---
 const panelEl = $('panel');
 function fitPanel() {
+  if (document.body.classList.contains('touch')) {
+    // (isTouch, de menus.js, aún no existe cuando esto se ejecuta al cargar)
+    // móvil: sin panel (línea de datos, drawMobileHud); los mandos bajan hasta justo encima de ella
+    for (const [k, v] of [
+      ['--panelH', '40px'], // por encima de la línea de datos
+      ['--panelR', '16px'],
+      ['--panelL', '18px'],
+    ])
+      document.body.style.setProperty(k, v);
+    return;
+  }
   panelEl.style.transform = 'translateX(-50%)';
   const s = Math.min(1, (innerWidth - 16) / panelEl.offsetWidth, (innerHeight * 0.26) / panelEl.offsetHeight);
   panelEl.style.transform = `translateX(-50%) scale(${s})`;
@@ -625,6 +636,29 @@ function fitPanel() {
 addEventListener('resize', fitPanel);
 fitPanel();
 
+// ---- móvil: solo una línea de datos ----
+// → requirements.md §15.3 Pantalla táctil
+// En pantallas táctiles no hay panel: abajo y centrada, una línea con la velocidad, la altura, el
+// combustible y la integridad (ámbar y rojo como en el panel); tocarla abre la ventana del mapa. El arma
+// elegida y su munición van rotuladas en el botón FUEGO.
+const mhudEl = $('mhud'),
+  fireBtn = document.querySelector('#touch .fire');
+let mhudLast = '';
+// nombre corto del arma elegida (botón FUEGO y ventana del mapa)
+const weaponShort = () => (gunSel ? tr('CAÑÓN') : tr(ROCKETS[rocketSel].name.split(' ')[0]));
+function drawMobileHud(alt, speed) {
+  const fuel = Math.ceil(Math.max(0, S.fuel) * 100),
+    integ = Math.max(0, Math.round(S.armor)),
+    fc = S.fuel < FUEL_CRIT ? 'red' : S.fuel < FUEL_LOW ? 'amb' : '',
+    ic = integ <= 30 ? 'red' : integ <= 60 ? 'amb' : '';
+  const html =
+    `<span>${speed | 0}<small>km/h</small></span><span>${alt | 0}<small>m</small></span>` +
+    `<span class="${fc}"><small>${tr('COMB')}</small>${fuel}%</span><span class="${ic}"><small>INT</small>${integ}%</span>`;
+  if (html !== mhudLast) mhudEl.innerHTML = mhudLast = html;
+  const w = `${weaponShort()} ${Math.floor(ammo[gunSel ? 'gun' : ROCKETS[rocketSel].id])}`;
+  if (fireBtn.dataset.wpn !== w) fireBtn.dataset.wpn = w;
+}
+
 // el panel se redibuja a unos 30 fps (los avisos, en cada fotograma): sus lienzos 2D no necesitan más
 // → requirements.md §18 Rendimiento
 let panelLast = 0;
@@ -633,6 +667,7 @@ function drawPanel(alt, speed, hdg) {
   const now = performance.now();
   if (now - panelLast < 30) return;
   panelLast = now;
+  if (isTouch()) return drawMobileHud(alt, speed);
   drawWeaponMap();
   drawTgp();
   drawRwr();

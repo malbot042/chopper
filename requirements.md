@@ -271,7 +271,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 4.6 Postquemador (A-10 y F-14)
 
-> Código: `js/aircraft.js` (`ab`)
+> Código: `js/aircraft.js` (`ab`), `js/flight.js` (`AB_BOOST`)
 
 - **Llama en cada tobera**, hacia atrás:
   - Cono exterior naranja, cono intermedio ámbar y núcleo azulado más corto.
@@ -281,6 +281,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Encendido:** con el gas (**R**, la barra + en táctil o el eje del mando), también rodando por la pista; al soltarlo se apaga en menos de un segundo.
   - Intensidad 0–1 que sigue al gas (sube rápido, baja más despacio).
   - La llama tiembla: largo y opacidad cambian al azar en cada fotograma.
+- **Efecto:** con el postquemador del todo encendido, la velocidad máxima sube un **30 % en el F-14** (95 → 123,5 m/s) y un **20 % en el A-10** (70 → 84 m/s), y la aceleración un 50 %; en proporción a su intensidad. Al apagarlo, el avión pierde 6 m/s² hasta volver a su máxima. Gasta más combustible (§5.5).
 - **Sonido:** el tono del reactor sube con la intensidad del postquemador.
 - Solo en la aeronave que pilotas (ni en la pareja ni en las que vuelven solas a la base).
 
@@ -384,7 +385,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `js/flight.js` (`FUEL_MIN`), `js/sensors.js` (`drawFuelGauge`)
 
 - **Depósito:** de 100 % a 0. Dura, a toda potencia, **9 min el Apache, 8 min el A-10 y 6 min el F-14**.
-- **Consumo:** al ralentí (o rodando) el 40 % de eso; crece con la velocidad (Apache: con su velocidad horizontal; aviones: con la velocidad respecto a la máxima) y el postquemador suma hasta otro 100 %.
+- **Consumo:** en la base (donde se rearma) no gasta; al ralentí (o rodando) el 40 % de eso; crece con la velocidad (Apache: con su velocidad horizontal; aviones: con la velocidad respecto a la máxima) y el postquemador suma hasta otro 100 %.
 - **Avisos:**
   - Por debajo del **25 %**: «COMBUSTIBLE BAJO · VUELVE A LA BASE» en amarillo y un pitido cada 4 s.
   - Por debajo del **10 %**: «COMBUSTIBLE MÍNIMO · VUELVE A LA BASE» en rojo y el pitido cada 1,5 s.
@@ -918,7 +919,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 13.1 Panel inferior
 
 > Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`KMH`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
-- Un panel único abajo y centrado que se escala para caber siempre en la ventana.
+- Un panel único abajo y centrado que se escala para caber siempre en la ventana. En pantallas táctiles no aparece (§15.3).
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 10 m y flecha de ascenso o descenso.
   - Velocímetro de 270° con aguja (km/h).
@@ -928,9 +929,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Cielo y tierra que giran con el alabeo y se desplazan con el cabeceo.
     - Escalera de cabeceo cada 10°.
     - Escala de alabeo con índice (0°, ±30°, ±60°) y el símbolo del avión fijo.
-  - **Tren (aviones):** recuadro propio a la derecha de los gases con «TREN», tres luces en el sitio de las ruedas (morro arriba, principales abajo) y el estado escrito: **ABAJO** en verde (luces y borde verdes), **ARRIBA** en gris (luces apagadas), **BAJANDO** / **SUBIENDO** en ámbar parpadeando; con el aviso de tren arriba en la aproximación, «¡ARRIBA!» y todo en rojo parpadeando.
+  - **Tren (aviones):** recuadro estrecho (el ancho del de combustible) a la derecha de los gases con «TREN», tres luces pequeñas en el sitio de las ruedas (morro arriba, principales abajo) y el estado: **ABAJO** en verde (luces y borde verdes), **ARRIBA** en gris (luces apagadas), **↓** / **↑** en ámbar parpadeando mientras baja o sube; con el aviso de tren arriba en la aproximación, ARRIBA y todo en rojo parpadeando.
   - **Combustible (las tres):** recuadro estrecho **en el mismo sitio en las tres aeronaves**, justo a la derecha de la brújula (en los aviones, antes del horizonte, los gases y el tren), con «COMB», una barra vertical con lo que queda, una raya en la reserva (25 %) y el porcentaje: verde, ámbar por debajo del 25 % y rojo parpadeando por debajo del 10 %.
-  - **Gases y postquemador (aviones):** rotulado «POT» (potencia, para no confundirlo con el combustible); barra de velocidad de 0 a la máxima (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador.
+  - **Gases y postquemador (aviones):** rotulado «POT» (potencia, para no confundirlo con el combustible); barra de velocidad de 0 a la máxima con postquemador (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde), máxima sin postquemador (blanca) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador.
 - **Disposición del armamento y daños** (lienzo 2D, en lugar de las antiguas fichas y del blindaje):
   - La aeronave en planta, un solo esquema para las dos cosas:
     - **Daño por zonas** (§5.4): cada zona rellena y perfilada de verde a amarillo y rojo según su daño; la destruida parpadea y la alcanzada destella en blanco. En el Apache, el rotor es un aro discontinuo.
@@ -1031,10 +1032,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 13.4 Otros elementos
 
 > Código: `js/mapwin.js`, `js/objectives.js`
-- **Ventana del mapa** (al tocar el minimapa; pausa el juego):
+- **Ventana del mapa** (al tocar el minimapa o, en el móvil, la línea de datos; pausa el juego):
   - El mapa de la misión a pantalla completa, con letra legible.
   - Lista corta de objetivos.
-  - Botones: T, CÁMARA, ZOOM, FLIR, NVG, LUCES, PAUSA y SEGUIR (o Esc).
+  - Botones: ARMA (con la elegida; pasa a la siguiente), T, CÁMARA, ZOOM, FLIR, NVG, LUCES, PAUSA y SEGUIR (o Esc).
   - En vertical, el mapa va encima.
 - **Panel de objetivos (tecla O):** la misma ficha que en el menú, con el estado real (se refresca cada 0,25 s).
   - Objetivos agrupados por fases: la actual resaltada, las cumplidas en verde.
@@ -1131,19 +1132,20 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 15.3 Pantalla táctil
 
-> Código: `index.html`, `js/input.js` (`touchEl`)
+> Código: `index.html`, `js/hud.js` (`mhudEl`), `js/input.js` (`touchEl`)
 - **Aparición:** los controles aparecen al tocar la pantalla (o si el dispositivo es táctil), solo en vuelo.
 - **Disposición:**
-  - **Stick:** a la derecha, encima del minimapa.
+  - **Sin panel inferior:** en su lugar, abajo y centrada, una **línea de datos** con la velocidad (km/h a escala), la altura, el combustible (COMB) y la integridad (INT), en ámbar o rojo parpadeando como en el panel. Al tocarla se abre la ventana del mapa. Los mandos quedan justo encima de ella.
+  - **Stick:** a la derecha.
     - Apache: arriba avanza y los lados giran.
     - Aviones: es la palanca (los lados viran, arriba sube y abajo baja).
   - **Barra vertical:** encima del stick.
     - Apache: altura; al soltarla mantiene la altura.
     - Aviones: velocidad, con + y −; al soltarla la mantiene.
-  - **Botón FUEGO:** a la izquierda.
+  - **Botón FUEGO:** a la izquierda, con el arma elegida y su munición rotuladas debajo (nombre corto: CAÑÓN, HYDRA, HELLFIRE, AIM-9…).
 - **Tren de aterrizaje:** automático (§5.2).
-- **Armas:** se eligen tocando su ficha o su estación en el esquema del armamento. Las bengalas salen solas cuando se acerca un misil.
-- **Resto de funciones:** en la ventana del mapa.
+- **Armas:** se cambian con el botón **ARMA** de la ventana del mapa (pasa a la siguiente, como Tab). Las bengalas salen solas cuando se acerca un misil.
+- **Resto de funciones:** en la ventana del mapa (arma, cambio de aeronave, cámara, zoom, FLIR, visión nocturna, luces y pausa).
 - **Ficha de la misión en táctil:** mapa a pantalla completa a la izquierda (arriba en vertical) y texto y botones a la derecha.
 - Sin control manual ni página TECLADO.
 

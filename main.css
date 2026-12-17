@@ -426,6 +426,54 @@ body.touch #toast {
   color: #fff;
 }
 
+/* móvil: sin panel; abajo y centrada, una línea con velocidad, altura, combustible e integridad */
+body.touch #panel {
+  display: none;
+}
+#mhud {
+  display: none;
+  position: fixed;
+  z-index: 11;
+  left: 50%;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  gap: 12px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: bold;
+  color: #ffd76a;
+  white-space: nowrap;
+  background: rgba(10, 14, 9, 0.55);
+  border: 1px solid rgba(255, 215, 106, 0.22);
+  border-radius: 8px;
+  pointer-events: auto;
+  touch-action: none;
+}
+body.touch:not(.at-title):not(.in-menu):not(.map-open) #mhud {
+  display: flex;
+}
+#mhud small {
+  margin: 0 2px;
+  font-size: 9px;
+  font-weight: normal;
+  opacity: 0.7;
+}
+#mhud .amb {
+  color: #ffb84a;
+}
+#mhud .red {
+  color: #ff5a4a;
+  animation: blink 0.8s steps(2) infinite;
+}
+/* el arma elegida y su munición, rotuladas bajo FUEGO */
+#touch button.fire::after {
+  content: attr(data-wpn);
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  letter-spacing: 0;
+}
+
 /* objetivos (tecla O) */
 #objPanel {
   position: fixed;

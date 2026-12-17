@@ -250,7 +250,8 @@ const FUEL_MIN = F14 ? 6 : AIRCRAFT === 'a10' ? 8 : 9,
   FUEL_CRIT = 0.1;
 let fuelBeepT = 0;
 function fuelStep(dt) {
-  if (S.dead || S.fuel <= 0) return;
+  // en la base (posado o parado en la pista) no gasta: si no, el repostaje nunca acabaría (weapons.js)
+  if (S.dead || S.fuel <= 0 || atBase) return;
   const power = PLANE
     ? (S.onGround ? 0 : Math.min(1, S.speed / P.maxSpeed)) + ab.k
     : Math.min(1, Math.hypot(S.vel.x, S.vel.z) / P.maxSpeed);
@@ -373,6 +374,10 @@ function heliHold(dt) {
   const c = v => THREE.MathUtils.clamp(v, -1, 1);
   return { thr: c(HH.thr + analog.thr), turn: c(HH.turn + analog.turn), lift: c(HH.lift + analog.lift) };
 }
+// → requirements.md §4.6 Postquemador (A-10 y F-14)
+// postquemador encendido del todo (ab.k = 1): velocidad máxima +30 % en el F-14 y +20 % en el A-10, y
+// aceleración +50 %; al apagarlo, el avión vuelve poco a poco a su máxima
+const AB_BOOST = F14 ? 0.3 : PLANE ? 0.2 : 0;
 // gas del avión (−1…1) en este paso: el postquemador lo sigue (afterburnerStep, aircraft.js)
 let throttleIn = 0;
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
@@ -412,9 +417,14 @@ function stepPlane(dt) {
     return;
   }
 
-  const vmax = P.maxSpeed * engine() * (1 - 0.25 * gear.k); // con el tren abajo, más resistencia
+  // con el tren abajo, más resistencia; con el postquemador, más velocidad máxima y más aceleración
+  const vmax = P.maxSpeed * engine() * (1 - 0.25 * gear.k) * (1 + AB_BOOST * ab.k);
   if (S.fuel > 0)
-    S.speed = THREE.MathUtils.clamp(S.speed + thr * P.accel * engine() * dt, P.minSpeed, Math.max(P.minSpeed, vmax));
+    S.speed = THREE.MathUtils.clamp(
+      S.speed + thr * P.accel * engine() * (1 + 0.5 * ab.k) * dt,
+      P.minSpeed,
+      Math.max(P.minSpeed, vmax, S.speed - 6 * dt), // por encima del tope (al apagarlo) pierde 6 m/s² hasta él
+    );
   else S.speed = Math.max(P.minSpeed, S.speed - (thr < 0 ? P.accel : 3) * dt); // sin motor: pierde velocidad poco a poco (F frena)
   // fuera de la zona de operaciones, vira solo hacia el centro
   const edge = WORLD / 2 - 70;

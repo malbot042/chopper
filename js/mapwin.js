@@ -4,10 +4,10 @@
 
 // ================================================================ VENTANA DEL MAPA
 // → requirements.md §13.4 Otros elementos
-// Se abre tocando el minimapa y pone el juego en pausa. Ocupa toda la pantalla: el mapa de la misión,
+// Se abre tocando el minimapa (en el móvil, la línea de datos) y pone el juego en pausa. Ocupa toda la pantalla: el mapa de la misión,
 // lo más grande que cabe y con letra legible (el lienzo se dibuja a su tamaño real en pantalla, así
 // los rótulos no se encogen), una lista corta de objetivos y los botones que en vuelo sobrarían:
-// cambiar de aeronave (T), cámara, zoom, cámara térmica y pausa (menú). Tocar un complejo del mapa
+// cambiar de arma, cambiar de aeronave (T), cámara, zoom, cámara térmica y pausa (menú). Tocar un complejo del mapa
 // lo marca como objetivo preferente. SEGUIR (o Esc) vuelve al vuelo.
 const mapWin = document.getElementById('mapWin'),
   mwCanvas = mapWin.querySelector('canvas'),
@@ -35,6 +35,7 @@ function drawMapWin() {
       }</div>`;
     })
     .join('');
+  mapWin.querySelector('[data-mw="Tab"]').textContent = `${tr('ARMA')} · ${weaponShort()}`;
   const tBtn = mapWin.querySelector('[data-mw="KeyT"]');
   tBtn.disabled = !canSwap();
   tBtn.textContent = `T · ${tr('AERONAVE')}`;
@@ -66,11 +67,12 @@ function closeMap() {
   autoQ.warm = 2;
   autoQ.t = autoQ.frames = 0;
 }
-document.getElementById('minimap').addEventListener('pointerdown', e => {
-  e.preventDefault();
-  unlockAudio();
-  openMap();
-});
+for (const el of [document.getElementById('minimap'), document.getElementById('mhud')])
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    unlockAudio();
+    openMap();
+  });
 for (const b of mapWin.querySelectorAll('[data-mw]'))
   b.addEventListener('click', () => {
     const code = b.dataset.mw;
