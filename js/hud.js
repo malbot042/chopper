@@ -26,7 +26,7 @@ function hiDPI(canvas) {
 }
 
 // --- instrumentos: cinta de altitud, velocímetro y brújula ---
-$('inst').width = PLANE ? 456 : 284; // los aviones llevan además el horizonte, los gases y el tren; todas, el combustible
+$('inst').width = PLANE ? 458 : 284; // las tres: combustible tras la brújula; los aviones, además, horizonte, gases y tren
 const inst = hiDPI($('inst'));
 // horizonte artificial (aviones): cielo y tierra que giran con el alabeo y se desplazan con el
 // cabeceo, escala de alabeo arriba (0°, ±30°, ±60°) con su índice y el símbolo fijo del avión
@@ -137,7 +137,7 @@ function drawInstruments(alt, speed, hdg) {
     r = 38,
     a0 = Math.PI * 0.75,
     sweep = Math.PI * 1.5;
-  const sf = Math.min(1, speed / (P.maxSpeed * 3.6));
+  const sf = Math.min(1, speed / (P.maxSpeed * KMH));
   arc(ctx, sx, sy, r, a0, a0 + sweep, 'rgba(0,0,0,.45)', 7);
   arc(ctx, sx, sy, r, a0, a0 + sweep * sf, C.yel, 7);
   ctx.fillStyle = C.dim;
@@ -160,10 +160,10 @@ function drawInstruments(alt, speed, hdg) {
   ctx.font = '9px ui-monospace, monospace';
   ctx.fillText('km/h', sx, sy + 31);
 
-  if (PLANE) drawHorizon(ctx, 292, h / 2, 36);
-  if (PLANE) drawThrottle(ctx, 336, h); // gases y postquemador (sensors.js)
-  if (PLANE) drawGearPanel(ctx, 368, h); // tren de aterrizaje (sensors.js)
-  drawFuelGauge(ctx, PLANE ? 420 : 248, h); // combustible (sensors.js)
+  drawFuelGauge(ctx, 248, h); // combustible, en el mismo sitio en las tres aeronaves (sensors.js)
+  if (PLANE) drawHorizon(ctx, 330, h / 2, 36);
+  if (PLANE) drawThrottle(ctx, 374, h); // gases y postquemador (sensors.js)
+  if (PLANE) drawGearPanel(ctx, 406, h); // tren de aterrizaje (sensors.js)
 
   // brújula: rosa con norte arriba (o girando con la cámara orientada) y flecha del rumbo
   const cx = 205,
@@ -552,10 +552,10 @@ function drawToast() {
     msg =
       S.speed < 1
         ? `EN PISTA · ${keyLabel('up')} ACELERA · ${keyLabel('back')} DESPEGA${canSwap() ? ` · ${keyLabel('swap')} CAMBIA DE AERONAVE` : ''}`
-        : `RODANDO · DESPEGUE A ${(ROTATE_SPEED * 3.6) | 0} km/h`;
+        : `RODANDO · DESPEGUE A ${(ROTATE_SPEED * KMH) | 0} km/h`;
     color = C.yel;
   } else if (PLANE && overRunway && !S.onGround && S.pos.y - RW.y < 20 && S.speed > LAND_SPEED) {
-    msg = `DEMASIADO RÁPIDO · ATERRIZA A MENOS DE ${(LAND_SPEED * 3.6) | 0} km/h (F)`;
+    msg = `DEMASIADO RÁPIDO · ATERRIZA A MENOS DE ${(LAND_SPEED * KMH) | 0} km/h (F)`;
     color = C.yel;
   } else if (S.autorot) {
     msg = 'AUTORROTACIÓN · POSA EL APACHE DESPACIO EN LLANO';

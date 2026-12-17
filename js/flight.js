@@ -31,6 +31,12 @@ const P = F14
 const START = PLANE
   ? new THREE.Vector3(RW.x, RW.y + 1.1, RW.z + RW.len / 2 - 12)
   : new THREE.Vector3(BASE.x, BASE_Y + 1.5, BASE.z);
+// → requirements.md §13.1 Panel inferior
+// km/h que se muestran (velocímetro, avisos y cámara del blanco): el mundo está a escala reducida y las
+// aeronaves van más despacio que las reales, así que solo el número se escala para parecerse a sus
+// velocidades de verdad (máxima: Apache ≈ 290, A-10 ≈ 630, F-14 ≈ 1370 km/h). La física no cambia.
+const KMH = 3.6 * (F14 ? 4 : 2.5);
+
 const S = {
   pos: START.clone(),
   speed: 0,

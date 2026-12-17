@@ -746,7 +746,7 @@ function drawTgp() {
     dz = gp.z - S.pos.z,
     brg = Math.round(((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360),
     alt = Math.max(0, Math.round(gp.y - groundHeightAt(gp.x, gp.z, 0))),
-    kmh = Math.round(tgpTrack.spd * 3.6);
+    kmh = Math.round(tgpTrack.spd * KMH); // a la misma escala que el velocímetro (flight.js)
   ctx.font = 'bold 9px ui-monospace, monospace';
   tgpText(ctx, `${mode} ×${Math.max(1, Math.round(30 / tgp.fov))}`, 5, 8, TGP_COL);
   tgpText(ctx, tgp.acqT > 0 ? tr('ADQUIRIENDO') : locked ? 'LOCK' : 'TRK', w - 5, 8, col, 'right');

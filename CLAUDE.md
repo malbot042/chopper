@@ -1,0 +1,44 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Juego arcade de ataque aéreo en el navegador (three.js) con tres aeronaves: AH-64 Apache, A-10 y F-14. Código, comentarios, commits y documentación en **español**.
+
+## Comandos
+
+No hay compilación: el juego se ejecuta abriendo `index.html` (también con `file://`).
+
+```bash
+npm install          # ESLint, Prettier, Playwright y activa el hook (.githooks)
+npm run format       # Prettier sobre main.css, js, sw.js, tools
+npm run lint         # ESLint
+npm run check        # formato + ESLint + que requirements.md esté al día (no cambia nada)
+npm run refs         # regenera las líneas «> Código:» de requirements.md
+npm run sw           # recalcula VERSION y FILES de sw.js (lo hace el pre-commit)
+npm run smoke        # prueba de humo: cada misión × aeronave en Chromium sin ventana (pesada; la pasa la CI)
+```
+
+No hay tests unitarios. Para la prueba de humo con otro Chromium: `CHROME_PATH=/usr/bin/chromium npm run smoke`; `SMOKE_WAIT` (ms por misión) acorta o alarga cada carga.
+
+La CI (`.github/workflows/ci.yml`) pasa `npm run check`, comprueba que `sw.js` esté al día y la prueba de humo; si todo pasa, un push a `main` publica en GitHub Pages.
+
+## requirements.md es la especificación
+
+`requirements.md` describe el juego entero tal y como está (cifras incluidas) para poder rehacerlo sin ver el código. **Todo cambio de comportamiento se refleja ahí**, en su sección.
+
+- El código cita las secciones con comentarios `// → requirements.md §N Título` (en `index.html`, `<!-- → requirements.md … -->`). El número **y** el título deben coincidir exactamente con un encabezado `##`/`###`, o `npm run check` falla.
+- Las líneas `> Código:` bajo cada sección las genera `npm run refs` a partir de esos comentarios: no se editan a mano. Tras añadir o mover comentarios, ejecuta `npm run refs`.
+- La ayuda del juego (`HELP` en `js/menus.js`) y los textos en inglés (`js/i18n.js`) también deben acompañar a los cambios visibles.
+
+## Arquitectura
+
+- **Scripts clásicos con ámbito global compartido**, sin módulos ni bundler. `index.html` carga `vendor/three.min.js` y luego `js/*.js` en un orden fijo (listado en requirements.md §2). Lo que un fichero ejecuta *al cargar* solo puede usar lo declarado en los anteriores; dentro de funciones llamadas en tiempo de juego se puede usar cualquier global. `eslint.config.js` da a cada fichero como globales los nombres declarados en los demás, así que un nombre mal escrito entre ficheros no siempre lo detecta ESLint.
+- **Una partida = una carga de página.** La misión, la aeronave y el despliegue van en el hash (`#m=<misión>&a=<apache|a10|f14>&s=<semilla>&p=<preferente>`). `js/missions.js` los lee al cargar en constantes (`AIRCRAFT`, `PLANE`, `F14`, `MISSION`, `SC`), y la física, el modelo, las armas y el panel se configuran según ellas. `startMission()` (`js/menus.js`) cambia el hash y recarga. Sin `m=` se queda en el menú de título.
+- **Cambio de aeronave (tecla T)**: menú en `js/menus.js` (página `swap`) → `swapAircraft()` / `handOver()` en `js/objectives.js`, que guarda el estado de la misión (enemigos, Black Hawk, flota, tropas, eventos…) en `sessionStorage` (`HANDOVER_KEY`), recarga con la otra aeronave y lo restaura al arrancar. Todo estado nuevo que deba sobrevivir al relevo hay que añadirlo ahí (guardar y restaurar). La aeronave que dejas vuelve sola a la base (`js/ferry.js`).
+- **Bucle** (`js/loop.js`): simulación a paso fijo de 1/120 s (`step`, `gearStep`, `fuelStep`, `weaponsStep`, `enemiesStep`…) y, una vez por fotograma, efectos, cámara y HUD; el panel 2D se redibuja a ~30 fps.
+- **Estado del jugador**: el objeto `S` (`js/flight.js`): posición, velocidad, blindaje, combustible, `dead`, `autorot`… `engine()` (`js/enemies.js`) da el factor de potencia (daños, autorrotación, sin combustible). `respawn()` (`js/enemies.js`) reinicia la aeronave; el rearme/repostaje está en `weaponsStep` (`js/weapons.js`).
+- **Interfaz**: el panel inferior son lienzos 2D HiDPI (`hiDPI()` en `js/hud.js`): instrumentos en `js/hud.js`, gases/tren/combustible/RWR/radar en `js/sensors.js`, armamento y daños en `js/cockpit.js`. Los avisos de arriba (`toast`, `js/hud.js`) siguen una lista de prioridad fija (requirements.md §13.2). Los estilos están en `main.css`.
+- **Menús** (`js/menus.js`): `pages()` devuelve las páginas como `{ title, items: [[etiqueta, acción, clase?, ←→?]], html }`; `openMenu(modo, página)` / `go(página, foco)` / `closeMenu()`.
+- **Idioma** (`js/i18n.js`): el texto español es la clave. `tr()` traduce textos fijos; `trMsg()` traduce los avisos enteros, por tramos separados por ` · ` o con `EN_PATTERNS` (regex) si llevan números o teclas. Al añadir un texto visible, añade su traducción en `EN` o un patrón.
+- **Ajustes** en `localStorage` (`settings`, `js/core.js`); récords y opciones del entrenamiento también van ahí.
+- **Sin conexión**: `sw.js` precachea los ficheros que enlaza `index.html`. `tools/sw-version.mjs` (hook `pre-commit`) recalcula `VERSION` y `FILES` y añade `sw.js` al commit; un fichero nuevo enlazado desde `index.html` entra solo en la lista.

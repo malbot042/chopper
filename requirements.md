@@ -917,19 +917,20 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 13.1 Panel inferior
 
-> Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
+> Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`KMH`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana.
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 10 m y flecha de ascenso o descenso.
   - Velocímetro de 270° con aguja (km/h).
+  - **Los km/h que se muestran están a escala:** las aeronaves van más despacio que las reales (el mundo es pequeño), así que el número es la velocidad del juego en m/s × 3,6 × **2,5** (Apache y A-10) o × **4** (F-14). Así la máxima marca unos 290 km/h el Apache, 630 el A-10 y 1370 el F-14. La misma escala se usa en los avisos de despegue y aterrizaje y en la velocidad de la cámara del blanco; la física no cambia.
   - Brújula: rosa con el norte arriba (o girando con la cámara orientada), flecha del rumbo y marca azul del objetivo preferente.
   - **Horizonte artificial (aviones):**
     - Cielo y tierra que giran con el alabeo y se desplazan con el cabeceo.
     - Escalera de cabeceo cada 10°.
     - Escala de alabeo con índice (0°, ±30°, ±60°) y el símbolo del avión fijo.
   - **Tren (aviones):** recuadro propio a la derecha de los gases con «TREN», tres luces en el sitio de las ruedas (morro arriba, principales abajo) y el estado escrito: **ABAJO** en verde (luces y borde verdes), **ARRIBA** en gris (luces apagadas), **BAJANDO** / **SUBIENDO** en ámbar parpadeando; con el aviso de tren arriba en la aproximación, «¡ARRIBA!» y todo en rojo parpadeando.
-  - **Combustible (las tres):** recuadro estrecho a la derecha de todo (en los aviones, tras el tren; en el Apache, tras la brújula) con «COMB», una barra vertical con lo que queda, una raya en la reserva (25 %) y el porcentaje: verde, ámbar por debajo del 25 % y rojo parpadeando por debajo del 10 %.
-  - **Gases y postquemador (aviones):** barra de velocidad de 0 a la máxima (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador.
+  - **Combustible (las tres):** recuadro estrecho **en el mismo sitio en las tres aeronaves**, justo a la derecha de la brújula (en los aviones, antes del horizonte, los gases y el tren), con «COMB», una barra vertical con lo que queda, una raya en la reserva (25 %) y el porcentaje: verde, ámbar por debajo del 25 % y rojo parpadeando por debajo del 10 %.
+  - **Gases y postquemador (aviones):** rotulado «POT» (potencia, para no confundirlo con el combustible); barra de velocidad de 0 a la máxima (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador.
 - **Disposición del armamento y daños** (lienzo 2D, en lugar de las antiguas fichas y del blindaje):
   - La aeronave en planta, un solo esquema para las dos cosas:
     - **Daño por zonas** (§5.4): cada zona rellena y perfilada de verde a amarillo y rojo según su daño; la destruida parpadea y la alcanzada destella en blanco. En el Apache, el rotor es un aro discontinuo.

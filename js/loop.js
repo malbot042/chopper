@@ -97,7 +97,7 @@ renderer.setAnimationLoop(() => {
   weatherStep(dt);
   radioStep();
   updateCamera(dt);
-  const speed = Math.hypot(S.vel.x, S.vel.z) * 3.6;
+  const speed = Math.hypot(S.vel.x, S.vel.z) * KMH; // km/h a escala (flight.js)
   const hdg = ((((-S.yaw * 180) / Math.PI) % 360) + 360) % 360;
   drawPanel(alt, speed, hdg);
   drawAirHud();

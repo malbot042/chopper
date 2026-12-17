@@ -265,7 +265,7 @@ function drawThrottle(ctx, x, h) {
   ctx.textBaseline = 'middle';
   ctx.font = '8px ui-monospace, monospace';
   ctx.fillStyle = C.dim;
-  ctx.fillText(tr('GAS'), x + 15, 5);
+  ctx.fillText(tr('POT'), x + 15, 5); // potencia: la palanca de gases (no es el combustible)
   ctx.fillStyle = 'rgba(0,0,0,.45)';
   ctx.fillRect(bx, top, 8, H);
   const abk = ab.k;

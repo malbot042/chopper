@@ -6,8 +6,8 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks",
     "lint": "eslint js sw.js tools eslint.config.js",
-    "format": "prettier --write js sw.js tools eslint.config.js",
-    "check": "prettier --check js sw.js tools eslint.config.js && eslint js sw.js tools eslint.config.js && node tools/req-refs.mjs --check",
+    "format": "prettier --write main.css js sw.js tools eslint.config.js",
+    "check": "prettier --check main.css js sw.js tools eslint.config.js && eslint js sw.js tools eslint.config.js && node tools/req-refs.mjs --check",
     "sw": "node tools/sw-version.mjs",
     "smoke": "node tools/smoke.mjs",
     "refs": "node tools/req-refs.mjs"
