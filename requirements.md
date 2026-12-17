@@ -330,6 +330,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Energía:** subir cuesta velocidad y picar la da, con la misma palanca.
   - Aceleración extra de −14 m/s² × seno de la trayectoria (velocidad vertical / velocidad): frena al subir y acelera al picar.
   - Picando puede pasar de la máxima, hasta ×1,3.
+  - **Virar cuesta velocidad:** el ala sostiene el factor de carga n = 1 / cos(alabeo) y el avión frena 3,5 × (n − 1) m/s²: casi nada con poco alabeo y unos 5 m/s² al alabeo máximo (~65°), así que un viraje cerrado mantenido deja el avión unos 14 m/s más lento con la misma palanca. El tonel frena 4 m/s² mientras dura.
   - Lento sube peor: el ascenso máximo va del 40 % a la velocidad mínima al 100 % a 1,3 × la mínima.
 - **En pista:**
   - Rodaje: empuje suave según la palanca (hasta +10,5 m/s²) menos 1,5 m/s² de rodadura, freno fuerte con F (−16 m/s²) y dirección por la rueda de morro.

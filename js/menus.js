@@ -179,8 +179,8 @@ const HELP = () =>
         [
           'Energía y techo',
           'Energy and ceiling',
-          'En los aviones, R/F mueven la palanca de gases (POT en el panel), que se queda donde la dejas; la velocidad es aparte: subir cuesta velocidad y picar la da con la misma palanca, y en un picado puedes pasar de la velocidad máxima. El postquemador se enciende manteniendo R con la palanca a fondo. Despacio, el avión sube peor. Techo de vuelo: 120 m el Apache, 200 m el A-10 y 520 m el F-14.',
-          'On the jets, R/F move the throttle (THR on the panel), which stays where you leave it; speed is separate: climbing costs speed and diving gives it at the same throttle, and in a dive you can exceed top speed. The afterburner lights while you hold R at full throttle. When slow, the jet climbs less. Service ceiling: 120 m for the Apache, 200 m for the A-10 and 520 m for the F-14.',
+          'En los aviones, R/F mueven la palanca de gases (POT en el panel), que se queda donde la dejas; la velocidad es aparte: subir cuesta velocidad y picar la da con la misma palanca, y en un picado puedes pasar de la velocidad máxima. Virar cerrado (y el tonel) también frena: mete gas o pica para recuperar. El postquemador se enciende manteniendo R con la palanca a fondo. Despacio, el avión sube peor. Techo de vuelo: 120 m el Apache, 200 m el A-10 y 520 m el F-14.',
+          'On the jets, R/F move the throttle (THR on the panel), which stays where you leave it; speed is separate: climbing costs speed and diving gives it at the same throttle, and in a dive you can exceed top speed. Hard turns (and barrel rolls) also bleed speed: add throttle or dive to get it back. The afterburner lights while you hold R at full throttle. When slow, the jet climbs less. Service ceiling: 120 m for the Apache, 200 m for the A-10 and 520 m for the F-14.',
           false,
         ],
       ],

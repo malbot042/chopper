@@ -397,11 +397,15 @@ const AB_BOOST = F14 ? 0.3 : PLANE ? 0.2 : 0;
 // mínima a la máxima), que alcanza poco a poco (THR_K por segundo de la diferencia). Aparte, la
 // gravedad a lo largo de la trayectoria (ENERGY_G × su seno) frena al subir y acelera al picar, así que
 // al subir se va más lento y al picar más rápido con la misma palanca; picando puede pasar de la máxima
-// hasta ×(1 + DIVE_MAX).
+// hasta ×(1 + DIVE_MAX). Virar también cuesta velocidad: el ala sostiene el factor de carga
+// n = 1 / cos(alabeo), y frena TURN_DRAG × (n − 1) m/s² (nada en recto, ~5 m/s² al alabeo máximo); el
+// tonel, BARREL_DRAG mientras dura.
 const THR_RATE = 0.6,
   THR_K = 0.35,
   ENERGY_G = 14,
-  DIVE_MAX = 0.3;
+  DIVE_MAX = 0.3,
+  TURN_DRAG = 3.5,
+  BARREL_DRAG = 4;
 // mando de gas (−1…1) en este paso: en los aviones mueve la palanca; en el Apache es el avance, y lo
 // muestra la palanca del panel (drawThrottle, sensors.js)
 let throttleIn = 0,
@@ -454,6 +458,7 @@ function stepPlane(dt) {
   const vt = Math.max(P.minSpeed, P.minSpeed + (vmax - P.minSpeed) * S.throttle),
     slope = THREE.MathUtils.clamp(S.vy / Math.max(S.speed, 1), -1, 1), // seno de la trayectoria
     grav = -ENERGY_G * slope,
+    turnDrag = rolling() ? BARREL_DRAG : TURN_DRAG * (1 / Math.cos(Math.min(Math.abs(S.roll), 1.15)) - 1),
     thrust =
       S.fuel > 0
         ? THREE.MathUtils.clamp(THR_K * (vt - S.speed), -8, P.accel * engine() * (1 + 0.5 * ab.k))
@@ -461,7 +466,7 @@ function stepPlane(dt) {
           ? -P.accel
           : -3; // sin motor: pierde velocidad poco a poco (F frena)
   S.speed = THREE.MathUtils.clamp(
-    S.speed + (thrust + grav) * dt,
+    S.speed + (thrust + grav - turnDrag) * dt,
     P.minSpeed,
     Math.max(P.minSpeed, vmax * (1 + DIVE_MAX)),
   );
