@@ -254,14 +254,16 @@ function drawRadar() {
 // → requirements.md §13.1 Panel inferior
 // Barra de velocidad entre 0 y la máxima con postquemador, con las marcas de despegue (amarilla), aterrizaje (verde), máxima sin postquemador (blanca) y,
 // con el motor dañado, el tope de potencia (rojo); a su izquierda la palanca: arriba acelera (R), abajo
-// frena (F), en medio mantiene. «AB» en naranja con el postquemador.
+// frena (F), en medio mantiene. «AB» en naranja con el postquemador. En el Apache, la barra es su velocidad
+// horizontal y la palanca el avance pedido (W/S), sin marcas de despegue ni aterrizaje y sin «AB».
 function drawThrottle(ctx, x, h) {
   const top = 14,
     bot = h - 16,
     H = bot - top,
     bx = x + 12,
     vTop = P.maxSpeed * (1 + AB_BOOST), // la escala llega a la máxima con postquemador
-    yAt = v => bot - (H * Math.min(v, vTop)) / vTop;
+    yAt = v => bot - (H * Math.min(v, vTop)) / vTop,
+    v = PLANE ? S.speed : Math.hypot(S.vel.x, S.vel.z); // Apache: su velocidad horizontal
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '8px ui-monospace, monospace';
@@ -271,14 +273,16 @@ function drawThrottle(ctx, x, h) {
   ctx.fillRect(bx, top, 8, H);
   const abk = ab.k;
   ctx.fillStyle = abk > 0.1 ? '#ff9a3a' : C.yel;
-  ctx.fillRect(bx, yAt(S.speed), 8, bot - yAt(S.speed));
+  ctx.fillRect(bx, yAt(v), 8, bot - yAt(v));
   const mark = (v, col) => {
     ctx.fillStyle = col;
     ctx.fillRect(bx - 1, yAt(v) - 0.5, 10, 1.5);
   };
-  mark(ROTATE_SPEED, C.yel);
-  mark(LAND_SPEED, C.grn);
-  mark(P.maxSpeed, C.txt); // máxima sin postquemador: por encima, solo con él
+  if (PLANE) {
+    mark(ROTATE_SPEED, C.yel);
+    mark(LAND_SPEED, C.grn);
+    mark(P.maxSpeed, C.txt); // máxima sin postquemador: por encima, solo con él
+  }
   if (engine() < 1) mark(P.maxSpeed * engine(), C.red);
   // palanca: a la altura del gas pedido
   const ly = top + H / 2 - (throttleIn * H) / 2;
@@ -290,7 +294,8 @@ function drawThrottle(ctx, x, h) {
   ctx.lineTo(x + 3, ly + 4);
   ctx.closePath();
   ctx.fill();
-  // postquemador
+  // postquemador (el Apache no tiene)
+  if (!PLANE) return;
   ctx.font = 'bold 9px ui-monospace, monospace';
   if (abk > 0.1) {
     ctx.shadowColor = '#ff7a2a';
@@ -303,7 +308,8 @@ function drawThrottle(ctx, x, h) {
 
 // ================================================================ COMBUSTIBLE (las tres aeronaves)
 // → requirements.md §13.1 Panel inferior · §5.5 Combustible
-// Recuadro estrecho con «COMB», una barra vertical con el combustible que queda y el porcentaje: verde,
+// Recuadro estrecho con «COMB», una barra vertical con el combustible que queda, el porcentaje y, debajo,
+// la autonomía al gasto actual (min:s; --:-- en la base): verde,
 // ámbar por debajo de FUEL_LOW y rojo parpadeando por debajo de FUEL_CRIT (y vacío). Raya en FUEL_LOW.
 function drawFuelGauge(ctx, x, h) {
   const w = 34,
@@ -324,7 +330,7 @@ function drawFuelGauge(ctx, x, h) {
   ctx.fillStyle = C.dim;
   ctx.fillText(tr('COMB'), x + w / 2, 13);
   const top = 21,
-    bot = h - 20,
+    bot = h - 30,
     H = bot - top,
     bx = x + w / 2 - 5;
   ctx.fillStyle = 'rgba(0,0,0,.5)';
@@ -337,7 +343,11 @@ function drawFuelGauge(ctx, x, h) {
   ctx.fillRect(bx - 2, bot - H * FUEL_LOW - 0.5, 14, 1); // reserva
   ctx.font = 'bold 9px ui-monospace, monospace';
   ctx.fillStyle = col;
-  ctx.fillText(`${Math.ceil(f * 100)}`, x + w / 2, h - 12);
+  ctx.fillText(`${Math.ceil(f * 100)}%`, x + w / 2, h - 22);
+  // autonomía al gasto actual (min:s)
+  ctx.font = 'bold 8px ui-monospace, monospace';
+  ctx.fillStyle = fuelTime() === null ? C.dim : col;
+  ctx.fillText(fuelTimeText(), x + w / 2, h - 11);
 }
 
 // ================================================================ TREN DE ATERRIZAJE (aviones)
@@ -345,7 +355,7 @@ function drawFuelGauge(ctx, x, h) {
 // Recuadro estrecho (el ancho del de combustible) a la derecha de los gases: «TREN», tres luces pequeñas
 // en el sitio de las ruedas (morro arriba, principales abajo) y el estado: ABAJO en verde, ARRIBA en
 // gris, ↓ / ↑ en ámbar parpadeando mientras se mueve; con el aviso de tren arriba en la aproximación,
-// ARRIBA y todo en rojo parpadeando.
+// ARRIBA y todo en rojo parpadeando. El Apache tiene tren fijo: siempre en verde, con «FIJO».
 function drawGearPanel(ctx, x, h) {
   const w = 34,
     blink = Math.sin(performance.now() / 120) > 0,
@@ -382,7 +392,8 @@ function drawGearPanel(ctx, x, h) {
   }
   ctx.font = 'bold 8px ui-monospace, monospace';
   ctx.fillStyle = col;
-  ctx.fillText(warn || gear.k <= 0 ? tr('ARRIBA') : gear.k >= 1 ? tr('ABAJO') : gear.down ? '↓' : '↑', cx, h - 12);
+  const state = !PLANE ? 'FIJO' : warn || gear.k <= 0 ? 'ARRIBA' : gear.k >= 1 ? 'ABAJO' : gear.down ? '↓' : '↑';
+  ctx.fillText(tr(state), cx, h - 12);
 }
 
 // ================================================================ VIENTO (en el minimapa)

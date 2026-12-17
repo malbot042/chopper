@@ -26,7 +26,7 @@ function hiDPI(canvas) {
 }
 
 // --- instrumentos: cinta de altitud, velocímetro y brújula ---
-$('inst').width = PLANE ? 442 : 284; // las tres: combustible tras la brújula; los aviones, además, horizonte, gases y tren
+$('inst').width = 442; // el mismo panel en las tres: altitud, velocidad, brújula, combustible, horizonte, gases y tren
 const inst = hiDPI($('inst'));
 // horizonte artificial (aviones): cielo y tierra que giran con el alabeo y se desplazan con el
 // cabeceo, escala de alabeo arriba (0°, ±30°, ±60°) con su índice y el símbolo fijo del avión
@@ -161,9 +161,9 @@ function drawInstruments(alt, speed, hdg) {
   ctx.fillText('km/h', sx, sy + 31);
 
   drawFuelGauge(ctx, 248, h); // combustible, en el mismo sitio en las tres aeronaves (sensors.js)
-  if (PLANE) drawHorizon(ctx, 330, h / 2, 36);
-  if (PLANE) drawThrottle(ctx, 374, h); // gases y postquemador (sensors.js)
-  if (PLANE) drawGearPanel(ctx, 406, h); // tren de aterrizaje (sensors.js)
+  drawHorizon(ctx, 330, h / 2, 36);
+  drawThrottle(ctx, 374, h); // gases y postquemador (sensors.js)
+  drawGearPanel(ctx, 406, h); // tren de aterrizaje (sensors.js)
 
   // brújula: rosa con norte arriba (o girando con la cámara orientada) y flecha del rumbo
   const cx = 205,
@@ -639,7 +639,7 @@ fitPanel();
 // ---- móvil: solo una línea de datos ----
 // → requirements.md §15.3 Pantalla táctil
 // En pantallas táctiles no hay panel: abajo y centrada, una línea con la velocidad, la altura, el
-// combustible y la integridad (ámbar y rojo como en el panel); tocarla abre la ventana del mapa. El arma
+// combustible (con la autonomía) y la integridad (ámbar y rojo como en el panel); tocarla abre la ventana del mapa. El arma
 // elegida y su munición van rotuladas en el botón FUEGO.
 const mhudEl = $('mhud'),
   fireBtn = document.querySelector('#touch .fire');
@@ -653,7 +653,7 @@ function drawMobileHud(alt, speed) {
     ic = integ <= 30 ? 'red' : integ <= 60 ? 'amb' : '';
   const html =
     `<span>${speed | 0}<small>km/h</small></span><span>${alt | 0}<small>m</small></span>` +
-    `<span class="${fc}"><small>${tr('COMB')}</small>${fuel}%</span><span class="${ic}"><small>INT</small>${integ}%</span>`;
+    `<span class="${fc}"><small>${tr('COMB')}</small>${fuel}%<small>${fuelTimeText()}</small></span><span class="${ic}"><small>INT</small>${integ}%</span>`;
   if (html !== mhudLast) mhudEl.innerHTML = mhudLast = html;
   const w = `${weaponShort()} ${Math.floor(ammo[gunSel ? 'gun' : ROCKETS[rocketSel].id])}`;
   if (fireBtn.dataset.wpn !== w) fireBtn.dataset.wpn = w;

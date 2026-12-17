@@ -386,6 +386,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 - **Depósito:** de 100 % a 0. Dura, a toda potencia, **9 min el Apache, 8 min el A-10 y 6 min el F-14**.
 - **Consumo:** en la base (donde se rearma) no gasta; al ralentí (o rodando) el 40 % de eso; crece con la velocidad (Apache: con su velocidad horizontal; aviones: con la velocidad respecto a la máxima) y el postquemador suma hasta otro 100 %.
+- **Autonomía:** el combustible que queda dividido por el gasto actual, suavizado (sigue los cambios de gas en ~1 s); se muestra en el panel (§13.1) y en la línea de datos del móvil (§15.3).
 - **Avisos:**
   - Por debajo del **25 %**: «COMBUSTIBLE BAJO · VUELVE A LA BASE» en amarillo y un pitido cada 4 s.
   - Por debajo del **10 %**: «COMBUSTIBLE MÍNIMO · VUELVE A LA BASE» en rojo y el pitido cada 1,5 s.
@@ -919,19 +920,19 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 13.1 Panel inferior
 
 > Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`KMH`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
-- Un panel único abajo y centrado que se escala para caber siempre en la ventana. En pantallas táctiles no aparece (§15.3).
+- Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud, velocidad, brújula, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 10 m y flecha de ascenso o descenso.
   - Velocímetro de 270° con aguja (km/h).
   - **Los km/h que se muestran están a escala:** las aeronaves van más despacio que las reales (el mundo es pequeño), así que el número es la velocidad del juego en m/s × 3,6 × **2,5** (Apache y A-10) o × **4** (F-14). Así la máxima marca unos 290 km/h el Apache, 630 el A-10 y 1370 el F-14. La misma escala se usa en los avisos de despegue y aterrizaje y en la velocidad de la cámara del blanco; la física no cambia.
   - Brújula: rosa con el norte arriba (o girando con la cámara orientada), flecha del rumbo y marca azul del objetivo preferente.
-  - **Horizonte artificial (aviones):**
+  - **Horizonte artificial:**
     - Cielo y tierra que giran con el alabeo y se desplazan con el cabeceo.
     - Escalera de cabeceo cada 10°.
     - Escala de alabeo con índice (0°, ±30°, ±60°) y el símbolo del avión fijo.
-  - **Tren (aviones):** recuadro estrecho (el ancho del de combustible) a la derecha de los gases con «TREN», tres luces pequeñas en el sitio de las ruedas (morro arriba, principales abajo) y el estado: **ABAJO** en verde (luces y borde verdes), **ARRIBA** en gris (luces apagadas), **↓** / **↑** en ámbar parpadeando mientras baja o sube; con el aviso de tren arriba en la aproximación, ARRIBA y todo en rojo parpadeando.
-  - **Combustible (las tres):** recuadro estrecho **en el mismo sitio en las tres aeronaves**, justo a la derecha de la brújula (en los aviones, antes del horizonte, los gases y el tren), con «COMB», una barra vertical con lo que queda, una raya en la reserva (25 %) y el porcentaje: verde, ámbar por debajo del 25 % y rojo parpadeando por debajo del 10 %.
-  - **Gases y postquemador (aviones):** rotulado «POT» (potencia, para no confundirlo con el combustible); barra de velocidad de 0 a la máxima con postquemador (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde), máxima sin postquemador (blanca) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador.
+  - **Tren:** recuadro estrecho (el ancho del de combustible) a la derecha de los gases con «TREN», tres luces pequeñas en el sitio de las ruedas (morro arriba, principales abajo) y el estado: **ABAJO** en verde (luces y borde verdes), **ARRIBA** en gris (luces apagadas), **↓** / **↑** en ámbar parpadeando mientras baja o sube; con el aviso de tren arriba en la aproximación, ARRIBA y todo en rojo parpadeando. El Apache tiene tren fijo: siempre en verde con **FIJO**.
+  - **Combustible (las tres):** recuadro estrecho **en el mismo sitio en las tres aeronaves**, justo a la derecha de la brújula (antes del horizonte, los gases y el tren), con «COMB», una barra vertical con lo que queda, una raya en la reserva (25 %), el porcentaje y, debajo, la **autonomía**: el tiempo de vuelo que queda gastando como ahora (min:s; «--:--» en la base). Todo verde, ámbar por debajo del 25 % y rojo parpadeando por debajo del 10 %.
+  - **Gases y postquemador:** rotulado «POT» (potencia, para no confundirlo con el combustible); barra de velocidad de 0 a la máxima con postquemador (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde), máxima sin postquemador (blanca) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador. En el Apache la barra es su velocidad horizontal (de 0 a la máxima) y la palanca el avance pedido (W/S), sin marcas de despegue ni aterrizaje y sin «AB».
 - **Disposición del armamento y daños** (lienzo 2D, en lugar de las antiguas fichas y del blindaje):
   - La aeronave en planta, un solo esquema para las dos cosas:
     - **Daño por zonas** (§5.4): cada zona rellena y perfilada de verde a amarillo y rojo según su daño; la destruida parpadea y la alcanzada destella en blanco. En el Apache, el rotor es un aro discontinuo.
@@ -1135,7 +1136,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `index.html`, `js/hud.js` (`mhudEl`), `js/input.js` (`touchEl`)
 - **Aparición:** los controles aparecen al tocar la pantalla (o si el dispositivo es táctil), solo en vuelo.
 - **Disposición:**
-  - **Sin panel inferior:** en su lugar, abajo y centrada, una **línea de datos** con la velocidad (km/h a escala), la altura, el combustible (COMB) y la integridad (INT), en ámbar o rojo parpadeando como en el panel. Al tocarla se abre la ventana del mapa. Los mandos quedan justo encima de ella.
+  - **Sin panel inferior:** en su lugar, abajo y centrada, una **línea de datos** con la velocidad (km/h a escala), la altura, el combustible (COMB, con el porcentaje y la autonomía) y la integridad (INT), en ámbar o rojo parpadeando como en el panel. Al tocarla se abre la ventana del mapa. Los mandos quedan justo encima de ella.
   - **Stick:** a la derecha.
     - Apache: arriba avanza y los lados giran.
     - Aviones: es la palanca (los lados viran, arriba sube y abajo baja).

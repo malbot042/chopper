@@ -118,6 +118,7 @@ function step(dt) {
   }
   manualOn = man;
   if (man) ({ thr, turn, lift } = heliHold(dt));
+  throttleIn = thr; // la palanca del panel (POT): el avance pedido
 
   // giro con inercia
   // la velocidad de giro se acerca poco a poco a la deseada: entra y sale del giro con suavidad
@@ -245,17 +246,28 @@ function gearStep(dt) {
 // 4 s; por debajo de FUEL_CRIT, cada 1,5 s. Vacío: el motor se para (engine(), enemies.js). El Apache
 // entra en autorrotación; los aviones no pueden acelerar ni subir y planean (bajan a 4 m/s) hasta la
 // pista: tocar el suelo fuera de ella los destruye. Se reposta en la base, con el rearme (weapons.js).
+// fuelTime: la autonomía (tiempo que queda al gasto actual), en el panel y en la línea de datos del móvil.
 const FUEL_MIN = F14 ? 6 : AIRCRAFT === 'a10' ? 8 : 9,
   FUEL_LOW = 0.25,
   FUEL_CRIT = 0.1;
-let fuelBeepT = 0;
+let fuelBeepT = 0,
+  fuelRate = 0; // gasto actual (fracción del depósito por segundo), suavizado: para la autonomía
+// autonomía: tiempo de vuelo que queda gastando como ahora (s); null en la base, sin gasto o vacío
+const fuelTime = () => (fuelRate > 0 && S.fuel > 0 && !atBase && !S.dead ? S.fuel / fuelRate : null);
+const fuelTimeText = () => {
+  const t = fuelTime();
+  return t === null ? '--:--' : fmtTime(Math.min(t, 5999));
+};
 function fuelStep(dt) {
   // en la base (posado o parado en la pista) no gasta: si no, el repostaje nunca acabaría (weapons.js)
   if (S.dead || S.fuel <= 0 || atBase) return;
   const power = PLANE
     ? (S.onGround ? 0 : Math.min(1, S.speed / P.maxSpeed)) + ab.k
     : Math.min(1, Math.hypot(S.vel.x, S.vel.z) / P.maxSpeed);
-  S.fuel = Math.max(0, S.fuel - ((0.4 + 0.6 * power) / (FUEL_MIN * 60)) * dt);
+  const rate = (0.4 + 0.6 * power) / (FUEL_MIN * 60);
+  // la autonomía sigue al gasto en ~1 s, sin saltar con cada toque de gas
+  fuelRate = fuelRate > 0 ? THREE.MathUtils.damp(fuelRate, rate, 1, dt) : rate;
+  S.fuel = Math.max(0, S.fuel - rate * dt);
   if (S.fuel <= 0) {
     [880, 660, 440].forEach((f, i) => setTimeout(() => beep(f, 0.2, 'square', 0.05), i * 150));
     if (!PLANE && !S.autorot) {
@@ -378,7 +390,8 @@ function heliHold(dt) {
 // postquemador encendido del todo (ab.k = 1): velocidad máxima +30 % en el F-14 y +20 % en el A-10, y
 // aceleración +50 %; al apagarlo, el avión vuelve poco a poco a su máxima
 const AB_BOOST = F14 ? 0.3 : PLANE ? 0.2 : 0;
-// gas del avión (−1…1) en este paso: el postquemador lo sigue (afterburnerStep, aircraft.js)
+// gas pedido (−1…1) en este paso: en los aviones, la velocidad (el postquemador lo sigue, afterburnerStep,
+// aircraft.js); en el Apache, el avance. Lo muestra la palanca del panel (drawThrottle, sensors.js)
 let throttleIn = 0;
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
