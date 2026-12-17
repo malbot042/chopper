@@ -395,6 +395,12 @@ const EN = {
   'COMBUSTIBLE MÍNIMO': 'FUEL CRITICAL',
   'COMBUSTIBLE BAJO': 'LOW FUEL',
   'AMENAZA ANTIAÉREA': 'AA THREAT',
+  '¡CAZA TE FIJA!': 'FIGHTER LOCK!',
+  '¡SAM TE FIJA!': 'SAM LOCK!',
+  'VUELA BAJO O CÚBRETE': 'FLY LOW OR TAKE COVER',
+  RADAR: 'RADAR',
+  'UN CAZA TE SIGUE': 'FIGHTER TRACKING YOU',
+  'UN SAM TE SIGUE': 'SAM TRACKING YOU',
   'BASE BAJO ATAQUE': 'BASE UNDER ATTACK',
   'DEFENSA DE LA BASE: ¡MISIL FUERA!': 'BASE DEFENSE: MISSILE AWAY!',
   'NO SE PUEDE REARMAR': 'CANNOT REARM',
@@ -532,6 +538,7 @@ const EN = {
 const EN_UP = Object.fromEntries(Object.entries(EN).map(([k, v]) => [k.toUpperCase(), v.toUpperCase()]));
 const DIR_EN = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SO: 'SW', O: 'W', NO: 'NW' };
 const EN_PATTERNS = [
+  [/^ROMPE O TONEL \((.+)\)$/, 'BREAK OR ROLL ($1)'],
   [/^LÍDER: VOY A POR (.+)$/, 'LEAD: GOING FOR $1'],
   [/^PAREJA: ATACO (.+)$/, 'WINGMAN: ENGAGING $1'],
   [/^(\d+) REHENES PERDIDOS$/, '$1 HOSTAGES LOST'],

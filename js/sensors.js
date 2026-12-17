@@ -7,7 +7,9 @@
 // Círculo con la aeronave en el centro y el morro arriba: cada amenaza en su dirección y, cuanto más
 // cerca, más hacia dentro. Letras: S lanzador SAM, A antiaéreo, F caza, H helicóptero, M misil que viene
 // a por ti. Atenuadas si solo te ven; brillantes y con rombo si te tienen a tiro (o el caza va a por ti);
-// los misiles, en rojo y parpadeando, con una línea hasta el centro.
+// los misiles, en rojo y parpadeando, con una línea hasta el centro. El que te sigue con el radar para
+// lanzar (enemies.js, spike) lleva un cuadrado: ámbar mientras te sigue, rojo y parpadeando al fijarte,
+// con una línea discontinua hasta el centro; abajo, TRK o LOCK.
 // el radar solo lo lleva el F-14: en las demás aeronaves se quita su lienzo y el panel se reajusta
 if (!F14) $('radar').remove();
 fitPanel();
@@ -43,7 +45,8 @@ function rwrContacts() {
       sym = 'H';
       hot = !safe && d < 320 * nr;
     } else continue;
-    out.push({ x: gp.x, z: gp.z, d, sym, hot, missile: false });
+    const lock = spikers.get(t) ?? 0;
+    out.push({ x: gp.x, z: gp.z, d, sym, hot: hot || lock > 0, missile: false, lock });
   }
   for (const m of samMissiles)
     if (!m.tgt && !m.lost)
@@ -110,8 +113,22 @@ function drawRwr() {
       ctx.lineTo(cx, cy);
       ctx.stroke();
     }
-    const col = c.missile ? C.red : c.hot ? RWR_HOT : 'rgba(143,224,122,.6)';
-    if (c.hot && !c.missile) {
+    const col = c.missile || c.lock > 1 ? C.red : c.hot ? RWR_HOT : 'rgba(143,224,122,.6)';
+    if (c.lock) {
+      // te sigue (ámbar) o te ha fijado (rojo, parpadeando): cuadrado y línea discontinua al centro
+      const lc = c.lock > 1 ? C.red : RWR_HOT;
+      if (c.lock < 2 || blink) {
+        ctx.strokeStyle = lc;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x - 8, y - 8, 16, 16);
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    } else if (c.hot && !c.missile) {
       // rombo: te tiene a tiro
       ctx.strokeStyle = col;
       ctx.lineWidth = 1.3;
@@ -133,6 +150,13 @@ function drawRwr() {
     ctx.textAlign = 'right';
     ctx.fillStyle = list.some(c => c.missile && c.hot) ? C.red : RWR_HOT;
     ctx.fillText(hot, w - 3, 6);
+  }
+  // abajo: TRK (te siguen) o LOCK (te han fijado, parpadeando)
+  if (spike.lvl && (spike.lvl < 2 || blink)) {
+    ctx.font = 'bold 9px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = spike.lvl > 1 ? C.red : RWR_HOT;
+    ctx.fillText(spike.lvl > 1 ? 'LOCK' : 'TRK', cx, h - 7);
   }
   ctx.fillStyle = RWR_COL;
   ctx.textAlign = 'left';

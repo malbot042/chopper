@@ -250,6 +250,29 @@ function drawLeadPipper(ctx, air) {
   ctx.globalAlpha = 1;
 }
 
+// → requirements.md §7.5 Aviso de radar: seguimiento y fijado
+// de dónde te siguen con el radar (enemies.js, spike): un arco en un círculo alrededor del centro de
+// la pantalla, en la dirección de la amenaza como en el detector (arriba, delante; abajo, detrás).
+// Ámbar y fino mientras te sigue, con lo que lleva de fijado; rojo, grueso y parpadeando con LOCK
+// al fijarte. Nunca con un misil en el aire contra ti: entonces manda el aviso de misil.
+function drawSpikeCue(ctx) {
+  if (!spike.lvl || samIncoming()) return;
+  const lock = spike.lvl > 1;
+  if (lock && ((performance.now() / 150) | 0) % 2) return; // parpadeo a ~3 Hz
+  const gp = spike.t.group.position,
+    rel = Math.atan2(-(gp.x - S.pos.x), -(gp.z - S.pos.z)) - S.yaw,
+    cx = AH.w / 2,
+    cy = AH.h / 2,
+    R = Math.min(AH.w, AH.h) * 0.36,
+    a = -Math.PI / 2 - rel, // ángulo del canvas: arriba es -π/2; rel crece hacia la izquierda
+    half = lock ? 0.22 : 0.1 + 0.12 * spike.k,
+    col = lock ? HUD_RED : '#ffd76a';
+  hudStroke(ctx, col, lock ? 4 : 2, () => ctx.arc(cx, cy, R, a - half, a + half), lock ? 1 : 0);
+  const tx = cx + Math.cos(a) * (R - 18),
+    ty = cy + Math.sin(a) * (R - 18);
+  hudText(ctx, lock ? 'LOCK' : spike.t.fighter ? 'F' : 'S', tx, ty, col);
+}
+
 function drawAirHud() {
   const show = !S.dead && !menuMode && !mapOpen;
   airHud.style.display = show ? 'block' : 'none';
@@ -269,6 +292,7 @@ function drawAirHud() {
 
   ctx.font = 'bold 12px ui-monospace, monospace';
 
+  drawSpikeCue(ctx);
   // blancos: los aéreos y, en ataque a tierra, el objetivo preferente y el fijado por el guiado
   for (const t of targets) if (t.alive && t.air) drawTargetBox(ctx, targetCenter(t), t === lockTarget);
   if (!F14) {

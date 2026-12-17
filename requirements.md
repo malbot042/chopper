@@ -500,7 +500,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Tanque | 160 | Casco, glacis, cadenas con ruedas, torreta con cesta, cúpula, ametralladora, lanzafumígenos, antena y cañón con freno de boca. **Solo te alcanza si vuelas por debajo de 14 m** y a menos de 75 m. Proyectil de 14 de daño a 95 m/s, cada 4,5–6,5 s. |
 | Camión | 50 | Cabina, capó, caja con lona y arcos, depósitos, rueda de repuesto. Algunos circulan por la carretera (9 m/s, en los dos sentidos) o en convoy por una ruta recta de ida y vuelta. |
 | Antiaéreo | 110 | Autopropulsado con 4 cañones y radar giratorio. Alcance de 70 m, o **115 m con su radar en pie**; espera en silencio hasta tenerte cerca (§7.4). Ráfagas de 9 disparos (3 de daño); dispersión 0,09 (0,03 guiado). |
-| Lanzadera SAM | 120 | Camión con raíl de 2 misiles que gira y se eleva, gatos estabilizadores y radar de guiado. Alcance de 480 m (600 con el radar en pie) si vuelas a más de 5 m del suelo y sin obstáculos en medio (menos volando bajo, §7.2); lanza cada 8–12 s y luego cambia de sitio (§7.4); recarga los dos misiles a los 18 s. |
+| Lanzadera SAM | 120 | Camión con raíl de 2 misiles que gira y se eleva, gatos estabilizadores y radar de guiado. Alcance de 480 m (600 con el radar en pie) si vuelas a más de 5 m del suelo y sin obstáculos en medio (menos volando bajo, §7.2); tiene que fijarte antes de lanzar (§7.5); lanza cada 8–12 s y luego cambia de sitio (§7.4); recarga los dos misiles a los 18 s. |
 | Soldado | 10 | Algo exagerado para verse desde el aire. Patrulla cerca de su posición (1,6 m/s) y dispara si estás a menos de 48 m (1 de daño, cada 1,2–3,4 s). Al morir cae al suelo. |
 | Helicóptero | 90 | Fuselaje, cabina, motores, botalón, alas cortas con cohetes, patines y cañón de morro; rotor y rotor de cola giratorios. Patrulla en círculo de 140 m; si te ve a menos de 320 m te rodea a 110 m (al menos a 18 m y 6 m por encima de ti) y dispara ráfagas de 7 disparos a menos de 230 m, cada 3–5 s. Al derribarlo cae y arde. |
 | Cuartel | 280 | Nave con tejado, puerta, sacos terreros y bandera; es un obstáculo. |
@@ -518,7 +518,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - De noche con las luces apagadas: alcance ×0,7 y dispersión ×1,5.
   - De noche con las luces encendidas: alcance ×1,15.
 - **Avisos:**
-  - Pitido de radar mientras hay una amenaza antiaérea.
+  - Pitido de radar mientras hay una amenaza antiaérea (salvo si alguna te sigue para lanzar: entonces suenan los tonos de §7.5).
   - Aviso «AMENAZA ANTIAÉREA» en el toast.
 
 ### 7.2 Misiles enemigos y bengalas
@@ -538,7 +538,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **En táctil las bengalas salen solas:** una tanda con el misil a 480 m y otra a 220 m.
 - **Vuelo bajo** (cuenta la altura sobre el suelo o el obstáculo que tengas debajo):
   - **Ocultación:** un obstáculo (edificio, árbol, barco…) más alto que la línea entre el raíl de la lanzadera (3 m sobre ella) y la aeronave le corta la vista: ni te sigue ni dispara. Se comprueba cada 0,25 s, con muestras cada 6 m, a menos de 480 m.
-  - **Ecos del suelo:** por debajo de 20 m el radar ve peor, en proporción hasta 5 m: el alcance baja hasta la mitad (240 m) y, para lanzar, tiene que tenerte a tiro seguido hasta 2,5 s. A 5 m o menos no te ve.
+  - **Ecos del suelo:** por debajo de 20 m el radar ve peor, en proporción hasta 5 m: el alcance baja hasta la mitad (240 m) y el fijado (§7.5) tarda hasta 2,5 s más. A 5 m o menos no te ve.
   - **Misiles que te persiguen** (de las lanzaderas y de los cazas): por debajo de 20 m pueden perder el blanco, con una probabilidad de hasta el 20 % por segundo pegado al suelo (en proporción entre 20 y 5 m). Se suma a las bengalas y al tonel. No afecta a los que van a por el Black Hawk.
 
 ### 7.3 Cazas enemigos (Sukhoi)
@@ -568,10 +568,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Si se cruzan dos veces o lleva un rato sin poder apuntarte, se aleja trepando («extender») y vuelve a entrar.
 - **Límites de vuelo:** nunca por debajo de 30 m sobre el suelo ni por encima de 480 m; nunca dentro del escudo de la base; nunca fuera del mapa.
 - **Armas:**
-  - Misil: a más de 220 m, dentro de su alcance y con un ángulo menor de 0,35 rad. Hasta 135 m/s, giro 1,6, daño 34. Espera de (9–14 s)/pericia.
+  - Misil: a más de 220 m, dentro de su alcance, con un ángulo menor de 0,35 rad y **tras fijarte** (§7.5). Hasta 135 m/s, giro 1,6, daño 34. Espera de (9–14 s)/pericia.
   - Cañón: a menos de 380 m y con un ángulo menor de 0,14 rad. Ráfagas de 6 a 300 m/s, daño 2,5.
 - **Defensa contra tus misiles:** una vez por misil, cerca, suelta bengalas y puede engañarlo (el Sidewinder es el más fácil de engañar).
-- **Avisos:** mientras haya uno en combate, «BANDIDO EN COMBATE».
+- **Avisos:** mientras haya uno en combate, «BANDIDO EN COMBATE»; el seguimiento y el fijado de su radar, §7.5.
 - **Oleadas:**
   - Cada oleada aparece a 1300–1700 m por delante de ti (o al norte si estás en pista), en fila con 40 m entre aviones.
   - Queda como objetivo preferente.
@@ -612,6 +612,18 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Como mucho una petición cada 150 s y **1 / 2 / 3** por misión; no en el vuelo libre ni el entrenamiento, ni con el F-14.
   - Aviso «EL ENEMIGO PIDE REFUERZOS · HELICÓPTEROS EN CAMINO» en rojo. Cuentan para los objetivos, como los demás refuerzos (§9.4).
 - **Cambio de aeronave:** la alerta de cada unidad, las bajas recientes y las peticiones de refuerzos se conservan; las lanzaderas SAM y los tanques que se movieron siguen donde estaban.
+
+### 7.5 Aviso de radar: seguimiento y fijado
+
+> Código: `js/airhud.js` (`drawSpikeCue`), `js/enemies.js` (`SAM_LOCK`, `missile`), `js/fighters.js` (`TRACK_AIM`)
+- **Antes de lanzar un misil, te fijan.** Dos niveles: **te sigue** (el radar te tiene, va fijando) y **te ha fijado** (lanzará en cuanto pueda).
+- **Lanzadera SAM:** te sigue mientras te tiene a tiro (§7.1, §7.2). Tarda **1,5 s** en fijarte, más hasta 2,5 s volando bajo (§7.2); alertada (§7.4), el 40 % de ese tiempo. Sin misil en el raíl, desplegándose o en el entrenamiento pasivo, solo te sigue.
+- **Caza:** te sigue con un misil a bordo, a más de 150 m, a menos de 1,2 × su alcance de misil y con el morro a menos de 0,6 rad de ti. Tarda **2,4 s / pericia** en fijarte (×1 a ×2 volando bajo, por debajo de 20 m); si te pierde, el fijado se va soltando (×1,5 de deprisa) y un **tonel** lo deshace (×4). Solo lanza fijado.
+- **Avisos** (de la peor amenaza; la más cercana si hay varias iguales). Con un misil en el aire contra ti mandan los avisos de misil (§7.2):
+  - **Sonido:** mientras te sigue, doble pitido grave (720 Hz) cada 1,1 s, que se acelera hasta 0,5 s según avanza el fijado; fijado, gorjeo continuo de dos tonos (1250 / 950 Hz cada 0,12 s). Sustituyen al pitido de amenaza antiaérea.
+  - **Detector (RWR, §13.1):** la unidad, en un cuadrado con una línea discontinua hasta el centro: ámbar mientras te sigue, rojo y parpadeando al fijarte (su letra también en rojo); abajo, **TRK** o **LOCK** parpadeando.
+  - **HUD (§13.3):** un arco en un círculo alrededor del centro de la pantalla en la dirección de la amenaza, como en el detector (arriba, delante; abajo, detrás): ámbar y fino, que se alarga según avanza el fijado, con su letra (F o S); fijado, rojo, grueso y parpadeando con **LOCK**.
+  - **Toast (§13.2):** fijado, «¡CAZA TE FIJA! · ROMPE O TONEL (teclas)» o «¡SAM TE FIJA! · VUELA BAJO O CÚBRETE», en rojo; mientras te sigue, «RADAR · UN CAZA TE SIGUE» o «UN SAM TE SIGUE», en amarillo.
 
 ## 8. Aliados
 
@@ -967,9 +979,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 13.1 Panel inferior
 
 > Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`KMH`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
-- Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud, velocidad, brújula, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
+- Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud (cinta y altímetro), velocidad, brújula, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
-  - Cinta de altitud con marcas cada 20 m (40 m en el A-10, 100 m en el F-14) y flecha de ascenso o descenso.
+  - Cinta de altitud con marcas cada 20 m (40 m en el A-10, 100 m en el F-14), la altitud en metros y flecha de ascenso o descenso.
+  - A su derecha, **altímetro analógico clásico:** esfera de 0 a 9 (decenas de metros) con marcas cada 2 m; aguja larga que da una vuelta cada 100 m y aguja corta y ancha que da una vuelta cada 1000 m; dentro, «ALT». Las agujas en amarillo, como la cinta; las dos en rojo pegado al suelo (menos de 4 m sin estar posado).
   - Velocímetro de 270° con aguja (km/h); en los aviones, con marcas de despegue (amarilla) y aterrizaje (verde).
   - **Los km/h que se muestran están a escala:** las aeronaves van más despacio que las reales (el mundo es pequeño), así que el número es la velocidad del juego en m/s × 3,6 × **2,5** (Apache y A-10) o × **4** (F-14). Así la máxima marca unos 290 km/h el Apache, 630 el A-10 y 1370 el F-14. La misma escala se usa en los avisos de despegue y aterrizaje y en la velocidad de la cámara del blanco; la física no cambia.
   - Brújula: rosa con el norte arriba (o girando con la cámara orientada), flecha del rumbo y marca azul del objetivo preferente.
@@ -1010,6 +1023,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Letras: **S** lanzador SAM (lo ve a 900 m), **A** antiaéreo (260 m; no sale mientras espera en silencio, §7.4), **F** caza, **H** helicóptero (500 m) y **M** misil que viene a por ti.
   - Atenuadas si solo te ven; amarillas y con rombo si te tienen a tiro (la lanzadera SAM y el antiaéreo, cuando te siguen para disparar, §7.2 y §7.4; el helicóptero a su alcance; el caza en ataque a menos de 1400 m); los misiles en rojo, parpadeando y con una línea hasta el centro (atenuados si ya persiguen una bengala).
   - Arriba a la derecha, cuántas te tienen a tiro (en rojo si hay un misil).
+  - La que te sigue con el radar para lanzar, en un cuadrado ámbar (rojo parpadeando si te ha fijado) con línea discontinua al centro; abajo, **TRK** o **LOCK** (§7.5).
 - **Radar (solo F-14)** (110 px, junto al detector): abanico de ±60° por delante hasta 3 km, con anillos cada kilómetro y un haz que barre.
   - Cada blanco aéreo con su rumbo relativo (una raya) y su altura relativa en decenas de metros (+ por encima); los cazas en amarillo y el fijado en rojo con un aro.
   - Arco discontinuo con el alcance del misil elegido y su cono, o el del cañón (450 m).
@@ -1037,25 +1051,27 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - Arriba y centrados, con el color del aviso. Solo se muestra uno, por esta **prioridad**:
   1. derribado o aterrizaje de emergencia;
   2. ¡misil!;
-  3. Black Hawk bajo fuego;
-  4. mensaje puntual;
-  5. sugerencia de relevo;
-  6. estado del Black Hawk;
-  7. estado de las tropas;
-  8. fuera de zona;
-  9. ¡tren arriba! (aviones en aproximación con el tren recogido, en rojo);
-  10. en pista o rodando (con las teclas y la velocidad de despegue);
-  11. demasiado rápido para aterrizar;
-  12. autorrotación;
-  13. sin combustible (aviones en vuelo), combustible mínimo y combustible bajo (fuera de la base);
-  14. blindaje crítico;
-  15. motor dañado;
-  16. bandido en combate;
-  17. amenaza antiaérea;
-  18. base bajo ataque;
-  19. rearmando o en base (con «T CAMBIA DE AERONAVE»);
-  20. tren abajo en vuelo, fuera de la aproximación («G SUBE EL TREN», en amarillo; no en táctil);
-  21. sin munición.
+  3. te han fijado (§7.5);
+  4. Black Hawk bajo fuego;
+  5. mensaje puntual;
+  6. sugerencia de relevo;
+  7. estado del Black Hawk;
+  8. estado de las tropas;
+  9. fuera de zona;
+  10. ¡tren arriba! (aviones en aproximación con el tren recogido, en rojo);
+  11. en pista o rodando (con las teclas y la velocidad de despegue);
+  12. demasiado rápido para aterrizar;
+  13. autorrotación;
+  14. sin combustible (aviones en vuelo), combustible mínimo y combustible bajo (fuera de la base);
+  15. blindaje crítico;
+  16. motor dañado;
+  17. un radar te sigue (§7.5), en amarillo;
+  18. bandido en combate;
+  19. amenaza antiaérea;
+  20. base bajo ataque;
+  21. rearmando o en base (con «T CAMBIA DE AERONAVE»);
+  22. tren abajo en vuelo, fuera de la aproximación («G SUBE EL TREN», en amarillo; no en táctil);
+  23. sin munición.
 - **Viñeta roja** al recibir impactos.
 
 ### 13.3 HUD de puntería (las tres aeronaves)
@@ -1075,6 +1091,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - El F-14 sin blanco lleva la mira a 350 m por delante.
 - **Guiados:** cuadrado con rombo y **LOCK** sobre el fijado, sin parpadeo.
   - El F-14 añade el círculo del buscador, más amplio cuanto más abierto es el cono del misil.
+- **Aviso de radar:** arco ámbar (seguimiento) o rojo con **LOCK** (fijado) alrededor del centro, en la dirección de la amenaza (§7.5).
 - **En el punto de mira:** la mira **parpadea** (unos 7 Hz) y suena un pitido, repetido cada 0,5 s.
 
 ### 13.4 Otros elementos

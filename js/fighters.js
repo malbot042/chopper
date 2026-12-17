@@ -23,6 +23,13 @@ const FIGHTER_KINDS = Object.keys(FIGHTERS);
 // pericia según la dificultad (fácil, normal, difícil)
 const SKILL = [0.62, 0.85, 1.05];
 const skill = () => SKILL[settings.diff] ?? 0.85;
+// → requirements.md §7.5 Aviso de radar: seguimiento y fijado
+// fijado del radar del caza: te sigue con el morro a menos de TRACK_AIM rad y a menos de
+// TRACK_RANGE × su alcance de misil; tarda LOCK_T / pericia s en fijarte (más volando bajo, hasta el
+// doble) y solo lanza fijado. Si lo pierde se va soltando; un tonel lo rompe.
+const TRACK_AIM = 0.6,
+  TRACK_RANGE = 1.2,
+  LOCK_T = 2.4;
 
 // ---- Modelo: Flanker (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
 // Morro largo y caído con radomo grande, cabina alta, lomo de «cobra», grandes extensiones del borde
@@ -166,6 +173,7 @@ function makeFighter(x, z, rot, kind = 'su-27', alt = 120) {
     modeT: 0,
     missiles: f.missiles,
     mCd: 6 + Math.random() * 4,
+    lockT: 0, // segundos que lleva fijándote
     gunCd: 2,
     burst: 0,
     burstT: 0,
@@ -328,14 +336,21 @@ function fighterStep(t, dt, safe) {
       .add(gp);
     emit(smoke, _p, _v.set(rv(0.4), rv(0.4), rv(0.4)), 1.0, 0.5, 1.6, 0.3, [0.85, 0.85, 0.85]);
   }
-  if (!air || t.mode === 'patrol') return;
+  if (!air || t.mode === 'patrol') return void (t.lockT = 0);
   bandit = true;
 
   // armas: ángulo real (3D) entre su morro y el F-14
   const fwdV = _fv.set(fx * Math.cos(t.body.rotation.x), Math.sin(t.body.rotation.x), fz * Math.cos(t.body.rotation.x));
   const aim = Math.acos(THREE.MathUtils.clamp((dx * fwdV.x + dy * fwdV.y + dz * fwdV.z) / dist, -1, 1));
-  // misil: de lejos, con el F-14 delante; cada vez menos espera cuanto más diestro
-  if ((t.mCd -= dt) <= 0 && t.missiles > 0 && dist > 220 && dist < f.mRange && aim < 0.35) {
+  // radar: te sigue y te fija (avisa en el detector, el HUD y con tonos: enemies.js, spike)
+  const need = (LOCK_T / sk) * (1 + lowK()),
+    track = t.missiles > 0 && dist > 150 && dist < f.mRange * TRACK_RANGE && aim < TRACK_AIM;
+  if (rolling()) t.lockT = Math.max(0, t.lockT - dt * 4);
+  else t.lockT = track ? Math.min(need, t.lockT + dt) : Math.max(0, t.lockT - dt * 1.5);
+  if (t.lockT > 0) paint(t, t.lockT >= need ? 2 : 1, dist, t.lockT / need);
+  // misil: de lejos, fijado y con el F-14 delante; cada vez menos espera cuanto más diestro
+  t.mCd -= dt;
+  if (t.mCd <= 0 && t.lockT >= need && t.missiles > 0 && dist > 220 && dist < f.mRange && aim < 0.35) {
     t.missiles--;
     t.mCd = (9 + Math.random() * 5) / sk;
     fighterMissile(t);

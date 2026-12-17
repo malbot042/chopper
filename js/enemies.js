@@ -9,6 +9,7 @@ let hitFlash = 0,
   threat = false,
   bandit = false, // un caza enemigo en combate (fighters.js)
   warnT = 0,
+  spikeT = 0,
   losses = 0,
   dmgTaken = 0; // blindaje perdido en toda la misión (para la valoración)
 const enemyTracerMat = new THREE.MeshBasicMaterial({ color: '#ff8a3a' });
@@ -215,6 +216,19 @@ function heliStep(t, dt, dist, yawTo, safe) {
 const LOW_AGL = 20,
   LOCK_LOW = 2.5,
   LOST_RATE = 0.2;
+// → requirements.md §7.5 Aviso de radar: seguimiento y fijado
+// Antes de lanzar un misil, la lanzadera SAM y el caza te siguen con el radar y te fijan (SAM_LOCK s
+// la lanzadera, más volando bajo; el caza, fighters.js). spike guarda la peor amenaza del momento:
+// lvl 1 te sigue, 2 te ha fijado (va a lanzar); t, la unidad; d, su distancia. Lo leen el detector
+// (sensors.js), el HUD (airhud.js) y el toast (hud.js); los tonos suenan en enemiesStep.
+const SAM_LOCK = 1.5;
+const spike = { lvl: 0, t: null, d: 0, k: 0 },
+  spikers = new Map(); // cada unidad que te sigue → su nivel (para el detector)
+// k: progreso del fijado (0 a 1)
+function paint(t, lvl, d, k = lvl > 1 ? 1 : 0) {
+  spikers.set(t, lvl);
+  if (lvl > spike.lvl || (lvl === spike.lvl && d < spike.d)) Object.assign(spike, { lvl, t, d, k });
+}
 // → requirements.md §7.4 Coordinación y tácticas
 // alcances y tiempos de las tácticas de cada unidad (ver tactics.js): SAM sin / con
 // radar, despliegue tras moverse y espera tras lanzar; antiaéreo: fracción del alcance a la que abre
@@ -373,6 +387,8 @@ function enemiesStep(dt) {
   if (S.dead && (S.deadTimer -= dt) <= 0) respawn();
   threat = false;
   bandit = false;
+  Object.assign(spike, { lvl: 0, t: null, d: 0, k: 0 });
+  spikers.clear();
   tacticsStep(dt); // alertas, radar, refuerzos y parejas de helicópteros (tactics.js)
   const safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS;
   for (const t of targets) {
@@ -438,14 +454,19 @@ function enemiesStep(dt) {
         t.missiles.forEach(m => (m.visible = true));
         t.reload = 0;
       }
+      // tiempo de fijado: base, más volando bajo; alertada, el 40 %
+      const lockNeed = (SAM_LOCK + LOCK_LOW * low) * (t.alert > 0 ? 0.4 : 1);
       if (inRange) {
         threat = true;
         const ready = t.missiles.find(m => m.visible);
+        // sin misil en el raíl, o desplegándose, solo te sigue
+        const lk = Math.min(1, t.lock / lockNeed);
+        paint(t, ready && !(t.setup > 0) && !trainPassive() && lk >= 1 ? 2 : 1, dist3, ready ? lk : 0);
         t.fireCd -= dt;
         if (
           t.fireCd <= 0 &&
           !(t.setup > 0) &&
-          t.lock >= LOCK_LOW * low * (t.alert > 0 ? 0.4 : 1) &&
+          t.lock >= lockNeed &&
           ready &&
           angleDiff(t.launcher.rotation.y, yawTo - t.group.rotation.y) < 0.2
         ) {
@@ -556,8 +577,25 @@ function enemiesStep(dt) {
   }
   samStep(dt);
   damageFx(dt);
-  // aviso sonoro de radar antiaéreo
-  if (threat && (warnT -= dt) <= 0) {
+  // → requirements.md §7.5 Aviso de radar: seguimiento y fijado
+  // tonos del detector (el del misil, en samStep, los tapa): fijado, gorjeo continuo de dos tonos;
+  // seguimiento, doble pitido grave cada vez más seguido según avanza el fijado; si no, el pitido de
+  // amenaza antiaérea
+  const missile = samIncoming();
+  if (spike.lvl && !missile && !S.dead) {
+    if ((spikeT -= dt) <= 0) {
+      if (spike.lvl > 1) {
+        spikeT = 0.12;
+        spike.hi = !spike.hi;
+        beep(spike.hi ? 1250 : 950, 0.11, 'triangle', 0.045);
+      } else {
+        spikeT = 1.1 - 0.6 * spike.k;
+        beep(720, 0.08, 'triangle', 0.04);
+        setTimeout(() => beep(720, 0.08, 'triangle', 0.04), 130);
+      }
+    }
+  } else spikeT = 0;
+  if (threat && !spike.lvl && (warnT -= dt) <= 0) {
     warnT = 0.9;
     beep(1250, 0.07, 'square', 0.025);
   }
