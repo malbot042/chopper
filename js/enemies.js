@@ -155,14 +155,21 @@ function heliStep(t, dt, dist, yawTo, safe) {
   const gp = t.group.position;
   t.rotor.rotation.y += dt * 30;
   t.tail.rotation.x += dt * 45;
-  // con la aeronave cerca (y fuera de la base) la rodea a ~110 m; si no, patrulla en círculo
+  // con la aeronave cerca (y fuera de la base) la rodea a ~110 m (o, con otro helicóptero, se pone
+  // delante o detrás de ella: tactics.js); alertado, va a buscarla donde la vieron (sin alejarse más de
+  // HELI_HUNT m de su zona); si no, patrulla en círculo
   const engage = !S.dead && !safe && dist < 320 * nightSight().r;
+  t.engaged = engage;
+  if (engage) spotted(t);
+  const hunt =
+    !engage && t.alert > 0 && !safe && Math.hypot(t.alertPos.x - t.home.x, t.alertPos.z - t.home.z) < HELI_HUNT;
   t.ang += dt * (engage ? 0.3 : 0.15);
-  const cx = engage ? S.pos.x : t.home.x,
-    cz = engage ? S.pos.z : t.home.z,
-    R = engage ? 110 : 140;
-  const hx = cx + Math.cos(t.ang) * R - gp.x,
-    hz = cz + Math.sin(t.ang) * R - gp.z,
+  const slot = engage ? heliSlot(t) : null,
+    cx = engage ? S.pos.x : hunt ? t.alertPos.x : t.home.x,
+    cz = engage ? S.pos.z : hunt ? t.alertPos.z : t.home.z,
+    R = engage ? 110 : hunt ? 70 : 140;
+  const hx = (slot ? slot.x : cx + Math.cos(t.ang) * R) - gp.x,
+    hz = (slot ? slot.z : cz + Math.sin(t.ang) * R) - gp.z,
     hd = Math.hypot(hx, hz) || 1,
     sp = Math.min(24, hd * 0.6);
   t.vx = THREE.MathUtils.damp(t.vx, (hx / hd) * sp, 1.2, dt);
@@ -208,6 +215,19 @@ function heliStep(t, dt, dist, yawTo, safe) {
 const LOW_AGL = 20,
   LOCK_LOW = 2.5,
   LOST_RATE = 0.2;
+// → requirements.md §7.4 Coordinación y tácticas
+// alcances y tiempos de las tácticas de cada unidad (ver tactics.js): SAM sin / con
+// radar, despliegue tras moverse y espera tras lanzar; antiaéreo: fracción del alcance a la que abre
+// fuego y segundos sin verte hasta volver a callar; a qué distancia te ven tanques y soldados
+const SAM_R = 480,
+  SAM_R_RADAR = 600,
+  SAM_SETUP = 2,
+  SAM_MOVE = 1.5,
+  AA_AMBUSH = 0.6,
+  AA_QUIET = 10,
+  TANK_SEE = 150,
+  SOLDIER_SEE = 90,
+  HELI_HUNT = 900;
 const playerAgl = () => S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0);
 // 0 a LOW_AGL o más, 1 pegado al suelo (a 5 m)
 const lowK = () => THREE.MathUtils.clamp((LOW_AGL - playerAgl()) / (LOW_AGL - 5), 0, 1);
@@ -353,6 +373,7 @@ function enemiesStep(dt) {
   if (S.dead && (S.deadTimer -= dt) <= 0) respawn();
   threat = false;
   bandit = false;
+  tacticsStep(dt); // alertas, radar, refuerzos y parejas de helicópteros (tactics.js)
   const safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS;
   for (const t of targets) {
     if (!t.alive) continue;
@@ -374,16 +395,39 @@ function enemiesStep(dt) {
 
     if (t.kind === 'sam') {
       // gira el raíl hacia la aeronave y lanza un misil cada pocos segundos si la tiene a tiro: a más de 5 m
-      // del suelo, sin obstáculos en medio (se mira cada 0,25 s) y, volando bajo, más cerca y tras fijarla
-      const low = lowK();
-      if ((t.losT = (t.losT ?? 0) - dt) <= 0 && dist3 < 480) {
+      // del suelo, sin obstáculos en medio (se mira cada 0,25 s) y, volando bajo, más cerca y tras fijarla.
+      // Con el radar en pie alcanza más y el vuelo bajo le afecta la mitad; alertada, fija antes y apunta
+      // ya hacia donde te vieron; tras lanzar cambia de sitio (tactics.js)
+      const radar = radarUp(),
+        R = (radar ? SAM_R_RADAR : SAM_R) * nightSight().r,
+        low = lowK() * (radar ? 0.5 : 1);
+      if ((t.losT = (t.losT ?? 0) - dt) <= 0 && dist3 < R) {
         t.losT = 0.25;
         t.los = lineOfSight(gp, gp.y + 3); // el raíl, 3 m sobre la lanzadera
       }
-      const inRange = !S.dead && playerAgl() > 5 && t.los && dist3 < 480 * nightSight().r * (1 - 0.5 * low);
+      if (t.dest) {
+        // cambiando de sitio: raíl abajo, sin disparar; al llegar tarda SAM_SETUP s en desplegarse
+        t.tracking = false;
+        t.rail.rotation.x = THREE.MathUtils.damp(t.rail.rotation.x, 0, 3, dt);
+        if (driveTo(t, 6, dt, 1)) {
+          t.dest = null;
+          t.setup = SAM_SETUP;
+        }
+        continue;
+      }
+      if (t.moveT > 0 && (t.moveT -= dt) <= 0) t.dest = freeSpot(gp.x, gp.z, 25, 40, t.home, 70, S.dead ? null : S.pos);
+      if (t.setup > 0) t.setup -= dt;
+      const inRange = !S.dead && playerAgl() > 5 && t.los && dist3 < R * (1 - 0.5 * low);
+      t.tracking = inRange;
+      if (inRange) spotted(t);
       t.lock = inRange ? (t.lock ?? 0) + dt : 0;
       t.dish.rotation.y += dt * 2.5;
-      t.launcher.rotation.y = angleTo(t.launcher.rotation.y, inRange ? yawTo - t.group.rotation.y : 0, 1.2 * dt);
+      const aimYaw = inRange
+        ? yawTo
+        : t.alert > 0
+          ? Math.atan2(-(t.alertPos.x - gp.x), -(t.alertPos.z - gp.z))
+          : t.group.rotation.y;
+      t.launcher.rotation.y = angleTo(t.launcher.rotation.y, aimYaw - t.group.rotation.y, 1.2 * dt);
       t.rail.rotation.x = THREE.MathUtils.damp(
         t.rail.rotation.x,
         inRange ? 0.35 + Math.atan2(S.pos.y, dist) : 0.45,
@@ -400,24 +444,39 @@ function enemiesStep(dt) {
         t.fireCd -= dt;
         if (
           t.fireCd <= 0 &&
-          t.lock >= LOCK_LOW * low &&
+          !(t.setup > 0) &&
+          t.lock >= LOCK_LOW * low * (t.alert > 0 ? 0.4 : 1) &&
           ready &&
           angleDiff(t.launcher.rotation.y, yawTo - t.group.rotation.y) < 0.2
         ) {
           launchSam(ready);
           t.fireCd = (8 + Math.random() * 4) * D().sam;
+          t.moveT = SAM_MOVE; // disparar y moverse
         }
       }
       continue;
     }
 
     if (t.kind === 'antiaéreo') {
+      // emboscada: con el radar apagado (no sale en el detector) sigue en silencio a la aeronave hasta
+      // tenerla a AA_AMBUSH × su alcance; entonces abre fuego, y no se calla hasta perderla AA_QUIET s
       const guided = radarUp(),
-        inRange = !S.dead && dist3 < (guided ? 115 : 70) * nightSight().r;
-      const want = inRange ? yawTo - t.group.rotation.y : t.turret.rotation.y + 0.6;
+        R = (guided ? 115 : 70) * nightSight().r,
+        seen = !S.dead && dist3 < R;
+      if (seen) spotted(t);
+      if (seen && (dist3 < R * AA_AMBUSH || t.hp < t.maxHp)) t.loud = AA_QUIET;
+      else if (!seen && t.loud > 0) t.loud -= dt;
+      t.silent = !(t.loud > 0);
+      const inRange = seen && !t.silent;
+      t.tracking = inRange;
+      const want = seen
+        ? yawTo - t.group.rotation.y
+        : t.alert > 0
+          ? Math.atan2(-(t.alertPos.x - gp.x), -(t.alertPos.z - gp.z)) - t.group.rotation.y
+          : t.turret.rotation.y + 0.6;
       t.turret.rotation.y = angleTo(t.turret.rotation.y, want, 1.8 * dt);
-      t.guns.rotation.x = THREE.MathUtils.damp(t.guns.rotation.x, inRange ? Math.atan2(S.pos.y - 2, dist) : 0.3, 3, dt);
-      t.radar.rotation.y += dt * 4;
+      t.guns.rotation.x = THREE.MathUtils.damp(t.guns.rotation.x, seen ? Math.atan2(S.pos.y - 2, dist) : 0.3, 3, dt);
+      if (!t.silent) t.radar.rotation.y += dt * 4;
       if (inRange) {
         threat = true;
         const aimed = angleDiff(t.turret.rotation.y, yawTo - t.group.rotation.y) < 0.12;
@@ -435,6 +494,14 @@ function enemiesStep(dt) {
         noise(0.06, 0.06 * THREE.MathUtils.clamp(1.4 - dist3 / 120, 0.3, 1), 2600, 700);
       }
     } else if (t.kind === 'tanque') {
+      if (!S.dead && dist3 < TANK_SEE * nightSight().r) spotted(t);
+      tankStep(t, dt, dist); // a cubierto y con humo (tactics.js)
+      if (t.alert > 0 && dist3 >= 75)
+        t.turret.rotation.y = angleTo(
+          t.turret.rotation.y,
+          Math.atan2(-(t.alertPos.x - gp.x), -(t.alertPos.z - gp.z)) - t.group.rotation.y,
+          0.7 * dt,
+        );
       const inRange = !S.dead && dist3 < 75 * nightSight().r && S.pos.y < 14; // el cañón del tanque solo alcanza si vuelas bajo
       if (inRange) {
         t.turret.rotation.y = angleTo(t.turret.rotation.y, yawTo - t.group.rotation.y, 0.7 * dt);
@@ -449,7 +516,10 @@ function enemiesStep(dt) {
         }
       }
     } else if (t.kind === 'soldado') {
+      if (!S.dead && !safe && dist3 < SOLDIER_SEE * nightSight().r) spotted(t);
       const engaged = !S.dead && !safe && dist3 < 48 * nightSight().r;
+      const cover = soldierCover(t, dt); // alertado: corre a cubrirse y se queda allí (tactics.js)
+      if (cover === 'run') continue;
       if (engaged) {
         t.group.rotation.y = angleTo(t.group.rotation.y, yawTo, 4 * dt);
         for (const leg of t.legs) leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, 0, 10, dt);
@@ -460,6 +530,14 @@ function enemiesStep(dt) {
           enemyShoot(_w, 110, 0.07 * D().acc * nightSight().acc, 1);
           if (dist3 < 30) noise(0.05, 0.03, 3000, 1500);
         }
+      } else if (cover === 'hold') {
+        t.body.rotation.x = THREE.MathUtils.damp(t.body.rotation.x, 0, 6, dt);
+        for (const leg of t.legs) leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, 0, 10, dt);
+        t.group.rotation.y = angleTo(
+          t.group.rotation.y,
+          Math.atan2(-(t.alertPos.x - gp.x), -(t.alertPos.z - gp.z)),
+          4 * dt,
+        );
       } else {
         t.body.rotation.x = THREE.MathUtils.damp(t.body.rotation.x, 0, 6, dt);
         if (!t.goal || Math.hypot(t.goal.x - gp.x, t.goal.z - gp.z) < 0.5)

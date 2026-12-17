@@ -58,11 +58,13 @@ const RES = [
 settings.res = THREE.MathUtils.clamp(settings.res | 0, 0, RES.length - 1);
 
 // Dificultad: multiplica el daño que recibes, el tiempo entre ráfagas enemigas, su dispersión y la
-// cadencia de los SAM; flare = probabilidad de que una bengala desvíe cada misil.
+// cadencia de los SAM; flare = probabilidad de que una bengala desvíe cada misil. Tácticas (tactics.js):
+// alert = radio de la red de alerta (m), smoke = probabilidad de que un tanque fijado lance humo,
+// calls = peticiones de refuerzos por misión.
 const DIFFS = [
-  { name: 'FÁCIL', dmg: 0.55, rate: 1.5, acc: 1.5, sam: 1.6, flare: 0.95 },
-  { name: 'NORMAL', dmg: 1, rate: 1, acc: 1, sam: 1, flare: 0.85 },
-  { name: 'DIFÍCIL', dmg: 1.4, rate: 0.75, acc: 0.7, sam: 0.7, flare: 0.7 },
+  { name: 'FÁCIL', dmg: 0.55, rate: 1.5, acc: 1.5, sam: 1.6, flare: 0.95, alert: 150, smoke: 0.3, calls: 1 },
+  { name: 'NORMAL', dmg: 1, rate: 1, acc: 1, sam: 1, flare: 0.85, alert: 300, smoke: 0.5, calls: 2 },
+  { name: 'DIFÍCIL', dmg: 1.4, rate: 0.75, acc: 0.7, sam: 0.7, flare: 0.7, alert: 400, smoke: 0.7, calls: 3 },
 ];
 settings.diff = THREE.MathUtils.clamp(settings.diff ?? 1, 0, 2);
 const D = () => DIFFS[settings.diff];

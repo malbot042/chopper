@@ -20,9 +20,7 @@ function rwrContacts() {
   const out = [];
   if (S.dead) return out;
   const nr = nightSight().r,
-    agl = S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0),
-    safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS,
-    aaR = (radarUp() ? 115 : 70) * nr; // una vez, no por cada antiaéreo
+    safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS;
   for (const t of targets) {
     if (!t.alive) continue;
     const gp = t.group.position,
@@ -35,11 +33,11 @@ function rwrContacts() {
     } else if (t.kind === 'sam') {
       if (d > 900) continue;
       sym = 'S';
-      hot = !safe && d < 480 * nr && agl > 5;
+      hot = !safe && t.tracking; // la misma condición con la que dispara (enemies.js)
     } else if (t.kind === 'antiaéreo') {
-      if (d > 260) continue;
+      if (d > 260 || t.silent) continue; // en emboscada, con el radar apagado, no se le ve
       sym = 'A';
-      hot = !safe && d < aaR;
+      hot = !safe && t.tracking;
     } else if (t.kind === 'helicóptero') {
       if (d > 500) continue;
       sym = 'H';

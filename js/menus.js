@@ -206,8 +206,8 @@ const HELP = () =>
         [
           'Amenazas',
           'Threats',
-          `Los <b>antiaéreos</b> alcanzan a cualquier altura; destruye el <b>radar</b> y perderán precisión. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.`,
-          `<b>AA guns</b> reach any altitude; destroy the <b>radar</b> and they lose accuracy. <b>Tanks</b> only hit you if you fly low; <b>infantry</b>, up close.`,
+          `Los <b>antiaéreos</b> alcanzan a cualquier altura y esperan en silencio, con el radar apagado, hasta tenerte cerca. Destruye el <b>radar</b>: los antiaéreos pierden precisión y los SAM alcance, y deja de avisarles. El enemigo <b>se avisa por radio</b>: la unidad que te ve (o que ve caer a otra) alerta a las de alrededor, que se giran hacia ti, se ponen a cubierto o vienen a buscarte; si caen muchas juntas, <b>pide helicópteros</b>. Las lanzaderas SAM cambian de sitio tras disparar, los convoyes llevan escolta y se dispersan, los tanques sueltan humo contra los misiles guiados y los helicópteros atacan en pareja, uno de frente y otro por detrás. Los <b>tanques</b> solo te alcanzan si vuelas bajo; la <b>infantería</b>, de cerca.`,
+          `<b>AA guns</b> reach any altitude and wait in silence, radar off, until you are close. Destroy the <b>radar</b>: AA guns lose accuracy and SAMs range, and it stops warning them. The enemy <b>radios each other</b>: the unit that sees you (or sees another fall) alerts those around it, which turn towards you, take cover or come looking for you; if many fall together, it <b>calls in helicopters</b>. SAM launchers relocate after firing, convoys have an escort and scatter, tanks pop smoke against guided missiles and helicopters attack in pairs, one from the front and one from behind. <b>Tanks</b> only hit you if you fly low; <b>infantry</b>, up close.`,
           false,
         ],
         [

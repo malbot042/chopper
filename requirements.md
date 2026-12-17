@@ -34,7 +34,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Debe funcionar abriendo `index.html` con `file://`.
   - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
   - Los estilos de la página (panel, avisos, menús, mapa y controles táctiles) están en `main.css`, enlazado desde `index.html`; el HTML no lleva `<style>`.
-- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
+- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `tactics`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
 - **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → requirements.md §N Título` con la sección de este documento que describe lo que hace.
 - **Referencias a la implementación:** bajo cada sección, una línea `> Código:` indica los ficheros (y, entre paréntesis, las funciones o constantes) donde está implementada. Esas líneas las genera `npm run refs` (§20): no se editan a mano.
 - **Arranque (`boot.js`):**
@@ -499,13 +499,13 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 |---|---|---|
 | Tanque | 160 | Casco, glacis, cadenas con ruedas, torreta con cesta, cúpula, ametralladora, lanzafumígenos, antena y cañón con freno de boca. **Solo te alcanza si vuelas por debajo de 14 m** y a menos de 75 m. Proyectil de 14 de daño a 95 m/s, cada 4,5–6,5 s. |
 | Camión | 50 | Cabina, capó, caja con lona y arcos, depósitos, rueda de repuesto. Algunos circulan por la carretera (9 m/s, en los dos sentidos) o en convoy por una ruta recta de ida y vuelta. |
-| Antiaéreo | 110 | Autopropulsado con 4 cañones y radar giratorio. Alcance de 70 m, o **115 m con su radar en pie**. Ráfagas de 9 disparos (3 de daño); dispersión 0,09 (0,03 guiado). |
-| Lanzadera SAM | 120 | Camión con raíl de 2 misiles que gira y se eleva, gatos estabilizadores y radar de guiado. Alcance de 480 m si vuelas a más de 5 m del suelo y sin obstáculos en medio (menos volando bajo, §7.2); lanza cada 8–12 s; recarga los dos misiles a los 18 s. |
+| Antiaéreo | 110 | Autopropulsado con 4 cañones y radar giratorio. Alcance de 70 m, o **115 m con su radar en pie**; espera en silencio hasta tenerte cerca (§7.4). Ráfagas de 9 disparos (3 de daño); dispersión 0,09 (0,03 guiado). |
+| Lanzadera SAM | 120 | Camión con raíl de 2 misiles que gira y se eleva, gatos estabilizadores y radar de guiado. Alcance de 480 m (600 con el radar en pie) si vuelas a más de 5 m del suelo y sin obstáculos en medio (menos volando bajo, §7.2); lanza cada 8–12 s y luego cambia de sitio (§7.4); recarga los dos misiles a los 18 s. |
 | Soldado | 10 | Algo exagerado para verse desde el aire. Patrulla cerca de su posición (1,6 m/s) y dispara si estás a menos de 48 m (1 de daño, cada 1,2–3,4 s). Al morir cae al suelo. |
 | Helicóptero | 90 | Fuselaje, cabina, motores, botalón, alas cortas con cohetes, patines y cañón de morro; rotor y rotor de cola giratorios. Patrulla en círculo de 140 m; si te ve a menos de 320 m te rodea a 110 m (al menos a 18 m y 6 m por encima de ti) y dispara ráfagas de 7 disparos a menos de 230 m, cada 3–5 s. Al derribarlo cae y arde. |
 | Cuartel | 280 | Nave con tejado, puerta, sacos terreros y bandera; es un obstáculo. |
 | Refinería | depósitos 120, columna 150 | Tres depósitos y una columna de destilación unidos por tuberías; al destruir uno hay reacción en cadena. |
-| Radar | 160 | Torre de celosía con antena parabólica giratoria y caseta. Al destruirlo: «RADAR DESTRUIDO · ANTIAÉREOS SIN GUÍA». |
+| Radar | 160 | Torre de celosía con antena parabólica giratoria y caseta. Avisa a las defensas antiaéreas y da más alcance a los SAM (§7.4). Al destruirlo: «RADAR DESTRUIDO · ANTIAÉREOS SIN GUÍA». |
 | Rehén | 4 | Civil con las manos en alto que agita los brazos; aro verde. |
 
 - **Destrucción:** materiales calcinados, torreta desplazada, restos que arden de 10 a 16 s y luego dejan siempre una columna de humo. Edificios, refinería y radar se aplastan.
@@ -579,6 +579,39 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Avisos «CONTACTO · n × SU-27» y «NUEVOS CONTACTOS …».
 
 ---
+
+### 7.4 Coordinación y tácticas
+
+> Código: `js/enemies.js` (`SAM_R`), `js/tactics.js`
+
+- **Red de alerta:**
+  - Una unidad armada (lanzadera SAM, antiaéreo, tanque, soldado, helicóptero o camión) que te ve se alerta y avisa por radio a las que tiene a menos de **150 / 300 / 400 m** (fácil / normal / difícil), como mucho cada 3 s.
+  - Te ven: el SAM y el antiaéreo cuando te tienen a tiro (el antiaéreo, aunque esté en silencio); el tanque a 150 m; el soldado a 90 m; el helicóptero cuando va a por ti.
+  - Al destruir una unidad armada, las cercanas también se alertan.
+  - Alertada (25 s, que se renuevan mientras te vean), sabe dónde te vieron: la lanzadera SAM y los antiaéreos giran hacia ese punto y la lanzadera fija en el 40 % del tiempo; el tanque gira la torreta hacia allí.
+  - Aviso «TE HAN DETECTADO · EL ENEMIGO ESTÁ ALERTA» en amarillo cuando un aviso alerta a dos o más unidades (como mucho cada 40 s).
+- **Radar:**
+  - Te ve a 900 m (×0,7 de noche, como el resto), menos volando bajo (como los SAM, §7.2), nunca a 5 m o menos ni con un obstáculo en medio; cada segundo avisa a las lanzaderas SAM y antiaéreos a menos de 1500 m.
+  - Con él en pie, las lanzaderas SAM alcanzan **600 m** en vez de 480 y el vuelo bajo les afecta la mitad.
+- **Lanzaderas SAM: disparar y moverse.** 1,5 s después de lanzar se mueven a 6 m/s a otro sitio libre (sin agua ni obstáculos) a 25–40 m, alejándose de ti y a menos de 70 m de su posición inicial; mientras, no disparan, y al llegar tardan 2 s en desplegarse.
+- **Antiaéreos en emboscada:**
+  - Con el radar apagado (no gira ni sale en el detector, §13.1, ni da el aviso de amenaza) te siguen con los cañones en silencio.
+  - Abren fuego cuando estás a menos del 60 % de su alcance o si les has dañado; desde entonces disparan con normalidad hasta perderte 10 s.
+- **Convoyes:**
+  - Llevan un **antiaéreo de escolta** en cabeza, a 30 m, que va con ellos por la ruta.
+  - Alertados, aceleran hasta ×1,6 y se separan al doble de distancia entre vehículos.
+- **Tanques:**
+  - Alertados y con la aeronave a más de 75 m: cada 4 s buscan cubrirse tras el obstáculo (edificio o árbol de al menos 2,5 m) más cercano a menos de 60 m, del lado contrario a donde te vieron y a menos de 70 m de su posición inicial; van a 4 m/s.
+  - Al fijarlos con un Hellfire o un Maverick, lanzan humo con la probabilidad de la dificultad (**30 / 50 / 70 %**; un intento cada 20 s): una nube que dura 7 s. Un misil guiado que va a por un tanque en el humo pierde el blanco la mitad de las veces y sigue recto.
+- **Infantería:** alertada, corre (3,5 m/s) a cubrirse tras el obstáculo de al menos 1,5 m más cercano a menos de 25 m, del lado contrario a donde te vieron; si no hay, se dispersa a 8–15 m alejándose de ti. Allí se queda, mirando hacia ti y disparando si estás a tiro, hasta que pasa la alerta.
+- **Helicópteros:**
+  - Alertados, van a buscarte donde te vieron (en círculo de 70 m), si está a menos de 900 m de su zona.
+  - Con dos o más atacándote a la vez: el más cercano se pone delante de tu rumbo y el siguiente detrás (a 110 m, oscilando ±0,7 rad), en vez de rodearte.
+- **Refuerzos:**
+  - Si caen tres unidades armadas en 90 s a menos de 350 m unas de otras, el enemigo pide helicópteros a esa zona: uno en fácil, dos en normal y difícil, que salen 900 m al norte, patrullan allí y llegan alertados.
+  - Como mucho una petición cada 150 s y **1 / 2 / 3** por misión; no en el vuelo libre ni el entrenamiento, ni con el F-14.
+  - Aviso «EL ENEMIGO PIDE REFUERZOS · HELICÓPTEROS EN CAMINO» en rojo. Cuentan para los objetivos, como los demás refuerzos (§9.4).
+- **Cambio de aeronave:** la alerta de cada unidad, las bajas recientes y las peticiones de refuerzos se conservan; las lanzaderas SAM y los tanques que se movieron siguen donde estaban.
 
 ## 8. Aliados
 
@@ -974,8 +1007,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Debajo, «EN ALCANCE» (verde), «ACÉRCATE …» o «ALÉJATE …» con lo que falta o sobra, o «ARMA NO VÁLIDA» si el arma no sirve contra ese blanco; con la bomba, además, su **tiempo de caída**.
 - **Detector de amenazas (RWR)** (96 px, junto al minimapa):
   - Círculo con la aeronave en el centro y el morro arriba; cada amenaza en su dirección, más hacia dentro cuanto más cerca (raíz de la distancia, hasta 1600 m o 3000 m en el F-14), con anillos a mitad y al borde.
-  - Letras: **S** lanzador SAM (lo ve a 900 m), **A** antiaéreo (260 m), **F** caza, **H** helicóptero (500 m) y **M** misil que viene a por ti.
-  - Atenuadas si solo te ven; amarillas y con rombo si te tienen a tiro (los mismos alcances con que disparan, o el caza en ataque a menos de 1400 m); los misiles en rojo, parpadeando y con una línea hasta el centro (atenuados si ya persiguen una bengala).
+  - Letras: **S** lanzador SAM (lo ve a 900 m), **A** antiaéreo (260 m; no sale mientras espera en silencio, §7.4), **F** caza, **H** helicóptero (500 m) y **M** misil que viene a por ti.
+  - Atenuadas si solo te ven; amarillas y con rombo si te tienen a tiro (la lanzadera SAM y el antiaéreo, cuando te siguen para disparar, §7.2 y §7.4; el helicóptero a su alcance; el caza en ataque a menos de 1400 m); los misiles en rojo, parpadeando y con una línea hasta el centro (atenuados si ya persiguen una bengala).
   - Arriba a la derecha, cuántas te tienen a tiro (en rojo si hay un misil).
 - **Radar (solo F-14)** (110 px, junto al detector): abanico de ±60° por delante hasta 3 km, con anillos cada kilómetro y un haz que barre.
   - Cada blanco aéreo con su rumbo relativo (una raya) y su altura relativa en decenas de metros (+ por encima); los cazas en amarillo y el fijado en rojo con un aro.
@@ -1203,10 +1236,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - BAJA: resolución ×1, sombras de 1024, sin antialiasing, árboles sin sombra y el fondo del panel sin desenfoque (más opaco).
   - MEDIA: resolución ×1,25, sombras de 2048, antialiasing, árboles con sombra.
   - ALTA: resolución ×2, sombras suaves de 2048.
-- **Dificultad** (daño recibido / tiempo entre ráfagas / dispersión / cadencia de los SAM / eficacia de las bengalas):
-  - Fácil: 0,55 / 1,5 / 1,5 / 1,6 / 95 %.
-  - Normal: 1 / 1 / 1 / 1 / 85 %.
-  - Difícil: 1,4 / 0,75 / 0,7 / 0,7 / 70 %.
+- **Dificultad** (daño recibido / tiempo entre ráfagas / dispersión / cadencia de los SAM / eficacia de las bengalas / radio de la red de alerta / humo de los tanques / peticiones de refuerzos, §7.4):
+  - Fácil: 0,55 / 1,5 / 1,5 / 1,6 / 95 % / 150 m / 30 % / 1.
+  - Normal: 1 / 1 / 1 / 1 / 85 % / 300 m / 50 % / 2.
+  - Difícil: 1,4 / 0,75 / 0,7 / 0,7 / 70 % / 400 m / 70 % / 3.
 - **AYUDA:** un índice en cuatro columnas y una página por tema (Esc o VOLVER regresan al índice, al mismo tema):
   - **MISIONES:** Misión, Misiones, Relevo de aeronave, Base, Pacífico, Rehenes, Pareja, Civiles, Dificultad, Entrenamiento.
   - **VUELO:** Control manual (no en táctil), Tonel, Cámara, Colisiones, Averías, Combustible, Energía y techo.
@@ -1251,7 +1284,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - **Cámara del blanco:** la escena se dibuja en una textura de 200 × 96 solo 8, 15 o 24 veces por segundo (calidad BAJA, MEDIA o ALTA; en seguida al cambiar de blanco), sin recalcular sombras; en cada fotograma solo se copia al hueco del panel con un rectángulo. La posición del hueco se guarda y se refresca cada 0,5 s o al cambiar la ventana.
   - **Panel inferior:** sus lienzos 2D (instrumentos, armamento y daños, cámara, RWR, radar y minimapa) se redibujan a unos 30 fps; los avisos, en cada fotograma.
   - **Minimapa:** el mapa de fondo se guarda también a la mitad, la cuarta parte… de tamaño, y cada vista copia del más pequeño que aún tenga detalle (con el mapa entero, 250 px en lugar de 2000).
-  - El detector de amenazas mira una sola vez por fotograma si el radar enemigo sigue en pie.
+  - El detector de amenazas usa lo que cada lanzadera SAM y antiaéreo calculó en su paso (`tracking`), sin repetirlo.
+  - La línea de vista de cada lanzadera SAM se mira cada 0,25 s y solo a su alcance; la del radar, cada segundo; las coberturas de los tanques, cada 4 s.
 - **Fondo y capas planas:** sin niebla salvo en las tormentas. Las capas planas superpuestas (isla, ríos, carretera, pista y sus líneas) usan `polygonOffset` para no dar rayas al ganar altura.
 
 ---

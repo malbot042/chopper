@@ -33,6 +33,7 @@ function spawnSpec(spec) {
   const made = targets.slice(n0);
   for (const t of made) {
     Object.assign(t, { grp: spec.grp, site: spec.site, home: t.group.position.clone(), spec });
+    if (spec.home) t.home.set(spec.home.x, t.home.y, spec.home.z); // helicópteros de refuerzo: su zona (tactics.js)
     if (spec.goal) Object.assign(t, { mover: { ...spec.goal }, speed: spec.make === 'tank' ? 5 : 8 });
   }
   events.specs.push(spec);

@@ -257,6 +257,7 @@ function launch(type, pos, dir, speed, target = null) {
   }
   obj.position.copy(pos);
   scene.add(obj);
+  if (target) tankSmoke(target); // un tanque fijado puede lanzar humo (tactics.js)
   const r = {
     type,
     obj,
@@ -425,16 +426,19 @@ function findLock() {
 }
 
 // → requirements.md §7.1 Unidades de tierra
-// Convoy: avanza por su ruta de ida y vuelta; al llegar a un extremo todos dan la vuelta a la vez
+// Convoy: avanza por su ruta de ida y vuelta; al llegar a un extremo todos dan la vuelta a la vez.
+// Alertado (c.hot, tactics.js) acelera ×1,6 y separa los vehículos al doble de distancia.
 let simTick = 0;
 function convoyStep(t, dt) {
   const c = t.convoy,
     [x0, z0, ux, uz, len] = c.route;
   if (c.tick !== simTick) {
     c.tick = simTick;
+    c.spread = THREE.MathUtils.damp(c.spread ?? 1, c.hot ? 2 : 1, 0.5, dt);
+    c.k = THREE.MathUtils.damp(c.k ?? 1, c.hot ? 1.6 : 1, 1, dt);
     if (c.turn > 0) c.turn -= dt;
     else {
-      c.s += t.speed * c.dir * dt;
+      c.s += t.speed * c.k * c.dir * dt;
       if (c.s > len - 18 || c.s < 18) {
         c.s = THREE.MathUtils.clamp(c.s, 18, len - 18);
         c.dir *= -1;
@@ -442,7 +446,7 @@ function convoyStep(t, dt) {
       }
     }
   }
-  const d = c.s + t.ro;
+  const d = THREE.MathUtils.clamp(c.s + t.ro * c.spread, 4, len - 4);
   t.group.position.x = (x0 + ux * d) * MX;
   t.group.position.z = z0 + uz * d;
   const want = Math.atan2(-ux * MX * c.dir, -uz * c.dir);
@@ -527,6 +531,11 @@ function weaponsStep(dt) {
         }
       } else if (r.type === 'hellfire') {
         r.speed = Math.max(r.speed, Math.min(95, r.speed + 60 * dt));
+        // humo del tanque (tactics.js): la mitad de las veces el misil pierde el blanco y sigue recto
+        if (r.target?.smokeT > 0 && !r.smoked) {
+          r.smoked = true;
+          if (Math.random() < 0.5) r.target = null;
+        }
         if (r.target?.alive && r.age > 0.2) {
           const aim = _v
             .copy(r.target.group.position)

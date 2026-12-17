@@ -753,7 +753,11 @@ function handOver() {
         x: t.group.position.x,
         y: t.group.position.y,
         z: t.group.position.z,
+        // alerta (tactics.js): segundos que le quedan y dónde te vieron
+        alert: t.alert > 0 ? [t.alert, t.alertPos.x, t.alertPos.z] : null,
       })),
+    // tácticas enemigas (tactics.js): bajas recientes y refuerzos pedidos
+    intel: { ...intel },
     // combate aéreo: oleada, derribos y los cazas que siguen en el aire (se recrean en la otra aeronave)
     air: { i: waves.i, down: airDown, alive: targets.filter(t => t.fighter && t.alive).map(t => t.kind) },
     // desembarco: lanchas y tropas propias (landing.js)
@@ -774,8 +778,10 @@ function handOver() {
   if (st && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED && st.targets.length === targets.length) {
     st.targets.forEach((s, i) => {
       const t = targets[i];
-      // lo que se mueve sigue donde estaba: camiones en marcha, helicópteros, soldados y rehenes
-      if (s.alive && (t.speed || t.air || t.kind === 'soldado' || t.kind === 'rehén')) {
+      // lo que se mueve sigue donde estaba: camiones en marcha, helicópteros, soldados, rehenes y,
+      // si cambiaron de sitio (tactics.js), lanzaderas SAM y tanques
+      const moves = t.speed || t.air || ['soldado', 'rehén', 'sam', 'tanque'].includes(t.kind);
+      if (s.alive && moves) {
         t.group.position.x = s.x;
         t.group.position.z = s.z;
         if (t.air && s.y != null) t.group.position.y = s.y;
@@ -789,7 +795,12 @@ function handOver() {
         t.state = 'aboard';
         t.group.visible = false;
       } else if (!s.alive) destroyTarget(t, true);
+      if (s.alive && s.alert) {
+        alertUnit(t, new THREE.Vector3(s.alert[1], 0, s.alert[2]));
+        t.alert = s.alert[0];
+      }
     });
+    if (st.intel) Object.assign(intel, st.intel);
     if (st.bh) {
       const b = st.bh;
       Object.assign(bh, {

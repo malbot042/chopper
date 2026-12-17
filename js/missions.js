@@ -505,6 +505,13 @@ function layoutMission(m, seed) {
         const route = len ? [s.x - (ux * len) / 2, s.z - (uz * len) / 2, ux, uz, len] : null;
         add(s, 'truck', 'camión', dx, dz, { rot: h, route, ro: -i * 16 });
       }
+      // antiaéreo de escolta, en cabeza (tactics.js)
+      const [ex, ez] = rot2(h, 0, -30);
+      add(s, 'aa', 'antiaéreo', ex, ez, {
+        rot: h,
+        route: len ? [s.x - (ux * len) / 2, s.z - (uz * len) / 2, ux, uz, len] : null,
+        ro: 30,
+      });
     } else if (grp === 'sam') {
       for (let i = 0; i < 2; i++) {
         const s = site(grp, 10, 160);
