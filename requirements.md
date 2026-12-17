@@ -1200,7 +1200,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Difícil: 1,4 / 0,75 / 0,7 / 0,7 / 70 %.
 - **AYUDA:** un índice en cuatro columnas y una página por tema (Esc o VOLVER regresan al índice, al mismo tema):
   - **MISIONES:** Misión, Misiones, Relevo de aeronave, Base, Pacífico, Rehenes, Pareja, Civiles, Dificultad, Entrenamiento.
-  - **VUELO:** Control manual (no en táctil), Tonel, Cámara, Colisiones, Averías.
+  - **VUELO:** Control manual (no en táctil), Tonel, Cámara, Colisiones, Averías, Combustible, Energía y techo.
   - **COMBATE:** Armas, F-14, Amenazas, Misiles SAM.
   - **ENTORNO:** De noche, Meteorología, Radio, Calidad automática.
   - Los textos citan las teclas asignadas en cada momento (TECLADO). En español y en inglés.
