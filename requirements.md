@@ -376,7 +376,23 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Cae a 5,5 m/s (9 m/s con F).
   - Si se posa a menos de 9 m/s en suelo llano: «ATERRIZAJE DE EMERGENCIA · TRIPULACIÓN A SALVO», y no cuenta como derribo.
 - **Derribo:** explosión y la aeronave desaparece; cuenta como derribo en la valoración.
-- **Reaparición:** a los 4 s, en la base, con blindaje y munición completos.
+- **Reaparición:** a los 4 s, en la base, con blindaje, combustible y munición completos.
+
+### 5.5 Combustible
+
+> Código: `js/flight.js` (`FUEL_MIN`), `js/sensors.js` (`drawFuelGauge`)
+
+- **Depósito:** de 100 % a 0. Dura, a toda potencia, **9 min el Apache, 8 min el A-10 y 6 min el F-14**.
+- **Consumo:** al ralentí (o rodando) el 40 % de eso; crece con la velocidad (Apache: con su velocidad horizontal; aviones: con la velocidad respecto a la máxima) y el postquemador suma hasta otro 100 %.
+- **Avisos:**
+  - Por debajo del **25 %**: «COMBUSTIBLE BAJO · VUELVE A LA BASE» en amarillo y un pitido cada 4 s.
+  - Por debajo del **10 %**: «COMBUSTIBLE MÍNIMO · VUELVE A LA BASE» en rojo y el pitido cada 1,5 s.
+  - En la base no hay aviso.
+- **Sin combustible** (tres pitidos): el motor se para.
+  - Apache: autorrotación, como sin blindaje (§5.4), con «¡SIN COMBUSTIBLE! AUTORROTACIÓN · POSA EL APACHE DESPACIO».
+  - Aviones: no aceleran (pierden 3 m/s² hasta la mínima; F frena), no suben y planean bajando a 4 m/s, sin postquemador; aviso «SIN COMBUSTIBLE · PLANEA HASTA LA PISTA» (con «G BAJA EL TREN» si está arriba). Aterrizan con normalidad; tocar el suelo fuera de la pista destruye el avión («SIN COMBUSTIBLE · AVIÓN PERDIDO»). En la pista no ruedan con gas.
+- **Repostaje:** en la base, con el rearme (§6.2).
+- **Relevo (T):** la aeronave retomada en vuelo conserva su combustible.
 
 ---
 
@@ -449,6 +465,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Aviones:** parados en la pista.
 - **Ritmo:**
   - Repara 20/s (aviones 45/s) y repone el cañón a 500/s (aviones 900/s).
+  - Reposta el depósito entero en 6 s (aviones 4 s); también se rearma si solo falta combustible.
   - Repone una unidad de cada arma y de bengalas cada 0,15 s (aviones cada 0,07 s), con un pitido.
 - **Base bajo ataque:** no se rearma.
 - **Aviones, al terminar (o si no hacía falta):** al cabo de 1 s se colocan en la **cabecera de la pista**, con el aviso «LISTO PARA DESPEGAR».
@@ -600,11 +617,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 8.3 Flota y relevo de aeronave (tecla T)
 
-> Código: `index.html`, `js/ferry.js`, `js/objectives.js` (`HANDOVER_KEY`, `SWAP_FADE`)
+> Código: `index.html`, `js/ferry.js`, `js/menus.js`, `js/objectives.js` (`HANDOVER_KEY`, `SWAP_FADE`)
 - **Cuándo se puede cambiar:** en cualquier misión y en cualquier momento, también en vuelo (no muerto, no en autorrotación, sin menú abierto).
-- **Rotación fija:** **F-14 → A-10 → Apache → F-14** (el orden de las fases).
+- **Menú de aeronaves (T, o PAUSA › CAMBIAR DE AERONAVE):** pausa el juego y lista las tres, en el orden de las fases (F-14, A-10, Apache), cada una con su estado: **EN VUELO** (la tuya: elegirla vuelve al vuelo), **EN LA BASE**, **VOLVIENDO A LA BASE** o **RECOMENDADO** (la de la fase actual). El foco empieza en la recomendada o, si es la tuya o no hay fases, en la siguiente. CONTINUAR o Esc vuelven al vuelo.
 - **Cómo funciona:**
-  - La página se recarga con la otra aeronave y el mismo despliegue (`#s=`).
+  - La página se recarga con la aeronave elegida y el mismo despliegue (`#s=`).
   - Para que no parezca un refresco: aviso en pantalla y por radio («Relevo en A-10 · el Apache vuelve a la base») y fundido a negro de 0,6 s; se recarga al acabar el aviso (como mucho 4 s) y la otra aeronave aparece desde negro con el aviso en pantalla, sin repetirlo por radio. Si te derriban durante el fundido, se cancela. Mientras dura, T no hace nada.
   - El estado de la misión viaja en `sessionStorage` y se restaura sin explosiones ni avisos. Incluye:
     - los enemigos destruidos, los cazas derribados y las oleadas;
@@ -899,7 +916,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 13.1 Panel inferior
 
-> Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
+> Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana.
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 10 m y flecha de ascenso o descenso.
@@ -910,6 +927,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Escalera de cabeceo cada 10°.
     - Escala de alabeo con índice (0°, ±30°, ±60°) y el símbolo del avión fijo.
   - **Tren (aviones):** recuadro propio a la derecha de los gases con «TREN», tres luces en el sitio de las ruedas (morro arriba, principales abajo) y el estado escrito: **ABAJO** en verde (luces y borde verdes), **ARRIBA** en gris (luces apagadas), **BAJANDO** / **SUBIENDO** en ámbar parpadeando; con el aviso de tren arriba en la aproximación, «¡ARRIBA!» y todo en rojo parpadeando.
+  - **Combustible (las tres):** recuadro estrecho a la derecha de todo (en los aviones, tras el tren; en el Apache, tras la brújula) con «COMB», una barra vertical con lo que queda, una raya en la reserva (25 %) y el porcentaje: verde, ámbar por debajo del 25 % y rojo parpadeando por debajo del 10 %.
   - **Gases y postquemador (aviones):** barra de velocidad de 0 a la máxima (naranja con el postquemador), con marcas de despegue (amarilla), aterrizaje (verde) y, con el motor dañado, el tope de potencia (roja); a su izquierda la palanca con el gas pedido (arriba acelera, abajo frena, en medio mantiene) y «AB» encendido en naranja con el postquemador.
 - **Disposición del armamento y daños** (lienzo 2D, en lugar de las antiguas fichas y del blindaje):
   - La aeronave en planta, un solo esquema para las dos cosas:
@@ -978,14 +996,15 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   10. en pista o rodando (con las teclas y la velocidad de despegue);
   11. demasiado rápido para aterrizar;
   12. autorrotación;
-  13. blindaje crítico;
-  14. motor dañado;
-  15. bandido en combate;
-  16. amenaza antiaérea;
-  17. base bajo ataque;
-  18. rearmando o en base (con «T CAMBIA A …»);
-  19. tren abajo en vuelo, fuera de la aproximación («G SUBE EL TREN», en amarillo; no en táctil);
-  20. sin munición.
+  13. sin combustible (aviones en vuelo), combustible mínimo y combustible bajo (fuera de la base);
+  14. blindaje crítico;
+  15. motor dañado;
+  16. bandido en combate;
+  17. amenaza antiaérea;
+  18. base bajo ataque;
+  19. rearmando o en base (con «T CAMBIA DE AERONAVE»);
+  20. tren abajo en vuelo, fuera de la aproximación («G SUBE EL TREN», en amarillo; no en táctil);
+  21. sin munición.
 - **Viñeta roja** al recibir impactos.
 
 ### 13.3 HUD de puntería (las tres aeronaves)
@@ -1253,7 +1272,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 1. Abre con `file://` y por http(s), sin conexión, y se puede instalar como aplicación.
 2. Las 8 misiones arrancan con las tres aeronaves. Las tres fases avanzan en orden y la misión se completa con sus objetivos principales.
-3. T cambia F-14 → A-10 → Apache en cualquier momento. La aeronave dejada vuelve sola, aterriza (los aviones por el sur) y queda reparada; la misión conserva su estado.
+3. T abre el menú para elegir F-14, A-10 o Apache en cualquier momento. La aeronave dejada vuelve sola, aterriza (los aviones por el sur) y queda reparada; la misión conserva su estado.
 4. Las tropas propias forman, se acercan en la fase 2, avanzan en la fase 3 (por el puente si hay río) y toman la base. En el Pacífico desembarcan de las lanchas. Si caen todas, sale otra columna.
 5. El Black Hawk rescata a los rehenes en la fase 3 con la zona despejada.
 6. El entrenamiento genera blancos sin fin para cada aeronave; el vuelo libre no tiene enemigos.

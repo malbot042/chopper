@@ -43,6 +43,7 @@ const S = {
   roll: 0,
   rotorSpin: 0,
   crash: 0,
+  fuel: 1, // combustible, 0–1 (fuelStep)
 };
 // 0 = cenital con el norte fijo, 1 = cenital orientada al rumbo, 2 = persecución (detrás, con horizonte)
 let camMode = 2; // persecución por defecto en las dos aeronaves
@@ -231,6 +232,37 @@ function gearStep(dt) {
     beep(440, 0.25, 'square', 0.05, 330);
   } else if (!gearWarning()) gear.hornT = 0;
 }
+// ================================================================ COMBUSTIBLE
+// → requirements.md §5.5 Combustible
+// S.fuel va de 1 (lleno) a 0. Un depósito dura FUEL_MIN minutos a toda potencia; al ralentí (o rodando)
+// gasta el 40 % y el postquemador suma hasta otro 100 %. Por debajo de FUEL_LOW, aviso y pitido cada
+// 4 s; por debajo de FUEL_CRIT, cada 1,5 s. Vacío: el motor se para (engine(), enemies.js). El Apache
+// entra en autorrotación; los aviones no pueden acelerar ni subir y planean (bajan a 4 m/s) hasta la
+// pista: tocar el suelo fuera de ella los destruye. Se reposta en la base, con el rearme (weapons.js).
+const FUEL_MIN = F14 ? 6 : AIRCRAFT === 'a10' ? 8 : 9,
+  FUEL_LOW = 0.25,
+  FUEL_CRIT = 0.1;
+let fuelBeepT = 0;
+function fuelStep(dt) {
+  if (S.dead || S.fuel <= 0) return;
+  const power = PLANE
+    ? (S.onGround ? 0 : Math.min(1, S.speed / P.maxSpeed)) + ab.k
+    : Math.min(1, Math.hypot(S.vel.x, S.vel.z) / P.maxSpeed);
+  S.fuel = Math.max(0, S.fuel - ((0.4 + 0.6 * power) / (FUEL_MIN * 60)) * dt);
+  if (S.fuel <= 0) {
+    [880, 660, 440].forEach((f, i) => setTimeout(() => beep(f, 0.2, 'square', 0.05), i * 150));
+    if (!PLANE && !S.autorot) {
+      S.autorot = true;
+      flashMsg('¡SIN COMBUSTIBLE! AUTORROTACIÓN · POSA EL APACHE DESPACIO', C.red, 4);
+    } else if (PLANE) flashMsg('¡SIN COMBUSTIBLE! · PLANEA HASTA LA PISTA', C.red, 4);
+    return;
+  }
+  if (S.fuel < FUEL_LOW && !atBase && (fuelBeepT -= dt) <= 0) {
+    fuelBeepT = S.fuel < FUEL_CRIT ? 1.5 : 4;
+    beep(480, 0.25, 'square', 0.04, 400);
+  } else if (S.fuel >= FUEL_LOW) fuelBeepT = 0;
+}
+
 // → requirements.md §5.2 Aviones (A-10 y F-14)
 // Aviones (F-14 y A-10): tonel (Q a la izquierda, E a la derecha). Una vuelta completa sobre su eje que acaba nivelado,
 // con un desplazamiento lateral: las balas enemigas fallan más mientras dura y, con bengalas (X) en el
@@ -348,7 +380,7 @@ function stepPlane(dt) {
 
   if (S.onGround) {
     // rodando por la pista: gas suave, freno fuerte, dirección por la rueda de morro
-    S.speed = THREE.MathUtils.clamp(S.speed + (thr > 0 ? 9 : thr < 0 ? -16 : -1.5) * dt, 0, P.maxSpeed);
+    S.speed = THREE.MathUtils.clamp(S.speed + (thr > 0 && S.fuel > 0 ? 9 : thr < 0 ? -16 : -1.5) * dt, 0, P.maxSpeed);
     S.yawVel = turn * 0.45 * Math.min(1, S.speed / 8);
     S.yaw += S.yawVel * dt;
     S.roll = THREE.MathUtils.damp(S.roll, 0, 6, dt);
@@ -375,7 +407,9 @@ function stepPlane(dt) {
   }
 
   const vmax = P.maxSpeed * engine() * (1 - 0.25 * gear.k); // con el tren abajo, más resistencia
-  S.speed = THREE.MathUtils.clamp(S.speed + thr * P.accel * engine() * dt, P.minSpeed, Math.max(P.minSpeed, vmax));
+  if (S.fuel > 0)
+    S.speed = THREE.MathUtils.clamp(S.speed + thr * P.accel * engine() * dt, P.minSpeed, Math.max(P.minSpeed, vmax));
+  else S.speed = Math.max(P.minSpeed, S.speed - (thr < 0 ? P.accel : 3) * dt); // sin motor: pierde velocidad poco a poco (F frena)
   // fuera de la zona de operaciones, vira solo hacia el centro
   const edge = WORLD / 2 - 70;
   outOfZone = Math.abs(S.pos.x) > edge || Math.abs(S.pos.z) > edge;
@@ -414,7 +448,8 @@ function stepPlane(dt) {
   fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
   right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
   S.vel.copy(fwd).multiplyScalar(S.speed);
-  S.vy = THREE.MathUtils.damp(S.vy, (lift > 0 ? lift * engine() : lift) * P.climbMax, 2.5, dt);
+  const wantVy = (lift > 0 ? lift * engine() : lift) * P.climbMax;
+  S.vy = THREE.MathUtils.damp(S.vy, S.fuel > 0 ? wantVy : Math.min(wantVy, -4), 2.5, dt); // sin combustible, planea
 
   const next = S.pos.clone().addScaledVector(S.vel, dt);
   next.y += S.vy * dt;
@@ -429,6 +464,11 @@ function stepPlane(dt) {
   if (top > 0 && !overRw && next.y < top + 1.5) return collide();
   const floor = canLand ? RW.y + GEAR_Y : overRw ? Math.max(P.minAlt, RW.y + GEAR_Y) : P.minAlt;
   if (next.y < floor) {
+    // sin combustible, tocar el suelo fuera de la pista es estrellarse
+    if (S.fuel <= 0 && !canLand && !(overRw && next.y >= RW.y + GEAR_Y)) {
+      flashMsg('SIN COMBUSTIBLE · AVIÓN PERDIDO', C.red, 3);
+      return playerDown();
+    }
     next.y = floor;
     S.vy = Math.max(0, S.vy);
     holdVy = Math.max(0, holdVy); // contra el suelo se anula la bajada mantenida

@@ -595,10 +595,14 @@ function weaponsStep(dt) {
       ? S.onGround && S.speed < 1 && onRunwayAt(S.pos.x, S.pos.z)
       : Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < 7 && S.pos.y < BASE_Y + P.minAlt + 0.6 && S.vel.length() < 3);
   atBase = onPad;
-  rearming = onPad && !baseUnderAttack() && (S.armor < 100 || Object.keys(AMMO_MAX).some(k => ammo[k] < AMMO_MAX[k]));
+  rearming =
+    onPad &&
+    !baseUnderAttack() &&
+    (S.armor < 100 || S.fuel < 1 || Object.keys(AMMO_MAX).some(k => ammo[k] < AMMO_MAX[k]));
   if (rearming) {
     S.armor = Math.min(100, S.armor + (PLANE ? 45 : 20) * dt); // y reparación
     repairDamage((PLANE ? 45 : 20) * dt);
+    S.fuel = Math.min(1, S.fuel + dt / (PLANE ? 4 : 6)); // y reposta: lleno en 4 s (Apache 6 s)
     rearmAcc += dt;
     ammo.gun = Math.min(AMMO_MAX.gun, ammo.gun + (PLANE ? 900 : 500) * dt);
     if (rearmAcc > (PLANE ? 0.07 : 0.15)) {

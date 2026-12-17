@@ -1036,7 +1036,7 @@ function gearVisualStep() {
 // enciende el postquemador con el gas (throttleIn, flight.js) y hace temblar la llama
 function afterburnerStep(dt) {
   if (!ab.flames.length) return;
-  const on = !S.dead && heli.visible && throttleIn > 0.05;
+  const on = !S.dead && heli.visible && throttleIn > 0.05 && S.fuel > 0;
   ab.k = THREE.MathUtils.damp(ab.k, on ? throttleIn : 0, on ? 6 : 3, dt);
   const vis = ab.k > 0.03;
   for (const f of ab.flames) {

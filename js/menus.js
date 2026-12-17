@@ -75,8 +75,8 @@ const HELP = () =>
         [
           'Relevo de aeronave',
           'Switching aircraft',
-          `En cualquier misión, <b>${keyLabel('swap')}</b> cambia de aeronave (F-14 → A-10 → Apache) para seguir la misión: suena el aviso por radio, la pantalla funde a negro y apareces con la otra. La que dejas vuelve sola a la base, salvo que ya esté posada en ella.`,
-          `In any mission, <b>${keyLabel('swap')}</b> switches aircraft (F-14 → A-10 → Apache) to carry on: the radio call plays, the screen fades to black and you continue with the other one. The one you leave flies back to base by itself, unless it is already parked there.`,
+          `En cualquier misión, <b>${keyLabel('swap')}</b> abre un menú para elegir aeronave (F-14, A-10 o Apache) y seguir la misión: suena el aviso por radio, la pantalla funde a negro y apareces con la elegida. La que dejas vuelve sola a la base, salvo que ya esté posada en ella.`,
+          `In any mission, <b>${keyLabel('swap')}</b> opens a menu to choose an aircraft (F-14, A-10 or Apache) and carry on: the radio call plays, the screen fades to black and you continue with the chosen one. The one you leave flies back to base by itself, unless it is already parked there.`,
           false,
         ],
         [
@@ -167,6 +167,13 @@ const HELP = () =>
           'Damage',
           `El esquema de la aeronave del panel (el mismo del armamento) colorea sus zonas (cabina, fuselaje, alas, motores, cola y, en el Apache, el rotor), de verde a rojo, y su integridad. Con poca integridad el motor pierde potencia. Si el Apache se queda sin blindaje en el aire, entra en autorrotación: pósalo despacio en llano y la tripulación se salva. En la base se repara todo.`,
           `The aircraft diagram on the panel (the same as the weapons one) colors its zones (cockpit, fuselage, wings, engines, tail and, on the Apache, the rotor), from green to red, and its integrity. With little integrity left the engine loses power. If the Apache runs out of armor in the air, it autorotates: set it down gently on flat ground and the crew survives. Everything is repaired at base.`,
+          false,
+        ],
+        [
+          'Combustible',
+          'Fuel',
+          `El indicador COMB del panel muestra lo que queda: dura unos 9 minutos en el Apache, 8 en el A-10 y 6 en el F-14 a toda potencia (menos al ralentí; el postquemador gasta más). Por debajo del 25 % suena un aviso; por debajo del 10 % parpadea en rojo. Sin combustible el Apache entra en autorrotación y los aviones planean: llega a la pista con el tren abajo. En la base se reposta con el rearme.`,
+          `The FUEL gauge on the panel shows what is left: about 9 minutes on the Apache, 8 on the A-10 and 6 on the F-14 at full power (less at idle; the afterburner burns more). Below 25 % a warning sounds; below 10 % it blinks red. Out of fuel, the Apache autorotates and the jets glide: reach the runway with the gear down. You refuel at base along with rearming.`,
           false,
         ],
       ],
@@ -302,6 +309,12 @@ function openBrief(m) {
   briefPref = null;
   go('brief');
 }
+// en el menú de aeronaves, el foco empieza en la recomendada por la fase o en la siguiente a la que vuelas
+function swapFocus() {
+  const rec = MISSION?.phases && phaseAircraft();
+  const a = rec && rec !== AIRCRAFT ? rec : SWAP_ORDER[(SWAP_ORDER.indexOf(AIRCRAFT) + 1) % SWAP_ORDER.length];
+  return SWAP_ORDER.indexOf(a);
+}
 function pages() {
   const pause = menuMode === 'pause';
   return {
@@ -320,6 +333,7 @@ function pages() {
               },
             ],
             ...(MISSION?.training ? [[tr('OPCIONES DEL ENTRENAMIENTO'), () => go('train')]] : []),
+            ...(swapAllowed() ? [[tr('CAMBIAR DE AERONAVE'), () => go('swap', swapFocus())]] : []),
             [tr('OPCIONES'), () => go('options')],
             [tr('AYUDA'), () => ((helpBack = menuFocus), go('help'))],
             ...(isTouch() ? [] : [[tr('TECLADO'), () => go('keys')]]),
@@ -527,6 +541,35 @@ function pages() {
         html: `${MISSION?.training ? `<p class="bdesc"><b>${trainStatsHtml()}</b></p>` : ''}<p class="bdesc">${tr('Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Pasiva: el enemigo no dispara. Pareja en defensa: solo ataca lo que se te acerca; activa: va a por el objetivo preferente.')}</p>`,
       };
     })(),
+    // → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+    // T (o PAUSA › CAMBIAR DE AERONAVE): las tres aeronaves; la que vuelas, marcada, sigue el vuelo
+    swap: {
+      title: tr('CAMBIAR DE AERONAVE'),
+      items: [
+        ...SWAP_ORDER.map(a => {
+          const rec = MISSION?.phases && phaseAircraft() === a,
+            tag =
+              a === AIRCRAFT
+                ? 'EN VUELO'
+                : fleet[a]?.where === 'rtb' || ferries.some(f => f.type === a)
+                  ? 'VOLVIENDO A LA BASE'
+                  : rec
+                    ? 'RECOMENDADO'
+                    : 'EN LA BASE';
+          return [
+            `${AIRCRAFT_INFO[a].name} <span class="val">${tr(tag)}${a !== AIRCRAFT && rec && tag !== 'RECOMENDADO' ? ` · ${tr('RECOMENDADO')}` : ''}</span>`,
+            a === AIRCRAFT
+              ? closeMenu
+              : () => {
+                  closeMenu();
+                  swapAircraft(a);
+                },
+          ];
+        }),
+        [tr('CONTINUAR'), closeMenu],
+      ],
+      html: `<p class="bdesc">${tr('La que dejas vuelve sola a la base, donde se repara, se rearma y reposta. Si la retomas antes, sigue donde esté.')}</p>`,
+    },
     // ayuda: índice por columnas (MISIONES, VUELO, COMBATE, ENTORNO); cada tema, su página
     help: {
       title: tr('AYUDA'),
@@ -723,7 +766,7 @@ function menuKey(e) {
   } else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) activate();
   else if (e.code === 'Escape') {
     if (menuPage === 'brief') backFromBrief();
-    else if (menuPage === 'train') closeMenu();
+    else if (menuPage === 'train' || menuPage === 'swap') closeMenu();
     else if (menuPage === 'helpSec') go('help', helpIndex());
     else if (!['main', 'end'].includes(menuPage)) go('main');
     else if (menuMode === 'pause') closeMenu();

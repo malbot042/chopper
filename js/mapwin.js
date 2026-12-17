@@ -37,7 +37,7 @@ function drawMapWin() {
     .join('');
   const tBtn = mapWin.querySelector('[data-mw="KeyT"]');
   tBtn.disabled = !canSwap();
-  tBtn.textContent = `T · ${MISSION && canSwap() ? otherName() : PLANE ? 'APACHE' : 'A-10'}`;
+  tBtn.textContent = `T · ${tr('AERONAVE')}`;
   mapWin.querySelector('[data-mw="KeyC"]').textContent =
     `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN'][camMode])}`;
   mapWin.querySelector('[data-mw="KeyZ"]').textContent = `ZOOM · ×${ZOOMS[zoomIdx]}`;

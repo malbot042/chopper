@@ -299,6 +299,45 @@ function drawThrottle(ctx, x, h) {
   ctx.shadowBlur = 0;
 }
 
+// ================================================================ COMBUSTIBLE (las tres aeronaves)
+// → requirements.md §13.1 Panel inferior · §5.5 Combustible
+// Recuadro estrecho con «COMB», una barra vertical con el combustible que queda y el porcentaje: verde,
+// ámbar por debajo de FUEL_LOW y rojo parpadeando por debajo de FUEL_CRIT (y vacío). Raya en FUEL_LOW.
+function drawFuelGauge(ctx, x, h) {
+  const w = 34,
+    f = Math.max(0, S.fuel),
+    blink = Math.sin(performance.now() / 120) > 0,
+    crit = f < FUEL_CRIT,
+    col = crit ? C.red : f < FUEL_LOW ? '#ffb84a' : C.grn;
+  ctx.fillStyle = crit && blink ? 'rgba(255,90,74,.18)' : 'rgba(0,0,0,.3)';
+  ctx.strokeStyle = crit ? C.red : 'rgba(255,255,255,.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x + 0.5, 4.5, w - 1, h - 9, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 8px ui-monospace, monospace';
+  ctx.fillStyle = C.dim;
+  ctx.fillText(tr('COMB'), x + w / 2, 13);
+  const top = 21,
+    bot = h - 20,
+    H = bot - top,
+    bx = x + w / 2 - 5;
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  ctx.fillRect(bx, top, 10, H);
+  if (!crit || blink || f <= 0) {
+    ctx.fillStyle = col;
+    ctx.fillRect(bx, bot - H * f, 10, H * f);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.45)';
+  ctx.fillRect(bx - 2, bot - H * FUEL_LOW - 0.5, 14, 1); // reserva
+  ctx.font = 'bold 9px ui-monospace, monospace';
+  ctx.fillStyle = col;
+  ctx.fillText(`${Math.ceil(f * 100)}`, x + w / 2, h - 12);
+}
+
 // ================================================================ TREN DE ATERRIZAJE (aviones)
 // → requirements.md §13.1 Panel inferior
 // Recuadro propio a la derecha de los gases: «TREN», tres luces en el sitio de las ruedas (morro arriba,

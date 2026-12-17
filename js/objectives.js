@@ -645,15 +645,20 @@ function checkMission(dt) {
 // y el mismo despliegue (#s=); el estado de la misión (con el Black Hawk y la flota) viaja en
 // sessionStorage y se restaura al cargar.
 const HANDOVER_KEY = 'apache-a10:handover';
-// T rota siempre entre las tres, en el orden de las fases: F-14 → A-10 → Apache → F-14
+// T abre el menú de aeronaves (menus.js, página «swap»): las tres, en el orden de las fases
 const SWAP_ORDER = ['f14', 'a10', 'apache'];
-function otherAircraft() {
-  return SWAP_ORDER[(SWAP_ORDER.indexOf(AIRCRAFT) + 1) % SWAP_ORDER.length];
-}
-const otherName = () => AIRCRAFT_INFO[otherAircraft()].short;
 let handedOver = false,
-  swapping = false; // fundido en curso: T no vuelve a contar
-const canSwap = () => !!MISSION && !missionDone && !S.dead && !S.autorot && !menuMode && !swapping;
+  swapping = false, // fundido en curso: T no vuelve a contar
+  swapTo = null; // la aeronave elegida en el menú
+// se puede cambiar (sin contar el menú abierto, que es desde donde se elige)
+const swapAllowed = () => !!MISSION && !missionDone && !S.dead && !S.autorot && !swapping;
+const canSwap = () => swapAllowed() && !menuMode;
+// T: abre el menú para elegir aeronave
+function openSwapMenu() {
+  if (!canSwap()) return;
+  openMenu('pause', 'swap');
+  go('swap', swapFocus());
+}
 // → requirements.md §8.3 Flota y relevo de aeronave (tecla T) · §14 Audio y radio
 // Para que no parezca un refresco: aviso de radio y fundido a negro antes de recargar, y desde negro al
 // cargar la otra. El aviso se dice aquí porque tras recargar el navegador no deja hablar hasta que se
@@ -661,9 +666,11 @@ const canSwap = () => !!MISSION && !missionDone && !S.dead && !S.autorot && !men
 const SWAP_FADE = 0.6,
   SWAP_WAIT = 4;
 const fadeEl = $('fade');
-function swapAircraft() {
+function swapAircraft(to) {
+  if (!canSwap() || to === AIRCRAFT || !SWAP_ORDER.includes(to)) return;
   swapping = true;
-  const text = `RELEVO EN ${otherName()}${atBase ? '' : ` · EL ${AC_SHORT[AIRCRAFT]} VUELVE A LA BASE`}`;
+  swapTo = to;
+  const text = `RELEVO EN ${AC_SHORT[to]}${atBase ? '' : ` · EL ${AC_SHORT[AIRCRAFT]} VUELVE A LA BASE`}`;
   flashMsg(text, C.yel, 1.9); // < 2 s: sin radio, se dice abajo y como urgente
   const u = radio(text, true);
   fadeEl.classList.add('on');
@@ -696,6 +703,7 @@ function handOver() {
         vy: S.vy,
         phase: PLANE && S.onGround ? 'roll' : 'cruise',
         armor: S.armor,
+        fuel: S.fuel,
         ammo: { ...ammo },
       };
   const fl = { ...fleet, [AIRCRAFT]: left };
@@ -752,7 +760,7 @@ function handOver() {
     allies: LANDING ? alliesState() : null,
   };
   sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
-  startMission(MISSION.id, otherAircraft(), LAYOUT_SEED);
+  startMission(MISSION.id, swapTo, LAYOUT_SEED);
 }
 {
   const raw = sessionStorage.getItem(HANDOVER_KEY);
@@ -839,6 +847,7 @@ function handOver() {
       S.pos.fromArray(f.pos);
       S.yaw = f.yaw;
       S.armor = f.armor ?? 100;
+      S.fuel = f.fuel ?? 1;
       resetDamage();
       if (f.ammo) Object.assign(ammo, f.ammo);
       if (PLANE) {

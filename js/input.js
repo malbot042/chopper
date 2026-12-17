@@ -42,7 +42,7 @@ const ACTIONS = [
   ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa (Mayús: alejar)'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
-  ['swap', 'KeyT', 'mision', 'Cambiar de aeronave (la que dejas vuelve sola a la base)'],
+  ['swap', 'KeyT', 'mision', 'Elegir otra aeronave (la que dejas vuelve sola a la base)'],
   ['train', 'KeyI', 'mision', 'Opciones del entrenamiento'],
 ].map(([id, code, group, label]) => ({ id, code, group, label }));
 const KEY_GROUPS = { vuelo: 'VUELO', armas: 'ARMAS', vista: 'VISTA', mision: 'MISIÓN' };
@@ -209,7 +209,7 @@ function act(code, shift = false) {
   if (/^Digit[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
   if (e.code === 'Tab')
     selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
-  if (e.code === 'KeyT' && canSwap()) swapAircraft();
+  if (e.code === 'KeyT') openSwapMenu(); // menú para elegir aeronave (objectives.js)
   if (e.code === 'KeyI' && MISSION?.training && !S.dead) openMenu('pause', 'train'); // freeflight.js
   if (e.code === 'KeyX') dropFlares();
   if (e.code === 'KeyG') toggleGear(); // aviones: tren de aterrizaje (flight.js)

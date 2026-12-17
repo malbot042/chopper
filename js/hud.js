@@ -26,7 +26,7 @@ function hiDPI(canvas) {
 }
 
 // --- instrumentos: cinta de altitud, velocímetro y brújula ---
-$('inst').width = PLANE ? 420 : 246; // los aviones llevan además el horizonte, los gases y el tren
+$('inst').width = PLANE ? 456 : 284; // los aviones llevan además el horizonte, los gases y el tren; todas, el combustible
 const inst = hiDPI($('inst'));
 // horizonte artificial (aviones): cielo y tierra que giran con el alabeo y se desplazan con el
 // cabeceo, escala de alabeo arriba (0°, ±30°, ±60°) con su índice y el símbolo fijo del avión
@@ -163,6 +163,7 @@ function drawInstruments(alt, speed, hdg) {
   if (PLANE) drawHorizon(ctx, 292, h / 2, 36);
   if (PLANE) drawThrottle(ctx, 336, h); // gases y postquemador (sensors.js)
   if (PLANE) drawGearPanel(ctx, 368, h); // tren de aterrizaje (sensors.js)
+  drawFuelGauge(ctx, PLANE ? 420 : 248, h); // combustible (sensors.js)
 
   // brújula: rosa con norte arriba (o girando con la cámara orientada) y flecha del rumbo
   const cx = 205,
@@ -550,7 +551,7 @@ function drawToast() {
   } else if (PLANE && S.onGround && S.speed < ROTATE_SPEED && !rearming) {
     msg =
       S.speed < 1
-        ? `EN PISTA · ${keyLabel('up')} ACELERA · ${keyLabel('back')} DESPEGA${canSwap() ? ` · ${keyLabel('swap')} CAMBIA A ${otherName()}` : ''}`
+        ? `EN PISTA · ${keyLabel('up')} ACELERA · ${keyLabel('back')} DESPEGA${canSwap() ? ` · ${keyLabel('swap')} CAMBIA DE AERONAVE` : ''}`
         : `RODANDO · DESPEGUE A ${(ROTATE_SPEED * 3.6) | 0} km/h`;
     color = C.yel;
   } else if (PLANE && overRunway && !S.onGround && S.pos.y - RW.y < 20 && S.speed > LAND_SPEED) {
@@ -559,6 +560,15 @@ function drawToast() {
   } else if (S.autorot) {
     msg = 'AUTORROTACIÓN · POSA EL APACHE DESPACIO EN LLANO';
     color = C.red;
+  } else if (PLANE && S.fuel <= 0 && !S.onGround) {
+    msg = `SIN COMBUSTIBLE · PLANEA HASTA LA PISTA${gear.down ? '' : ` · ${keyLabel('gear')} BAJA EL TREN`}`;
+    color = C.red;
+  } else if (S.fuel < FUEL_CRIT && !atBase) {
+    msg = 'COMBUSTIBLE MÍNIMO · VUELVE A LA BASE';
+    color = C.red;
+  } else if (S.fuel < FUEL_LOW && !atBase) {
+    msg = 'COMBUSTIBLE BAJO · VUELVE A LA BASE';
+    color = C.yel;
   } else if (S.armor < 30) {
     msg = 'BLINDAJE CRÍTICO · MOTOR DAÑADO · VUELVE A LA BASE';
     color = C.red;
@@ -575,10 +585,10 @@ function drawToast() {
     msg = 'BASE BAJO ATAQUE · NO SE PUEDE REARMAR';
     color = C.red;
   } else if (rearming) {
-    msg = `REARMANDO${canSwap() ? ` · ${keyLabel('swap')} CAMBIA A ${otherName()}` : ''}`;
+    msg = `REARMANDO${canSwap() ? ` · ${keyLabel('swap')} CAMBIA DE AERONAVE` : ''}`;
     color = C.grn;
   } else if (atBase && canSwap()) {
-    msg = `EN BASE · ${keyLabel('swap')} CAMBIA A ${otherName()}`;
+    msg = `EN BASE · ${keyLabel('swap')} CAMBIA DE AERONAVE`;
     color = C.grn;
   } else if (PLANE && !S.onGround && gear.down && !onApproach() && !isTouch()) {
     msg = `TREN ABAJO · ${keyLabel('gear')} SUBE EL TREN`;

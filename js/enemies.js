@@ -110,8 +110,8 @@ function emergencyLanding() {
   flashMsg('ATERRIZAJE DE EMERGENCIA · TRIPULACIÓN A SALVO', C.grn, 4);
   beep(523, 0.3, 'triangle', 0.05);
 }
-// motor dañado: por debajo del 50 % de blindaje pierde potencia (hasta un 40 % menos a 0)
-const engine = () => (S.autorot ? 0 : S.armor >= 50 ? 1 : 0.6 + (S.armor / 50) * 0.4);
+// motor dañado (o sin combustible, fuelStep en flight.js): por debajo del 50 % de blindaje pierde potencia (hasta un 40 % menos a 0)
+const engine = () => (S.autorot || S.fuel <= 0 ? 0 : S.armor >= 50 ? 1 : 0.6 + (S.armor / 50) * 0.4);
 let damageSmokeT = 0;
 // humo de avería: gris por debajo del 30 % de blindaje, negro y denso en autorrotación
 function damageFx(dt) {
@@ -131,6 +131,7 @@ function respawn() {
     autorot: false,
     ditched: false,
     armor: 100,
+    fuel: 1,
     vy: 0,
     yaw: 0,
     yawVel: 0,

@@ -38,6 +38,7 @@ renderer.setAnimationLoop(() => {
   while (acc >= STEP) {
     step(STEP);
     gearStep(STEP);
+    fuelStep(STEP);
     weaponsStep(STEP);
     baseDefenseStep(STEP);
     enemiesStep(STEP);
