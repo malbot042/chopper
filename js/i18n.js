@@ -493,9 +493,10 @@ const EN = {
   'EN ZONA': 'ON STATION',
   DESPEGANDO: 'TAKING OFF',
   'ATACANDO: {t}': 'ATTACKING: {t}',
+  'AERONAVES ENEMIGAS EN LA ZONA': 'ENEMY AIRCRAFT IN THE AREA',
   'MISIÓN CONJUNTA': 'JOINT MISSION',
-  '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería).':
-    '<b>Joint mission:</b> fly the Apache and an A-10 supports you (armor and defenses); fly the A-10 and an Apache does (helicopters and infantry).',
+  '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería). Si aparecen cazas o helicópteros enemigos, sale además un F-14.':
+    '<b>Joint mission:</b> fly the Apache and an A-10 supports you (armor and defenses); fly the A-10 and an Apache does (helicopters and infantry). If enemy fighters or helicopters show up, an F-14 takes off too.',
   // pareja
   'TE ACOMPAÑA': 'ESCORTED',
   'ERES EL PUNTO': "YOU'RE THE WINGMAN",
@@ -574,6 +575,7 @@ const EN_PATTERNS = [
   [/^LÍDER: VOY A POR (.+)$/, 'LEAD: GOING FOR $1'],
   [/^APOYO (\S+) EN CAMINO$/, '$1 SUPPORT ON ITS WAY'],
   [/^APOYO (\S+): ATACO (.+)$/, '$1 SUPPORT: ENGAGING $2'],
+  [/^APOYO (\S+): CIELO DESPEJADO, VUELVO A LA BASE$/, '$1 SUPPORT: SKY CLEAR, RETURNING TO BASE'],
   [/^APOYO (\S+): VUELVO A LA BASE A REARMAR$/, '$1 SUPPORT: RETURNING TO BASE TO REARM'],
   [/^PAREJA: ATACO (.+)$/, 'WINGMAN: ENGAGING $1'],
   [/^(\d+) REHENES PERDIDOS$/, '$1 HOSTAGES LOST'],

@@ -113,11 +113,11 @@ let objOpen = false,
   objT = 0;
 // misión conjunta (support.js): en la ficha, quién apoya a quién; en partida, qué hace tu apoyo
 function jointHtml(m, live) {
-  if (!m.joint || (live && !SUPPORT)) return '';
+  if (!m.joint || (live && !supports.length)) return '';
   const txt = live
-    ? `${tr('APOYO')} ${supName()}: ${supportStatus()}`
+    ? supports.map(u => `${tr('APOYO')} ${AC_SHORT[u.type]}: ${supportStatus(u)}`).join('<br>')
     : tr(
-        '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería).',
+        '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería). Si aparecen cazas o helicópteros enemigos, sale además un F-14.',
       );
   return `<p class="bdesc">${txt}</p>`;
 }
@@ -432,9 +432,9 @@ function drawMissionMap(cv, m, a, live) {
     g.fillText('UH-60', px(bh.pos.x), pz(bh.pos.z) - 10);
   }
   if (live)
-    for (const f of sup.on ? [...ferries, sup] : ferries) {
+    for (const f of [...ferries, ...supportsUp()]) {
       // aeronaves que vuelven solas a la base (ferry.js) y, en azul, el apoyo (support.js)
-      g.fillStyle = f === sup ? SUP_COL : '#ffd76a';
+      g.fillStyle = supports.includes(f) ? SUP_COL : '#ffd76a';
       g.strokeStyle = '#000';
       g.lineWidth = 2;
       g.beginPath();
@@ -729,7 +729,7 @@ function handOver() {
       };
   const fl = { ...fleet, [AIRCRAFT]: left };
   for (const f of ferries) fl[f.type] = ferryState(f);
-  if (sup.on) fl[SUPPORT] = supportState(); // el apoyo (support.js): si la eliges, la tomas donde está
+  for (const u of supportsUp()) fl[u.type] = supportState(u); // el apoyo (support.js): si la eliges, la tomas donde está
   const state = {
     fleet: fl,
     left: AIRCRAFT,

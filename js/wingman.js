@@ -34,8 +34,8 @@ const WP = {
     kinds: ['tanque', 'camión', 'antiaéreo', 'sam', 'soldado', 'radar', 'helicóptero'],
   },
   a10: {
-    cruise: 85,
-    max: 105,
+    cruise: 70, // como la del jugador (80 de máxima; algo más, para volver a la formación)
+    max: 84,
     turn: 0.75,
     alt: 140,
     slot: [45, 40],
@@ -261,8 +261,8 @@ function planeWing(u, dt) {
   if (t) {
     const p = t.group.position,
       d = Math.hypot(p.x - u.pos.x, p.z - u.pos.z);
-    if (t.air) {
-      // caza: persecución directa
+    if (t.fighter) {
+      // caza: persecución directa (a un helicóptero, más lento, en pasadas como a los de tierra)
       tx = p.x;
       tz = p.z;
       ty = p.y;

@@ -103,8 +103,8 @@ const HELP = () =>
         [
           'Apoyo conjunto',
           'Joint support',
-          `Todas las misiones son conjuntas: si pilotas el <b>Apache</b> te apoya un <b>A-10</b> y, si pilotas el <b>A-10</b>, un <b>Apache</b> (con el F-14, nadie). Despega de la base cuando estás en el aire y ataca lo que haya cerca de ti o de las tropas propias: el A-10 empieza por tanques, SAM y antiaéreos; el Apache, por helicópteros e infantería. Si marcas un <b>objetivo preferente</b> (mapa de la tecla <b>${keyLabel('obj')}</b>), va antes a por él, si puede atacarlo. Lleva 4 misiles: al gastarlos, o pasado un rato, vuelve a la base a rearmarse y sale otra vez. Con <b>${keyLabel('swap')}</b> puedes tomar sus mandos donde esté. Es aparte de la pareja. Rombo azul «APOYO» en pantalla, punto azul en el minimapa.`,
-          `Every mission is a joint one: fly the <b>Apache</b> and an <b>A-10</b> supports you; fly the <b>A-10</b> and an <b>Apache</b> does (with the F-14, nobody). It takes off from base once you are airborne and attacks whatever is near you or your own troops: the A-10 starts with tanks, SAMs and AA guns; the Apache, with helicopters and infantry. If you mark a <b>priority target</b> (map on the <b>${keyLabel('obj')}</b> key), it goes for that first, if it can attack it. It carries 4 missiles: once they are gone, or after a while, it flies back to base to rearm and comes out again. With <b>${keyLabel('swap')}</b> you can take its controls wherever it is. It is separate from the wingman. Blue “SUPPORT” diamond on screen, blue dot on the minimap.`,
+          `Todas las misiones son conjuntas: si pilotas el <b>Apache</b> te apoya un <b>A-10</b> y, si pilotas el <b>A-10</b>, un <b>Apache</b>. Además, si aparecen cazas <b>Sukhoi</b> o <b>helicópteros</b> enemigos, sale un <b>F-14</b> a por ellos, y se vuelve cuando el cielo queda despejado. Pilotando el F-14 no hay apoyo. El apoyo despega de la base cuando estás en el aire y ataca lo que haya cerca de ti o de las tropas propias: el A-10 empieza por tanques, SAM y antiaéreos; el Apache, por helicópteros e infantería. Si marcas un <b>objetivo preferente</b> (mapa de la tecla <b>${keyLabel('obj')}</b>), va antes a por él, si puede atacarlo. Cada aeronave lleva 4 misiles: al gastarlos, o pasado un rato, vuelve a la base a rearmarse y sale otra vez. Con <b>${keyLabel('swap')}</b> puedes tomar los mandos de cualquiera de ellas donde esté. Es aparte de la pareja. Rombo azul «APOYO» en pantalla, punto azul en el minimapa.`,
+          `Every mission is a joint one: fly the <b>Apache</b> and an <b>A-10</b> supports you; fly the <b>A-10</b> and an <b>Apache</b> does. Also, if enemy <b>Sukhoi</b> fighters or <b>helicopters</b> show up, an <b>F-14</b> takes off to go after them, and heads back once the sky is clear. When you fly the F-14 there is no support. Support takes off from base once you are airborne and attacks whatever is near you or your own troops: the A-10 starts with tanks, SAMs and AA guns; the Apache, with helicopters and infantry. If you mark a <b>priority target</b> (map on the <b>${keyLabel('obj')}</b> key), it goes for that first, if it can attack it. Each aircraft carries 4 missiles: once they are gone, or after a while, it flies back to base to rearm and comes out again. With <b>${keyLabel('swap')}</b> you can take the controls of any of them wherever it is. Support is separate from the wingman. Blue “SUPPORT” diamond on screen, blue dot on the minimap.`,
           false,
         ],
         [
@@ -172,8 +172,8 @@ const HELP = () =>
         [
           'Averías',
           'Damage',
-          `El esquema de la aeronave del panel (el mismo del armamento) colorea sus zonas (cabina, fuselaje, alas, motores, cola y, en el Apache, el rotor), de verde a rojo, y su integridad. Con poca integridad el motor pierde potencia. Si el Apache se queda sin blindaje en el aire, entra en autorrotación: pósalo despacio en llano y la tripulación se salva. En la base se repara todo.`,
-          `The aircraft diagram on the panel (the same as the weapons one) colors its zones (cockpit, fuselage, wings, engines, tail and, on the Apache, the rotor), from green to red, and its integrity. With little integrity left the engine loses power. If the Apache runs out of armor in the air, it autorotates: set it down gently on flat ground and the crew survives. Everything is repaired at base.`,
+          `El esquema de la aeronave del panel (el mismo del armamento) colorea sus zonas (cabina, fuselaje, alas, motores, cola y, en el Apache, el rotor), de verde a rojo, y su integridad. Con poca integridad el motor pierde potencia. Si el Apache se queda sin blindaje en el aire, entra en autorrotación: pósalo despacio en llano y la tripulación se salva. El <b>A-10</b> va blindado: balas y misiles le hacen un 40 % menos de daño. En la base se repara todo.`,
+          `The aircraft diagram on the panel (the same as the weapons one) colors its zones (cockpit, fuselage, wings, engines, tail and, on the Apache, the rotor), from green to red, and its integrity. With little integrity left the engine loses power. If the Apache runs out of armor in the air, it autorotates: set it down gently on flat ground and the crew survives. The <b>A-10</b> is armored: bullets and missiles do 40 % less damage to it. Everything is repaired at base.`,
           false,
         ],
         [
@@ -584,7 +584,7 @@ function pages() {
             tag =
               a === AIRCRAFT
                 ? 'EN VUELO'
-                : a === SUPPORT && sup.on
+                : supportsUp().some(u => u.type === a)
                   ? 'EN APOYO'
                   : fleet[a]?.where === 'rtb' || ferries.some(f => f.type === a)
                     ? 'VOLVIENDO A LA BASE'

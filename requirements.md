@@ -316,7 +316,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | | A-10 | F-14 |
 |---|---|---|
 | Aceleración | 22 | 30 |
-| Velocidad mínima / máxima en vuelo | 24 / 70 m/s | 36 / 95 m/s |
+| Velocidad mínima / máxima en vuelo | 24 / 80 m/s | 36 / 95 m/s |
 | Giro máximo | 0,7 rad/s | 1,0 rad/s (×0,9 + 0,25 × ala abierta) |
 | Ascenso máximo | 16 m/s | 45 m/s |
 | Techo | 200 m | 520 m |
@@ -373,7 +373,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 5.4 Daños y derribo
 
 > Código: `js/cockpit.js` (`ZONE_HP`), `js/enemies.js` (`playerDown`)
-- **Blindaje:** 100. El daño recibido se multiplica por el factor de la dificultad. La **integridad** que muestra el panel es este blindaje.
+- **Blindaje:** 100. El daño recibido se multiplica por el factor de la dificultad. En el **A-10**, además, el de balas y misiles por **0,6** (en normal aguanta 5 misiles SAM y cae al sexto; las otras, 3 y al cuarto). La **integridad** que muestra el panel es este blindaje.
 - **Daños por zonas** (solo visuales, para el esquema del armamento y de daños del panel, §13.1):
   - Zonas: cabina, fuselaje, alas izquierda y derecha, motores izquierdo y derecho y cola; el Apache además el rotor.
   - Cada impacto daña la zona por la que entra, según de dónde llega la bala o el misil (con dispersión); sin dirección, una al azar según su tamaño.
@@ -740,7 +740,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 | | Apache | A-10 | F-14 |
 |---|---|---|---|
-| Crucero / máxima | 26 / 38 m/s | 85 / 105 m/s | 120 / 160 m/s |
+| Crucero / máxima | 26 / 38 m/s | 70 / 84 m/s | 120 / 160 m/s |
 | Giro | 1,4 | 0,75 | 0,9 |
 | Altura de crucero | 26 m | 140 m | 260 m |
 | Hueco en formación (derecha, detrás) | 16, 14 m | 45, 40 m | 55, 50 m |
@@ -756,13 +756,17 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **En el entrenamiento** no se elige en la ficha sino en sus opciones (tecla I, §10): NO, EN DEFENSA o ACTIVA.
 - **Indicadores:** rombo azul en pantalla con «PAREJA» o «LÍDER» y la distancia (flecha en el borde si está fuera de la vista) y punto azul en el minimapa.
 
-### 8.5 Apoyo conjunto (A-10 y Apache)
+### 8.5 Apoyo conjunto (A-10, Apache y F-14)
 
 > Código: `js/support.js`
 
-- **Cuándo:** en todas las misiones de la lista. Pilotando el Apache te apoya un A-10; pilotando el A-10, un Apache; con el F-14, nadie. Es aparte de la pareja (§8.4) y no se elige.
-- **Es la aeronave de la flota (§8.3):**
-  - Sale cuando está en la base, han pasado 5 s y estás en el aire: «APOYO A-10 EN CAMINO · MISIÓN CONJUNTA». El A-10 hace la carrera desde la cabecera de la pista (16 m/s², sube a partir de 50 m/s) y el Apache se eleva del helipuerto a 6 m/s.
+- **Cuándo:** en todas las misiones de la lista. Pilotando el Apache te apoya un A-10; pilotando el A-10, un Apache. Con cualquiera de los dos, además, un F-14 si aparecen aeronaves enemigas. Pilotando el F-14, nadie. Es aparte de la pareja (§8.4) y no se elige.
+- **F-14 de refuerzo:**
+  - Sale cuando llevan 4 s en vuelo cazas Sukhoi (estén donde estén) o helicópteros enemigos a menos de 1500 m de ti o de las tropas propias: «APOYO F-14 EN CAMINO · AERONAVES ENEMIGAS EN LA ZONA».
+  - Además de por misiles o por tiempo, vuelve a los 8 s de no quedar ninguno: «APOYO F-14: CIELO DESPEJADO, VUELVO A LA BASE». Sale de nuevo si aparecen más.
+  - A los cazas los persigue; a los helicópteros los ataca en pasadas.
+- **Son las aeronaves de la flota (§8.3):**
+  - Sale cuando está en la base, han pasado 5 s y estás en el aire: «APOYO A-10 EN CAMINO · MISIÓN CONJUNTA». Los aviones, de uno en uno, hacen la carrera desde la cabecera de la pista (16 m/s², sube a partir de 50 m/s) y el Apache se eleva del helipuerto a 6 m/s.
   - Con 4 misiles por salida: al gastarlos, o a los 100 s, vuelve con el piloto automático: «APOYO A-10: VUELVO A LA BASE A REARMAR». A los 25 s de llegar sale otra vez.
   - Si la eliges con T, la tomas donde esté (en el menú, «EN APOYO»), con toda su munición; la que dejas vuelve a la base y, al llegar, sale como tu apoyo. Si pasas al F-14, el apoyo vuelve a la base.
   - Al cumplir (o fracasar) la misión, vuelve a la base.
@@ -775,8 +779,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 |---|---|
 | A-10 | tanque, SAM, antiaéreo, radar, camión, soldado |
 | Apache | helicóptero, soldado, camión, antiaéreo, tanque, SAM, radar |
+| F-14 | cazas (todos por igual), helicóptero |
 
-- **Sin blanco:** espera donde estés (el A-10, en círculo de 600 m; el Apache, sobre ti) o, si estás en la base o derribado, con las tropas.
+- **Sin blanco:** espera donde estés (los aviones, en círculo de 600 m; el Apache, sobre ti) o, si estás en la base o derribado, con las tropas.
 - **Vuelo, armas y limitaciones:** los de la pareja de su tipo (§8.4); no gasta misiles en soldados, el enemigo no le dispara y sus derribos no cuentan como tuyos, pero sí para los objetivos.
 - **Indicadores:** «APOYO A-10: ATACO TANQUE» al cambiar de grupo enemigo (si no hay otro aviso), rombo azul con «APOYO A-10» y la distancia, punto azul en el minimapa y en el mapa, y su estado en el panel de objetivos.
 
@@ -799,7 +804,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | arrecife | Pacífico | Rescate | Arrecife |
 
 - Cada misión tiene una descripción de una o dos frases, que aparece en la ficha.
-- Todas son **conjuntas**: el A-10 apoya al Apache y el Apache al A-10 (§8.5). La ficha lo dice bajo la descripción.
+- Todas son **conjuntas**: el A-10 apoya al Apache y el Apache al A-10, y un F-14 a los dos si aparecen aeronaves enemigas (§8.5). La ficha lo dice bajo la descripción.
 - Todas se pueden volar con las tres aeronaves; la ficha las ofrece en el orden de las fases.
 
 ### 9.2 Las tres fases (todas las misiones)
@@ -1039,7 +1044,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Cinta de altitud con marcas cada 20 m (40 m en el A-10, 100 m en el F-14), la altitud en metros y flecha de ascenso o descenso.
   - A su derecha, **altímetro analógico clásico:** esfera de 0 a 9 (decenas de metros) con marcas cada 2 m; aguja larga que da una vuelta cada 100 m y aguja corta y ancha que da una vuelta cada 1000 m; dentro, «ALT». Las agujas en amarillo, como la cinta; las dos en rojo pegado al suelo (menos de 4 m sin estar posado).
   - Velocímetro de 270° con aguja (km/h); en los aviones, con marcas de despegue (amarilla) y aterrizaje (verde).
-  - **Los km/h que se muestran están a escala:** las aeronaves van más despacio que las reales (el mundo es pequeño), así que el número es la velocidad del juego en m/s × 3,6 × **2,5** (Apache y A-10) o × **4** (F-14). Así la máxima marca unos 290 km/h el Apache, 630 el A-10 y 1370 el F-14. La misma escala se usa en los avisos de despegue y aterrizaje y en la velocidad de la cámara del blanco; la física no cambia.
+  - **Los km/h que se muestran están a escala:** las aeronaves van más despacio que las reales (el mundo es pequeño), así que el número es la velocidad del juego en m/s × 3,6 × **2,5** (Apache y A-10) o × **4** (F-14). Así la máxima marca unos 290 km/h el Apache, 720 el A-10 y 1370 el F-14. La misma escala se usa en los avisos de despegue y aterrizaje y en la velocidad de la cámara del blanco; la física no cambia.
   - Brújula: rosa con el norte arriba (o girando con la cámara orientada), flecha del rumbo y marca azul del objetivo preferente.
   - **Viento:** recuadro estrecho (el ancho del de combustible) a la derecha de la brújula con «VIENTO», una flecha hacia donde empuja, orientada como la rosa, y su fuerza en m/s; en calma (menos de 2 m/s), «0» en vez de la flecha. También está en el minimapa.
   - **Horizonte artificial:**
@@ -1406,7 +1411,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 7. De noche las luces salen apagadas y H las alterna; el enemigo detecta según las luces. N y V son excluyentes.
 8. El Apache y el A-10 llevan el camuflaje de cada escenario (el A-10, librea de escuadrón en el Pacífico) y el F-14 su librea, todos con sus calcomanías.
 9. La pareja vuela en formación o lidera según la opción, ataca y se ve en el HUD y en el minimapa.
-10. Con el Apache sale de la base un A-10 de apoyo y con el A-10, un Apache; ataca, vuelve a rearmarse, sale otra vez y se puede tomar con T.
+10. Con el Apache sale de la base un A-10 de apoyo y con el A-10, un Apache, y si aparecen Sukhoi o helicópteros, también un F-14; ataca, vuelve a rearmarse, sale otra vez y se puede tomar con T.
 11. El tonel funciona en los dos aviones con sus tiempos.
 12. Todas las teclas se pueden reasignar; el mando y la pantalla táctil funcionan.
 13. Las opciones se guardan y el idioma cambia todos los textos y la radio.

@@ -12,7 +12,7 @@ const P = F14
   ? // F-14: rápido, ágil y alto; necesita más carrera para despegar y aterriza más rápido
     { accel: 30, minSpeed: 36, maxSpeed: 95, yawMax: 1.0, climbMax: 45, minAlt: 3, maxAlt: 520, rotate: 38, land: 52 }
   : AIRCRAFT === 'a10'
-    ? { accel: 22, minSpeed: 24, maxSpeed: 70, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 200 }
+    ? { accel: 22, minSpeed: 24, maxSpeed: 80, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 200 }
     : {
         accel: 40,
         maxSpeed: 32,
@@ -34,7 +34,7 @@ const START = PLANE
 // → requirements.md §13.1 Panel inferior
 // km/h que se muestran (velocímetro, avisos y cámara del blanco): el mundo está a escala reducida y las
 // aeronaves van más despacio que las reales, así que solo el número se escala para parecerse a sus
-// velocidades de verdad (máxima: Apache ≈ 290, A-10 ≈ 630, F-14 ≈ 1370 km/h). La física no cambia.
+// velocidades de verdad (máxima: Apache ≈ 290, A-10 ≈ 720, F-14 ≈ 1370 km/h). La física no cambia.
 const KMH = 3.6 * (F14 ? 4 : 2.5);
 
 const S = {

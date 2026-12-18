@@ -63,10 +63,12 @@ function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = n
   emit(fire, from, _v.set(0, 0, 0), 0.06, shell ? 2.2 : 0.8, 0.3, 1, [1, 0.8, 0.4]);
 }
 
+// el A-10 va blindado: las balas y los misiles le hacen un 40 % menos de daño
+const ARMOR_K = AIRCRAFT === 'a10' ? 0.6 : 1;
 // from: punto del impacto (bala o misil), para saber qué parte de la aeronave recibe (damageZone, cockpit.js)
 function hitPlayer(dmg, from = null) {
   if (S.dead) return;
-  dmg *= D().dmg;
+  dmg *= D().dmg * (from ? ARMOR_K : 1); // el blindaje, contra balas y misiles; no al salirse de la pista
   S.armor -= dmg;
   const inf = inTraining() && settings.train.infArmor;
   if (inf) S.armor = 100; // blindaje infinito (freeflight.js): se nota el impacto, no el daño
