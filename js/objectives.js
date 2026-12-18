@@ -113,11 +113,13 @@ let objOpen = false,
   objT = 0;
 // misión conjunta (support.js): en la ficha, quién apoya a quién; en partida, qué hace tu apoyo
 function jointHtml(m, live) {
-  if (!m.joint || (live && !supports.length)) return '';
+  if (!m.joint || (live && !supportsNow().length)) return '';
   const txt = live
-    ? supports.map(u => `${tr('APOYO')} ${AC_SHORT[u.type]}: ${supportStatus(u)}`).join('<br>')
+    ? supportsNow()
+        .map(u => `${tr('APOYO')} ${AC_SHORT[u.type]}: ${supportStatus(u)}`)
+        .join('<br>')
     : tr(
-        '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería). Si aparecen cazas o helicópteros enemigos, sale además un F-14.',
+        '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería). Si aparecen cazas o helicópteros enemigos, sale además un F-14. En difícil, las tres están siempre en el aire.',
       );
   return `<p class="bdesc">${txt}</p>`;
 }
@@ -876,6 +878,7 @@ function handOver() {
       const f = st.fleet[a];
       if (!f || f.where !== 'rtb') continue;
       if (a !== AIRCRAFT) {
+        if (supportResume(a, f)) continue; // apoyaba y sigue (support.js)
         addFerry(a, f);
         fleet[a] = { where: 'rtb' };
         continue;

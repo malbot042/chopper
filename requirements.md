@@ -760,20 +760,29 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `js/support.js`
 
-- **Cuándo:** en todas las misiones de la lista. Pilotando el Apache te apoya un A-10; pilotando el A-10, un Apache. Con cualquiera de los dos, además, un F-14 si aparecen aeronaves enemigas. Pilotando el F-14, nadie. Es aparte de la pareja (§8.4) y no se elige.
-- **F-14 de refuerzo:**
+- **Cuándo:** en todas las misiones de la lista. Pilotando el Apache te apoya un A-10; pilotando el A-10, un Apache. Con cualquiera de los dos, además, un F-14 si aparecen aeronaves enemigas. Pilotando el F-14, nadie (salvo en difícil). Es aparte de la pareja (§8.4) y no se elige.
+- **En difícil, las tres siempre en el aire:** pilotes la que pilotes (también el F-14), las otras dos vuelan todo el tiempo.
+  - F-14: protección aérea; sale sin esperar a que aparezca nadie y no se vuelve con el cielo despejado.
+  - A-10: limpia el terreno.
+  - Apache: apoya a las tropas.
+  - Salen a los 5 s aunque estés en tierra, si no ocupas su pista o su helipuerto.
+  - Cada salida dura hasta 240 s o 4 misiles. Al volver una, a los 2 s sale otra a relevarla, sin esperar a que la primera aterrice.
+  - Solo se avisa de la primera salida de cada una (la del F-14, «… · PROTECCIÓN AÉREA»), y de los ataques como mucho cada 15 s.
+  - Si cambias la dificultad en vuelo, se aplica al momento.
+- **F-14 de refuerzo (fácil y normal):**
   - Sale cuando llevan 4 s en vuelo cazas Sukhoi (estén donde estén) o helicópteros enemigos a menos de 1500 m de ti o de las tropas propias: «APOYO F-14 EN CAMINO · AERONAVES ENEMIGAS EN LA ZONA».
   - Además de por misiles o por tiempo, vuelve a los 8 s de no quedar ninguno: «APOYO F-14: CIELO DESPEJADO, VUELVO A LA BASE». Sale de nuevo si aparecen más.
   - A los cazas los persigue; a los helicópteros los ataca en pasadas.
 - **Son las aeronaves de la flota (§8.3):**
   - Sale cuando está en la base, han pasado 5 s y estás en el aire: «APOYO A-10 EN CAMINO · MISIÓN CONJUNTA». Los aviones, de uno en uno, hacen la carrera desde la cabecera de la pista (16 m/s², sube a partir de 50 m/s) y el Apache se eleva del helipuerto a 6 m/s.
   - Con 4 misiles por salida: al gastarlos, o a los 100 s, vuelve con el piloto automático: «APOYO A-10: VUELVO A LA BASE A REARMAR». A los 25 s de llegar sale otra vez.
-  - Si la eliges con T, la tomas donde esté (en el menú, «EN APOYO»), con toda su munición; la que dejas vuelve a la base y, al llegar, sale como tu apoyo. Si pasas al F-14, el apoyo vuelve a la base.
+  - Si la eliges con T, la tomas donde esté (en el menú, «EN APOYO»), con toda su munición; la que dejas vuelve a la base y, al llegar, sale como tu apoyo. Las demás que apoyen también a la nueva siguen donde estaban, con sus misiles; las que no, vuelven a la base.
   - Al cumplir (o fracasar) la misión, vuelve a la base.
 - **Blancos,** por este orden:
   1. Tu objetivo preferente (§9.7), si puede atacarlo, esté donde esté.
-  2. El que ya tenía, hasta destruirlo o alejarse a más de 980 m de ti y de las tropas propias.
-  3. El mejor a menos de 700 m de ti o del centro de las tropas propias: el más cercano, contando cada puesto de su lista como un 35 % más de distancia.
+  2. El que ya tenía, hasta destruirlo (el F-14, también hasta que un helicóptero se aleje a más de 2100 m de ti y de las tropas).
+  3. **El A-10 y el Apache no te siguen:** cada uno elige el suyo por todo el frente, el más cercano a él, contando cada puesto de su lista como un 35 % más de distancia y lo que está a menos de 300 m de las tropas propias como la mitad. Nunca eligen dos el mismo (salvo en tu preferente).
+  4. El F-14, los cazas estén donde estén y los helicópteros a menos de 1500 m de ti o de las tropas.
 
 | | De lo que mejor a lo que peor se le da |
 |---|---|
@@ -781,7 +790,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Apache | helicóptero, soldado, camión, antiaéreo, tanque, SAM, radar |
 | F-14 | cazas (todos por igual), helicóptero |
 
-- **Sin blanco:** espera donde estés (los aviones, en círculo de 600 m; el Apache, sobre ti) o, si estás en la base o derribado, con las tropas.
+- **Sin blanco:** el F-14 espera donde estés (o con las tropas, si estás en la base o derribado); el A-10 y el Apache, con las tropas. Los aviones, en círculo de 600 m.
 - **Vuelo, armas y limitaciones:** los de la pareja de su tipo (§8.4); no gasta misiles en soldados, el enemigo no le dispara y sus derribos no cuentan como tuyos, pero sí para los objetivos.
 - **Indicadores:** «APOYO A-10: ATACO TANQUE» al cambiar de grupo enemigo (si no hay otro aviso), rombo azul con «APOYO A-10» y la distancia, punto azul en el minimapa y en el mapa, y su estado en el panel de objetivos.
 
@@ -874,6 +883,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Incursión:** 1 / 2 / 3 helicópteros salen 1 km al norte de donde estás, alertados, y patrullan donde estabas: «HELICÓPTEROS ENEMIGOS SE ACERCAN DESDE EL NORTE». No con el F-14 ni si estás en la base.
 - **SAM emergente:** una lanzadera SAM y un antiaéreo se despliegan a 40–80 m de una posición enemiga de tierra (SAM, antiaéreo, tanque, radar o edificio) a más de 450 m de ti: «EL ENEMIGO DESPLIEGA UNA NUEVA LANZADERA SAM».
 - Las unidades nuevas cuentan para los objetivos.
+- **Los refuerzos por tierra no salen del agua:** si al norte la hay (en el Pacífico, el mar), salen del rumbo más próximo al norte con tierra firme. En la isla, ni su salida ni su destino quedan a menos de 8 m de la orilla, tampoco en el entrenamiento.
 
 ### 9.5 Civiles y reglas de enfrentamiento
 

@@ -25,8 +25,23 @@ const EV_FIRST = 0.8, // el primer evento llega a EV_FIRST × el mínimo de D().
 const events = { t: D().ev[0] * EV_FIRST, n: 0, counter: false, specs: [] };
 let nextSite = Math.max(0, ...targets.map(t => t.site ?? 0)) + 1;
 
+// en la isla: lleva p hacia el centro hasta que está en tierra, a 8 m o más de la orilla
+function ashore(p) {
+  if (!SC.island) return;
+  for (let i = 0; i < 200 && inWater(p.x, p.z, 8); i++) {
+    const dx = ISLAND.x - p.x,
+      dz = ISLAND.z - p.z,
+      d = Math.hypot(dx, dz) || 1;
+    p.x += (dx / d) * 10;
+    p.z += (dz / d) * 10;
+  }
+}
 // crea las unidades de una spec (coordenadas de mundo) y las registra; devuelve los objetivos nuevos
 function spawnSpec(spec) {
+  if (spec.make !== 'heli') {
+    ashore(spec); // en la isla, nada que ruede o ande aparece en el mar ni va a él
+    if (spec.goal) ashore(spec.goal);
+  }
   const n0 = targets.length,
     ux = spec.x * MX; // los make* aplican MX
   if (spec.make === 'tank') makeTank(ux, spec.z, spec.rot * MX);
@@ -74,6 +89,19 @@ const northOf = (x, z, dist) => ({
   x: THREE.MathUtils.clamp(x + rv(160), -HALF + 60, HALF - 60),
   z: Math.max(-HALF + 50, z - dist),
 });
+// lo mismo para los que van por tierra: si al norte hay agua (la isla se acaba), el rumbo más próximo al
+// norte que la tenga firme (con sitio para la columna) y, si no hay ninguno, más cerca
+function landFrom(x, z, dist) {
+  const p = northOf(x, z, dist);
+  if (!inWater(p.x, p.z, 50)) return p;
+  for (let k = dist; k > 100; k -= 100)
+    for (let a = 0.2; a < 2; a += 0.2)
+      for (const s of Math.random() < 0.5 ? [1, -1] : [-1, 1]) {
+        const q = { x: x + Math.sin(a * s) * k, z: z - Math.cos(a * s) * k };
+        if (Math.abs(q.x) < HALF - 60 && q.z > -HALF + 50 && q.z < ENEMY_MAX_Z && !inWater(q.x, q.z, 50)) return q;
+      }
+  return p;
+}
 
 function reinforce() {
   // destino: unos rehenes que esperan con la zona despejada, si no, un grupo ya destruido
@@ -91,7 +119,7 @@ function reinforce() {
       z: u.reduce((a, t) => a + t.group.position.z, 0) / u.length,
     };
   }
-  const from = northOf(dest.x, dest.z, 450),
+  const from = landFrom(dest.x, dest.z, 450),
     site = nextSite++;
   const goal = { x: dest.x + rv(15), z: dest.z + rv(15) };
   spawnSpec({ make: 'truck', x: from.x, z: from.z, rot: 0, goal, unload: true, grp: 'reinf', site });
@@ -113,7 +141,7 @@ function counterattack() {
   events.counter = true;
   const site = nextSite++,
     stop = { x: BASE.x + rv(40), z: BASE.z - 190 };
-  const from = northOf(stop.x, stop.z, 520);
+  const from = landFrom(stop.x, stop.z, 520);
   for (const dx of settings.diff === 2 ? [-24, 0, 24] : [-14, 14])
     spawnSpec({
       make: 'tank',

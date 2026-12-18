@@ -116,6 +116,7 @@ const DIFFS = [
     ev: [50, 80],
     evMax: 10,
     lives: 3,
+    trio: true, // siempre las tres aeronaves en el aire (support.js)
   },
 ];
 settings.diff = THREE.MathUtils.clamp(settings.diff ?? 1, 0, 2);

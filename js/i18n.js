@@ -494,9 +494,10 @@ const EN = {
   DESPEGANDO: 'TAKING OFF',
   'ATACANDO: {t}': 'ATTACKING: {t}',
   'AERONAVES ENEMIGAS EN LA ZONA': 'ENEMY AIRCRAFT IN THE AREA',
+  'PROTECCIÓN AÉREA': 'AIR COVER',
   'MISIÓN CONJUNTA': 'JOINT MISSION',
-  '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería). Si aparecen cazas o helicópteros enemigos, sale además un F-14.':
-    '<b>Joint mission:</b> fly the Apache and an A-10 supports you (armor and defenses); fly the A-10 and an Apache does (helicopters and infantry). If enemy fighters or helicopters show up, an F-14 takes off too.',
+  '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería). Si aparecen cazas o helicópteros enemigos, sale además un F-14. En difícil, las tres están siempre en el aire.':
+    '<b>Joint mission:</b> fly the Apache and an A-10 supports you (armor and defenses); fly the A-10 and an Apache does (helicopters and infantry). If enemy fighters or helicopters show up, an F-14 takes off too. On hard, all three are always in the air.',
   // pareja
   'TE ACOMPAÑA': 'ESCORTED',
   'ERES EL PUNTO': "YOU'RE THE WINGMAN",

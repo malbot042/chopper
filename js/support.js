@@ -6,13 +6,16 @@
 // → requirements.md §8.5 Apoyo conjunto (A-10, Apache y F-14)
 // En las misiones conjuntas (joint, missions.js), si pilotas el Apache te apoya un A-10 y, si pilotas el
 // A-10, un Apache. Con cualquiera de los dos, además, un F-14 sale de la base si aparecen cazas Sukhoi o
-// helicópteros enemigos. Con el F-14 no hay apoyo. Es aparte de la pareja (wingman.js), de la que usa el
-// vuelo y las armas. El apoyo ataca lo que haya cerca de ti o de las tropas propias, empezando por lo que
-// mejor se le da, y va antes a por tu objetivo preferente.
+// helicópteros enemigos. Con el F-14 no hay apoyo. En difícil (D().trio), las otras dos están siempre en
+// el aire, pilotes la que pilotes: el F-14 da protección aérea, el A-10 limpia el terreno
+// y el Apache apoya a las tropas; cuando una vuelve a rearmarse, sale otra a relevarla. Es aparte de la pareja (wingman.js), de la que usa el
+// vuelo y las armas. El A-10 y el Apache no te siguen: cada uno elige sus objetivos por todo el frente,
+// empezando por lo que mejor se le da y lo que amenaza a las tropas, sin ir los dos a por el mismo; si
+// marcas un objetivo preferente, van antes a por él. El F-14 cubre la zona en que estás.
 // Son las mismas aeronaves de la flota (ferry.js): despegan cuando estás en el aire y, al gastar los
 // misiles o pasar SUP_TIME (el F-14, también con el cielo despejado), vuelven solas, se rearman y pueden
 // salir otra vez. Con T las tomas donde estén.
-const SUPPORT_OF = { apache: ['a10', 'f14'], a10: ['apache', 'f14'] };
+const SUPPORT_OF = { apache: ['a10', 'f14'], a10: ['apache', 'f14'], f14: [] };
 // qué ataca cada una, de lo que mejor se le da a lo que peor (cada puesto, como si estuviera un 35 % más lejos)
 const SUP_KINDS = {
   a10: ['tanque', 'sam', 'antiaéreo', 'radar', 'camión', 'soldado'],
@@ -22,16 +25,21 @@ const SUP_KINDS = {
 const SUP_MSLS = 4, // misiles por salida
   SUP_TIME = 100, // s en la zona por salida
   SUP_TURN = 25, // s en la base entre salidas
-  SUP_ZONE = 700, // m alrededor de ti o de las tropas en que busca blancos
+  SUP_TROOPS = 300, // m: lo que amenaza a las tropas cuenta como si estuviera a la mitad
   SUP_AIR_ZONE = 1500, // el F-14, para los helicópteros (los cazas, estén donde estén)
+  SUP_TRIO_TIME = 240, // s por salida en difícil
+  SUP_RELIEF = 2, // s hasta que sale el relevo, en difícil
+  SUP_SAY = 15, // s entre avisos de ataque en difícil, con tantas aeronaves
   SUP_ALARM = 4, // s con aeronaves enemigas hasta que sale el F-14
   SUP_CLEAR = 8; // s sin ellas hasta que se vuelve
 const SUP_COL = '#7fd8ff';
-const supports = ((MISSION?.joint && SUPPORT_OF[AIRCRAFT]) || []).map(type =>
+let supSaidT = -1e9;
+const supports = (MISSION?.joint ? FLEET.filter(a => a !== AIRCRAFT) : []).map(type =>
   Object.assign(wingUnit(type), {
     air: type === 'f14', // solo sale contra aeronaves enemigas
     pos: new THREE.Vector3(BASE.x, BASE_Y, BASE.z),
-    model: null,
+    models: [], // los suyos: el que vuela y los que vuelven a la base
+    flown: false, // ya ha salido alguna vez
     takeoff: false,
     wait: 5, // cuenta atrás en la base hasta la próxima salida
     time: 0,
@@ -40,6 +48,9 @@ const supports = ((MISSION?.joint && SUPPORT_OF[AIRCRAFT]) || []).map(type =>
     mark: makeWingMark('supMark-' + type),
   }),
 );
+// las que apoyan ahora (la dificultad se puede cambiar en vuelo)
+const supActive = u => !!D().trio || SUPPORT_OF[AIRCRAFT].includes(u.type);
+const supportsNow = () => supports.filter(supActive);
 const supportsUp = () => supports.filter(u => u.on);
 
 // centro de las tropas propias que siguen en pie (landing.js)
@@ -51,12 +62,12 @@ function troopsCenter() {
     z: list.reduce((a, u) => a + u.pos.z, 0) / list.length,
   };
 }
-// alrededor de qué trabaja: de ti (si no estás derribado ni en la base) y de las tropas
+// el F-14 cubre una zona: alrededor de ti (si no estás derribado ni en la base) y de las tropas. El A-10 y
+// el Apache no te siguen: eligen sus objetivos por todo el frente
 const supZones = () => [S.dead || atBase ? null : S.pos, troopsCenter()].filter(Boolean);
 const supCan = (u, t) => t.alive && t.group.visible && SUP_KINDS[u.type].includes(t.kind);
 const distTo = (t, p) => Math.hypot(t.group.position.x - p.x, t.group.position.z - p.z);
-const supNear = (u, t, zones, k = 1) =>
-  !!t.fighter || zones.some(p => distTo(t, p) < (u.air ? SUP_AIR_ZONE : SUP_ZONE) * k);
+const supNear = (u, t, zones, k = 1) => !u.air || !!t.fighter || zones.some(p => distTo(t, p) < SUP_AIR_ZONE * k);
 // puesto en su lista: los cazas, todos igual
 const supRank = (u, t) => (t.fighter ? 0 : SUP_KINDS[u.type].indexOf(t.kind));
 function supportTarget(u, zones) {
@@ -65,28 +76,40 @@ function supportTarget(u, zones) {
   if (pref.length)
     return pref.includes(u.tgt) ? u.tgt : pref.reduce((a, b) => (distTo(b, u.pos) < distTo(a, u.pos) ? b : a));
   if (u.tgt && supCan(u, u.tgt) && supNear(u, u.tgt, zones, 1.4)) return u.tgt;
+  // el más cercano a ella según lo que mejor se le da; antes, lo que amenaza a las tropas, y no el de otra
+  const troops = troopsCenter();
   let best = null,
     bs = Infinity;
   for (const t of targets) {
-    if (!supCan(u, t) || !supNear(u, t, zones)) continue;
-    const score = distTo(t, u.pos) * (1 + 0.35 * supRank(u, t));
+    if (!supCan(u, t) || !supNear(u, t, zones) || supports.some(o => o !== u && o.on && o.tgt === t)) continue;
+    const score =
+      distTo(t, u.pos) * (1 + 0.35 * supRank(u, t)) * (!u.air && troops && distTo(t, troops) < SUP_TROOPS ? 0.5 : 1);
     if (score < bs) ((bs = score), (best = t));
   }
   return best;
 }
 
+// un modelo libre (los que vuelven a la base los lleva ferries), o uno nuevo
+function supportModel(u) {
+  let m = u.models.find(m => !ferries.some(f => f.g === m.g));
+  if (!m) u.models.push((m = ferryModel(u.type)));
+  Object.assign(u, m);
+  scene.add(u.g);
+}
 // despega: los aviones desde la cabecera de la pista y el Apache desde el helipuerto, todos al norte
 function supportLaunch(u) {
-  u.model ??= ferryModel(u.type);
-  Object.assign(u, u.model);
-  scene.add(u.g);
+  supportModel(u);
   u.pos = u.plane
     ? new THREE.Vector3(RW.x, RW.y + 1.1, RW.z + RW.len / 2 - 25)
     : new THREE.Vector3(BASE.x, BASE_Y + 1.5, BASE.z);
   Object.assign(u, { vel: new THREE.Vector3(), yaw: 0, roll: 0, speed: 0, run: 'run', mslCd: 3, alarm: 0 });
-  Object.assign(u, { on: true, takeoff: true, tgt: null, site: null, scanT: 0, msls: SUP_MSLS, time: SUP_TIME });
+  Object.assign(u, { on: true, takeoff: true, tgt: null, site: null, scanT: 0, msls: SUP_MSLS });
+  u.time = D().trio ? SUP_TRIO_TIME : SUP_TIME;
+  const relief = D().trio && u.flown; // los relevos, sin aviso
+  u.flown = true;
+  if (relief) return;
   flashMsg(
-    `APOYO ${AC_SHORT[u.type]} EN CAMINO · ${u.air ? 'AERONAVES ENEMIGAS EN LA ZONA' : 'MISIÓN CONJUNTA'}`,
+    `APOYO ${AC_SHORT[u.type]} EN CAMINO · ${u.air ? (D().trio ? 'PROTECCIÓN AÉREA' : 'AERONAVES ENEMIGAS EN LA ZONA') : 'MISIÓN CONJUNTA'}`,
     SUP_COL,
     3,
   );
@@ -106,12 +129,30 @@ function supportTakeoff(u, dt) {
 const supportState = u =>
   u.takeoff
     ? { where: 'base' }
-    : { where: 'rtb', pos: u.pos.toArray(), yaw: u.yaw, speed: u.speed, vy: 0, phase: 'cruise' };
+    : {
+        where: 'rtb',
+        pos: u.pos.toArray(),
+        yaw: u.yaw,
+        speed: u.speed,
+        vy: 0,
+        phase: 'cruise',
+        sup: { msls: u.msls, time: u.time },
+      };
+// tras un relevo con T (objectives.js): si también apoya a la nueva aeronave, sigue donde estaba
+function supportResume(type, st) {
+  const u = supports.find(u => u.type === type);
+  if (!st.sup || !u || !supActive(u)) return false;
+  supportModel(u);
+  u.pos = new THREE.Vector3(...st.pos);
+  Object.assign(u, { vel: new THREE.Vector3(), yaw: st.yaw, roll: 0, speed: st.speed, ...st.sup });
+  Object.assign(u, { on: true, flown: true, station: S.pos });
+  return true;
+}
 // vuelve a la base a rearmarse con el piloto automático
 function supportReturn(u) {
-  addFerry(u.type, supportState(u), u.model);
+  addFerry(u.type, supportState(u), { g: u.g, inner: u.inner, rotor: u.rotor, tail: u.tail });
   fleet[u.type] = { where: 'rtb' };
-  Object.assign(u, { on: false, tgt: null, wait: SUP_TURN, alarm: 0 });
+  Object.assign(u, { on: false, tgt: null, wait: D().trio ? SUP_RELIEF : SUP_TURN, alarm: 0 });
 }
 
 function supportStep(dt) {
@@ -120,7 +161,8 @@ function supportStep(dt) {
 function supportUnitStep(u, dt) {
   wingMissilesStep(u, dt); // los que siguen en el aire aunque ya vuelva
   if (!u.on) {
-    if (missionDone || fleet[u.type].where !== 'base') return;
+    // en difícil no espera a que llegue la que vuelve: hay otra en la base
+    if (missionDone || !supActive(u) || (!D().trio && fleet[u.type].where !== 'base')) return;
     u.wait -= dt;
     if (u.air && (u.scanT -= dt) <= 0) {
       u.scanT = 0.5;
@@ -128,14 +170,16 @@ function supportUnitStep(u, dt) {
     }
     const flying = !S.dead && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > (PLANE ? 25 : 12),
       busy = u.plane && supports.some(o => o.plane && o.takeoff); // la pista, de uno en uno
-    if (u.wait <= 0 && flying && !busy && (!u.air || u.alarm >= SUP_ALARM)) supportLaunch(u);
+    // en difícil salen aunque estés en tierra, si no ocupas su pista (o su helipuerto)
+    const clear = flying || (D().trio && u.plane !== PLANE);
+    if (u.wait <= 0 && clear && !busy && (!u.air || D().trio || u.alarm >= SUP_ALARM)) supportLaunch(u);
     return;
   }
   if (u.takeoff) return supportTakeoff(u, dt);
   u.time -= dt;
-  const clear = u.air && u.alarm >= SUP_CLEAR;
-  if (missionDone || clear || u.time <= 0 || u.msls <= 0) {
-    if (!missionDone && msgT <= 0)
+  const clear = u.air && !D().trio && u.alarm >= SUP_CLEAR;
+  if (missionDone || !supActive(u) || clear || u.time <= 0 || u.msls <= 0) {
+    if (!missionDone && !D().trio && msgT <= 0)
       flashMsg(
         `APOYO ${AC_SHORT[u.type]}: ${clear ? 'CIELO DESPEJADO, VUELVO A LA BASE' : 'VUELVO A LA BASE A REARMAR'}`,
         SUP_COL,
@@ -148,9 +192,11 @@ function supportUnitStep(u, dt) {
     const zones = supZones();
     u.tgt = supportTarget(u, zones);
     u.alarm = u.tgt ? 0 : u.alarm + 0.5;
-    // sin blanco espera contigo; si estás en la base, con las tropas
-    u.station = zones[0] ?? { x: BASE.x, z: ENEMY_MAX_Z + 70 };
-    if (u.tgt && u.tgt.site !== u.site && msgT <= 0) {
+    // sin blanco: el F-14, contigo (si estás en la base, con las tropas); los demás, con las tropas
+    u.station = (u.air ? zones[0] : troopsCenter()) ?? { x: BASE.x, z: ENEMY_MAX_Z + 70 };
+    const now = performance.now() / 1000;
+    if (u.tgt && u.tgt.site !== u.site && msgT <= 0 && (!D().trio || now - supSaidT > SUP_SAY)) {
+      supSaidT = now;
       u.site = u.tgt.site;
       flashMsg(`APOYO ${AC_SHORT[u.type]}: ATACO ${tr(SINGULAR[u.tgt.kind] ?? u.tgt.kind).toUpperCase()}`, SUP_COL, 2);
     }

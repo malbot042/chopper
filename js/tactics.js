@@ -107,7 +107,7 @@ function callReinforcements(x, z) {
 // columna de refuerzo: settings.diff tanques y un camión con infantería salen 500 m al norte de (x, z)
 // y se plantan allí (events.js)
 function groundColumn(x, z, site) {
-  const from = northOf(x, z, 500);
+  const from = landFrom(x, z, 500);
   for (let i = 0; i < settings.diff; i++) {
     const dx = (i - (settings.diff - 1) / 2) * 24;
     spawnSpec({ make: 'tank', x: from.x + dx, z: from.z, rot: 0, goal: { x: x + dx, z: z - 20 }, grp: 'reinf', site });
