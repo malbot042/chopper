@@ -57,14 +57,66 @@ const RES = [
 ];
 settings.res = THREE.MathUtils.clamp(settings.res | 0, 0, RES.length - 1);
 
+// → requirements.md §16 Menús y opciones
 // Dificultad: multiplica el daño que recibes, el tiempo entre ráfagas enemigas, su dispersión y la
-// cadencia de los SAM; flare = probabilidad de que una bengala desvíe cada misil. Tácticas (tactics.js):
-// alert = radio de la red de alerta (m), smoke = probabilidad de que un tanque fijado lance humo,
-// calls = peticiones de refuerzos por misión.
+// cadencia de los SAM; flare = probabilidad de que una bengala desvíe cada misil; see = alcance al que
+// te ven y te disparan las unidades de tierra y los helicópteros. Tácticas (tactics.js): alert = radio
+// de la red de alerta (m), support = radio de apoyo mutuo (m; 0, sin apoyo), smoke = probabilidad de
+// que un tanque fijado lance humo, calls = peticiones de refuerzos por misión, wave = helicópteros por
+// petición. Eventos (events.js): ev = segundos entre eventos, evMax = eventos por misión.
+// lives = aeronaves por misión (0, sin límite): al perderlas todas, misión fallida (objectives.js).
 const DIFFS = [
-  { name: 'FÁCIL', dmg: 0.55, rate: 1.5, acc: 1.5, sam: 1.6, flare: 0.95, alert: 150, smoke: 0.3, calls: 1 },
-  { name: 'NORMAL', dmg: 1, rate: 1, acc: 1, sam: 1, flare: 0.85, alert: 300, smoke: 0.5, calls: 2 },
-  { name: 'DIFÍCIL', dmg: 1.4, rate: 0.75, acc: 0.7, sam: 0.7, flare: 0.7, alert: 400, smoke: 0.7, calls: 3 },
+  {
+    name: 'FÁCIL',
+    dmg: 0.55,
+    rate: 1.5,
+    acc: 1.5,
+    sam: 1.6,
+    flare: 0.95,
+    see: 0.85,
+    alert: 150,
+    support: 0,
+    smoke: 0.3,
+    calls: 1,
+    wave: 1,
+    ev: [140, 190],
+    evMax: 3,
+    lives: 0,
+  },
+  {
+    name: 'NORMAL',
+    dmg: 1,
+    rate: 1,
+    acc: 1,
+    sam: 1,
+    flare: 0.85,
+    see: 1,
+    alert: 300,
+    support: 400,
+    smoke: 0.5,
+    calls: 3,
+    wave: 2,
+    ev: [85, 125],
+    evMax: 6,
+    lives: 0,
+  },
+  {
+    name: 'DIFÍCIL',
+    dmg: 1.8,
+    rate: 0.55,
+    acc: 0.5,
+    sam: 0.55,
+    flare: 0.55,
+    see: 1.3,
+    alert: 500,
+    support: 650,
+    smoke: 0.8,
+    calls: 6,
+    wave: 3,
+    ev: [50, 80],
+    evMax: 10,
+    lives: 3,
+  },
 ];
 settings.diff = THREE.MathUtils.clamp(settings.diff ?? 1, 0, 2);
 const D = () => DIFFS[settings.diff];

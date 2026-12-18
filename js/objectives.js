@@ -588,6 +588,10 @@ let newRecord = false,
 // Valoración al cumplir la misión: ★ cumplida · ★ limpia (sin derribos, sin rehenes perdidos, sin
 // daños civiles y con menos de CLEAN_DMG de daño recibido) · ★ completa (todos los secundarios)
 const CLEAN_DMG = 100;
+// → requirements.md §9.6 Valoración y progreso
+// Misión fallida: con D().lives aeronaves por misión (difícil), al perderlas todas
+let missionFailed = false;
+const livesLeft = () => (D().lives && MISSION && !MISSION.free ? D().lives - losses : Infinity);
 function missionRating() {
   const sec = objectivesOf(MISSION).filter(o => !o.primary && objectiveStatus(o).total);
   const lostH = targets.filter(t => t.kind === 'rehén' && !t.alive && t.state !== 'rescued').length;
@@ -616,6 +620,12 @@ function checkMission(dt) {
         [659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.25, 'triangle', 0.05), i * 110));
       }
     }
+  }
+  if (!missionDone && livesLeft() <= 0) {
+    missionDone = missionFailed = true;
+    endTimer = 4.5;
+    flashMsg('MISIÓN FALLIDA · SIN AERONAVES', C.red, 4.5);
+    [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'sawtooth', 0.05), i * 160));
   }
   if (
     !missionDone &&
@@ -755,6 +765,8 @@ function handOver() {
         z: t.group.position.z,
         // alerta (tactics.js): segundos que le quedan y dónde te vieron
         alert: t.alert > 0 ? [t.alert, t.alertPos.x, t.alertPos.z] : null,
+        // apoyo mutuo (tactics.js): adónde iba a apoyar
+        sup: t.sup ? [t.sup.x, t.sup.z] : null,
       })),
     // tácticas enemigas (tactics.js): bajas recientes y refuerzos pedidos
     intel: { ...intel },
@@ -779,12 +791,13 @@ function handOver() {
     st.targets.forEach((s, i) => {
       const t = targets[i];
       // lo que se mueve sigue donde estaba: camiones en marcha, helicópteros, soldados, rehenes y,
-      // si cambiaron de sitio (tactics.js), lanzaderas SAM y tanques
-      const moves = t.speed || t.air || ['soldado', 'rehén', 'sam', 'tanque'].includes(t.kind);
+      // si cambiaron de sitio (tactics.js), lanzaderas SAM, tanques y antiaéreos
+      const moves = t.speed || t.air || ['soldado', 'rehén', 'sam', 'tanque', 'antiaéreo'].includes(t.kind);
       if (s.alive && moves) {
         t.group.position.x = s.x;
         t.group.position.z = s.z;
         if (t.air && s.y != null) t.group.position.y = s.y;
+        if (s.sup) t.sup = { x: s.sup[0], z: s.sup[1] };
       }
       if (t.kind === 'rehén' && s.state === 'rescued') {
         t.state = 'rescued';

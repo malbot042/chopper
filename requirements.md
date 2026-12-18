@@ -517,6 +517,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - De día: alcance ×1 y dispersión ×1.
   - De noche con las luces apagadas: alcance ×0,7 y dispersión ×1,5.
   - De noche con las luces encendidas: alcance ×1,15.
+  - El alcance al que te ven y te disparan las unidades de tierra, los helicópteros y el radar se multiplica además por el de la dificultad (**×0,85 / ×1 / ×1,3**, §16). El detector (§13.1) usa el mismo alcance.
 - **Avisos:**
   - Pitido de radar mientras hay una amenaza antiaérea (salvo si alguna te sigue para lanzar: entonces suenan los tonos de §7.5).
   - Aviso «AMENAZA ANTIAÉREA» en el toast.
@@ -534,7 +535,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Por radio, «¡Misil, misil! Bengalas».
 - **Bengalas (X):**
   - Un par por pulsación, cada 0,45 s como mínimo; duran 3,2 s.
-  - Cada misil a menos de 900 m se desvía con la probabilidad de la dificultad (95 %, 85 % o 70 %).
+  - Cada misil a menos de 900 m se desvía con la probabilidad de la dificultad (95 %, 85 % o 55 %).
 - **En táctil las bengalas salen solas:** una tanda con el misil a 480 m y otra a 220 m.
 - **Vuelo bajo** (cuenta la altura sobre el suelo o el obstáculo que tengas debajo):
   - **Ocultación:** un obstáculo (edificio, árbol, barco…) más alto que la línea entre el raíl de la lanzadera (3 m sobre ella) y la aeronave le corta la vista: ni te sigue ni dispara. Se comprueba cada 0,25 s, con muestras cada 6 m, a menos de 480 m.
@@ -585,9 +586,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `js/enemies.js` (`SAM_R`), `js/tactics.js`
 
 - **Red de alerta:**
-  - Una unidad armada (lanzadera SAM, antiaéreo, tanque, soldado, helicóptero o camión) que te ve se alerta y avisa por radio a las que tiene a menos de **150 / 300 / 400 m** (fácil / normal / difícil), como mucho cada 3 s.
+  - Una unidad armada (lanzadera SAM, antiaéreo, tanque, soldado, helicóptero o camión) que te ve se alerta y avisa por radio a las que tiene a menos de **150 / 300 / 500 m** (fácil / normal / difícil), como mucho cada 3 s.
   - Te ven: el SAM y el antiaéreo cuando te tienen a tiro (el antiaéreo, aunque esté en silencio); el tanque a 150 m; el soldado a 90 m; el helicóptero cuando va a por ti.
-  - Al destruir una unidad armada, las cercanas también se alertan.
+  - Al destruir una unidad armada, o al dañarla sin destruirla, las cercanas también se alertan.
   - Alertada (25 s, que se renuevan mientras te vean), sabe dónde te vieron: la lanzadera SAM y los antiaéreos giran hacia ese punto y la lanzadera fija en el 40 % del tiempo; el tanque gira la torreta hacia allí.
   - Aviso «TE HAN DETECTADO · EL ENEMIGO ESTÁ ALERTA» en amarillo cuando un aviso alerta a dos o más unidades (como mucho cada 40 s).
 - **Radar:**
@@ -602,16 +603,24 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Alertados, aceleran hasta ×1,6 y se separan al doble de distancia entre vehículos.
 - **Tanques:**
   - Alertados y con la aeronave a más de 75 m: cada 4 s buscan cubrirse tras el obstáculo (edificio o árbol de al menos 2,5 m) más cercano a menos de 60 m, del lado contrario a donde te vieron y a menos de 70 m de su posición inicial; van a 4 m/s.
-  - Al fijarlos con un Hellfire o un Maverick, lanzan humo con la probabilidad de la dificultad (**30 / 50 / 70 %**; un intento cada 20 s): una nube que dura 7 s. Un misil guiado que va a por un tanque en el humo pierde el blanco la mitad de las veces y sigue recto.
+  - Al fijarlos con un Hellfire o un Maverick, lanzan humo con la probabilidad de la dificultad (**30 / 50 / 80 %**; un intento cada 20 s): una nube que dura 7 s. Un misil guiado que va a por un tanque en el humo pierde el blanco la mitad de las veces y sigue recto.
 - **Infantería:** alertada, corre (3,5 m/s) a cubrirse tras el obstáculo de al menos 1,5 m más cercano a menos de 25 m, del lado contrario a donde te vieron; si no hay, se dispersa a 8–15 m alejándose de ti. Allí se queda, mirando hacia ti y disparando si estás a tiro, hasta que pasa la alerta.
 - **Helicópteros:**
   - Alertados, van a buscarte donde te vieron (en círculo de 70 m), si está a menos de 900 m de su zona.
   - Con dos o más atacándote a la vez: el más cercano se pone delante de tu rumbo y el siguiente detrás (a 110 m, oscilando ±0,7 rad), en vez de rodearte.
+- **Apoyo mutuo** (normal y difícil):
+  - Una unidad armada dañada que sigue en pie se alerta, avisa a las cercanas y pide apoyo (como mucho una petición por zona cada 12 s).
+  - Acuden las unidades de **otras** zonas a menos de **400 / 650 m** (normal / difícil; en fácil no hay apoyo; la infantería, a menos de 300 m), empezando por las más cercanas y por cupo: **1 / 2 tanques**, 1 antiaéreo y **4 / 6 soldados**. No acuden las que van en convoy, en marcha o los camiones.
+  - Van a un sitio libre a 12–40 m de la unidad atacada (tanques y antiaéreos a 8 m/s, la infantería corriendo a 3,5 m/s) y se quedan a defender esa zona. El antiaéreo dispara mientras va; la infantería, no.
+  - Los helicópteros a menos del doble de esa distancia se alertan y salen a buscarte.
+  - Aviso «EL ENEMIGO ENVÍA APOYO A LA ZONA» en amarillo (como mucho cada 45 s).
 - **Refuerzos:**
-  - Si caen tres unidades armadas en 90 s a menos de 350 m unas de otras, el enemigo pide helicópteros a esa zona: uno en fácil, dos en normal y difícil, que salen 900 m al norte, patrullan allí y llegan alertados.
-  - Como mucho una petición cada 150 s y **1 / 2 / 3** por misión; no en el vuelo libre ni el entrenamiento, ni con el F-14.
-  - Aviso «EL ENEMIGO PIDE REFUERZOS · HELICÓPTEROS EN CAMINO» en rojo. Cuentan para los objetivos, como los demás refuerzos (§9.4).
-- **Cambio de aeronave:** la alerta de cada unidad, las bajas recientes y las peticiones de refuerzos se conservan; las lanzaderas SAM y los tanques que se movieron siguen donde estaban.
+  - Si caen tres unidades armadas (**dos en difícil**) en 90 s a menos de 350 m unas de otras, el enemigo pide ayuda a esa zona.
+  - Una petición sí y otra no (en normal y difícil) llega una **columna de tierra**: 1 / 2 tanques (normal / difícil) y un camión con infantería salen 500 m al norte y se plantan allí; aviso «EL ENEMIGO PIDE REFUERZOS · BLINDADOS EN CAMINO».
+  - Las demás veces, **1 / 2 / 3 helicópteros** que salen 900 m al norte, patrullan allí y llegan alertados; aviso «EL ENEMIGO PIDE REFUERZOS · HELICÓPTEROS EN CAMINO».
+  - Como mucho una petición cada 100 s × el factor de cadencia de la dificultad (150 / 100 / 55 s) y **1 / 3 / 6** por misión; no en el vuelo libre ni el entrenamiento, ni con el F-14.
+  - Avisos en rojo. Cuentan para los objetivos, como los demás refuerzos (§9.4).
+- **Cambio de aeronave:** la alerta de cada unidad, las bajas recientes, las peticiones de refuerzos y de apoyo y adónde iba cada unidad que acudía en apoyo se conservan; las lanzaderas SAM, los tanques y los antiaéreos que se movieron siguen donde estaban.
 
 ### 7.5 Aviso de radar: seguimiento y fijado
 
@@ -810,15 +819,18 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 9.4 Eventos dinámicos (misiones)
 
 > Código: `js/events.js`
-- **Calendario:** el primero a los 110 s; luego cada 120–170 s × el factor de cadencia de la dificultad; como máximo 4 por misión.
+- **Calendario** (fácil / normal / difícil): cada **140–190 / 85–125 / 50–80 s**, el primero al 80 % del mínimo (112 / 68 / 40 s); como máximo **3 / 6 / 10** por misión.
+- **Elección:** a suertes con pesos 3 (refuerzos), 2 (incursión), 2 (SAM emergente) y 2 (contraataque, si puede); si el elegido no puede ocurrir, se prueba otro.
 - **Refuerzos:**
-  - Un camión sale del norte hacia una zona limpia (de preferencia, unos rehenes que esperan al Black Hawk).
+  - Un camión sale del norte hacia una zona limpia (de preferencia, unos rehenes que esperan al Black Hawk); en difícil, con un tanque de escolta.
   - Allí descarga una escuadra.
   - Avisos: «REFUERZOS ENEMIGOS EN CAMINO · INTERCEPTA EL CAMIÓN» y «LOS REFUERZOS HAN DESEMBARCADO».
 - **Contraataque:**
-  - Una vez por misión, a partir de los 200 s y con un 40 % de probabilidad. No ocurre en el portaaviones.
-  - Dos tanques y un camión con infantería se plantan ante la base: «¡CONTRAATAQUE! BLINDADOS AVANZAN HACIA LA BASE».
+  - Una vez por misión, a partir de los 150 s. No ocurre en el portaaviones.
+  - Dos tanques (tres en difícil) y un camión con infantería se plantan ante la base: «¡CONTRAATAQUE! BLINDADOS AVANZAN HACIA LA BASE».
   - Con enemigos armados a menos de 240 m de la base, no se rearma ni despega el Black Hawk: «BASE BAJO ATAQUE · NO SE PUEDE REARMAR».
+- **Incursión:** 1 / 2 / 3 helicópteros salen 1 km al norte de donde estás, alertados, y patrullan donde estabas: «HELICÓPTEROS ENEMIGOS SE ACERCAN DESDE EL NORTE». No con el F-14 ni si estás en la base.
+- **SAM emergente:** una lanzadera SAM y un antiaéreo se despliegan a 40–80 m de una posición enemiga de tierra (SAM, antiaéreo, tanque, radar o edificio) a más de 450 m de ti: «EL ENEMIGO DESPLIEGA UNA NUEVA LANZADERA SAM».
 - Las unidades nuevas cuentan para los objetivos.
 
 ### 9.5 Civiles y reglas de enfrentamiento
@@ -830,14 +842,18 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 9.6 Valoración y progreso
 
-> Código: `js/core.js`, `js/menus.js` (`statsHtml`), `js/objectives.js` (`CLEAN_DMG`)
+> Código: `js/core.js`, `js/menus.js` (`statsHtml`), `js/objectives.js` (`CLEAN_DMG`, `missionFailed`)
 - **Estrellas:**
   - ★ cumplida.
   - ★ limpia: sin derribos, sin rehenes perdidos, sin daños civiles y con menos de 100 de daño recibido.
   - ★ completa: todos los objetivos secundarios.
+- **Misión fallida** (solo en difícil, que da **3 aeronaves** por misión; no en el vuelo libre ni el entrenamiento):
+  - Cada derribo avisa «DERRIBADO · QUEDAN n AERONAVES» («QUEDA 1 AERONAVE»). Un aterrizaje de emergencia no cuenta.
+  - Al perder la última: «MISIÓN FALLIDA · SIN AERONAVES», no se reaparece y a los 4,5 s se abre la pantalla final.
 - **Pantalla final:**
   - Datos: estrellas y criterios, tiempo («¡RÉCORD!» si lo es), dificultad, destruidos, secundarios, rehenes a salvo, derribos y daños civiles.
   - Botones: SEGUIR VOLANDO, REPETIR MISIÓN y MENÚ PRINCIPAL.
+  - Si ha fracasado: título «MISIÓN FALLIDA», «Sin aeronaves: n derribadas» en vez de las estrellas, sin SEGUIR VOLANDO y sin guardar récord.
 - **Progreso guardado:**
   - Por misión: mejor tiempo, dificultad más alta superada y más estrellas.
   - La lista muestra el mejor resultado de cada misión (estrellas, tiempo y dificultad).
@@ -1218,7 +1234,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 16. Menús y opciones
 
-> Código: `index.html`, `js/core.js`, `js/daylight.js` (`renderDpr`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `setRes`, `bar`)
+> Código: `index.html`, `js/core.js` (`DIFFS`), `js/daylight.js` (`renderDpr`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `setRes`, `bar`)
 
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
   - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil).
@@ -1253,10 +1269,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - BAJA: resolución ×1, sombras de 1024, sin antialiasing, árboles sin sombra y el fondo del panel sin desenfoque (más opaco).
   - MEDIA: resolución ×1,25, sombras de 2048, antialiasing, árboles con sombra.
   - ALTA: resolución ×2, sombras suaves de 2048.
-- **Dificultad** (daño recibido / tiempo entre ráfagas / dispersión / cadencia de los SAM / eficacia de las bengalas / radio de la red de alerta / humo de los tanques / peticiones de refuerzos, §7.4):
-  - Fácil: 0,55 / 1,5 / 1,5 / 1,6 / 95 % / 150 m / 30 % / 1.
-  - Normal: 1 / 1 / 1 / 1 / 85 % / 300 m / 50 % / 2.
-  - Difícil: 1,4 / 0,75 / 0,7 / 0,7 / 70 % / 400 m / 70 % / 3.
+- **Dificultad** (daño recibido / tiempo entre ráfagas / dispersión / cadencia de los SAM / eficacia de las bengalas / alcance enemigo / radio de la red de alerta / radio de apoyo / humo de los tanques / peticiones de refuerzos / helicópteros por petición / eventos / aeronaves; §7.4, §9.4, §9.6):
+  - Fácil: 0,55 / 1,5 / 1,5 / 1,6 / 95 % / ×0,85 / 150 m / sin apoyo / 30 % / 1 / 1 / 3 cada 140–190 s / sin límite.
+  - Normal: 1 / 1 / 1 / 1 / 85 % / ×1 / 300 m / 400 m / 50 % / 3 / 2 / 6 cada 85–125 s / sin límite.
+  - Difícil: 1,8 / 0,55 / 0,5 / 0,55 / 55 % / ×1,3 / 500 m / 650 m / 80 % / 6 / 3 / 10 cada 50–80 s / 3.
 - **AYUDA:** un índice en cuatro columnas y una página por tema (Esc o VOLVER regresan al índice, al mismo tema):
   - **MISIONES:** Misión, Misiones, Relevo de aeronave, Base, Pacífico, Rehenes, Pareja, Civiles, Dificultad, Entrenamiento.
   - **VUELO:** Control manual (no en táctil), Tonel, Cámara, Colisiones, Averías, Combustible, Energía y techo.

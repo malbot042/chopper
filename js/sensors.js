@@ -21,7 +21,7 @@ const RWR_COL = '#8fe07a',
 function rwrContacts() {
   const out = [];
   if (S.dead) return out;
-  const nr = nightSight().r,
+  const nr = sightR(),
     safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS;
   for (const t of targets) {
     if (!t.alive) continue;

@@ -451,6 +451,7 @@ function damage(t, amount) {
   if (!t.alive) return;
   t.hp -= amount;
   if (t.hp <= 0) destroyTarget(t);
+  else underAttack(t); // se alerta y pide apoyo (tactics.js)
 }
 // devuelve cuántos blancos alcanza (marcador del entrenamiento)
 function damageArea(p, radius, amount) {

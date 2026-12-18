@@ -11,26 +11,32 @@
 //  2 · El radar (secondary.js) te ve a RADAR_SEE m y avisa a las defensas antiaéreas a RADAR_NET m; con
 //      él en pie los SAM alcanzan más y les afecta la mitad el vuelo bajo (enemies.js).
 //  3 · Convoyes: llevan un antiaéreo de escolta (missions.js) y, alertados, aceleran y se separan.
-//  4 · Refuerzos: si caen LOSS_N unidades en LOSS_T s a menos de LOSS_R m, piden helicópteros a esa zona
-//      (como mucho D().calls veces por misión y una cada CALL_CD s).
+//  4 · Refuerzos: si caen LOSS_N unidades (dos en difícil) en LOSS_T s a menos de LOSS_R m, piden ayuda a
+//      esa zona: D().wave helicópteros o, una petición sí y otra no (en normal y difícil), una columna de
+//      tanques con un camión de infantería (como mucho D().calls veces por misión y una cada
+//      CALL_CD × D().rate s).
 //  5 · Disparar y moverse: tras lanzar, la lanzadera SAM cambia de sitio (enemies.js); los antiaéreos
 //      esperan en silencio, con el radar apagado, hasta tenerte cerca (enemies.js).
 //  6 · Tanques: alertados, se ponen a cubierto tras un edificio o un árbol; al fijarlos con un misil
 //      guiado lanzan humo (D().smoke), que puede hacer que el misil pierda el blanco (weapons.js).
 //  7 · Infantería: alertada, corre a cubrirse tras algo cercano o se dispersa.
 //  8 · Helicópteros en pareja: con dos o más atacándote, uno te busca de frente y otro por detrás.
+//  9 · Apoyo mutuo: la unidad a la que dañas pide apoyo; las de otras zonas a menos de D().support m
+//      (tanques, antiaéreos e infantería, por cupo) acuden a defenderla y se quedan allí, y los
+//      helicópteros a menos del doble salen a buscarte.
 const ALERT_T = 25,
   RADAR_SEE = 900,
   RADAR_NET = 1500,
   LOSS_N = 3,
   LOSS_T = 90,
   LOSS_R = 350,
-  CALL_CD = 150,
+  CALL_CD = 100,
+  SUP_CD = 12,
   SMOKE_T = 7,
   SMOKE_CD = 20;
 const ARMED = new Set(['sam', 'antiaéreo', 'tanque', 'soldado', 'helicóptero', 'camión']);
 const AIR_DEF = new Set(['sam', 'antiaéreo']);
-const intel = { clock: 0, losses: [], calls: 0, callCd: 0, msgCd: 0 };
+const intel = { clock: 0, losses: [], calls: 0, callCd: 0, msgCd: 0, sup: {}, supMsg: 0 };
 
 // alerta a una unidad: sabe que estás en p (por defecto, donde estás ahora)
 function alertUnit(u, p = S.pos) {
@@ -72,16 +78,18 @@ function enemyLost(t) {
   intel.losses.push({ x: p.x, z: p.z, t: intel.clock });
   intel.losses = intel.losses.filter(l => intel.clock - l.t < LOSS_T);
   const near = intel.losses.filter(l => Math.hypot(l.x - p.x, l.z - p.z) < LOSS_R);
-  if (near.length >= LOSS_N) callReinforcements(p.x, p.z);
+  if (near.length >= (settings.diff === 2 ? LOSS_N - 1 : LOSS_N)) callReinforcements(p.x, p.z);
 }
 function callReinforcements(x, z) {
   if (!MISSION || MISSION.free || missionDone || F14) return;
   if (intel.calls >= D().calls || intel.callCd > 0) return;
   intel.calls++;
-  intel.callCd = CALL_CD;
+  intel.callCd = CALL_CD * D().rate;
   intel.losses = [];
-  const n = settings.diff === 0 ? 1 : 2,
-    site = nextSite++,
+  const site = nextSite++;
+  // una petición sí y otra no, en normal y difícil: columna de tierra
+  if (intel.calls % 2 === 0 && settings.diff > 0) return groundColumn(x, z, site);
+  const n = D().wave,
     from = northOf(x, z, 900);
   for (let i = 0; i < n; i++)
     for (const h of spawnSpec({
@@ -95,6 +103,96 @@ function callReinforcements(x, z) {
     }))
       alertUnit(h, _tp.set(x, 0, z));
   flashMsg(`EL ENEMIGO PIDE REFUERZOS · ${n > 1 ? 'HELICÓPTEROS' : 'HELICÓPTERO'} EN CAMINO`, C.red, 3.5);
+}
+// columna de refuerzo: settings.diff tanques y un camión con infantería salen 500 m al norte de (x, z)
+// y se plantan allí (events.js)
+function groundColumn(x, z, site) {
+  const from = northOf(x, z, 500);
+  for (let i = 0; i < settings.diff; i++) {
+    const dx = (i - (settings.diff - 1) / 2) * 24;
+    spawnSpec({ make: 'tank', x: from.x + dx, z: from.z, rot: 0, goal: { x: x + dx, z: z - 20 }, grp: 'reinf', site });
+  }
+  spawnSpec({
+    make: 'truck',
+    x: from.x,
+    z: from.z - 25,
+    rot: 0,
+    goal: { x: x + rv(10), z: z - 35 },
+    unload: true,
+    grp: 'reinf',
+    site,
+  });
+  flashMsg('EL ENEMIGO PIDE REFUERZOS · BLINDADOS EN CAMINO', C.red, 3.5);
+}
+
+// ---- apoyo mutuo ----
+// unidad dañada que sigue en pie (damage, targets.js): se alerta, avisa y pide apoyo
+function underAttack(t) {
+  if (!ARMED.has(t.kind) || t.fighter || S.dead || trainPassive()) return;
+  spotted(t);
+  requestSupport(t);
+}
+// las unidades de otras zonas a menos de D().support m (la infantería, a menos de SUP_FOOT m) acuden a
+// defender la de t, por cupo y empezando por las más cercanas (como mucho una petición por zona cada
+// SUP_CD s); los helicópteros a menos del doble salen a buscarte
+const SUP_SPEED = { tanque: 8, antiaéreo: 8, soldado: 3.5 },
+  SUP_FOOT = 300;
+function requestSupport(t) {
+  const R = D().support;
+  if (!R || !MISSION || MISSION.free || missionDone) return;
+  const key = t.site ?? -1;
+  if (intel.clock - (intel.sup[key] ?? -1e9) < SUP_CD) return;
+  intel.sup[key] = intel.clock;
+  const p = t.group.position,
+    quota = { tanque: settings.diff, antiaéreo: 1, soldado: 2 + settings.diff * 2 },
+    d = u => Math.hypot(u.group.position.x - p.x, u.group.position.z - p.z);
+  let sent = 0;
+  for (const u of targets) if (u.alive && u.kind === 'helicóptero' && !u.fighter && d(u) < R * 2) alertUnit(u);
+  const cand = targets
+    .filter(
+      u =>
+        u.alive &&
+        u !== t &&
+        u.site !== t.site &&
+        quota[u.kind] !== undefined &&
+        !u.sup &&
+        !u.speed &&
+        !u.mover &&
+        !u.convoy &&
+        d(u) > 40 &&
+        d(u) < (u.kind === 'soldado' ? Math.min(R, SUP_FOOT) : R),
+    )
+    .sort((a, b) => d(a) - d(b));
+  for (const u of cand) {
+    if (!(quota[u.kind] > 0)) continue;
+    const spot = freeSpot(p.x, p.z, 12, 40, p, 60);
+    if (!spot) continue;
+    quota[u.kind]--;
+    u.sup = spot;
+    alertUnit(u);
+    sent++;
+  }
+  if (sent && intel.supMsg <= 0) {
+    intel.supMsg = 45;
+    flashMsg('EL ENEMIGO ENVÍA APOYO A LA ZONA', C.yel, 2.5);
+  }
+}
+// unidad que acude en apoyo: va hacia t.sup y, al llegar, se queda a defender esa zona. true mientras va
+function supportMove(t, dt) {
+  if (!t.sup) return false;
+  t.dest = t.sup;
+  if (driveTo(t, SUP_SPEED[t.kind] ?? 5, dt, t.kind === 'soldado' ? 6 : 1)) {
+    t.home.x = t.sup.x;
+    t.home.z = t.sup.z;
+    t.sup = t.dest = t.cover = null;
+    return false;
+  }
+  if (t.legs) {
+    t.walk += dt * 14;
+    t.legs[0].rotation.x = Math.sin(t.walk) * 0.7;
+    t.legs[1].rotation.x = -Math.sin(t.walk) * 0.7;
+  }
+  return true;
 }
 const _tp = new THREE.Vector3();
 
@@ -189,6 +287,7 @@ function tankStep(t, dt, dist) {
         [0.86, 0.86, 0.83],
       );
   }
+  if (supportMove(t, dt)) return; // acudiendo en apoyo de otra zona
   // alertado y fuera del alcance de su cañón: busca dónde cubrirse de ti (cada 4 s)
   if (t.alert > 0 && dist > 75) {
     if ((t.planT = (t.planT ?? 0) - dt) <= 0) {
@@ -233,6 +332,7 @@ function tacticsStep(dt) {
   intel.clock += dt;
   intel.callCd -= dt;
   intel.msgCd -= dt;
+  intel.supMsg -= dt;
   const heliOn = [];
   for (const c of Object.values(convoys)) c.hot = false;
   for (const t of targets) {
@@ -248,7 +348,7 @@ function tacticsStep(dt) {
       t.scanT = 1;
       const gp = t.group.position,
         d = Math.hypot(S.pos.x - gp.x, S.pos.z - gp.z, S.pos.y);
-      if (playerAgl() > 5 && d < RADAR_SEE * nightSight().r * (1 - 0.5 * lowK()) && lineOfSight(gp, 10))
+      if (playerAgl() > 5 && d < RADAR_SEE * sightR() * (1 - 0.5 * lowK()) && lineOfSight(gp, 10))
         alertNear(gp, RADAR_NET, AIR_DEF);
     }
   }

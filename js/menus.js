@@ -117,8 +117,8 @@ const HELP = () =>
         [
           'Dificultad',
           'Difficulty',
-          `La <b>dificultad</b> se elige en Opciones. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.`,
-          `Set the <b>difficulty</b> in Options. Completed missions keep your best time. In the mission briefing, click on the map to pick a priority target before taking off.`,
+          `La <b>dificultad</b> se elige en Opciones. Cuanto más alta, más daño, puntería y alcance enemigos, menos eficaces las bengalas y más refuerzos y eventos; en normal y difícil las unidades atacadas reciben apoyo de las cercanas. En <b>difícil</b> tienes 3 aeronaves: al perderlas, la misión fracasa. Las misiones cumplidas guardan el mejor tiempo. En la ficha de la misión, un clic en el mapa elige el objetivo preferente antes de despegar.`,
+          `Set the <b>difficulty</b> in Options. The higher it is, the harder enemies hit, the better they aim and the farther they see, the less flares work and the more reinforcements and events there are; on normal and hard, units under attack get support from nearby ones. On <b>hard</b> you have 3 aircraft: lose them all and the mission fails. Completed missions keep your best time. In the mission briefing, click on the map to pick a priority target before taking off.`,
           false,
         ],
         [
@@ -279,10 +279,13 @@ function statsHtml() {
   const hs = targets.filter(t => t.kind === 'rehén');
   const sec = objectivesOf(MISSION).filter(o => !o.primary && objectiveStatus(o).total);
   const r = rating ?? missionRating();
-  return `<div class="stars">${starsTxt(r.stars)}</div>
+  const head = missionFailed
+    ? `<div class="crit"><span>${tr('Sin aeronaves: {n} derribadas', { n: losses })}</span></div>`
+    : `<div class="stars">${starsTxt(r.stars)}</div>
   <div class="crit"><span class="ok">★ ${tr('Misión cumplida')}</span>
   <span class="${r.clean ? 'ok' : ''}">★ ${tr('Limpia: sin derribos, rehenes perdidos ni daños civiles, menos de {n} de daño ({d})', { n: CLEAN_DMG, d: Math.round(dmgTaken) })}</span>
-  <span class="${r.complete ? 'ok' : ''}">★ ${tr('Completa: todos los objetivos secundarios')}</span></div>
+  <span class="${r.complete ? 'ok' : ''}">★ ${tr('Completa: todos los objetivos secundarios')}</span></div>`;
+  return `${head}
   <table class="keys stats">
   <tr><td>${tr('Tiempo')}</td><td>${fmtTime(missionTime)}${newRecord ? ` · <b>${tr('¡RÉCORD!')}</b>` : ''}</td></tr>
   <tr><td>${tr('Dificultad')}</td><td>${tr(D().name)}</td></tr>
@@ -621,10 +624,10 @@ function pages() {
       ],
     },
     end: {
-      title: tr('MISIÓN CUMPLIDA'),
+      title: tr(missionFailed ? 'MISIÓN FALLIDA' : 'MISIÓN CUMPLIDA'),
       html: MISSION ? statsHtml() : '',
       items: [
-        [tr('SEGUIR VOLANDO'), closeMenu],
+        ...(missionFailed ? [] : [[tr('SEGUIR VOLANDO'), closeMenu]]),
         [tr('REPETIR MISIÓN'), () => startMission(MISSION.id)],
         [tr('MENÚ PRINCIPAL'), toTitle],
       ],

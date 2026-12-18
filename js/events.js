@@ -8,16 +8,21 @@
 //  · Refuerzos: un camión sale del norte con una escuadra hacia una zona que has limpiado (de
 //    preferencia, la de unos rehenes que esperan al Black Hawk) y la descarga allí: la zona vuelve
 //    a estar caliente.
-//  · Contraataque: una vez por misión, dos tanques y un camión con infantería avanzan hacia la base
-//    y se plantan delante. Mientras haya enemigos cerca, en la base no se rearma ni despega el
-//    Black Hawk.
+//    En difícil, con un tanque de escolta.
+//  · Contraataque: una vez por misión, dos tanques (tres en difícil) y un camión con infantería
+//    avanzan hacia la base y se plantan delante. Mientras haya enemigos cerca, en la base no se
+//    rearma ni despega el Black Hawk.
+//  · Incursión: D().wave helicópteros salen 1 km al norte de donde estás y vienen a por ti.
+//  · SAM emergente: una lanzadera SAM con un antiaéreo se despliega junto a una posición enemiga
+//    lejana: la defensa antiaérea vuelve a estar en pie.
+// El calendario y el número de eventos dependen de la dificultad (D().ev, D().evMax).
 // Las unidades nuevas cuentan para los objetivos (hay que destruirlas también). Cada aparición se
 // guarda como «spec» para recrearla tras un cambio de aeronave (ver swapAircraft).
-const EV_FIRST = 110, // s hasta el primer evento
-  EV_EVERY = [120, 170], // s entre eventos (por la dificultad: D().rate)
-  EV_MAX = 4,
+const EV_FIRST = 0.8, // el primer evento llega a EV_FIRST × el mínimo de D().ev
+  COUNTER_T = 150, // s de misión antes de que pueda haber contraataque
+  RAID_D = 1000, // m al norte de ti de donde sale la incursión
   BASE_THREAT_R = 240; // enemigos armados a esta distancia de la base: base bajo ataque
-const events = { t: EV_FIRST, n: 0, counter: false, specs: [] };
+const events = { t: D().ev[0] * EV_FIRST, n: 0, counter: false, specs: [] };
 let nextSite = Math.max(0, ...targets.map(t => t.site ?? 0)) + 1;
 
 // crea las unidades de una spec (coordenadas de mundo) y las registra; devuelve los objetivos nuevos
@@ -90,6 +95,16 @@ function reinforce() {
     site = nextSite++;
   const goal = { x: dest.x + rv(15), z: dest.z + rv(15) };
   spawnSpec({ make: 'truck', x: from.x, z: from.z, rot: 0, goal, unload: true, grp: 'reinf', site });
+  if (settings.diff === 2)
+    spawnSpec({
+      make: 'tank',
+      x: from.x + 18,
+      z: from.z + 15,
+      rot: 0,
+      goal: { x: goal.x + 18, z: goal.z - 10 },
+      grp: 'reinf',
+      site,
+    });
   flashMsg('REFUERZOS ENEMIGOS EN CAMINO · INTERCEPTA EL CAMIÓN', C.red, 4);
   beep(330, 0.25, 'sawtooth', 0.04);
   return true;
@@ -99,7 +114,7 @@ function counterattack() {
   const site = nextSite++,
     stop = { x: BASE.x + rv(40), z: BASE.z - 190 };
   const from = northOf(stop.x, stop.z, 520);
-  for (const dx of [-14, 14])
+  for (const dx of settings.diff === 2 ? [-24, 0, 24] : [-14, 14])
     spawnSpec({
       make: 'tank',
       x: from.x + dx,
@@ -121,7 +136,50 @@ function counterattack() {
   });
   flashMsg('¡CONTRAATAQUE! BLINDADOS AVANZAN HACIA LA BASE', C.red, 5);
   [392, 330, 262].forEach((f, i) => setTimeout(() => beep(f, 0.22, 'sawtooth', 0.045), i * 160));
+  return true;
 }
+// incursión: helicópteros que vienen a por ti (no con el F-14, ni si estás en la base)
+function heliRaid() {
+  if (F14 || S.dead || Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS * 1.5) return false;
+  const site = nextSite++,
+    from = northOf(S.pos.x, S.pos.z, RAID_D),
+    home = { x: S.pos.x, z: S.pos.z };
+  for (let i = 0; i < D().wave; i++)
+    for (const h of spawnSpec({ make: 'heli', x: from.x + i * 40, z: from.z, rot: 0, grp: 'reinf', site, home }))
+      alertUnit(h);
+  flashMsg('HELICÓPTEROS ENEMIGOS SE ACERCAN DESDE EL NORTE', C.red, 4);
+  beep(330, 0.25, 'sawtooth', 0.04);
+  return true;
+}
+// SAM emergente: lanzadera y antiaéreo junto a una posición enemiga de tierra a más de 450 m de ti
+function samPopup() {
+  const hosts = targets.filter(
+    t =>
+      t.alive &&
+      !t.air &&
+      !t.speed &&
+      ['sam', 'antiaéreo', 'tanque', 'radar', 'edificio'].includes(t.kind) &&
+      Math.hypot(t.group.position.x - S.pos.x, t.group.position.z - S.pos.z) > 450,
+  );
+  if (!hosts.length) return false;
+  const gp = hosts[(Math.random() * hosts.length) | 0].group.position,
+    p = freeSpot(gp.x, gp.z, 40, 80, gp, 120);
+  if (!p) return false;
+  const site = nextSite++;
+  spawnSpec({ make: 'sam', x: p.x, z: p.z, rot: Math.random() * 6.28, grp: 'reinf', site });
+  const q = freeSpot(p.x, p.z, 18, 30, p, 40);
+  if (q) spawnSpec({ make: 'aa', x: q.x, z: q.z, rot: Math.random() * 6.28, grp: 'reinf', site });
+  flashMsg('EL ENEMIGO DESPLIEGA UNA NUEVA LANZADERA SAM', C.red, 4);
+  beep(330, 0.25, 'sawtooth', 0.04);
+  return true;
+}
+// tipos de evento con su peso; ok: si puede ocurrir ahora
+const EVENT_KINDS = [
+  { w: 3, run: reinforce },
+  { w: 2, run: heliRaid },
+  { w: 2, run: samPopup },
+  { w: 2, run: counterattack, ok: () => !SC.carrier && !events.counter && missionTime > COUNTER_T },
+];
 // enemigos armados cerca de la base (no se rearma ni despega el Black Hawk)
 const baseUnderAttack = () =>
   targets.some(
@@ -132,11 +190,21 @@ const baseUnderAttack = () =>
   );
 
 function eventsStep(dt) {
-  if (!MISSION || MISSION.free || missionDone || events.n >= EV_MAX) return;
+  if (!MISSION || MISSION.free || missionDone || events.n >= D().evMax) return;
   if ((events.t -= dt) > 0) return;
-  events.t = (EV_EVERY[0] + Math.random() * (EV_EVERY[1] - EV_EVERY[0])) * D().rate;
+  const [a, b] = D().ev;
+  events.t = a + Math.random() * (b - a);
+  // a suertes según el peso; si el elegido no puede, se prueba otro
   // (en el portaaviones no hay contraataque: la base está en el mar)
-  const done =
-    !SC.carrier && !events.counter && missionTime > 200 && Math.random() < 0.4 ? (counterattack(), true) : reinforce();
-  if (done) events.n++;
+  const kinds = EVENT_KINDS.filter(k => !k.ok || k.ok());
+  while (kinds.length) {
+    let r = Math.random() * kinds.reduce((s, k) => s + k.w, 0),
+      i = 0;
+    while ((r -= kinds[i].w) > 0) i++;
+    if (kinds[i].run()) {
+      events.n++;
+      return;
+    }
+    kinds.splice(i, 1);
+  }
 }
