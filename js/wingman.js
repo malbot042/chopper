@@ -57,8 +57,26 @@ const WP = {
   },
 };
 const WPA = WP[AIRCRAFT];
-const wing = { on: false, tgt: null, run: 'run', extT: 0, gunCd: 0, burst: 0, mslCd: 3, scanT: 0, farT: 0 };
-const wingMissiles = [];
+// una aeronave aliada que vuela y dispara sola: la pareja y el apoyo (support.js). wp: sus datos (WP);
+// plane: avión; station: sin blanco, adónde va (null: en formación contigo); msls: misiles que le quedan
+const wingUnit = type => ({
+  type,
+  wp: WP[type],
+  plane: type !== 'apache',
+  on: false,
+  tgt: null,
+  station: null,
+  run: 'run',
+  extT: 0,
+  gunCd: 0,
+  burst: 0,
+  mslCd: 3,
+  msls: Infinity,
+  missiles: [],
+  scanT: 0,
+  farT: 0,
+});
+const wing = wingUnit(AIRCRAFT);
 const _wv = new THREE.Vector3(),
   _wv2 = new THREE.Vector3();
 const wingMslGeo = alongZ(new THREE.CylinderGeometry(0.09, 0.09, 1.4, 6));
@@ -88,8 +106,8 @@ function wingTrainApply() {
   if (WING_ON || !wing.on) return;
   scene.remove(wing.g);
   wing.on = false;
-  for (const w of wingMissiles) scene.remove(w.m);
-  wingMissiles.length = 0;
+  for (const w of wing.missiles) scene.remove(w.m);
+  wing.missiles.length = 0;
 }
 // entrenamiento con la pareja activa: va a por el objetivo preferente (o lo más cercano), lejos o cerca
 const wingHunts = () => !!MISSION?.training && settings.train.wing === 2;
@@ -159,15 +177,23 @@ function wingStep(dt) {
       flashMsg('LÍDER: TE HAS SEPARADO · VUELVE A LA FORMACIÓN', '#7fd8ff', 3);
     }
   }
-  if (PLANE) planeWing(dt);
-  else heliWing(dt);
-  wingWeapons(dt);
-  wingMissilesStep(dt);
-  wing.g.position.copy(wing.pos);
-  wing.g.rotation.y = wing.yaw;
-  wing.inner.rotation.z = wing.roll;
-  if (wing.rotor) wing.rotor.rotation.y += dt * 28;
-  if (wing.tail) wing.tail.rotation.x += dt * 45;
+  wing.station = WING_LEADS ? S.pos : null;
+  wingFly(wing, dt);
+  wingMissilesStep(wing, dt);
+}
+// vuelo y armas de una aeronave aliada (u: wingUnit), y su modelo
+function wingFly(u, dt) {
+  if (u.plane) planeWing(u, dt);
+  else heliWing(u, dt);
+  wingWeapons(u, dt);
+  wingPose(u, dt);
+}
+function wingPose(u, dt) {
+  u.g.position.copy(u.pos);
+  u.g.rotation.y = u.yaw;
+  u.inner.rotation.z = u.roll;
+  if (u.rotor) u.rotor.rotation.y += dt * 28;
+  if (u.tail) u.tail.rotation.x += dt * 45;
 }
 
 // el hueco en la formación (a tu derecha y detrás), o, si lidera sin blanco, un punto por delante
@@ -178,117 +204,117 @@ function formationPoint() {
   return _wv.set(S.pos.x + sx * c + sz * s, S.pos.y, S.pos.z - sx * s + sz * c);
 }
 
-function heliWing(dt) {
+function heliWing(u, dt) {
   let tx, tz, ty, face;
   const gh = (x, z) => groundHeightAt(x, z, 6);
-  const t = wing.tgt;
+  const t = u.tgt;
   if (t) {
     // a distancia de tiro del blanco, por el lado en que esté, encarándolo
     const p = t.group.position,
-      dx = wing.pos.x - p.x,
-      dz = wing.pos.z - p.z,
+      dx = u.pos.x - p.x,
+      dz = u.pos.z - p.z,
       d = Math.hypot(dx, dz) || 1;
-    tx = p.x + (dx / d) * WPA.standoff;
-    tz = p.z + (dz / d) * WPA.standoff;
-    ty = Math.max(gh(tx, tz), gh(wing.pos.x, wing.pos.z)) + (t.air ? Math.max(18, p.y - gh(p.x, p.z) + 4) : WPA.alt);
-    face = Math.atan2(-(p.x - wing.pos.x), -(p.z - wing.pos.z));
-  } else if (WING_LEADS) {
-    // sin blanco: hacia ti, despacio
-    tx = S.pos.x;
-    tz = S.pos.z;
-    ty = gh(tx, tz) + WPA.alt;
+    tx = p.x + (dx / d) * u.wp.standoff;
+    tz = p.z + (dz / d) * u.wp.standoff;
+    ty = Math.max(gh(tx, tz), gh(u.pos.x, u.pos.z)) + (t.air ? Math.max(18, p.y - gh(p.x, p.z) + 4) : u.wp.alt);
+    face = Math.atan2(-(p.x - u.pos.x), -(p.z - u.pos.z));
+  } else if (u.station) {
+    // sin blanco: hacia su zona (si lidera, hacia ti), despacio
+    tx = u.station.x;
+    tz = u.station.z;
+    ty = gh(tx, tz) + u.wp.alt;
   } else {
     const f = formationPoint();
     tx = f.x;
     tz = f.z;
     ty = Math.max(S.pos.y, gh(tx, tz) + 6);
   }
-  const dx = tx - wing.pos.x,
-    dz = tz - wing.pos.z,
+  const dx = tx - u.pos.x,
+    dz = tz - u.pos.z,
     d = Math.hypot(dx, dz);
   // hacia el punto y, en formación, además a tu velocidad (si no, se queda atrás)
-  const sp = Math.min(WPA.max, d * 0.6),
-    fw = !t && !WING_LEADS ? 1 : 0;
+  const sp = Math.min(u.wp.max, d * 0.6),
+    fw = !t && !u.station ? 1 : 0;
   const vx = (d > 0.5 ? (dx / d) * sp : 0) + S.vel.x * fw,
     vz = (d > 0.5 ? (dz / d) * sp : 0) + S.vel.z * fw;
-  wing.vel.x = THREE.MathUtils.damp(wing.vel.x, vx, 1.5, dt);
-  wing.vel.z = THREE.MathUtils.damp(wing.vel.z, vz, 1.5, dt);
-  wing.pos.x += wing.vel.x * dt;
-  wing.pos.z += wing.vel.z * dt;
-  const floor = gh(wing.pos.x, wing.pos.z) + 8;
-  wing.pos.y = Math.max(floor, THREE.MathUtils.damp(wing.pos.y, Math.max(ty, floor), 1.2, dt));
+  u.vel.x = THREE.MathUtils.damp(u.vel.x, vx, 1.5, dt);
+  u.vel.z = THREE.MathUtils.damp(u.vel.z, vz, 1.5, dt);
+  u.pos.x += u.vel.x * dt;
+  u.pos.z += u.vel.z * dt;
+  const floor = gh(u.pos.x, u.pos.z) + 8;
+  u.pos.y = Math.max(floor, THREE.MathUtils.damp(u.pos.y, Math.max(ty, floor), 1.2, dt));
   // rumbo: hacia el blanco o, en formación, el tuyo; si va lejos, hacia donde va
   const want = face ?? (d > 25 ? Math.atan2(-dx, -dz) : S.yaw);
-  const turn = THREE.MathUtils.clamp(angleDiffSigned(want, wing.yaw), -WPA.turn * dt, WPA.turn * dt);
-  wing.yaw += turn;
-  wing.roll = THREE.MathUtils.damp(wing.roll, -THREE.MathUtils.clamp(turn / dt, -0.5, 0.5) * 0.3, 3, dt);
-  wing.speed = Math.hypot(wing.vel.x, wing.vel.z);
+  const turn = THREE.MathUtils.clamp(angleDiffSigned(want, u.yaw), -u.wp.turn * dt, u.wp.turn * dt);
+  u.yaw += turn;
+  u.roll = THREE.MathUtils.damp(u.roll, -THREE.MathUtils.clamp(turn / dt, -0.5, 0.5) * 0.3, 3, dt);
+  u.speed = Math.hypot(u.vel.x, u.vel.z);
 }
 
 // diferencia de ángulo a - b en (-π, π]
 const angleDiffSigned = (a, b) => THREE.MathUtils.euclideanModulo(a - b + Math.PI, Math.PI * 2) - Math.PI;
 
-function planeWing(dt) {
+function planeWing(u, dt) {
   let tx, ty, tz, spWant;
-  const t = wing.tgt,
-    gh = groundHeightAt(wing.pos.x, wing.pos.z, 4);
+  const t = u.tgt,
+    gh = groundHeightAt(u.pos.x, u.pos.z, 4);
   if (t) {
     const p = t.group.position,
-      d = Math.hypot(p.x - wing.pos.x, p.z - wing.pos.z);
+      d = Math.hypot(p.x - u.pos.x, p.z - u.pos.z);
     if (t.air) {
       // caza: persecución directa
       tx = p.x;
       tz = p.z;
       ty = p.y;
-      spWant = WPA.max;
-    } else if (wing.run === 'run') {
+      spWant = u.wp.max;
+    } else if (u.run === 'run') {
       // pasada de ataque: de cara al blanco, bajando hacia él; a menos de 220 m, sale
       tx = p.x;
       tz = p.z;
-      ty = d < WPA.range * 0.7 ? p.y + 2 : groundHeightAt(p.x, p.z, 4) + WPA.alt * 0.6;
-      spWant = WPA.cruise;
-      if (d < 220) ((wing.run = 'extend'), (wing.extT = 6));
+      ty = d < u.wp.range * 0.7 ? p.y + 2 : groundHeightAt(p.x, p.z, 4) + u.wp.alt * 0.6;
+      spWant = u.wp.cruise;
+      if (d < 220) ((u.run = 'extend'), (u.extT = 6));
     } else {
       // se aleja recto y sube para la siguiente pasada
-      tx = wing.pos.x - Math.sin(wing.yaw) * 300;
-      tz = wing.pos.z - Math.cos(wing.yaw) * 300;
-      ty = gh + WPA.alt;
-      spWant = WPA.max;
-      if ((wing.extT -= dt) <= 0) wing.run = 'run';
+      tx = u.pos.x - Math.sin(u.yaw) * 300;
+      tz = u.pos.z - Math.cos(u.yaw) * 300;
+      ty = gh + u.wp.alt;
+      spWant = u.wp.max;
+      if ((u.extT -= dt) <= 0) u.run = 'run';
     }
-  } else if (WING_LEADS) {
-    // sin blanco: un círculo amplio alrededor de ti
+  } else if (u.station) {
+    // sin blanco: un círculo amplio alrededor de su zona (si lidera, de ti)
     const a = performance.now() / 1000 / 18;
-    tx = S.pos.x + Math.cos(a) * 600;
-    tz = S.pos.z + Math.sin(a) * 600;
-    ty = groundHeightAt(tx, tz, 4) + WPA.alt;
-    spWant = WPA.cruise;
+    tx = u.station.x + Math.cos(a) * 600;
+    tz = u.station.z + Math.sin(a) * 600;
+    ty = groundHeightAt(tx, tz, 4) + u.wp.alt;
+    spWant = u.wp.cruise;
   } else {
     // en formación: persigue un punto 120 m por delante de su hueco y ajusta la velocidad a la tuya
     const f = formationPoint(),
       fx = -Math.sin(S.yaw),
       fz = -Math.cos(S.yaw);
-    const along = (f.x - wing.pos.x) * fx + (f.z - wing.pos.z) * fz; // >0: va retrasado
+    const along = (f.x - u.pos.x) * fx + (f.z - u.pos.z) * fz; // >0: va retrasado
     tx = f.x + fx * 120;
     tz = f.z + fz * 120;
     ty = Math.max(S.pos.y, gh + 20);
-    spWant = THREE.MathUtils.clamp(Math.hypot(S.vel.x, S.vel.z) + along * 0.4, WPA.cruise * 0.55, WPA.max);
+    spWant = THREE.MathUtils.clamp(Math.hypot(S.vel.x, S.vel.z) + along * 0.4, u.wp.cruise * 0.55, u.wp.max);
   }
-  const want = Math.atan2(-(tx - wing.pos.x), -(tz - wing.pos.z)),
-    turn = THREE.MathUtils.clamp(angleDiffSigned(want, wing.yaw), -WPA.turn * dt, WPA.turn * dt);
-  wing.yaw += turn;
-  wing.roll = THREE.MathUtils.damp(wing.roll, (turn / dt / WPA.turn) * 0.9, 2, dt);
-  wing.speed = THREE.MathUtils.damp(wing.speed, spWant, 0.6, dt);
-  wing.vel.set(-Math.sin(wing.yaw) * wing.speed, 0, -Math.cos(wing.yaw) * wing.speed);
-  wing.pos.addScaledVector(wing.vel, dt);
-  const vy = THREE.MathUtils.clamp((ty - wing.pos.y) * 0.8, -25, 20);
-  wing.vel.y = vy;
-  wing.pos.y += vy * dt;
-  wing.pos.y = Math.max(wing.pos.y, groundHeightAt(wing.pos.x, wing.pos.z, 6) + 22);
+  const want = Math.atan2(-(tx - u.pos.x), -(tz - u.pos.z)),
+    turn = THREE.MathUtils.clamp(angleDiffSigned(want, u.yaw), -u.wp.turn * dt, u.wp.turn * dt);
+  u.yaw += turn;
+  u.roll = THREE.MathUtils.damp(u.roll, (turn / dt / u.wp.turn) * 0.9, 2, dt);
+  u.speed = THREE.MathUtils.damp(u.speed, spWant, 0.6, dt);
+  u.vel.set(-Math.sin(u.yaw) * u.speed, 0, -Math.cos(u.yaw) * u.speed);
+  u.pos.addScaledVector(u.vel, dt);
+  const vy = THREE.MathUtils.clamp((ty - u.pos.y) * 0.8, -25, 20);
+  u.vel.y = vy;
+  u.pos.y += vy * dt;
+  u.pos.y = Math.max(u.pos.y, groundHeightAt(u.pos.x, u.pos.z, 6) + 22);
   // dentro del mapa
   const lim = WORLD / 2 - 150;
-  if (Math.abs(wing.pos.x) > lim || Math.abs(wing.pos.z) > lim) {
-    wing.yaw = angleTo(wing.yaw, Math.atan2(wing.pos.x, wing.pos.z), WPA.turn * dt * 2);
+  if (Math.abs(u.pos.x) > lim || Math.abs(u.pos.z) > lim) {
+    u.yaw = angleTo(u.yaw, Math.atan2(u.pos.x, u.pos.z), u.wp.turn * dt * 2);
   }
 }
 
@@ -312,47 +338,49 @@ function wingWrap(t) {
   else w.vel.set(t.vx ?? 0, 0, t.vz ?? 0);
   return w;
 }
-// cañón a ráfagas y misiles guiados, si el blanco está a tiro y delante
-function wingWeapons(dt) {
-  const t = wing.tgt;
-  wing.gunCd -= dt;
-  wing.mslCd -= dt;
+// cañón a ráfagas y misiles guiados, si el blanco está a tiro y delante (si lleva los misiles contados, no
+// los gasta en soldados)
+function wingWeapons(u, dt) {
+  const t = u.tgt;
+  u.gunCd -= dt;
+  u.mslCd -= dt;
   if (!t?.alive) return;
   const p = t.group.position,
-    d = wing.pos.distanceTo(p),
-    bearing = Math.atan2(-(p.x - wing.pos.x), -(p.z - wing.pos.z)),
-    ahead = Math.abs(angleDiffSigned(bearing, wing.yaw)) < (PLANE ? 0.25 : 0.35);
+    d = u.pos.distanceTo(p),
+    bearing = Math.atan2(-(p.x - u.pos.x), -(p.z - u.pos.z)),
+    ahead = Math.abs(angleDiffSigned(bearing, u.yaw)) < (u.plane ? 0.25 : 0.35);
   if (!ahead) return;
-  const G = WPA.gun;
-  if (d < WPA.range * (t.air ? 0.35 : 0.75) && wing.gunCd <= 0) {
-    if (wing.burst <= 0) wing.burst = G.burst;
-    _wv2.set(-Math.sin(wing.yaw) * 3, -0.4, -Math.cos(wing.yaw) * 3).add(wing.pos);
+  const G = u.wp.gun;
+  if (d < u.wp.range * (t.air ? 0.35 : 0.75) && u.gunCd <= 0) {
+    if (u.burst <= 0) u.burst = G.burst;
+    _wv2.set(-Math.sin(u.yaw) * 3, -0.4, -Math.cos(u.yaw) * 3).add(u.pos);
     enemyShoot(_wv2, G.speed, 0.02, G.dmg, false, wingWrap(t), allyTracerMat);
-    wing.gunCd = --wing.burst > 0 ? G.cd : G.rest;
-    const near = 1 - S.pos.distanceTo(wing.pos) / 300;
+    u.gunCd = --u.burst > 0 ? G.cd : G.rest;
+    const near = 1 - S.pos.distanceTo(u.pos) / 300;
     if (near > 0) noise(0.04, 0.03 * near, 2600, 900);
   }
-  if (d < WPA.range && wing.mslCd <= 0) {
-    wing.mslCd = WPA.msl.cd * (0.8 + Math.random() * 0.4);
+  if (d < u.wp.range && u.mslCd <= 0 && u.msls > 0 && (u.msls === Infinity || t.kind !== 'soldado')) {
+    u.msls--;
+    u.mslCd = u.wp.msl.cd * (0.8 + Math.random() * 0.4);
     const m = new THREE.Mesh(wingMslGeo, wingMslMat);
-    m.position.set(wing.pos.x, wing.pos.y - 0.8, wing.pos.z);
+    m.position.set(u.pos.x, u.pos.y - 0.8, u.pos.z);
     scene.add(m);
-    wingMissiles.push({
+    u.missiles.push({
       m,
       t,
-      v: new THREE.Vector3(-Math.sin(wing.yaw), 0, -Math.cos(wing.yaw)).multiplyScalar(WPA.msl.speed * 0.5),
+      v: new THREE.Vector3(-Math.sin(u.yaw), 0, -Math.cos(u.yaw)).multiplyScalar(u.wp.msl.speed * 0.5),
       life: 12,
     });
   }
 }
-function wingMissilesStep(dt) {
-  for (let i = wingMissiles.length - 1; i >= 0; i--) {
-    const w = wingMissiles[i],
+function wingMissilesStep(u, dt) {
+  for (let i = u.missiles.length - 1; i >= 0; i--) {
+    const w = u.missiles[i],
       p = w.t.group.position;
     // guiado: gira la velocidad hacia el blanco
     _wv2.set(p.x, p.y + (w.t.air ? 0 : 1), p.z).sub(w.m.position);
     const d = _wv2.length();
-    w.v.lerp(_wv2.normalize().multiplyScalar(WPA.msl.speed), Math.min(1, dt * 3));
+    w.v.lerp(_wv2.normalize().multiplyScalar(u.wp.msl.speed), Math.min(1, dt * 3));
     w.m.position.addScaledVector(w.v, dt);
     w.m.lookAt(_wv.copy(w.m.position).add(w.v));
     if (Math.random() < 0.7)
@@ -363,29 +391,34 @@ function wingMissilesStep(dt) {
         explode(w.m.position.clone(), 1.1, false);
         if (w.t.alive && d < 8) {
           baseKill = true;
-          damage(w.t, WPA.msl.dmg);
+          damage(w.t, u.wp.msl.dmg);
           baseKill = false;
         }
       }
       scene.remove(w.m);
-      wingMissiles.splice(i, 1);
+      u.missiles.splice(i, 1);
     }
   }
 }
 
-// marcador en pantalla: rombo azul sobre la pareja (o flecha en el borde) con la distancia
-const wingMark = document.createElement('div');
-wingMark.id = 'wingMark';
-wingMark.innerHTML = '<i></i><span></span>';
-document.body.appendChild(wingMark);
-const wingMarkLabel = wingMark.querySelector('span'),
-  _wm = new THREE.Vector3();
-function updateWingMark() {
-  const show = wing.on && !objOpen && !S.dead && !missionDone;
-  wingMark.style.display = show ? 'block' : 'none';
-  if (!show) return;
-  placeMark(wingMark, _wm.copy(wing.pos).setY(wing.pos.y + 5));
-  wingMarkLabel.textContent = `${tr(WING_LEADS ? 'LÍDER' : 'PAREJA')} ${fmtDist(wing.pos.distanceTo(S.pos))}`;
+// marcador en pantalla: rombo azul sobre la aeronave aliada (o flecha en el borde) con la distancia
+function makeWingMark(id) {
+  const el = document.createElement('div');
+  el.id = id;
+  el.className = 'wingMark';
+  el.innerHTML = '<i></i><span></span>';
+  document.body.appendChild(el);
+  return el;
 }
+const wingMark = makeWingMark('wingMark'),
+  _wm = new THREE.Vector3();
+function placeWingMark(el, u, name) {
+  const show = u.on && !objOpen && !S.dead && !missionDone;
+  el.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  placeMark(el, _wm.copy(u.pos).setY(u.pos.y + 5));
+  el.lastChild.textContent = `${name} ${fmtDist(u.pos.distanceTo(S.pos))}`;
+}
+const updateWingMark = () => placeWingMark(wingMark, wing, tr(WING_LEADS ? 'LÍDER' : 'PAREJA'));
 // para el minimapa
 const wingMarkPos = () => (wing.on ? wing.pos : null);

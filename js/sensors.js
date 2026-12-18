@@ -413,7 +413,62 @@ function drawGearPanel(ctx, x, h) {
   ctx.fillText(tr(state), cx, h - 12);
 }
 
-// ================================================================ VIENTO (en el minimapa)
+// ================================================================ VIENTO (junto a la brújula y en el minimapa)
+// flecha hacia donde empuja el viento, centrada en (x, y); rot: giro de la rosa; k: tamaño
+function windArrow(ctx, x, y, rot, k) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(wind.x, -wind.z) + rot); // 0 = hacia el norte
+  ctx.scale(k, k);
+  ctx.strokeStyle = ctx.fillStyle = '#9fe2ff';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 6);
+  ctx.lineTo(0, -3);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -7);
+  ctx.lineTo(3.5, -2);
+  ctx.lineTo(-3.5, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+// → requirements.md §13.1 Panel inferior
+// Recuadro estrecho (el ancho del de combustible) a la derecha de la brújula: «VIENTO», la flecha, orientada
+// como la rosa (norte arriba o girando con la cámara), y la fuerza en m/s; en calma, «0» sin flecha.
+function drawWindGauge(ctx, x, h) {
+  const w = 34,
+    cx = x + w / 2,
+    cy = h / 2 - 2,
+    calm = WX.speed < 2;
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  ctx.strokeStyle = 'rgba(255,255,255,.18)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x + 0.5, 4.5, w - 1, h - 9, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 8px ui-monospace, monospace';
+  ctx.fillStyle = C.dim;
+  ctx.fillText(tr('VIENTO'), cx, 13);
+  ctx.fillStyle = 'rgba(0,0,0,.45)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 14, 0, 7);
+  ctx.fill();
+  if (calm) {
+    ctx.font = 'bold 11px ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
+    ctx.fillText('0', cx, cy);
+  } else windArrow(ctx, cx, cy, camMode ? camYaw : 0, 1.7);
+  ctx.font = 'bold 9px ui-monospace, monospace';
+  ctx.fillStyle = '#9fe2ff';
+  ctx.fillText(Math.round(WX.speed), cx, h - 22);
+  ctx.font = 'bold 8px ui-monospace, monospace';
+  ctx.fillText('m/s', cx, h - 11);
+}
 // → requirements.md §13.1 Panel inferior
 // Arriba a la derecha del minimapa: flecha hacia donde empuja el viento (norte arriba) y su fuerza.
 function drawWind(ctx, MM) {
@@ -431,25 +486,7 @@ function drawWind(ctx, MM) {
   if (s < 2) {
     ctx.fillStyle = 'rgba(255,255,255,.6)';
     ctx.fillText('0', x, y);
-  } else {
-    const a = Math.atan2(wind.x, -wind.z); // 0 = hacia el norte
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(a);
-    ctx.strokeStyle = ctx.fillStyle = '#9fe2ff';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, 6);
-    ctx.lineTo(0, -3);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0, -7);
-    ctx.lineTo(3.5, -2);
-    ctx.lineTo(-3.5, -2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
+  } else windArrow(ctx, x, y, 0, 1);
   ctx.fillStyle = '#9fe2ff';
   ctx.fillText(`${Math.round(s)} m/s`, x - 2, y + 15);
   ctx.restore();

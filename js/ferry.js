@@ -37,9 +37,10 @@ function ferryModel(type) {
   return { g, inner, rotor: inner.getObjectByName('rotor'), tail: inner.getObjectByName('tailRotor') };
 }
 // st: { pos: [x, y, z], yaw, speed, vy, phase, armor, ammo }
-function addFerry(type, st) {
+// model: el que ya vuela (el apoyo, support.js), para no construir otro
+function addFerry(type, st, model = null) {
   const f = {
-    ...ferryModel(type),
+    ...(model ?? ferryModel(type)),
     type,
     pos: new THREE.Vector3(...st.pos),
     yaw: st.yaw,

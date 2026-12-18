@@ -34,7 +34,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Debe funcionar abriendo `index.html` con `file://`.
   - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
   - Los estilos de la página (panel, avisos, menús, mapa y controles táctiles) están en `main.css`, enlazado desde `index.html`; el HTML no lleva `<style>`.
-- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `tactics`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
+- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `tactics`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `support`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
 - **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → requirements.md §N Título` con la sección de este documento que describe lo que hace.
 - **Referencias a la implementación:** bajo cada sección, una línea `> Código:` indica los ficheros (y, entre paréntesis, las funciones o constantes) donde está implementada. Esas líneas las genera `npm run refs` (§20): no se editan a mano.
 - **Arranque (`boot.js`):**
@@ -702,7 +702,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `index.html`, `js/ferry.js`, `js/menus.js`, `js/objectives.js` (`HANDOVER_KEY`, `SWAP_FADE`)
 - **Cuándo se puede cambiar:** en cualquier misión y en cualquier momento, también en vuelo (no muerto, no en autorrotación, sin menú abierto).
-- **Menú de aeronaves (T, o PAUSA › CAMBIAR DE AERONAVE):** pausa el juego y lista las tres, en el orden de las fases (F-14, A-10, Apache), cada una con su estado: **EN VUELO** (la tuya: elegirla vuelve al vuelo), **EN LA BASE**, **VOLVIENDO A LA BASE** o **RECOMENDADO** (la de la fase actual). El foco empieza en la recomendada o, si es la tuya o no hay fases, en la siguiente. CONTINUAR o Esc vuelven al vuelo.
+- **Menú de aeronaves (T, o PAUSA › CAMBIAR DE AERONAVE):** pausa el juego y lista las tres, en el orden de las fases (F-14, A-10, Apache), cada una con su estado: **EN VUELO** (la tuya: elegirla vuelve al vuelo), **EN LA BASE**, **VOLVIENDO A LA BASE**, **EN APOYO** (§8.5) o **RECOMENDADO** (la de la fase actual). El foco empieza en la recomendada o, si es la tuya o no hay fases, en la siguiente. CONTINUAR o Esc vuelven al vuelo.
 - **Cómo funciona:**
   - La página se recarga con la aeronave elegida y el mismo despliegue (`#s=`).
   - Para que no parezca un refresco: aviso en pantalla y por radio («Relevo en A-10 · el Apache vuelve a la base») y fundido a negro de 0,6 s; se recarga al acabar el aviso (como mucho 4 s) y la otra aeronave aparece desde negro con el aviso en pantalla, sin repetirlo por radio. Si te derriban durante el fundido, se cancela. Mientras dura, T no hace nada.
@@ -756,6 +756,30 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **En el entrenamiento** no se elige en la ficha sino en sus opciones (tecla I, §10): NO, EN DEFENSA o ACTIVA.
 - **Indicadores:** rombo azul en pantalla con «PAREJA» o «LÍDER» y la distancia (flecha en el borde si está fuera de la vista) y punto azul en el minimapa.
 
+### 8.5 Apoyo conjunto (A-10 y Apache)
+
+> Código: `js/support.js`
+
+- **Cuándo:** en todas las misiones de la lista. Pilotando el Apache te apoya un A-10; pilotando el A-10, un Apache; con el F-14, nadie. Es aparte de la pareja (§8.4) y no se elige.
+- **Es la aeronave de la flota (§8.3):**
+  - Sale cuando está en la base, han pasado 5 s y estás en el aire: «APOYO A-10 EN CAMINO · MISIÓN CONJUNTA». El A-10 hace la carrera desde la cabecera de la pista (16 m/s², sube a partir de 50 m/s) y el Apache se eleva del helipuerto a 6 m/s.
+  - Con 4 misiles por salida: al gastarlos, o a los 100 s, vuelve con el piloto automático: «APOYO A-10: VUELVO A LA BASE A REARMAR». A los 25 s de llegar sale otra vez.
+  - Si la eliges con T, la tomas donde esté (en el menú, «EN APOYO»), con toda su munición; la que dejas vuelve a la base y, al llegar, sale como tu apoyo. Si pasas al F-14, el apoyo vuelve a la base.
+  - Al cumplir (o fracasar) la misión, vuelve a la base.
+- **Blancos,** por este orden:
+  1. Tu objetivo preferente (§9.7), si puede atacarlo, esté donde esté.
+  2. El que ya tenía, hasta destruirlo o alejarse a más de 980 m de ti y de las tropas propias.
+  3. El mejor a menos de 700 m de ti o del centro de las tropas propias: el más cercano, contando cada puesto de su lista como un 35 % más de distancia.
+
+| | De lo que mejor a lo que peor se le da |
+|---|---|
+| A-10 | tanque, SAM, antiaéreo, radar, camión, soldado |
+| Apache | helicóptero, soldado, camión, antiaéreo, tanque, SAM, radar |
+
+- **Sin blanco:** espera donde estés (el A-10, en círculo de 600 m; el Apache, sobre ti) o, si estás en la base o derribado, con las tropas.
+- **Vuelo, armas y limitaciones:** los de la pareja de su tipo (§8.4); no gasta misiles en soldados, el enemigo no le dispara y sus derribos no cuentan como tuyos, pero sí para los objetivos.
+- **Indicadores:** «APOYO A-10: ATACO TANQUE» al cambiar de grupo enemigo (si no hay otro aviso), rombo azul con «APOYO A-10» y la distancia, punto azul en el minimapa y en el mapa, y su estado en el panel de objetivos.
+
 ---
 
 ## 9. Misiones
@@ -775,6 +799,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | arrecife | Pacífico | Rescate | Arrecife |
 
 - Cada misión tiene una descripción de una o dos frases, que aparece en la ficha.
+- Todas son **conjuntas**: el A-10 apoya al Apache y el Apache al A-10 (§8.5). La ficha lo dice bajo la descripción.
 - Todas se pueden volar con las tres aeronaves; la ficha las ofrece en el orden de las fases.
 
 ### 9.2 Las tres fases (todas las misiones)
@@ -1008,20 +1033,21 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 13.1 Panel inferior
 
-> Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`KMH`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWind`, `weaponEnvelope`)
-- Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud (cinta y altímetro), velocidad, brújula, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
+> Código: `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`KMH`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWindGauge`, `drawWind`, `weaponEnvelope`)
+- Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud (cinta y altímetro), velocidad, brújula, viento, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 20 m (40 m en el A-10, 100 m en el F-14), la altitud en metros y flecha de ascenso o descenso.
   - A su derecha, **altímetro analógico clásico:** esfera de 0 a 9 (decenas de metros) con marcas cada 2 m; aguja larga que da una vuelta cada 100 m y aguja corta y ancha que da una vuelta cada 1000 m; dentro, «ALT». Las agujas en amarillo, como la cinta; las dos en rojo pegado al suelo (menos de 4 m sin estar posado).
   - Velocímetro de 270° con aguja (km/h); en los aviones, con marcas de despegue (amarilla) y aterrizaje (verde).
   - **Los km/h que se muestran están a escala:** las aeronaves van más despacio que las reales (el mundo es pequeño), así que el número es la velocidad del juego en m/s × 3,6 × **2,5** (Apache y A-10) o × **4** (F-14). Así la máxima marca unos 290 km/h el Apache, 630 el A-10 y 1370 el F-14. La misma escala se usa en los avisos de despegue y aterrizaje y en la velocidad de la cámara del blanco; la física no cambia.
   - Brújula: rosa con el norte arriba (o girando con la cámara orientada), flecha del rumbo y marca azul del objetivo preferente.
+  - **Viento:** recuadro estrecho (el ancho del de combustible) a la derecha de la brújula con «VIENTO», una flecha hacia donde empuja, orientada como la rosa, y su fuerza en m/s; en calma (menos de 2 m/s), «0» en vez de la flecha. También está en el minimapa.
   - **Horizonte artificial:**
     - Cielo y tierra que giran con el alabeo y se desplazan con el cabeceo.
     - Escalera de cabeceo cada 10°.
     - Escala de alabeo con índice (0°, ±30°, ±60°) y el símbolo del avión fijo.
   - **Tren:** recuadro estrecho (el ancho del de combustible) a la derecha de los gases con «TREN», tres luces pequeñas en el sitio de las ruedas (morro arriba, principales abajo) y el estado: **ABAJO** en verde (luces y borde verdes), **ARRIBA** en gris (luces apagadas), **↓** / **↑** en ámbar parpadeando mientras baja o sube; con el aviso de tren arriba en la aproximación, ARRIBA y todo en rojo parpadeando. El Apache tiene tren fijo: siempre en verde con **FIJO**.
-  - **Combustible (las tres):** recuadro estrecho **en el mismo sitio en las tres aeronaves**, justo a la derecha de la brújula (antes del horizonte, los gases y el tren), con «COMB», una barra vertical con lo que queda, una raya en la reserva (25 %), el porcentaje y, debajo, la **autonomía**: el tiempo de vuelo que queda gastando como ahora (min:s; «--:--» en la base). Todo verde, ámbar por debajo del 25 % y rojo parpadeando por debajo del 10 %.
+  - **Combustible (las tres):** recuadro estrecho **en el mismo sitio en las tres aeronaves**, justo a la derecha del viento (antes del horizonte, los gases y el tren), con «COMB», una barra vertical con lo que queda, una raya en la reserva (25 %), el porcentaje y, debajo, la **autonomía**: el tiempo de vuelo que queda gastando como ahora (min:s; «--:--» en la base). Todo verde, ámbar por debajo del 25 % y rojo parpadeando por debajo del 10 %.
   - **Gases y postquemador:** rotulado «POT» (potencia, para no confundirlo con el combustible); en los aviones, la barra es la palanca de gases (de ralentí a fondo; naranja con el postquemador) con una flecha a su altura, no la velocidad: subir o picar no la mueve; con el motor dañado, raya roja en la potencia que da; «AB» encendido en naranja con el postquemador. En el Apache la barra es su velocidad horizontal (de 0 a la máxima) y la flecha el avance pedido (W/S; en medio mantiene), sin «AB».
 - **Disposición del armamento y daños** (lienzo 2D, en lugar de las antiguas fichas y del blindaje):
   - La aeronave en planta, un solo esquema para las dos cosas:
@@ -1069,7 +1095,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Black Hawk: rombo blanco;
     - tropas y lanchas propias en verde;
     - aeronaves en regreso en amarillo;
-    - pareja en azul.
+    - pareja y apoyo conjunto en azul.
   - Línea azul hacia el objetivo preferente con el rumbo y la distancia.
   - **Viento**, arriba a la derecha: flecha hacia donde empuja (norte arriba) y su fuerza en m/s («0» en calma).
   - Flecha verde en el borde hacia la base si queda fuera.
@@ -1135,7 +1161,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Panel de objetivos (tecla O):** la misma ficha que en el menú, con el estado real (se refresca cada 0,25 s).
   - Objetivos agrupados por fases: la actual resaltada, las cumplidas en verde.
   - Iconos por cada unidad, viva o muerta.
-  - Mapa de todo el frente: cada grupo con su icono, su nombre y las unidades que quedan; tropas propias en verde; línea del frente; rumbo de las lanchas.
+  - Mapa de todo el frente: cada grupo con su icono, su nombre y las unidades que quedan; tropas propias en verde; el apoyo conjunto en azul; línea del frente; rumbo de las lanchas.
+  - En las misiones conjuntas, qué hace el apoyo («APOYO A-10: ATACANDO: Tanque», «EN ZONA», «DESPEGANDO», «VOLVIENDO A LA BASE» o «EN LA BASE»).
 - **Etiquetas en la esquina superior izquierda:** cámara térmica o visión nocturna y la meteorología.
 
 ---
@@ -1288,9 +1315,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Normal: 1 / 1 / 1 / 1 / 85 % / ×1 / 300 m / 400 m / 50 % / 3 / 2 / 6 cada 85–125 s / sin límite.
   - Difícil: 1,8 / 0,55 / 0,5 / 0,55 / 55 % / ×1,3 / 500 m / 650 m / 80 % / 6 / 3 / 10 cada 50–80 s / 3.
 - **AYUDA:** un índice en cuatro columnas y una página por tema (Esc o VOLVER regresan al índice, al mismo tema):
-  - **MISIONES:** Misión, Misiones, Relevo de aeronave, Base, Pacífico, Rehenes, Pareja, Civiles, Dificultad, Entrenamiento.
+  - **MISIONES:** Misión, Misiones, Relevo de aeronave, Base, Pacífico, Rehenes, Apoyo conjunto, Pareja, Civiles, Dificultad, Entrenamiento.
   - **VUELO:** Control manual (no en táctil), Tonel, Cámara, Colisiones, Averías, Combustible, Energía y techo.
-  - **COMBATE:** Armas, F-14, Amenazas, Misiles SAM.
+  - **COMBATE:** Qué ataca cada aeronave (lo que mejor se le da a cada una y los blancos comunes del Apache y el A-10), Armas, F-14, Amenazas, Misiles SAM.
   - **ENTORNO:** De noche, Meteorología, Radio, Calidad automática.
   - Los textos citan las teclas asignadas en cada momento (TECLADO). En español y en inglés.
 
@@ -1379,7 +1406,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 7. De noche las luces salen apagadas y H las alterna; el enemigo detecta según las luces. N y V son excluyentes.
 8. El Apache y el A-10 llevan el camuflaje de cada escenario (el A-10, librea de escuadrón en el Pacífico) y el F-14 su librea, todos con sus calcomanías.
 9. La pareja vuela en formación o lidera según la opción, ataca y se ve en el HUD y en el minimapa.
-10. El tonel funciona en los dos aviones con sus tiempos.
-11. Todas las teclas se pueden reasignar; el mando y la pantalla táctil funcionan.
-12. Las opciones se guardan y el idioma cambia todos los textos y la radio.
-13. No hay rayas de z-fighting en las capas planas al volar alto.
+10. Con el Apache sale de la base un A-10 de apoyo y con el A-10, un Apache; ataca, vuelve a rearmarse, sale otra vez y se puede tomar con T.
+11. El tonel funciona en los dos aviones con sus tiempos.
+12. Todas las teclas se pueden reasignar; el mando y la pantalla táctil funcionan.
+13. Las opciones se guardan y el idioma cambia todos los textos y la radio.
+14. No hay rayas de z-fighting en las capas planas al volar alto.

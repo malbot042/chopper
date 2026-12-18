@@ -26,7 +26,7 @@ function hiDPI(canvas) {
 }
 
 // --- instrumentos: cinta de altitud, altímetro, velocímetro y brújula ---
-$('inst').width = 514; // el mismo panel en las tres: altitud, velocidad, brújula, combustible, horizonte, gases y tren
+$('inst').width = 552; // el mismo panel en las tres: altitud, velocidad, brújula, viento, combustible, horizonte, gases y tren
 const inst = hiDPI($('inst'));
 // horizonte artificial (aviones): cielo y tierra que giran con el alabeo y se desplazan con el
 // cabeceo, escala de alabeo arriba (0°, ±30°, ±60°) con su índice y el símbolo fijo del avión
@@ -233,10 +233,11 @@ function drawInstruments(alt, speed, hdg) {
   ctx.font = '9px ui-monospace, monospace';
   ctx.fillText('km/h', sx, sy + 31);
 
-  drawFuelGauge(ctx, 320, h); // combustible, en el mismo sitio en las tres aeronaves (sensors.js)
-  drawHorizon(ctx, 402, h / 2, 36);
-  drawThrottle(ctx, 446, h); // gases y postquemador (sensors.js)
-  drawGearPanel(ctx, 478, h); // tren de aterrizaje (sensors.js)
+  drawWindGauge(ctx, 320, h); // viento, junto a la brújula (sensors.js)
+  drawFuelGauge(ctx, 358, h); // combustible, en el mismo sitio en las tres aeronaves (sensors.js)
+  drawHorizon(ctx, 440, h / 2, 36);
+  drawThrottle(ctx, 484, h); // gases y postquemador (sensors.js)
+  drawGearPanel(ctx, 516, h); // tren de aterrizaje (sensors.js)
 
   // brújula: rosa con norte arriba (o girando con la cámara orientada) y flecha del rumbo
   const cx = 277,
@@ -527,9 +528,9 @@ function drawMinimap() {
     ctx.fill();
     ctx.stroke();
   }
-  // la pareja (wingman.js): punto azul
-  const wp = wingMarkPos();
-  if (wp) {
+  // la pareja (wingman.js) y el apoyo (support.js): puntos azules
+  for (const wp of [wingMarkPos(), sup.on && sup.pos]) {
+    if (!wp) continue;
     const [x, y] = toMM(wp.x, wp.z);
     if (x > -4 && y > -4 && x < MM + 4 && y < MM + 4) {
       ctx.fillStyle = '#7fd8ff';

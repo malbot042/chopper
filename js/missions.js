@@ -213,6 +213,7 @@ function coord(m) {
   return {
     ...m,
     troops: true, // tropas propias que avanzan (landing.js)
+    joint: true, // misión conjunta: el A-10 apoya al Apache y el Apache al A-10 (support.js)
     groups: [
       ...(m.rescue ? ['compoundA', 'compoundB'] : ['fortress']),
       ...(sea ? ['beach'] : []),

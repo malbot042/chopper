@@ -2,7 +2,7 @@
 // Responde desde la caché al instante y, si hay red, la actualiza por detrás: los cambios publicados
 // se ven en la siguiente visita. VERSION y FILES los pone tools/sw-version.mjs en cada commit.
 // → requirements.md §19 Sin conexión e instalación
-const VERSION = 'apache-a10-aec7d82d3c';
+const VERSION = 'apache-a10-993b47556a';
 const FILES = [
   './',
   'index.html',
@@ -36,6 +36,7 @@ const FILES = [
   'js/landing.js',
   'js/ferry.js',
   'js/wingman.js',
+  'js/support.js',
   'js/camera.js',
   'js/hud.js',
   'js/cockpit.js',

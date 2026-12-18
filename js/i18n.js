@@ -487,6 +487,15 @@ const EN = {
   'La que dejas vuelve sola a la base, donde se repara, se rearma y reposta. Si la retomas antes, sigue donde esté.':
     'The one you leave flies back to base by itself, where it is repaired, rearmed and refueled. If you take it back before, it carries on from where it is.',
   'REPARADO Y REARMADO': 'REPAIRED AND REARMED',
+  // apoyo conjunto (support.js)
+  APOYO: 'SUPPORT',
+  'EN APOYO': 'IN SUPPORT',
+  'EN ZONA': 'ON STATION',
+  DESPEGANDO: 'TAKING OFF',
+  'ATACANDO: {t}': 'ATTACKING: {t}',
+  'MISIÓN CONJUNTA': 'JOINT MISSION',
+  '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería).':
+    '<b>Joint mission:</b> fly the Apache and an A-10 supports you (armor and defenses); fly the A-10 and an Apache does (helicopters and infantry).',
   // pareja
   'TE ACOMPAÑA': 'ESCORTED',
   'ERES EL PUNTO': "YOU'RE THE WINGMAN",
@@ -563,6 +572,9 @@ const DIR_EN = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SO: 'SW', O: 'W', N
 const EN_PATTERNS = [
   [/^ROMPE O TONEL \((.+)\)$/, 'BREAK OR ROLL ($1)'],
   [/^LÍDER: VOY A POR (.+)$/, 'LEAD: GOING FOR $1'],
+  [/^APOYO (\S+) EN CAMINO$/, '$1 SUPPORT ON ITS WAY'],
+  [/^APOYO (\S+): ATACO (.+)$/, '$1 SUPPORT: ENGAGING $2'],
+  [/^APOYO (\S+): VUELVO A LA BASE A REARMAR$/, '$1 SUPPORT: RETURNING TO BASE TO REARM'],
   [/^PAREJA: ATACO (.+)$/, 'WINGMAN: ENGAGING $1'],
   [/^(\d+) REHENES PERDIDOS$/, '$1 HOSTAGES LOST'],
   [/^(\d+) REHENES A BORDO$/, '$1 HOSTAGES ABOARD'],

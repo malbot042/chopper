@@ -47,6 +47,7 @@ renderer.setAnimationLoop(() => {
     alliesStep(STEP);
     ferryStep(STEP);
     wingStep(STEP);
+    supportStep(STEP);
     eventsStep(STEP);
     civiliansStep(STEP);
     acc -= STEP;
@@ -103,6 +104,7 @@ renderer.setAnimationLoop(() => {
   drawAirHud();
   updateBhMark();
   updateWingMark();
+  updateSupMark();
   renderFrame();
   renderTgp();
 });

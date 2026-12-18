@@ -628,8 +628,8 @@ body.at-title #airHud {
   display: none !important;
 }
 
-/* pareja (wingman.js): rombo azul con la distancia */
-#wingMark {
+/* pareja (wingman.js) y apoyo (support.js): rombo azul con la distancia */
+.wingMark {
   position: fixed;
   z-index: 9;
   display: none;
@@ -644,7 +644,7 @@ body.at-title #airHud {
     0 0 3px #000,
     0 0 3px #000;
 }
-#wingMark i {
+.wingMark i {
   display: block;
   width: 10px;
   height: 10px;
@@ -652,14 +652,14 @@ body.at-title #airHud {
   border: 2px solid #7fd8ff;
   transform: rotate(45deg);
 }
-#wingMark.edge i {
+.wingMark.edge i {
   width: 0;
   height: 0;
   border: 8px solid transparent;
   border-bottom: 13px solid #7fd8ff;
   border-top: 0;
 }
-body.at-title #wingMark {
+body.at-title .wingMark {
   display: none !important;
 }
 
