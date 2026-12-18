@@ -31,7 +31,7 @@ function rwrContacts() {
     if (t.fighter) {
       if (d > RWR_RANGE) continue;
       sym = 'F';
-      hot = t.mode === 'attack' && d < 1400;
+      hot = (t.mode === 'attack' || t.mode === 'yoyo') && d < 1400; // el yo-yo alto también es ataque
     } else if (t.kind === 'sam') {
       if (d > 900) continue;
       sym = 'S';

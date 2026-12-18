@@ -544,7 +544,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 7.3 Cazas enemigos (Sukhoi)
 
-> Código: `js/fighters.js` (`waves`)
+> Código: `js/fighters.js` (`MANEUVERS`, `waves`)
 - **Modelo Flanker:**
   - Morro largo y caído con radomo grande y cabina alta con lomo de «cobra».
   - LERX curvas, alas trapezoidales con misil en la punta.
@@ -561,9 +561,21 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Comportamiento:**
   - Patrulla en círculo hasta que despegas.
   - Ataca apuntando por delante de ti (más adelanto cuanto más diestro); si te tiene a la cola, iguala tu velocidad.
-- **Ruptura (break):**
-  - Si le llega un misil, o si lo tienes a la cola (a menos de 420 m), rompe en viraje cerrado soltando bengalas.
-  - Acaba en un rumbo fijo y no repite enseguida.
+- **Defensa (ruptura o maniobra):**
+  - Si le llega un misil (y no está ya en una maniobra evasiva: ruptura, tonel o picado en S), o si lo tienes a la cola (a menos de 420 m, con una probabilidad de 0,8 × pericia por segundo y pasada la espera de 4–6,5 s de la anterior), elige al azar entre la ruptura y las maniobras que sabe y puede hacer.
+  - **Ruptura (break):** viraje cerrado (×1,25) hasta un rumbo fijo (1,6–2,6 rad), subiendo 40 m o bajando 30; luego recto hasta los 4,5 s. Peso 2.
+  - Las demás pesan lo indicado × su factor de maniobra × pericia, y cada una espera lo suyo × (1,2 − 0,3 × pericia) antes de repetirse.
+- **Maniobras** (repertorio y factor: Su-27 tonel, picado en S y yo-yo alto, ×0,8; Su-30 todas, ×1; Su-35 todas, ×1,4):
+
+| Maniobra | Cuándo | Peso | Dura | Espera | Qué hace |
+|---|---|---|---|---|---|
+| Tonel | misil, o a menos de 380 m | 1,4 | 1,3 s | 6 s | Vuelta completa sobre su eje, recto, desplazándose de lado hasta 20 m/s: tus balas fallan. |
+| Picado en S | a más de 170 m del suelo | 1,2 (con misil, 2) | 3,2 s | 12 s | Primer cuarto: medio tonel hasta quedar invertido. Luego media vuelta de rumbo hacia abajo (hasta −50 m/s de descenso), acelerando a ×1,25. Nivela a 40 m del suelo. |
+| Tijeras | sin misil, a menos de 320 m | 1,5 | 5 s | 12 s | Virajes cerrados (×1,3) alternos cada 1,25 s, a ×0,55 de su velocidad (al menos 45 m/s), para que te pases. |
+| Cobra | sin misil, a menos de 280 m y acercándote más deprisa que el 90 % de su velocidad | 2,5 | 2,6 s | 16 s | Rumbo fijo; el morro sube hasta 1,65 rad (pasa la vertical) en el primer 30 %, se mantiene hasta el 55 % y vuelve. Frena a ×0,3 y luego recupera a ×0,75. Al acabar, el cañón queda listo. |
+| Yo-yo alto | atacando, a 120–420 m, con el F-14 a 0,5–1,4 rad de su morro y a menos de 380 m del suelo; probabilidad 0,7 × factor × pericia por segundo | — | 3,2 s | 9 s | Primera mitad: sube 60 m virando hacia ti (×1,35) a ×0,75 de velocidad; segunda: cae a tu altura por dentro de tu viraje (×1,15) a ×1,1. Cuenta como ataque en el detector. |
+
+- En el entrenamiento, con AVISO DE MANIOBRAS (§10), cada maniobra se anuncia al empezar («SU-35 · COBRA», amarillo, 1,8 s, sin radio) si el caza está a menos de 1500 m.
 - **Evitar el círculo de Lufbery:**
   - Tras cruzarse sigue recto unos segundos.
   - Si se cruzan dos veces o lleva un rato sin poder apuntarte, se aleja trepando («extender») y vuelve a entrar.
@@ -892,6 +904,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - **Defensa de la base:** SÍ / NO (sus SAM y antiaéreos, §3.5). Los cazas siguen sin entrar en su escudo.
     - **Pareja:** NO (por defecto), EN DEFENSA (solo ataca lo que está a media distancia de ataque de ti) o ACTIVA (va a por el objetivo preferente o, si no hay, lo más cercano). Nunca lidera. Al cambiarla en vuelo aparece (al despegar) o se va.
     - **Caza** (solo F-14): PROGRESIVO (por defecto, la secuencia de arriba) o siempre SU-27, SU-30 o SU-35.
+    - **Inicio** (solo F-14): DE FRENTE (por defecto: lejos, como las oleadas), A SU COLA (aparece 300–420 m delante de ti, con tu rumbo), A TU COLA (600–750 m detrás, apuntándote; aviso «BANDIDO A TU COLA · ¡ROMPE!») o AL AZAR entre los tres. Enganchado, aparece a tu altura (entre 60 m sobre el suelo y 460 m) y a tu velocidad (entre 50 m/s y la suya); el segundo bandido, 60 m a un lado. En pista, o si caería fuera del mapa o a menos de 200 m del escudo de la base, sale de frente.
+    - **Aviso de maniobras** (solo F-14): SÍ (por defecto) / NO: el nombre de cada maniobra del caza al empezarla (§7.3).
     - **Blancos** (A-10 y Apache): AL AZAR (por defecto) o un tipo. A-10: BLINDADOS (tanques y camiones) o DEFENSAS ANTIAÉREAS (antiaéreos y SAM). Apache: HELICÓPTEROS, INFANTERÍA o VEHÍCULOS (camiones y tanques).
     - **Tamaño del grupo** (A-10 y Apache): PEQUEÑO, NORMAL o GRANDE: ×0,5, ×1 o ×1,6 las unidades de la tabla (al menos una).
     - **Distancia** de aparición: CERCA, NORMAL o LEJOS: ×0,5, ×1 o ×1,7 (grupos de tierra: 380–850 m; cazas: 1300–1700 m).

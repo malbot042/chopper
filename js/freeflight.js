@@ -33,6 +33,8 @@ const FREE_TYPES = {
 //  · actitud: agresiva (como en las misiones) o pasiva (no disparan: blancos para practicar)
 //  · defensa de la base: sí o no · pareja: no, en defensa (solo lo que se te acerca) o activa (caza)
 //  · caza (F-14): progresivo o siempre el mismo tipo · blancos (A-10, Apache): al azar o de un tipo
+//  · inicio (F-14): de frente, a su cola (ventaja), a tu cola (desventaja) o al azar
+//  · aviso de maniobras (F-14): el nombre de cada maniobra del caza al empezarla
 //  · tamaño del grupo (A-10, Apache) · distancia de aparición · munición y blindaje infinitos
 //  · marcador por aeronave: blancos, precisión y tiempo medio por blanco (se pone a cero en el menú)
 settings.train = Object.assign(
@@ -42,6 +44,8 @@ settings.train = Object.assign(
     baseDef: true,
     wing: 0,
     fighter: 0,
+    start: 0,
+    calls: true,
     kind: 0,
     size: 1,
     dist: 1,
@@ -53,6 +57,7 @@ settings.train = Object.assign(
 settings.trainStats ??= {};
 const TRAIN_WING = ['NO', 'DEFENSA', 'ACTIVA'];
 const TRAIN_FIGHTER = ['PROGRESIVO', 'SU-27', 'SU-30', 'SU-35'];
+const TRAIN_START = ['DE FRENTE', 'A SU COLA', 'A TU COLA', 'AL AZAR']; // fighters.js, trainingFighter
 const TRAIN_SIZE = ['PEQUEÑO', 'NORMAL', 'GRANDE'],
   SIZE_K = [0.5, 1, 1.6]; // unidades por grupo
 const TRAIN_DIST = ['CERCA', 'NORMAL', 'LEJOS'],

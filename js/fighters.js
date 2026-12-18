@@ -12,12 +12,48 @@
 // fijo y no se repite enseguida, tras cruzarse sigue recto unos segundos, y si lleva un rato sin
 // poder apuntarle se aleja en línea recta, trepando, y vuelve a entrar de frente («extender»).
 // La dificultad decide la pericia: lo que viran, cuándo disparan y cuánto aciertan sus bengalas.
+// Además de la ruptura, cada tipo sabe unas maniobras (MANEUVERS, más abajo): el Su-27 el tonel, el
+// picado en S y el yo-yo alto; el Su-30, también las tijeras y la cobra; el Su-35, todas y más a menudo.
 const FIGHTERS = {
   // turn: viraje máximo (rad/s); speed (m/s); missiles: misiles a bordo; mRange: alcance (m);
-  // flare: probabilidad de engañar a un misil con bengalas; color: camuflaje
-  'su-27': { name: 'SU-27', hp: 220, turn: 0.62, speed: 78, missiles: 2, mRange: 800, flare: 0.25, color: '#6f8fb3' },
-  'su-30': { name: 'SU-30', hp: 260, turn: 0.72, speed: 82, missiles: 3, mRange: 950, flare: 0.35, color: '#5c636b' },
-  'su-35': { name: 'SU-35', hp: 300, turn: 0.86, speed: 88, missiles: 4, mRange: 1100, flare: 0.45, color: '#a7b9c8' },
+  // flare: probabilidad de engañar a un misil con bengalas; color: camuflaje; moves: maniobras;
+  // moveK: lo a menudo que maniobra en vez de romper sin más
+  'su-27': {
+    name: 'SU-27',
+    hp: 220,
+    turn: 0.62,
+    speed: 78,
+    missiles: 2,
+    mRange: 800,
+    flare: 0.25,
+    color: '#6f8fb3',
+    moves: ['tonel', 'split', 'yoyo'],
+    moveK: 0.8,
+  },
+  'su-30': {
+    name: 'SU-30',
+    hp: 260,
+    turn: 0.72,
+    speed: 82,
+    missiles: 3,
+    mRange: 950,
+    flare: 0.35,
+    color: '#5c636b',
+    moves: ['tonel', 'split', 'yoyo', 'tijeras', 'cobra'],
+    moveK: 1,
+  },
+  'su-35': {
+    name: 'SU-35',
+    hp: 300,
+    turn: 0.86,
+    speed: 88,
+    missiles: 4,
+    mRange: 1100,
+    flare: 0.45,
+    color: '#a7b9c8',
+    moves: ['tonel', 'split', 'yoyo', 'tijeras', 'cobra'],
+    moveK: 1.4,
+  },
 };
 const FIGHTER_KINDS = Object.keys(FIGHTERS);
 // pericia según la dificultad (fácil, normal, difícil)
@@ -183,6 +219,11 @@ function makeFighter(x, z, rot, kind = 'su-27', alt = 120) {
     stuckT: 0, // tiempo girando sin poder apuntarle
     passes: 0, // cruces seguidos sin alejarse
     extendDist: 0, // distancia a la que deja de alejarse y vuelve
+    moveT: 0, // s desde que empezó la maniobra en curso
+    yaw0: 0, // rumbo al empezarla
+    cds: {}, // espera de cada maniobra antes de poder repetirla
+    poseP: 0, // cabeceo y alabeo añadidos al modelo por la maniobra
+    poseR: 0,
   });
   t.mark.visible = false; // el aro rojo del suelo no tiene sentido a cien metros de altura
   g.position.y = alt;
@@ -211,6 +252,58 @@ function evadeMissiles(t, sk) {
   return close;
 }
 
+// ---- Maniobras ----
+// → requirements.md §7.3 Cazas enemigos (Sukhoi)
+// dur: lo que dura (s); cd: espera antes de repetirla; name: el aviso del entrenamiento.
+//  · tonel: vuelta sobre su eje desplazándose de lado (tus balas fallan); contra el cañón o un misil
+//  · split (picado en S): medio tonel y tirón hacia abajo; sale en sentido contrario, más bajo y deprisa
+//  · tijeras: virajes cerrados alternos a poca velocidad, para que te pases de largo
+//  · cobra: encabrita el morro hasta la vertical y frena en seco; te pasas y queda a tu cola
+//  · yo-yo alto (ofensiva): sube para no pasarse en tu viraje y cae por dentro sobre ti
+const MANEUVERS = {
+  break: { dur: 4.5, cd: 0, name: 'RUPTURA' },
+  tonel: { dur: 1.3, cd: 6, name: 'TONEL' },
+  split: { dur: 3.2, cd: 12, name: 'PICADO EN S' },
+  tijeras: { dur: 5, cd: 12, name: 'TIJERAS' },
+  cobra: { dur: 2.6, cd: 16, name: 'COBRA' },
+  yoyo: { dur: 3.2, cd: 9, name: 'YO-YO ALTO' },
+};
+// las que no se interrumpen por un misil (ya son evasivas)
+const EVASIVE = new Set(['break', 'tonel', 'split']);
+const smooth = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+function startManeuver(t, m) {
+  const M = MANEUVERS[m];
+  t.mode = m;
+  t.modeT = M.dur; // la ruptura: tope; gira hasta breakYaw y luego sigue recto (ahí tienes tu ocasión)
+  t.moveT = 0;
+  t.yaw0 = t.yaw;
+  t.breakDir = Math.random() < 0.5 ? -1 : 1;
+  t.breakYaw = t.yaw + t.breakDir * (1.6 + Math.random());
+  t.cds[m] = M.cd * (1.2 - 0.3 * skill());
+  if (m !== 'yoyo') t.breakCd = 4 + Math.random() * 2.5;
+  if (m === 'tonel' || m === 'cobra') noise(0.4, 0.07, 1000, 260);
+  // en el entrenamiento se anuncia, para aprender a leerlas (opción AVISO DE MANIOBRAS, tecla I)
+  if (inTraining() && settings.train.calls && t.group.position.distanceTo(S.pos) < 1500)
+    flashMsg(`${t.fighter.name} · ${M.name}`, C.yel, 1.8, false);
+}
+// la que elige al verse a la cola o con un misil encima: la ruptura siempre vale; las demás, según
+// su repertorio, la distancia, la altura y la espera de cada una
+function pickDefense(t, dist, missile, sk, agl) {
+  const f = t.fighter,
+    can = m => f.moves.includes(m) && !(t.cds[m] > 0),
+    k = f.moveK * sk,
+    opts = [['break', 2]];
+  // ¿te le echas encima? (tu velocidad hacia él, mayor que la suya)
+  const closing = S.vel.dot(_fv.copy(t.group.position).sub(S.pos).normalize()) > t.speed * 0.9;
+  if (can('tonel') && (missile || dist < 380)) opts.push(['tonel', 1.4 * k]);
+  if (can('split') && agl > 170) opts.push(['split', (missile ? 2 : 1.2) * k]);
+  if (!missile && can('tijeras') && dist < 320) opts.push(['tijeras', 1.5 * k]);
+  if (!missile && can('cobra') && dist < 280 && closing) opts.push(['cobra', 2.5 * k]);
+  let r = Math.random() * opts.reduce((a, o) => a + o[1], 0);
+  for (const [m, w] of opts) if ((r -= w) < 0) return m;
+  return 'break';
+}
+
 const _fv = new THREE.Vector3();
 function fighterStep(t, dt, safe) {
   const gp = t.group.position,
@@ -228,21 +321,38 @@ function fighterStep(t, dt, safe) {
   const toAng = Math.acos(THREE.MathUtils.clamp((dx * fx + dz * fz) / (Math.hypot(dx, dz) || 1), -1, 1));
   const tailed = air && dist < 420 && toAng > 2.3 && S.vel.dot(_fv.set(-dx, 0, -dz)) > 0; // nos tiene a la cola
 
-  if ((t.modeT -= dt) <= 0) t.mode = !air || dist > 2600 ? 'patrol' : 'attack'; // fin del viraje o de la pasada
-  t.breakCd -= dt;
-  const missile = evadeMissiles(t, sk);
-  // contra un misil rompe siempre; por tenerlo a la cola, solo pasada la espera
-  if (
-    (missile || (tailed && t.breakCd <= 0 && Math.random() < dt * 0.8 * sk)) &&
-    t.mode !== 'break' &&
-    t.mode !== 'extend'
-  ) {
-    t.mode = 'break';
-    t.modeT = 4.5; // tope: gira hasta breakYaw y luego sigue recto (ahí el F-14 tiene su ocasión)
-    t.breakDir = Math.random() < 0.5 ? -1 : 1;
-    t.breakYaw = t.yaw + t.breakDir * (1.6 + Math.random());
-    t.breakCd = 4 + Math.random() * 2.5;
+  if ((t.modeT -= dt) <= 0) {
+    // fin de la maniobra, del viraje o de la pasada; tras la cobra, el cañón listo por si te has pasado
+    if (t.mode === 'cobra') t.gunCd = 0;
+    t.mode = !air || dist > 2600 ? 'patrol' : 'attack';
   }
+  t.moveT += dt;
+  t.breakCd -= dt;
+  for (const m in t.cds) t.cds[m] -= dt;
+  const missile = evadeMissiles(t, sk);
+  const agl = gp.y - groundHeightAt(gp.x, gp.z, 4);
+  // contra un misil reacciona siempre (salvo si ya está en una maniobra evasiva); por tenerlo a la
+  // cola, solo pasada la espera. Rompe, o maniobra según su repertorio (pickDefense)
+  if (
+    ((missile && !EVASIVE.has(t.mode)) ||
+      (tailed && t.breakCd <= 0 && !MANEUVERS[t.mode] && Math.random() < dt * 0.8 * sk)) &&
+    t.mode !== 'extend'
+  )
+    startManeuver(t, pickDefense(t, dist, missile, sk, agl));
+  // yo-yo alto: te persigue, estás cerca y fuera de su morro (viras por dentro de él)
+  if (
+    air &&
+    t.mode === 'attack' &&
+    t.fighter.moves.includes('yoyo') &&
+    !(t.cds.yoyo > 0) &&
+    dist > 120 &&
+    dist < 420 &&
+    toAng > 0.5 &&
+    toAng < 1.4 &&
+    agl < 380 &&
+    Math.random() < dt * 0.7 * t.fighter.moveK * sk
+  )
+    startManeuver(t, 'yoyo');
   if (t.mode === 'attack' && dist < 70) {
     // se cruzan: pasa de largo, acelerando, en vez de quedarse girando encima
     t.mode = 'pass';
@@ -275,7 +385,12 @@ function fighterStep(t, dt, safe) {
   let wantYaw = t.yaw,
     wantY = t.alt,
     wantSpeed = f.speed * (0.85 + 0.15 * sk),
-    turnK = 1;
+    turnK = 1,
+    scripted = false, // la maniobra fija ella misma el rumbo, la velocidad y la subida
+    slide = 0, // m/s de desplazamiento lateral (tonel)
+    poseP = 0, // cabeceo y alabeo añadidos al modelo (rad)
+    poseR = 0;
+  const mk = MANEUVERS[t.mode] ? t.moveT / MANEUVERS[t.mode].dur : 0; // avance de la maniobra (0–1)
   if (t.mode === 'patrol') {
     // círculo amplio alrededor de su punto de partida
     wantYaw = t.yaw + 0.25;
@@ -307,6 +422,44 @@ function fighterStep(t, dt, safe) {
     wantYaw = Math.atan2(dx, dz);
     wantY = gp.y + 50;
     wantSpeed = f.speed * 1.15;
+  } else if (t.mode === 'tonel') {
+    // recto, girando sobre su eje y desplazándose hacia el lado del giro (alabeo positivo: izquierda)
+    wantSpeed = f.speed;
+    poseR = t.breakDir * Math.PI * 2 * smooth(mk);
+    slide = -t.breakDir * 20 * Math.sin(Math.PI * Math.min(1, mk));
+  } else if (t.mode === 'split') {
+    // medio tonel hasta quedar invertido (primer cuarto) y tirón hacia abajo: media vuelta en picado
+    scripted = true;
+    const k = smooth((mk - 0.25) / 0.75);
+    t.yaw = t.yaw0 + t.breakDir * Math.PI * k;
+    t.speed = THREE.MathUtils.damp(t.speed, f.speed * 1.25, 0.9, dt);
+    t.vy = mk < 0.25 ? THREE.MathUtils.damp(t.vy, 0, 3, dt) : -50 * Math.sin(Math.PI * k);
+    poseR = Math.PI * (mk < 0.25 ? smooth(mk / 0.25) : 1 - k);
+    poseP = -1.1 * Math.sin(Math.PI * k);
+  } else if (t.mode === 'tijeras') {
+    // virajes cerrados alternos (cada 1,25 s) y despacio
+    if (t.moveT > 1.25) {
+      t.moveT = 0;
+      t.breakDir = -t.breakDir;
+    }
+    wantYaw = t.yaw + t.breakDir * 1.2;
+    wantY = gp.y;
+    wantSpeed = Math.max(f.speed * 0.55, 45);
+    turnK = 1.3;
+  } else if (t.mode === 'cobra') {
+    // el morro sube hasta pasar la vertical y vuelve; frena en seco y luego recupera
+    scripted = true;
+    const braking = mk < 0.55;
+    t.speed = THREE.MathUtils.damp(t.speed, f.speed * (braking ? 0.3 : 0.75), braking ? 3.5 : 1, dt);
+    t.vy = THREE.MathUtils.damp(t.vy, 0, 4, dt);
+    poseP = 1.65 * (mk < 0.3 ? smooth(mk / 0.3) : braking ? 1 : 1 - smooth((mk - 0.55) / 0.45));
+  } else if (t.mode === 'yoyo') {
+    // sube cortando hacia ti la primera mitad y cae por dentro de tu viraje en la segunda
+    const lead = (dist / 300) * sk;
+    wantYaw = Math.atan2(-(S.pos.x + S.vel.x * lead - gp.x), -(S.pos.z + S.vel.z * lead - gp.z));
+    wantY = mk < 0.5 ? gp.y + 60 : S.pos.y;
+    wantSpeed = f.speed * (mk < 0.5 ? 0.75 : 1.1);
+    turnK = mk < 0.5 ? 1.35 : 1.15;
   }
   // nunca contra el suelo ni fuera del mapa
   const ground = groundHeightAt(gp.x, gp.z, 4);
@@ -315,20 +468,29 @@ function fighterStep(t, dt, safe) {
   if (Math.abs(gp.x) > edge || Math.abs(gp.z) > edge) wantYaw = Math.atan2(gp.x, gp.z);
 
   const turnMax = f.turn * (0.7 + 0.3 * sk) * turnK;
-  const dYaw = Math.atan2(Math.sin(wantYaw - t.yaw), Math.cos(wantYaw - t.yaw));
-  const yawRate = THREE.MathUtils.clamp(dYaw * 2, -turnMax, turnMax);
-  t.yaw += yawRate * dt;
-  t.speed = THREE.MathUtils.damp(t.speed, wantSpeed, 0.8, dt);
-  t.vy = THREE.MathUtils.damp(t.vy, THREE.MathUtils.clamp((wantY - gp.y) * 0.8, -55, 55), 1.5, dt);
+  let yawRate = 0;
+  if (!scripted) {
+    const dYaw = Math.atan2(Math.sin(wantYaw - t.yaw), Math.cos(wantYaw - t.yaw));
+    yawRate = THREE.MathUtils.clamp(dYaw * 2, -turnMax, turnMax);
+    t.yaw += yawRate * dt;
+    t.speed = THREE.MathUtils.damp(t.speed, wantSpeed, 0.8, dt);
+    t.vy = THREE.MathUtils.damp(t.vy, THREE.MathUtils.clamp((wantY - gp.y) * 0.8, -55, 55), 1.5, dt);
+  }
+  // el picado en S tampoco baja de 40 m sobre el suelo: allí nivela
+  if (t.mode === 'split' && gp.y < ground + 40 && t.vy < 0) t.vy = THREE.MathUtils.damp(t.vy, 0, 4, dt);
   t.vx = -Math.sin(t.yaw) * t.speed;
   t.vz = -Math.cos(t.yaw) * t.speed;
-  gp.x += t.vx * dt;
+  // el tonel desplaza a la derecha (cos, −sin del rumbo) con slide > 0
+  gp.x += (t.vx + Math.cos(t.yaw) * slide) * dt;
   gp.y += t.vy * dt;
-  gp.z += t.vz * dt;
+  gp.z += (t.vz - Math.sin(t.yaw) * slide) * dt;
   if (gp.y < ground + 6) gp.y = ground + 6;
-  t.roll = THREE.MathUtils.damp(t.roll, (yawRate / turnMax) * 1.1, 3, dt); // alabeo hacia el lado del viraje
+  // alabeo hacia el lado del viraje, más el de la maniobra (tonel, picado en S) y su cabeceo (cobra…)
+  t.roll = THREE.MathUtils.damp(t.roll, scripted ? 0 : (yawRate / turnMax) * 1.1, 3, dt);
+  t.poseP = THREE.MathUtils.damp(t.poseP, poseP, 10, dt);
+  t.poseR = scripted || t.mode === 'tonel' ? poseR : THREE.MathUtils.damp(t.poseR, 0, 8, dt);
   t.group.rotation.set(0, t.yaw, 0);
-  t.body.rotation.set(Math.atan2(t.vy, t.speed), 0, t.roll, 'YXZ');
+  t.body.rotation.set(Math.atan2(t.vy, t.speed) + t.poseP, 0, t.roll + t.poseR, 'YXZ');
   // estela de los motores
   if (Math.random() < 0.5) {
     _p.set(0, 0, 4.6)
@@ -463,5 +625,37 @@ function trainingFighter() {
   const list = [kind];
   if (settings.train.bandits === 2)
     list.push(fixed ?? (kills < 3 ? 'su-27' : kills < 6 ? kind : FIGHTER_KINDS[(Math.random() * 3) | 0]));
-  return spawnFighters(list, DIST_K[settings.train.dist])[0];
+  // INICIO (tecla I): de frente (lejos, como en las misiones) o ya enganchados, a su cola o a la tuya
+  let start = settings.train.start;
+  if (start === 3) start = (Math.random() * 3) | 0;
+  return (start && spawnEngaged(list, start === 1)) || spawnFighters(list, DIST_K[settings.train.dist])[0];
+}
+// combate ya enganchado, a tu altura y a tu velocidad: offensive, delante de ti y de espaldas (a su
+// cola); si no, detrás y apuntándote (a tu cola). En pista, o si caería fuera del mapa o en el escudo
+// de la base, no: de frente
+function spawnEngaged(list, offensive) {
+  if (S.onGround) return null;
+  const lim = WORLD / 2 - 260,
+    d = offensive ? 300 + Math.random() * 120 : 600 + Math.random() * 150,
+    fx = -Math.sin(S.yaw),
+    fz = -Math.cos(S.yaw),
+    k = offensive ? 1 : -1,
+    x = S.pos.x + fx * d * k,
+    z = S.pos.z + fz * d * k;
+  if (Math.abs(x) > lim || Math.abs(z) > lim || Math.hypot(x - BASE.x, z - BASE.z) < BASE_SHIELD_R + 200) return null;
+  const site = nextSite++,
+    ground = groundHeightAt(x, z, 4),
+    alt = THREE.MathUtils.clamp(S.pos.y, ground + 60, 460);
+  let first = null;
+  list.forEach((kind, i) => {
+    // el segundo, 60 m a un lado
+    const s = (i - (list.length - 1) / 2) * 60;
+    const t = makeFighter((x + Math.cos(S.yaw) * s) * MX, z - Math.sin(S.yaw) * s, S.yaw, kind, alt);
+    Object.assign(t, { site, grp: 'fighters', home: t.group.position.clone() });
+    t.speed = THREE.MathUtils.clamp(S.speed, 50, t.fighter.speed);
+    first ??= t;
+  });
+  setPref(site);
+  flashMsg(offensive ? 'BANDIDO DELANTE · A SU COLA' : 'BANDIDO A TU COLA · ¡ROMPE!', C.red, 2.5);
+  return first;
 }
