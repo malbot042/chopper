@@ -147,9 +147,52 @@ function recordMission(id, aircraft, time, diff, stars = 1) {
 
 // ================================================================ RENDER, ESCENA, LUCES
 // → requirements.md §2 Plataforma y requisitos técnicos
-const renderer = new THREE.WebGLRenderer({
-  antialias: QUALITY[settings.quality].aa,
-  powerPreference: 'high-performance',
+// Aviso de fallo gráfico a pantalla completa, con botón para recargar. Se carga antes que i18n.js y debe
+// funcionar aunque falle todo lo demás: por eso lleva aquí sus textos en los dos idiomas.
+let gpuNoticeEl = null;
+function gpuNotice(es, en) {
+  const spanish = settings.lang ? settings.lang === 'es' : /^es\b/i.test(navigator.language || 'es');
+  gpuNoticeEl?.remove();
+  gpuNoticeEl = document.createElement('div');
+  gpuNoticeEl.id = 'gpuNotice';
+  const text = document.createElement('p');
+  text.textContent = spanish ? es : en;
+  const btn = document.createElement('button');
+  btn.textContent = spanish ? 'RECARGAR' : 'RELOAD';
+  btn.onclick = () => location.reload();
+  gpuNoticeEl.append(text, btn);
+  document.body.appendChild(gpuNoticeEl);
+}
+// Tras un fallo de la GPU el navegador puede bloquear WebGL en la página durante un par de minutos:
+// sin renderizador no hay juego, así que se avisa y se reintenta solo.
+const GPU_RETRY = 20; // s entre reintentos
+const renderer = (() => {
+  try {
+    return new THREE.WebGLRenderer({
+      antialias: QUALITY[settings.quality].aa,
+      powerPreference: 'high-performance',
+    });
+  } catch (err) {
+    gpuNotice(
+      `El navegador no deja usar los gráficos 3D (WebGL). Suele pasar tras un fallo de la tarjeta gráfica y se arregla solo en un par de minutos: se reintenta cada ${GPU_RETRY} s. Si sigue igual, reinicia el navegador y comprueba que la aceleración por hardware está activada.`,
+      `The browser is blocking 3D graphics (WebGL). This usually follows a graphics card failure and clears up in a couple of minutes: retrying every ${GPU_RETRY} s. If it persists, restart the browser and check that hardware acceleration is enabled.`,
+    );
+    setTimeout(() => location.reload(), GPU_RETRY * 1000);
+    throw err;
+  }
+})();
+// contexto perdido con el juego en marcha: pausa y aviso; three.js lo rehace todo si se recupera
+renderer.domElement.addEventListener('webglcontextlost', () => {
+  if (typeof openMenu === 'function' && !paused) openMenu('pause');
+  gpuNotice(
+    'Se han perdido los gráficos. Si no vuelven en unos segundos, recarga la página (la misión empieza de nuevo).',
+    'Graphics were lost. If they do not come back in a few seconds, reload the page (the mission restarts).',
+  );
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  gpuNoticeEl?.remove();
+  gpuNoticeEl = null;
+  needsRender = true;
 });
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;

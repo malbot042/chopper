@@ -26,7 +26,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 2. Plataforma y requisitos técnicos
 
-> Código: `js/boot.js`, `js/core.js` (`renderer`), `js/loop.js`
+> Código: `js/boot.js`, `js/core.js` (`gpuNoticeEl`), `js/loop.js`
 
 - **Motor:** three.js 0.180, incluido en `vendor/three.min.js` como script clásico (objeto global `THREE`). No depende de CDN.
 - **Scripts y arranque:**
@@ -43,6 +43,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Render (`core.js`):**
   - `WebGLRenderer` con sombras activadas y `powerPreference: 'high-performance'`.
   - El antialiasing depende de la calidad y solo cambia al recargar.
+  - Si no se puede crear el contexto WebGL (p. ej., Chrome lo bloquea un par de minutos tras un fallo de la GPU), aviso a pantalla completa (español o inglés) con botón RECARGAR y recarga automática cada 20 s.
+  - Si se pierde el contexto con el juego en marcha, se pausa y sale un aviso con el mismo botón, que se quita solo al recuperarse.
   - Cámara en perspectiva: 50° de campo de visión, plano cercano 0,5 m y plano lejano ajustado a cada vista.
   - Luz hemisférica, más una luz direccional (el sol) con sombras en un volumen de ±110 m. El sol sigue a la aeronave para que la sombra llegue siempre.
 - **Bucle principal (`loop.js`):**
