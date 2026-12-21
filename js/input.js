@@ -53,6 +53,7 @@ const ACTIONS = [
   ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro)'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa (Mayús: alejar)'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
+  ['cmd', 'KeyY', 'mision', 'Modo Mando: mapa de órdenes'],
   ['swap', 'KeyT', 'mision', 'Elegir otra aeronave o blindado (el que dejas vuelve solo a la base)'],
   ['train', 'KeyI', 'mision', 'Opciones del entrenamiento'],
 ].map(([id, code, group, label]) => ({ id, code, group, label }));
@@ -196,6 +197,7 @@ function press(code, shift = false) {
     if (code === 'Escape' || code === 'KeyO') closeMap(); // con la ventana del mapa abierta, solo se cierra
     return;
   }
+  if (cmdOpen) return cmdKey(code); // mapa de mando (command.js)
   if (code === 'Escape') {
     openMenu('pause');
     return;
@@ -205,7 +207,8 @@ function press(code, shift = false) {
 // las acciones de vuelo (también las usan los botones de la ventana del mapa)
 function act(code, shift = false) {
   const e = { code, shiftKey: shift };
-  if (e.code === 'KeyO') objOpen = !objOpen;
+  if (e.code === 'KeyO') openMap(); // ventana del mapa con la ficha de la misión (mapwin.js)
+  if (e.code === 'KeyY') openCmd(); // modo Mando: mapa de órdenes (command.js)
   // M acerca el minimapa un paso; Mayús + M lo aleja (los dos dan la vuelta: del más cerca al mapa entero y al revés)
   if (e.code === 'KeyM') mapZoomIdx = (mapZoomIdx + (e.shiftKey ? MAP_ZOOMS.length - 1 : 1)) % MAP_ZOOMS.length;
   if (e.code === 'KeyC') {

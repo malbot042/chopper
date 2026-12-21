@@ -314,8 +314,7 @@ table.keys td:first-child {
   color: #ffd76a;
 }
 body.at-title #panel,
-body.at-title #toast,
-body.at-title #objPanel {
+body.at-title #toast {
   display: none;
 }
 
@@ -474,28 +473,7 @@ body.touch:not(.at-title):not(.in-menu):not(.map-open) #mhud {
   letter-spacing: 0;
 }
 
-/* objetivos (tecla O) */
-#objPanel {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -54%);
-  width: min(780px, 94vw);
-  padding: 16px 20px;
-  display: none;
-  pointer-events: none;
-  font-size: 13px;
-  z-index: 15;
-  background: rgba(10, 14, 9, 0.9);
-  border: 1px solid rgba(255, 215, 106, 0.3);
-  border-radius: 10px;
-  text-shadow: 0 1px 2px #000;
-}
-#objPanel.show {
-  display: block;
-}
-
-/* ventana del mapa (tocando el minimapa): pantalla completa, el juego en pausa */
+/* ventana del mapa (tecla O o tocando el minimapa): pantalla completa, el juego en pausa */
 #mapWin {
   display: none;
   position: fixed;
@@ -511,8 +489,7 @@ body.map-open #mapWin {
 }
 body.map-open #touch,
 body.map-open #panel,
-body.map-open #toast,
-body.map-open #objPanel {
+body.map-open #toast {
   display: none !important;
 }
 #mapWin .mw-map {
@@ -602,11 +579,179 @@ body.map-open #objPanel {
     height: auto;
   }
 }
+
+/* mapa de mando (tecla Y, modo Mando): pantalla completa, el juego en pausa */
+#cmdWin {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #0b0f0a;
+  gap: 14px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+body.cmd-open #cmdWin {
+  display: flex;
+}
+body.cmd-open #touch,
+body.cmd-open #panel,
+body.cmd-open #toast {
+  display: none !important;
+}
+#cmdWin .mw-map {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#cmdWin canvas {
+  aspect-ratio: 1;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 8px;
+  touch-action: none;
+  cursor: pointer;
+}
+#cmdWin .mw-side {
+  flex: 0 0 min(300px, 40vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  font-size: 14px;
+}
+#cmdWin .mw-title {
+  color: #ffd76a;
+  font-weight: bold;
+  letter-spacing: 3px;
+  font-size: 15px;
+}
+#cmdWin .mw-obj div {
+  margin: 3px 0;
+  line-height: 1.3;
+}
+#cmdWin .mw-obj .ok {
+  color: #7ee07e;
+}
+#cmdWin .mw-obj .later {
+  opacity: 0.5;
+}
+#cmdWin .mw-obj b {
+  color: #ffd76a;
+}
+#cmdWin .mw-btns {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#cmdWin button {
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #ffd76a;
+  min-height: 44px;
+  border-radius: 8px;
+  background: rgba(255, 215, 106, 0.08);
+  border: 2px solid rgba(255, 215, 106, 0.45);
+  touch-action: manipulation;
+}
+#cmdWin button:disabled {
+  opacity: 0.3;
+}
+#cmdWin button.go {
+  grid-column: 1 / -1;
+  color: #0b0f0a;
+  background: #ffd76a;
+  font-weight: bold;
+  min-height: 52px;
+}
+@media (orientation: portrait) {
+  #cmdWin {
+    flex-direction: column;
+  }
+  #cmdWin .mw-side {
+    flex: 1 1 auto;
+  }
+  #cmdWin .mw-map {
+    flex: 0 0 auto;
+  }
+  #cmdWin canvas {
+    width: 100%;
+    height: auto;
+  }
+}
+#cmdWin .mw-side {
+  flex-basis: min(360px, 44vw);
+}
+#cmdWin .cw-card {
+  border: 2px solid rgba(127, 216, 255, 0.3);
+  border-radius: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #cfe9f5;
+}
+#cmdWin .cw-card b {
+  color: #7fd8ff;
+  letter-spacing: 1px;
+}
+#cmdWin .cw-card.you b {
+  color: #ffd76a;
+}
+#cmdWin .cw-card.sel {
+  border-color: #fff;
+  background: rgba(127, 216, 255, 0.12);
+}
+#cmdWin .cw-card.st-down {
+  opacity: 0.55;
+}
+#cmdWin .cw-ord {
+  color: #fff;
+}
+#cmdWin .cw-ord span {
+  opacity: 0.6;
+}
+#cmdWin .cw-bars {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#cmdWin .cw-bars i {
+  flex: 0 0 60px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #7ee07e var(--v), rgba(255, 255, 255, 0.15) var(--v));
+}
+#cmdWin .cw-bars i.low {
+  background: linear-gradient(90deg, #ff5a4a var(--v), rgba(255, 255, 255, 0.15) var(--v));
+}
+#cmdWin .cw-units {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#cmdWin .cw-hint {
+  color: #ffd76a;
+  font-size: 12px;
+  min-height: 2.6em;
+}
+#cmdWin button.on {
+  background: #7fd8ff;
+  color: #0b0f0a;
+  border-color: #7fd8ff;
+}
+
 #minimap {
   cursor: pointer;
   pointer-events: auto;
 }
-#objPanel canvas.mmap,
 #menu canvas.mmap {
   pointer-events: auto;
   cursor: pointer;
@@ -914,94 +1059,186 @@ body.touch .menu-hint {
 #menu[data-page='brief'] .brand {
   display: none;
 }
-#menu[data-page='brief'] .items {
-  flex-direction: row;
-}
-#menu[data-page='brief'] .item {
-  flex: 1;
-  justify-content: center;
-}
-
-/* ficha en táctil: como la ventana del mapa (mapa a pantalla completa a la izquierda; texto y botones a la derecha) */
-body.touch #menu[data-page='brief'] {
+/* ficha de la misión y ventana del mapa en partida: la misma vista, a pantalla completa (también en
+   escritorio). El mapa, lo más grande que cabe, a la izquierda; a la derecha, la ficha (texto y objetivos)
+   y los botones abajo. En vertical, el mapa arriba. */
+#menu[data-page='brief'] {
   padding: 0;
   place-items: stretch;
-  background: #0b0f0a;
+  background: radial-gradient(ellipse at 30% 40%, #141b12 0%, #0b0f0a 70%);
 }
-body.touch #menu[data-page='brief'] .menu-box {
+#menu[data-page='brief'] .menu-box {
   width: 100vw;
   height: 100vh;
   max-height: none;
   border: none;
   border-radius: 0;
-  background: #0b0f0a;
-  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
 }
-body.touch #menu[data-page='brief'] .menu-hint {
-  display: none;
-}
-body.touch #menu[data-page='brief'] #menuBody {
+#menu[data-page='brief'] #menuBody {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(320px, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: 10px 14px;
-  height: 100%;
+  gap: 14px 22px;
 }
-body.touch #menu[data-page='brief'] .brief {
+#menu[data-page='brief'] .brief {
   display: contents;
 }
-body.touch #menu[data-page='brief'] canvas.mmap {
+#menu[data-page='brief'] canvas.mmap,
+#mapWin canvas {
   grid-column: 1;
   grid-row: 1 / 3;
   height: 100%;
-  max-height: calc(100vh - 20px);
-  max-width: 60vw;
+  width: auto;
+  max-width: 64vw;
+  max-height: calc(100vh - 40px);
+  justify-self: end;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 215, 106, 0.25);
+  box-shadow:
+    0 0 0 6px rgba(0, 0, 0, 0.35),
+    0 12px 40px rgba(0, 0, 0, 0.6);
 }
-body.touch #menu[data-page='brief'] .btext {
+#menu[data-page='brief'] .btext,
+#mapWin .mw-obj {
   grid-column: 2;
   grid-row: 1;
   overflow-y: auto;
+  scrollbar-width: thin;
+  max-width: 560px;
+  padding: 16px 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid rgba(255, 215, 106, 0.6);
+  border-radius: 10px;
+  font-size: 14px;
+}
+#menu[data-page='brief'] .mname,
+#mapWin .mname {
+  font-size: 24px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+#menu[data-page='brief'] .mdesc,
+#mapWin .mdesc {
+  font-size: 12px;
+  margin-top: 4px;
+}
+#menu[data-page='brief'] .objhead,
+#mapWin .objhead {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+#mapWin {
+  background: radial-gradient(ellipse at 30% 40%, #141b12 0%, #0b0f0a 70%);
+}
+#mapWin .mw-title {
+  display: none; /* el nombre va en la ficha (.mname) */
+}
+#mapWin .mw-obj {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+body:not(.touch) #mapWin {
+  gap: 22px;
+  padding: 16px 20px 12px;
+}
+body:not(.touch) #mapWin .mw-side {
+  flex-basis: clamp(340px, 34vw, 560px);
+  font-size: 14px;
+}
+body:not(.touch) #mapWin .mw-btns {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+body:not(.touch) #mapWin .mw-map {
+  justify-content: flex-end;
+}
+#menu[data-page='brief'] .items {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  max-width: 596px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+#menu[data-page='brief'] .item {
+  min-height: 48px;
+  padding: 8px 12px;
   font-size: 13px;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+/* despegar con la recomendada (la primera): destacado */
+#menu[data-page='brief'] .item:first-child {
+  color: #0b0f0a;
+  background: #ffd76a;
+  border-color: #ffd76a;
+  font-weight: bold;
+}
+#menu[data-page='brief'] .item:first-child.focus {
+  box-shadow: 0 0 0 3px rgba(255, 215, 106, 0.45);
+}
+#menu[data-page='brief'] .menu-hint {
+  margin-top: 8px;
+  text-align: right;
+}
+body.touch #menu[data-page='brief'] .menu-box {
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+body.touch #menu[data-page='brief'] #menuBody {
+  gap: 10px 14px;
+}
+body.touch #menu[data-page='brief'] .btext,
+body.touch #mapWin .mw-obj {
+  font-size: 13px;
+  padding: 10px 12px;
+}
+body.touch #menu[data-page='brief'] .mname,
+body.touch #mapWin .mname {
+  font-size: 17px;
 }
 body.touch #menu[data-page='brief'] .bdesc {
   font-size: 12px;
 }
 body.touch #menu[data-page='brief'] .items {
-  grid-column: 2;
-  grid-row: 2;
-  margin: 0;
-  flex-direction: column;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
 body.touch #menu[data-page='brief'] .item {
   min-height: 44px;
   padding: 6px 10px;
-  font-size: 13px;
-}
-body.touch #menu[data-page='brief'] .item:first-child {
-  color: #0b0f0a;
-  background: #ffd76a;
-  font-weight: bold;
 }
 @media (orientation: portrait) {
-  body.touch #menu[data-page='brief'] #menuBody {
+  #menu[data-page='brief'] #menuBody {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
-  body.touch #menu[data-page='brief'] canvas.mmap {
+  #menu[data-page='brief'] canvas.mmap {
     grid-row: 1;
     width: 100%;
     height: auto;
     max-width: none;
+    justify-self: stretch;
   }
-  body.touch #menu[data-page='brief'] .btext {
+  #menu[data-page='brief'] .btext {
     grid-column: 1;
     grid-row: 2;
+    max-width: none;
   }
-  body.touch #menu[data-page='brief'] .items {
+  #menu[data-page='brief'] .items {
     grid-column: 1;
     grid-row: 3;
+    max-width: none;
   }
 }
 .menu-box {
@@ -1093,8 +1330,7 @@ body.crt #crt::after {
 }
 body.crt #panel,
 body.crt #toast,
-body.crt #menu,
-body.crt #objPanel {
+body.crt #menu {
   filter: drop-shadow(0 0 calc(var(--crt) * 4px) rgba(255, 215, 106, calc(var(--crt) * 0.55)));
 }
 @keyframes flicker {

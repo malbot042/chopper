@@ -78,8 +78,8 @@ const HELP = () =>
         [
           'Misión',
           'Mission',
-          `Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>${keyLabel('obj')}</b> para verlos.`,
-          `Complete the <b>primary</b> objectives to finish it; <b>secondary</b> ones add to your rating. Press <b>${keyLabel('obj')}</b> to see them.`,
+          `Cumple los objetivos <b>principales</b> para completarla; los <b>secundarios</b> suman. Pulsa <b>${keyLabel('obj')}</b> para verlos en el mapa (el juego se pausa; Esc u ${keyLabel('obj')} para volver).`,
+          `Complete the <b>primary</b> objectives to finish it; <b>secondary</b> ones add to your rating. Press <b>${keyLabel('obj')}</b> to see them on the map (the game pauses; Esc or ${keyLabel('obj')} to go back).`,
           false,
         ],
         [
@@ -122,6 +122,13 @@ const HELP = () =>
           'Joint support',
           `Todas las misiones son conjuntas: si pilotas el <b>Apache</b> te apoya un <b>A-10</b> y, si pilotas el <b>A-10</b>, un <b>Apache</b>. Además, si aparecen cazas <b>Sukhoi</b> o <b>helicópteros</b> enemigos, sale un <b>F-14</b> a por ellos, y se vuelve cuando el cielo queda despejado. Pilotando el F-14 no hay apoyo. En <b>difícil</b>, las otras dos están siempre en el aire, pilotes la que pilotes (también el F-14): el F-14 da protección aérea, el A-10 limpia el terreno y el Apache apoya a las tropas; cuando una vuelve a rearmarse, sale otra a relevarla. El apoyo despega de la base cuando estás en el aire y no te sigue: el A-10 y el Apache eligen sus propios objetivos por todo el frente, sin ir los dos a por el mismo, y dan preferencia a lo que amenaza a las tropas; el A-10 empieza por tanques, SAM y antiaéreos; el Apache, por helicópteros e infantería. El F-14 cubre la zona en que estás. Si marcas un <b>objetivo preferente</b> (mapa de la tecla <b>${keyLabel('obj')}</b>), va antes a por él, si puede atacarlo. Cada aeronave lleva 4 misiles: al gastarlos, o pasado un rato, vuelve a la base a rearmarse y sale otra vez. Con <b>${keyLabel('swap')}</b> puedes tomar los mandos de cualquiera de ellas donde esté. Es aparte de la pareja. Rombo azul «APOYO» en pantalla, punto azul en el minimapa.`,
           `Every mission is a joint one: fly the <b>Apache</b> and an <b>A-10</b> supports you; fly the <b>A-10</b> and an <b>Apache</b> does. Also, if enemy <b>Sukhoi</b> fighters or <b>helicopters</b> show up, an <b>F-14</b> takes off to go after them, and heads back once the sky is clear. When you fly the F-14 there is no support. On <b>hard</b>, the other two are always in the air whichever you fly (the F-14 included): the F-14 provides air cover, the A-10 clears the ground and the Apache supports the troops; when one goes back to rearm, another comes out to relieve it. Support takes off from base once you are airborne and does not follow you: the A-10 and the Apache pick their own targets all along the front, never both the same one, favoring whatever threatens the troops; the A-10 starts with tanks, SAMs and AA guns; the Apache, with helicopters and infantry. The F-14 covers the area you are in. If you mark a <b>priority target</b> (map on the <b>${keyLabel('obj')}</b> key), it goes for that first, if it can attack it. Each aircraft carries 4 missiles: once they are gone, or after a while, it flies back to base to rearm and comes out again. With <b>${keyLabel('swap')}</b> you can take the controls of any of them wherever it is. Support is separate from the wingman. Blue “SUPPORT” diamond on screen, blue dot on the minimap.`,
+          false,
+        ],
+        [
+          'Modo Mando',
+          'Command mode',
+          `Se activa en la ficha de la misión (<b>MODO MANDO</b>). El Apache, el A-10, el F-14, el M1A1 y el M2 están en juego a la vez: llevas uno y la IA los demás, cada uno con su orden (no hay pareja ni apoyo). Con <b>${keyLabel('swap')}</b> saltas a cualquiera donde esté y el que dejas sigue con su orden. <b>${keyLabel('cmd')}</b> (o MANDO en la ventana del mapa) abre el <b>mapa de mando</b>, con el juego en pausa: elige unidades tocando su ficha o su icono (o con 1–5) y toca el mapa: un enemigo, <b>ATACAR</b>; una unidad propia, <b>ESCOLTAR</b> (los aviones, <b>CUBRIR</b>); el terreno, <b>DEFENDER LA ZONA</b> (el F-14, patrulla aérea). ESCOLTAR, CUBRIR, ZONA e IR fijan qué hace el siguiente toque; MANTENER, LIBRE y BASE se dan al momento; GRUPO DE COMBATE (el M2 escolta al M1A1, el Apache cubre a los blindados, el A-10 a los tres y el F-14 da protección aérea) y TODOS LIBRES, a todas. Empiezan en grupo de combate. Cada unidad tiene blindaje, misiles y, las aeronaves, combustible: si le faltan o la dañan mucho, vuelve sola a rearmarse y sigue con su orden. El enemigo también les dispara: derribadas o destruidas, están de nuevo en la base al cabo de 60 s.`,
+          `Turn it on in the mission sheet (<b>COMMAND MODE</b>). The Apache, A-10, F-14, M1A1 and M2 are all in play at once: you drive one and the AI the rest, each with its order (no wingman or support). With <b>${keyLabel('swap')}</b> you jump into any of them where it is and the one you leave carries on with its order. <b>${keyLabel('cmd')}</b> (or COMMAND on the map window) opens the <b>command map</b>, with the game paused: pick units by tapping their card or icon (or 1–5) and tap the map: an enemy, <b>ATTACK</b>; a friendly unit, <b>ESCORT</b> (jets: <b>COVER</b>); the ground, <b>DEFEND THE AREA</b> (the F-14, air patrol). ESCORT, COVER, AREA and GO set what the next tap does; HOLD, FREE and BASE apply at once; BATTLE GROUP (the M2 escorts the M1A1, the Apache covers the armor, the A-10 all three and the F-14 provides air cover) and ALL FREE, to every unit. They start as a battle group. Each unit has armor, missiles and, aircraft, fuel: when short, or badly damaged, it goes back to rearm and then resumes its order. The enemy fires at them too: shot down or destroyed, they are back at base after 60 s.`,
           false,
         ],
         [
@@ -402,9 +409,7 @@ function pages() {
               tr('OBJETIVOS'),
               () => {
                 closeMenu();
-                if (isTouch())
-                  openMap(); // en táctil, la ventana del mapa
-                else objOpen = true;
+                openMap(); // la ventana del mapa, con la ficha (mapwin.js)
               },
             ],
             ...(MISSION?.training ? [[tr('OPCIONES DEL ENTRENAMIENTO'), () => go('train')]] : []),
@@ -464,12 +469,10 @@ function pages() {
       html: briefHtml(briefMission, menuAircraft, false),
       after: () => {
         const cv = menuBody.querySelector('canvas');
-        // en táctil, el lienzo a su tamaño en pantalla: los rótulos del mapa no se encogen
-        if (isTouch()) {
-          const r = cv.getBoundingClientRect(),
-            s = Math.round(Math.min(r.width, r.height) * Math.min(devicePixelRatio, 1.5));
-          if (s > 0) cv.width = cv.height = s;
-        }
+        // el lienzo a su tamaño en pantalla: nítido y con los rótulos del mapa sin encoger
+        const r = cv.getBoundingClientRect(),
+          s = Math.round(Math.min(r.width, r.height) * Math.min(devicePixelRatio, 1.5));
+        if (s > 0) cv.width = cv.height = s;
         drawMissionMap(cv, briefMission, menuAircraft, false);
       },
       items: [
@@ -484,6 +487,16 @@ function pages() {
             settings.wing = (settings.wing + 1) % WING_MODES.length;
             saveSettings();
             go('brief', aircraftOf(briefMission).length);
+          },
+        ],
+        // → requirements.md §8.6 Modo Mando
+        // modo Mando (command.js): las cinco unidades a la vez, con órdenes desde el mapa de mando (Y)
+        [
+          `${tr('MODO MANDO')} <span class="val">${tr(settings.cmd ? 'SÍ' : 'NO')}</span>`,
+          () => {
+            settings.cmd = settings.cmd ? 0 : 1;
+            saveSettings();
+            go('brief', aircraftOf(briefMission).length + 1);
           },
         ],
         [tr('VOLVER'), backFromBrief],
@@ -630,13 +643,15 @@ function pages() {
                 ? GROUND
                   ? 'EN MARCHA'
                   : 'EN VUELO'
-                : supportsUp().some(u => u.type === a)
-                  ? 'EN APOYO'
-                  : fleet[a]?.where === 'rtb' || ferries.some(f => f.type === a)
-                    ? 'VOLVIENDO A LA BASE'
-                    : rec
-                      ? 'RECOMENDADO'
-                      : 'EN LA BASE';
+                : CMD
+                  ? cmdTag(a) // modo Mando: su orden o su estado (command.js)
+                  : supportsUp().some(u => u.type === a)
+                    ? 'EN APOYO'
+                    : fleet[a]?.where === 'rtb' || ferries.some(f => f.type === a)
+                      ? 'VOLVIENDO A LA BASE'
+                      : rec
+                        ? 'RECOMENDADO'
+                        : 'EN LA BASE';
           return [
             `${AIRCRAFT_INFO[a].name} <span class="val">${tr(tag)}${a !== AIRCRAFT && rec && tag !== 'RECOMENDADO' ? ` · ${tr('RECOMENDADO')}` : ''}</span>`,
             a === AIRCRAFT
@@ -649,7 +664,7 @@ function pages() {
         }),
         [tr('CONTINUAR'), closeMenu],
       ],
-      html: `<p class="bdesc">${tr('La que dejas vuelve sola a la base, donde se repara, se rearma y reposta. Si la retomas antes, sigue donde esté.')}</p>`,
+      html: `<p class="bdesc">${tr(CMD ? 'Modo Mando: la tomas donde esté y la que dejas sigue con su orden.' : 'La que dejas vuelve sola a la base, donde se repara, se rearma y reposta. Si la retomas antes, sigue donde esté.')}</p>`,
     },
     // ayuda: índice por columnas (MISIONES, VUELO, COMBATE, ENTORNO); cada tema, su página
     help: {

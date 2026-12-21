@@ -41,19 +41,21 @@ const SUP_MSLS = 4, // misiles por salida
   SUP_CLEAR = 8; // s sin ellas hasta que se vuelve
 const SUP_COL = '#7fd8ff';
 let supSaidT = -1e9;
-const supports = (MISSION?.joint ? FLEET.filter(a => a !== AIRCRAFT && !GROUND_TYPES.includes(a)) : []).map(type =>
-  Object.assign(wingUnit(type), {
-    air: type === 'f14', // solo sale contra aeronaves enemigas
-    pos: new THREE.Vector3(BASE.x, BASE_Y, BASE.z),
-    models: [], // los suyos: el que vuela y los que vuelven a la base
-    flown: false, // ya ha salido alguna vez
-    takeoff: false,
-    wait: 5, // cuenta atrás en la base hasta la próxima salida
-    time: 0,
-    alarm: 0, // s seguidos con aeronaves enemigas (en la base) o sin ellas (en vuelo)
-    site: null, // el último grupo que ha anunciado
-    mark: makeWingMark('supMark-' + type),
-  }),
+// (en el modo Mando no hay apoyo: las otras unidades las llevan sus órdenes, command.js)
+const supports = (MISSION?.joint && !CMD ? FLEET.filter(a => a !== AIRCRAFT && !GROUND_TYPES.includes(a)) : []).map(
+  type =>
+    Object.assign(wingUnit(type), {
+      air: type === 'f14', // solo sale contra aeronaves enemigas
+      pos: new THREE.Vector3(BASE.x, BASE_Y, BASE.z),
+      models: [], // los suyos: el que vuela y los que vuelven a la base
+      flown: false, // ya ha salido alguna vez
+      takeoff: false,
+      wait: 5, // cuenta atrás en la base hasta la próxima salida
+      time: 0,
+      alarm: 0, // s seguidos con aeronaves enemigas (en la base) o sin ellas (en vuelo)
+      site: null, // el último grupo que ha anunciado
+      mark: makeWingMark('supMark-' + type),
+    }),
 );
 // las que apoyan ahora (la dificultad se puede cambiar en vuelo)
 const supActive = u => !!D().trio || SUPPORT_OF[AIRCRAFT].includes(u.type);

@@ -108,9 +108,6 @@ function relayMsg() {
   return `FASE ${phaseReached + 1} · RECOMENDADO EL ${AC_SHORT[a]} · ${keyLabel('swap')} CAMBIA`;
 }
 
-const objPanel = $('objPanel');
-let objOpen = false,
-  objT = 0;
 // misión conjunta (support.js): en la ficha, quién apoya a quién; en partida, qué hace tu apoyo
 function jointHtml(m, live) {
   if (!m.joint || (live && !supportsNow().length)) return '';
@@ -123,8 +120,12 @@ function jointHtml(m, live) {
       );
   return `<p class="bdesc">${txt}</p>`;
 }
-// ficha de misión (menú y tecla O): texto, objetivos y mapa. live = en partida, con el estado real
+// ficha de misión (menú) y ventana del mapa en partida (tecla O, mapwin.js): la misma vista, el mapa y
+// la ficha (texto y objetivos). live = en partida, con el estado real
 function briefHtml(m, a, live) {
+  return `<div class="brief"><div class="btext">${briefText(m, a, live)}</div><canvas class="mmap" width="640" height="640"></canvas></div>`;
+}
+function briefText(m, a, live) {
   const sc = SCENARIOS[m.scenario],
     objs = objectivesOf(m, a);
   const row = o => {
@@ -183,8 +184,7 @@ function briefHtml(m, a, live) {
         .map(x => AIRCRAFT_INFO[x].short)
         .join(' / ');
   const who = m.phases ? `${tr('COORDINADA · ')}${ac}` : ac;
-  return `<div class="brief"><div class="btext">
-  <div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)} · ${who}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
+  return `<div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)} · ${who}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
   <p class="bdesc">${tr(m.desc)}</p>
   ${jointHtml(m, live)}
   ${primaries}
@@ -192,8 +192,7 @@ function briefHtml(m, a, live) {
     .filter(o => !o.primary)
     .map(row)
     .join('')}
-  <div class="legend"><i style="background:#ff5a4a"></i>${tr('principal')} <i style="background:#ffb84a"></i>${tr('secundario')} ${objectivesOf(m).some(o => o.rescue) ? `<i style="background:#6fe3ff"></i>${tr('rehenes')} <i style="background:#e8f4ff"></i>UH-60 ` : ''}<i style="background:#8fe07a"></i>${tr(objectivesOf(m).some(o => o.landing) ? 'propios' : 'base')}</div>
-</div><canvas class="mmap" width="640" height="640"></canvas></div>`;
+  <div class="legend"><i style="background:#ff5a4a"></i>${tr('principal')} <i style="background:#ffb84a"></i>${tr('secundario')} ${objectivesOf(m).some(o => o.rescue) ? `<i style="background:#6fe3ff"></i>${tr('rehenes')} <i style="background:#e8f4ff"></i>UH-60 ` : ''}<i style="background:#8fe07a"></i>${tr(objectivesOf(m).some(o => o.landing) ? 'propios' : 'base')}</div>`;
 }
 // despliegue que enseña la ficha del menú: el de la semilla con la que se despegará
 let briefSeed = 1,
@@ -444,9 +443,10 @@ function drawMissionMap(cv, m, a, live) {
     g.fillText('UH-60', px(bh.pos.x), pz(bh.pos.z) - 10);
   }
   if (live)
-    for (const f of [...ferries, ...supportsUp()]) {
-      // aeronaves que vuelven solas a la base (ferry.js) y, en azul, el apoyo (support.js)
-      g.fillStyle = supports.includes(f) ? SUP_COL : '#ffd76a';
+    for (const f of [...ferries, ...supportsUp(), ...cmdUp()]) {
+      // aeronaves que vuelven solas a la base (ferry.js) y, en azul, el apoyo (support.js) y las unidades
+      // del modo Mando (command.js)
+      g.fillStyle = supports.includes(f) || squad.includes(f) ? SUP_COL : '#ffd76a';
       g.strokeStyle = '#000';
       g.lineWidth = 2;
       g.beginPath();
@@ -579,32 +579,8 @@ menuBody.addEventListener('pointerdown', e => {
   beep(880, 0.06, 'triangle', 0.04, 1100);
   drawMissionMap(cv, briefMission, menuAircraft, false);
 });
-objPanel.addEventListener('pointerdown', e => {
-  const cv = e.target.closest('canvas.mmap');
-  if (!cv || !MISSION) return;
-  const r = cv.getBoundingClientRect(),
-    x = ((e.clientX - r.left) * cv.width) / r.width,
-    y = ((e.clientY - r.top) * cv.height) / r.height;
-  let best = null,
-    bestD = 26;
-  for (const h of mapHits) {
-    const d = Math.hypot(h.x - x, h.y - y);
-    if (d < bestD) ((bestD = d), (best = h));
-  }
-  if (best) {
-    setPref(best.site);
-    objT = 0;
-  }
-});
 
 let briefMission = null;
-function drawObjectives(dt) {
-  objPanel.classList.toggle('show', objOpen && !!MISSION && !menuMode);
-  if (!objOpen || !MISSION || (objT -= dt) > 0) return;
-  objT = 0.25;
-  objPanel.innerHTML = briefHtml(MISSION, AIRCRAFT, true) + '<div class="menu-hint">O cerrar</div>';
-  drawMissionMap(objPanel.querySelector('canvas'), MISSION, AIRCRAFT, true);
-}
 let newRecord = false,
   rating = null;
 // → requirements.md §9.6 Valoración y progreso
@@ -701,9 +677,17 @@ const SWAP_FADE = 0.6,
 const fadeEl = $('fade');
 function swapAircraft(to) {
   if (!canSwap() || to === AIRCRAFT || !SWAP_ORDER.includes(to)) return;
+  // modo Mando (command.js): no la que está destruida; la que dejas sigue con su orden
+  if (!cmdCanTake(to)) return flashMsg(`${AC_SHORT[to]} EN REPARACIÓN`, C.yel, 2);
   swapping = true;
   swapTo = to;
-  const text = `RELEVO EN ${AC_SHORT[to]}${atBase ? '' : ` · EL ${AC_SHORT[AIRCRAFT]} VUELVE A LA BASE`}`;
+  const text = `RELEVO EN ${AC_SHORT[to]}${
+    atBase
+      ? ''
+      : CMD
+        ? ` · EL ${AC_SHORT[AIRCRAFT]} SIGUE CON SU ORDEN`
+        : ` · EL ${AC_SHORT[AIRCRAFT]} VUELVE A LA BASE`
+  }`;
   flashMsg(text, C.yel, 1.9); // < 2 s: sin radio, se dice abajo y como urgente
   const u = radio(text, true);
   fadeEl.classList.add('on');
@@ -742,8 +726,12 @@ function handOver() {
   const fl = { ...fleet, [AIRCRAFT]: left };
   for (const f of ferries) fl[f.type] = ferryState(f);
   for (const u of supportsUp()) fl[u.type] = supportState(u); // el apoyo (support.js): si la eliges, la tomas donde está
+  // modo Mando (command.js): todas las unidades, con sus órdenes; la que tomas, donde esté
+  const cmd = CMD ? cmdState() : null;
+  if (cmd) cmdFleet(fl, cmd, swapTo);
   const state = {
     fleet: fl,
+    cmd,
     left: AIRCRAFT,
     // Black Hawk: dónde está y qué hace, con los rehenes que lleva a bordo (por su índice en targets)
     bh: {
@@ -899,6 +887,7 @@ function handOver() {
       S.fuel = f.fuel ?? 1;
       resetDamage();
       if (f.ammo) Object.assign(ammo, f.ammo);
+      if (f.ammoFrac != null) cmdAmmo(f.ammoFrac); // la que estaba en misión en el modo Mando (command.js)
       if (PLANE) {
         S.onGround = f.phase === 'roll';
         S.speed = S.onGround ? f.speed : Math.max(f.speed, P.minSpeed);
@@ -915,6 +904,7 @@ function handOver() {
       camPos.set(S.pos.x + Math.sin(S.yaw) * 30, S.pos.y + 25, S.pos.z + Math.cos(S.yaw) * 30);
       camLook.copy(S.pos);
     }
+    if (CMD && st.cmd) cmdRestore(st.cmd); // modo Mando: cada unidad como estaba, con su orden
   }
 }
 // objetivo preferente elegido en la ficha antes de despegar (#p=)

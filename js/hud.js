@@ -533,7 +533,7 @@ function drawMinimap() {
     ctx.stroke();
   }
   // la pareja (wingman.js) y el apoyo (support.js): puntos azules
-  for (const wp of [wingMarkPos(), ...supportsUp().map(u => u.pos)]) {
+  for (const wp of [wingMarkPos(), ...supportsUp().map(u => u.pos), ...cmdUp().map(u => u.pos)]) {
     if (!wp) continue;
     const [x, y] = toMM(wp.x, wp.z);
     if (x > -4 && y > -4 && x < MM + 4 && y < MM + 4) {

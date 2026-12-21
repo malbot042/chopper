@@ -4,11 +4,13 @@
 
 // ================================================================ VENTANA DEL MAPA
 // → requirements.md §13.4 Otros elementos
-// Se abre tocando el minimapa (en el móvil, la línea de datos) y pone el juego en pausa. Ocupa toda la pantalla: el mapa de la misión,
-// lo más grande que cabe y con letra legible (el lienzo se dibuja a su tamaño real en pantalla, así
-// los rótulos no se encogen), una lista corta de objetivos y los botones que en vuelo sobrarían:
-// cambiar de arma, cambiar de aeronave (T), cámara, zoom, cámara térmica y pausa (menú). Tocar un complejo del mapa
-// lo marca como objetivo preferente. SEGUIR (o Esc) vuelve al vuelo.
+// Se abre con O (u OBJETIVOS en la pausa) o tocando el minimapa (en el móvil, la línea de datos) y pone el
+// juego en pausa. Es la misma vista que la ficha de la misión, en todos los dispositivos: a pantalla
+// completa, el mapa de la misión lo más grande que cabe y con letra legible (el lienzo se dibuja a su
+// tamaño real en pantalla, así los rótulos no se encogen) y, al lado, la ficha con el estado real
+// (briefText, objectives.js) y los botones que en vuelo sobrarían: cambiar de arma, cambiar de aeronave
+// (T), cámara, zoom, cámara térmica y pausa (menú). Tocar un complejo del mapa lo marca como objetivo
+// preferente. SEGUIR (o Esc u O) vuelve al juego.
 const mapWin = document.getElementById('mapWin'),
   mwCanvas = mapWin.querySelector('canvas'),
   mwObj = mapWin.querySelector('.mw-obj'),
@@ -24,17 +26,10 @@ function drawMapWin() {
   sizeMapCanvas();
   drawMissionMap(mwCanvas, MISSION, AIRCRAFT, true);
   mwTitle.textContent = tr(MISSION.name).toUpperCase();
-  const ph = phaseNow();
-  mwObj.innerHTML = objectivesOf(MISSION)
-    .filter(o => o.primary || objectiveStatus(o).total)
-    .map(o => {
-      const st = objectiveStatus(o),
-        cur = !MISSION.phases || !o.phase || o.phase === ph + 1;
-      return `<div class="${st.done ? 'ok' : cur ? '' : 'later'}">${st.done ? '✓' : o.primary ? '■' : '□'} ${tr(o.label)}${
-        st.total > 1 ? ` <b>${st.count}/${st.total}</b>` : ''
-      }</div>`;
-    })
-    .join('');
+  // la misma ficha que antes de despegar, con el estado real (objectives.js)
+  const sc = mwObj.scrollTop;
+  mwObj.innerHTML = briefText(MISSION, AIRCRAFT, true);
+  mwObj.scrollTop = sc;
   mapWin.querySelector('[data-mw="Tab"]').textContent = `${tr('ARMA')} · ${weaponShort()}`;
   const tBtn = mapWin.querySelector('[data-mw="KeyT"]');
   tBtn.disabled = !canSwap();
@@ -47,6 +42,8 @@ function drawMapWin() {
   const sightBtn = mapWin.querySelector('[data-mw="KeyB"]');
   sightBtn.hidden = !GROUND;
   sightBtn.textContent = `${tr('MIRA')} · ${tr(gunner.on ? 'SÍ' : 'NO')}`;
+  mapWin.querySelector('[data-mw="KeyY"]').hidden = !CMD; // modo Mando (command.js)
+  mapWin.querySelector('[data-mw="KeyY"]').textContent = tr('MANDO');
   mapWin.querySelector('[data-mw="KeyV"]').textContent = `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`;
   mapWin.querySelector('[data-mw="KeyN"]').textContent = `NVG · ${tr(flir.nvg ? 'SÍ' : 'NO')}`;
   mapWin.querySelector('[data-mw="KeyH"]').textContent = `${tr('LUCES')} · ${tr(acLights.on ? 'SÍ' : 'NO')}`;
@@ -85,6 +82,11 @@ for (const b of mapWin.querySelectorAll('[data-mw]'))
     if (code === 'Escape') {
       closeMap();
       openMenu('pause');
+      return;
+    }
+    if (code === 'KeyY') {
+      closeMap();
+      openCmd();
       return;
     }
     if (code === 'KeyT') {

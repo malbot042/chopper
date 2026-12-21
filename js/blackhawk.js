@@ -347,7 +347,7 @@ const bhMarkLabel = bhMark.querySelector('span'),
   bhMarkBar = bhMark.querySelector('u'),
   _bhm = new THREE.Vector3();
 function updateBhMark() {
-  const show = bh.alive && bh.state !== 'base' && !objOpen && !S.dead;
+  const show = bh.alive && bh.state !== 'base' && !S.dead;
   bhMark.style.display = show ? 'block' : 'none';
   if (!show) return;
   placeMark(bhMark, _bhm.copy(bh.pos).setY(bh.pos.y + 6));

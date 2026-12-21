@@ -325,6 +325,10 @@ const GROUND = GROUND_TYPES.includes(AIRCRAFT); // blindado: va por tierra, con 
 const PLANE = AIRCRAFT === 'a10' || AIRCRAFT === 'f14'; // avión (A-10 o F-14): despega de la pista y siempre avanza
 const F14 = AIRCRAFT === 'f14'; // caza: combate aéreo (ver fighters.js)
 const MISSION = MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
+// → requirements.md §8.6 Modo Mando
+// modo Mando (command.js): se elige en la ficha de la misión; ni en el entrenamiento ni en el vuelo libre
+settings.cmd = settings.cmd ? 1 : 0;
+const CMD = !!MISSION && !MISSION.training && !MISSION.free && settings.cmd === 1;
 const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
   MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste
 // objetivos que cuentan para una aeronave (hoy, todos: el rescate lo hace el Black Hawk aliado)

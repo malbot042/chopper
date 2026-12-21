@@ -34,16 +34,32 @@
   <button data-hold="Space" class="fire">FUEGO</button>
 </div>
 <div id="hit"></div>
-<div id="objPanel"></div>
 <div id="mapWin">
   <div class="mw-map"><canvas class="mmap"></canvas></div>
   <div class="mw-side">
     <div class="mw-title"></div>
     <div class="mw-obj"></div>
     <div class="mw-btns">
-      <button data-mw="Tab">ARMA</button><button data-mw="KeyT">T</button><button data-mw="KeyC">CÁMARA</button><button data-mw="KeyZ">ZOOM</button><button data-mw="KeyB" hidden>MIRA</button>
+      <button data-mw="Tab">ARMA</button><button data-mw="KeyT">T</button><button data-mw="KeyC">CÁMARA</button><button data-mw="KeyZ">ZOOM</button><button data-mw="KeyB" hidden>MIRA</button><button data-mw="KeyY" hidden>MANDO</button>
       <button data-mw="KeyV">FLIR</button><button data-mw="KeyN">NVG</button><button data-mw="KeyH">LUCES</button><button data-mw="Escape">PAUSA</button>
       <button data-mw="close" class="go">SEGUIR</button>
+    </div>
+  </div>
+</div>
+<!-- → requirements.md §8.6 Modo Mando -->
+<div id="cmdWin">
+  <div class="mw-map"><canvas class="mmap"></canvas></div>
+  <div class="mw-side">
+    <div class="mw-title">MANDO</div>
+    <div class="cw-units"></div>
+    <div class="cw-hint"></div>
+    <div class="mw-btns">
+      <button data-cw="escolta">ESCOLTAR</button><button data-cw="cubrir">CUBRIR</button>
+      <button data-cw="zona">ZONA</button><button data-cw="ir">IR</button>
+      <button data-cw="mantener">MANTENER</button><button data-cw="libre">LIBRE</button>
+      <button data-cw="base">BASE</button><button data-cw="take">TOMAR EL MANDO</button>
+      <button data-cw="grupo">GRUPO DE COMBATE</button><button data-cw="libres">TODOS LIBRES</button>
+      <button data-cw="close" class="go">SEGUIR</button>
     </div>
   </div>
 </div>
@@ -82,6 +98,7 @@
 <script src="js/ferry.js"></script>
 <script src="js/wingman.js"></script>
 <script src="js/support.js"></script>
+<script src="js/command.js"></script>
 <script src="js/camera.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/cockpit.js"></script>

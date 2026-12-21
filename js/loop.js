@@ -33,7 +33,6 @@ renderer.setAnimationLoop(() => {
   freeStep(dt);
   wavesStep(dt);
   autoQualityStep(dt);
-  drawObjectives(dt);
   acc += dt;
   while (acc >= STEP) {
     step(STEP);
@@ -48,6 +47,7 @@ renderer.setAnimationLoop(() => {
     ferryStep(STEP);
     wingStep(STEP);
     supportStep(STEP);
+    cmdStep(STEP);
     eventsStep(STEP);
     civiliansStep(STEP);
     acc -= STEP;
@@ -106,6 +106,7 @@ renderer.setAnimationLoop(() => {
   updateBhMark();
   updateWingMark();
   updateSupMark();
+  updateCmdMarks();
   renderFrame();
   renderTgp();
 });

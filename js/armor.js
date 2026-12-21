@@ -467,6 +467,7 @@ function groundCell(x, z, r = 1.7, self = null) {
       Math.hypot(t.group.position.x - x, t.group.position.z - z) < t.r + r - 0.3
     )
       return 'block';
+  if (CMD && cmdBlocks(x, z, r, self)) return 'block'; // los blindados del modo Mando (command.js)
   return o?.tree ? 'tree' : null;
 }
 // rumbo de la torreta respecto al casco (−π…π; positivo, a la izquierda)
@@ -796,7 +797,7 @@ function driveToward(u, gx, gz, sp, dt, turn = 0.9) {
     const h = base + k,
       tx = u.pos.x - Math.sin(h) * 6,
       tz = u.pos.z - Math.cos(h) * 6;
-    if (groundCell(tx, tz, 1.8) === 'block' || groundWater(u.pos.x - Math.sin(h) * 2, u.pos.z - Math.cos(h) * 2))
+    if (groundCell(tx, tz, 1.8, u) === 'block' || groundWater(u.pos.x - Math.sin(h) * 2, u.pos.z - Math.cos(h) * 2))
       continue;
     u.yaw = angleTo(u.yaw, h, turn * dt);
     // avanza en la dirección del casco (si aún no está encarado, despacio)
