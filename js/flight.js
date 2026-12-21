@@ -56,11 +56,11 @@ const S = {
   crash: 0,
   fuel: 1, // combustible, 0–1 (fuelStep)
   throttle: null, // aviones: palanca de gases, 0–1 (null: la que mantiene la velocidad actual; stepPlane)
-  // blindados (armor.js): rumbo de la torreta en el mundo, elevación del cañón y su ajuste, retroceso,
+  // blindados (armor.js): rumbo de la torreta en el mundo, elevación del cañón y de la línea de mira, retroceso,
   // lanzador del TOW (arriba 0–1, misiles listos y recarga)
   tyaw: 0,
   gunEl: 0,
-  elevTrim: 0,
+  losEl: 0,
   recoil: 0,
   towUp: 0,
   towMag: 2,

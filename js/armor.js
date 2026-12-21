@@ -439,11 +439,12 @@ if (GROUND) {
 // ---- Conducción ----
 // → requirements.md §5.6 Blindados (conducción)
 // W/S acelera o frena y da marcha atrás, A/D gira el casco (cadenas: gira también parado), Q/E gira la
-// torreta (estabilizada: mantiene su rumbo aunque gire el casco), R/F sube o baja el cañón y L centra la
-// torreta y quita el ajuste de elevación. Con el mando, el stick derecho gira la torreta y eleva el
-// cañón; en táctil la torreta sigue sola al blanco de la cámara y la barra eleva el cañón.
-// Choques: edificios, muros, cajas, vehículos y el agua (el río solo por el puente; en el Pacífico, el
-// mar) lo paran; los árboles los derriba a su paso, frenando. Los lagos helados se cruzan.
+// torreta (estabilizada: mantiene su rumbo aunque gire el casco), R/F suben o bajan la línea de mira y L
+// centra la torreta y pone la mira horizontal (la puntería, §6.4). Con el mando, el stick derecho mueve
+// torreta y mira; en táctil la torreta y la mira siguen solas al blanco de la cámara y la barra sube o
+// baja la mira.
+// Choques: edificios, muros, cajas, rocas (coberturas, terrain.js), vehículos y el agua (el río solo por
+// el puente; en el Pacífico, el mar) lo paran; los árboles los derriba a su paso, frenando. Los lagos helados se cruzan.
 let groundSlow = 0, // frenado al atravesar vegetación (0–1)
   bumpT = 0,
   crushT = 0;
@@ -472,11 +473,15 @@ function groundCell(x, z, r = 1.7, self = null) {
 const turretRel = () => THREE.MathUtils.euclideanModulo(S.tyaw - S.yaw + Math.PI, Math.PI * 2) - Math.PI;
 function stepGround(dt) {
   let thr = axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
-  const turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn),
-    trav = axis((held('KeyQ') ? 1 : 0) - (held('KeyE') ? 1 : 0), -analog.side),
-    elev = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.lift);
-  // control manual: el avance se conserva al soltar (como un control de crucero)
-  const man = manualMode();
+  const turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
+  // puntería (§6.4): arranque fino de las teclas, curva del mando, Mayús y la mira ampliada
+  const aimK = (held('ShiftLeft', 'ShiftRight') ? AIM_FINE : 1) * (gunner.on ? 2 / GUNNER_MAGS[gunner.mag] : 1),
+    trav = aimAxis('trav', (held('KeyQ') ? 1 : 0) - (held('KeyE') ? 1 : 0), -analog.side, dt) * aimK,
+    elev =
+      aimAxis('elev', (held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.lift, dt) * aimK;
+  // control manual: el avance se conserva al soltar (como un control de crucero). En los blindados Mayús
+  // es la puntería fina: el control manual, con Bloq Mayús o la opción
+  const man = !isTouch() && (settings.attHold || capsOn);
   if (man && !manualOn) HH.thr = THREE.MathUtils.clamp(S.speed / P.maxSpeed, -1, 1);
   else if (!man && manualOn) HH.thr = 0;
   manualOn = man;
@@ -488,8 +493,8 @@ function stepGround(dt) {
   throttleIn = thr;
   const lv = held('KeyL');
   if (lv && !levelPrev) {
-    leveling = true; // centra la torreta
-    S.elevTrim = 0;
+    leveling = true; // centra la torreta y pone la mira horizontal
+    S.losEl = 0;
     HH.thr = 0;
     flashMsg('TORRETA AL FRENTE', C.grn, 1);
   }
@@ -551,19 +556,22 @@ function stepGround(dt) {
 
   // torreta estabilizada: Q/E la giran; en táctil sigue sola al blanco de la cámara; L la centra
   if (trav) leveling = false;
+  const touchT = isTouch() && tgp.t?.alive ? tgp.t : null;
   if (leveling) {
     S.tyaw = angleTo(S.tyaw, S.yaw, P.turretRate * 1.5 * dt);
     if (Math.abs(turretRel()) < 0.01) leveling = false;
   } else if (isTouch() && !trav) {
-    const t = tgp.t?.alive ? tgp.t : null;
-    const goal = t ? Math.atan2(-(t.group.position.x - S.pos.x), -(t.group.position.z - S.pos.z)) : S.yaw;
+    const goal = touchT
+      ? Math.atan2(-(touchT.group.position.x - S.pos.x), -(touchT.group.position.z - S.pos.z))
+      : S.yaw;
     S.tyaw = angleTo(S.tyaw, angleDiff(goal, S.yaw) < 1.4 ? goal : S.yaw, P.turretRate * dt);
   } else S.tyaw += trav * P.turretRate * dt;
   S.tyaw = THREE.MathUtils.euclideanModulo(S.tyaw + Math.PI, Math.PI * 2) - Math.PI;
-  // elevación: la de la computadora de tiro (fireControl) más el ajuste con R/F
-  S.elevTrim = THREE.MathUtils.clamp(S.elevTrim + elev * 0.25 * dt, P.elevMin, P.elevMax);
-  fireControl(dt);
-  const elWant = THREE.MathUtils.clamp((fcs.t ? fcs.el : 0) + S.elevTrim, P.elevMin, P.elevMax);
+  // línea de mira: R/F (en táctil, al centro del blanco de la cámara, que además se mide solo)
+  if (touchT && !elev) touchAim(touchT, dt);
+  S.losEl = THREE.MathUtils.clamp(S.losEl + elev * AIM_ELEV_RATE * dt, P.elevMin, P.elevMax);
+  // el cañón: la mira más la elevación que pide la distancia medida (computadora de tiro)
+  const elWant = THREE.MathUtils.clamp(S.losEl + superElevation(), P.elevMin, P.elevMax);
   S.gunEl += THREE.MathUtils.clamp(elWant - S.gunEl, -0.5 * dt, 0.5 * dt);
   // la dirección de tiro (fwd, right) es la de la torreta: la usan las armas, el fijado y la cámara del blanco
   fwd.set(-Math.sin(S.tyaw), 0, -Math.cos(S.tyaw));
@@ -587,43 +595,110 @@ function stepGround(dt) {
   S.crash = Math.max(0, S.crash - dt);
 }
 
-// ---- Computadora de tiro ----
-// → requirements.md §6.3 Armas de los blindados
-// Telémetro láser: el blanco más cercano en la línea de la torreta (dentro de su silueta, o de 0,05 rad)
-// hasta 1400 m. Con él, la computadora calcula la elevación para que el arma elegida le dé (con la
-// caída de su proyectil), y la torreta la toma sola; R/F añaden un ajuste. Lo muestra el HUD (distancia).
-const fcs = { t: null, d: 0, el: 0, scanT: 0 };
-const FC_RANGE = 1400;
-function fireControl(dt) {
-  if ((fcs.scanT -= dt) <= 0) {
-    fcs.scanT = 0.1;
-    fcs.t = null;
-    let best = FC_RANGE;
-    for (const t of targets) {
-      if (!t.alive || t.group.visible === false || t.kind === 'civil' || t.kind === 'rehén') continue;
-      const p = t.group.position,
-        dx = p.x - S.pos.x,
-        dz = p.z - S.pos.z,
-        d = Math.hypot(dx, dz);
-      if (d > best || d < 6) continue;
-      const tol = Math.max(0.05, Math.atan2(t.r * 0.9, d));
-      if (angleDiff(Math.atan2(-dx, -dz), S.tyaw) > tol) continue;
-      best = d;
-      fcs.t = t;
+// ---- Puntería: mira, láser y computadora de tiro ----
+// → requirements.md §6.4 Puntería de los blindados
+// La línea de mira (S.tyaw, S.losEl) es la que mueve el jugador; el cañón (S.gunEl) se eleva sobre ella lo
+// que pida la distancia medida con el láser (fcs.range; sin medir, la de la mira de combate) para que el
+// arma elegida dé en el punto de la mira a esa distancia, con la caída de su proyectil.
+// Teclas y ejes: un toque corto mueve muy poco (AIM_TAP de la velocidad durante AIM_TAP_T s) y, mantenida,
+// la tecla acelera hasta la velocidad máxima en ~1 s; el mando, con curva cuadrática (fino al empezar a
+// inclinar el stick). Mayús: todo a AIM_FINE. Con la mira ampliada, más lento cuanto más aumento.
+const AIM_TAP = 0.06,
+  AIM_TAP_T = 0.3,
+  AIM_FINE = 0.2,
+  AIM_ELEV_RATE = 0.25, // rad/s de la mira con R/F a fondo
+  BATTLESIGHT = 500, // m: distancia de la mira de combate (sin medir)
+  LASER_MAX = 4000; // m: alcance del telémetro láser
+const aimHold = { trav: 0, elev: 0 };
+function aimAxis(id, k, a, dt) {
+  aimHold[id] = k ? aimHold[id] + dt : 0;
+  const h = aimHold[id],
+    kk = h < AIM_TAP_T ? AIM_TAP : Math.min(1, AIM_TAP + (h - AIM_TAP_T) * (1 - AIM_TAP));
+  return THREE.MathUtils.clamp(k * kk + a * Math.abs(a), -1, 1);
+}
+// range: distancia medida (null: sin medir); t: el blanco que devolvió el láser; d: la que se muestra
+const fcs = { range: null, t: null, d: 0, auto: false };
+// visor del tirador en la torreta (modelo) y su posición en el mundo
+const SIGHT_AT = { m1a1: new THREE.Vector3(0.62, 0.85, -1.0), m2: new THREE.Vector3(0.45, 0.8, -0.4) };
+function sightWorld(out) {
+  heli.updateMatrixWorld(true);
+  return AV.userData.turret.localToWorld(out.copy(SIGHT_AT[AIRCRAFT]));
+}
+// dirección de la línea de mira
+const losDir = out => {
+  const c = Math.cos(S.losEl);
+  return out.set(-Math.sin(S.tyaw) * c, Math.sin(S.losEl), -Math.cos(S.tyaw) * c);
+};
+// lo que hay que subir el cañón sobre la mira para que el arma elegida dé en la mira a la distancia medida
+function superElevation() {
+  const B = shotBallistics(),
+    R = fcs.range ?? BATTLESIGHT,
+    dh = R * Math.cos(S.losEl),
+    dy = R * Math.sin(S.losEl),
+    v2 = B.speed * B.speed,
+    g = Math.max(0.01, B.drop),
+    disc = v2 * v2 - g * (g * dh * dh + 2 * dy * v2);
+  return disc < 0 ? P.elevMax : Math.atan((v2 - Math.sqrt(disc)) / (g * Math.max(1, dh))) - S.losEl;
+}
+// láser (G): mide a lo primero que encuentra la línea de mira (un blanco, un edificio, un árbol o el suelo)
+const _lp = new THREE.Vector3(),
+  _ld = new THREE.Vector3();
+function lase() {
+  if (!GROUND || S.dead) return;
+  const p = sightWorld(_lp),
+    d = losDir(_ld);
+  p.addScaledVector(d, 4);
+  for (let r = 4; r < LASER_MAX; r++) {
+    p.add(d);
+    const t = hitTarget(p, 0.3);
+    if (t || p.y <= groundHeightAt(p.x, p.z, 0)) {
+      Object.assign(fcs, { range: r, t: t ?? null, d: r, auto: false });
+      beep(1500, 0.05, 'sine', 0.04);
+      flashMsg(`LÁSER · ${r} m`, C.grn, 1.2, false);
+      return;
     }
   }
-  if (fcs.t && !fcs.t.alive) fcs.t = null;
-  if (!fcs.t) return;
-  const B = shotBallistics(),
-    p = fcs.t.group.position,
-    d = Math.hypot(p.x - S.pos.x, p.z - S.pos.z),
-    // los helicópteros, donde estarán cuando llegue el proyectil
-    tt = d / B.speed,
-    ty = (fcs.t.air ? p.y + (fcs.t.vy ?? 0) * tt : p.y + Math.min(1.2, fcs.t.h * 0.45)) - GP.muzzleY,
-    v2 = B.speed * B.speed,
-    disc = v2 * v2 - B.drop * (B.drop * d * d + 2 * ty * v2);
-  fcs.d = Math.hypot(d, ty);
-  fcs.el = disc < 0 ? P.elevMax : Math.atan((v2 - Math.sqrt(disc)) / (B.drop * Math.max(1, d)));
+  Object.assign(fcs, { range: null, t: null, d: 0, auto: false });
+  beep(400, 0.1, 'square', 0.03);
+  flashMsg('LÁSER · SIN RETORNO', C.yel, 1.2, false);
+}
+// táctil: la mira va sola al centro del blanco de la cámara y lo mide sin parar
+function touchAim(t, dt) {
+  const p = t.group.position,
+    s = sightWorld(_lp),
+    d = Math.hypot(p.x - s.x, p.z - s.z),
+    y = (t.air ? p.y : p.y + Math.min(1.2, (t.h ?? 2) * 0.45)) - s.y;
+  S.losEl = THREE.MathUtils.damp(S.losEl, Math.atan2(y, d), 6, dt);
+  Object.assign(fcs, { range: Math.hypot(d, y), t, d: Math.hypot(d, y), auto: true });
+}
+
+// ---- Vista del tirador (B) ----
+// → requirements.md §6.4 Puntería de los blindados
+// La cámara en el visor de la torreta, mirando por la línea de mira, con aumento ×3, ×6 o ×12 (Z, + −,
+// la rueda). Sin el propio vehículo a la vista. La simbología la dibuja drawGunnerSight.
+const GUNNER_MAGS = [3, 6, 12];
+const gunner = { on: false, mag: 1 };
+function toggleGunner() {
+  if (!GROUND || S.dead || !MISSION) return;
+  gunner.on = !gunner.on;
+  flashMsg(gunner.on ? 'MIRA DEL TIRADOR' : CAM_NAMES[camMode], C.yel, 1, false);
+}
+const gunnerZoom = k => (gunner.mag = THREE.MathUtils.clamp(gunner.mag + k, 0, GUNNER_MAGS.length - 1));
+const _gc = new THREE.Vector3(),
+  _gd = new THREE.Vector3();
+function gunnerCamera() {
+  const p = sightWorld(_gc),
+    d = losDir(_gd);
+  camera.position.copy(p);
+  if (shake > 0) d.add(_w.set(rv(shake * 0.004), rv(shake * 0.004), rv(shake * 0.004)));
+  camera.lookAt(_w.copy(p).addScaledVector(d, 100));
+  if (camera.far !== LASER_MAX) {
+    camera.far = LASER_MAX;
+    camera.updateProjectionMatrix();
+  }
+  // al salir, la persecución arranca desde aquí
+  camPos.copy(p);
+  camLook.copy(_w);
 }
 
 // ---- Humo (X) ----
@@ -674,6 +749,8 @@ const hiddenBySmoke = (x, z) =>
 function armorVisualStep(dt) {
   if (!GROUND) return;
   smokeScr.t = Math.max(0, smokeScr.t - dt);
+  if (S.dead) gunner.on = false;
+  AV.visible = !gunner.on; // en la vista del tirador no se ve el propio vehículo
   const u = AV.userData;
   u.turret.rotation.y = turretRel();
   u.gun.rotation.x = S.gunEl;
@@ -737,9 +814,9 @@ function driveToward(u, gx, gz, sp, dt, turn = 0.9) {
 
 // ---- Instrumentos del panel ----
 // → requirements.md §13.1 Panel inferior
-// En los blindados, la cinta de altitud es la elevación del cañón (en grados, con el ajuste R/F en
+// En los blindados, la cinta de altitud es la elevación del cañón (en grados, con la línea de mira en
 // blanco) y el altímetro es el indicador de la torreta: el casco hacia arriba, la línea de la torreta y,
-// debajo, la distancia del telémetro al blanco (---- sin blanco). El panel del tren es el del cañón
+// debajo, la distancia medida con el láser (sin medir, B y la de la mira de combate). El panel del tren es el del cañón
 // principal (M1A1: CARGADO o la recarga) o del TOW (M2: los dos misiles listos y la recarga).
 function drawArmorGauges(ctx, h) {
   const tx = 14,
@@ -758,11 +835,9 @@ function drawArmorGauges(ctx, h) {
     const yy = yAt((d * Math.PI) / 180);
     ctx.fillRect(tx + 6, yy, d ? 3 : 8, 1);
   }
-  // ajuste de elevación (R/F), en blanco
-  if (Math.abs(S.elevTrim) > 0.002) {
-    ctx.fillStyle = C.txt;
-    ctx.fillRect(tx - 7, yAt(S.elevTrim) - 1, 14, 2);
-  }
+  // la línea de mira (R/F), en blanco
+  ctx.fillStyle = C.txt;
+  ctx.fillRect(tx - 7, yAt(S.losEl) - 1, 14, 2);
   ctx.fillStyle = C.yel;
   ctx.beginPath();
   ctx.moveTo(tx + 7, y);
@@ -810,8 +885,8 @@ function drawArmorGauges(ctx, h) {
   ctx.restore();
   ctx.textAlign = 'center';
   ctx.font = 'bold 10px ui-monospace, monospace';
-  ctx.fillStyle = fcs.t ? C.grn : C.dim;
-  ctx.fillText(fcs.t ? `${Math.round(fcs.d)} m` : '----', ax, ay + 24);
+  ctx.fillStyle = fcs.range ? C.grn : C.dim;
+  ctx.fillText(fcs.range ? `${Math.round(fcs.range)} m` : `B ${BATTLESIGHT}`, ax, ay + 24);
   ctx.font = '7px ui-monospace, monospace';
   ctx.fillStyle = C.dim;
   ctx.fillText(tr('TORRETA'), ax, ay - 24);
@@ -851,4 +926,102 @@ function drawGunReady(ctx, x, h) {
     cx,
     h - 13,
   );
+}
+
+// ---- Simbología de la vista del tirador ----
+// → requirements.md §6.4 Puntería de los blindados
+// Fuera de un círculo, negro (el ocular). Dentro, la retícula: barras gruesas desde los lados y desde abajo
+// que dejan un hueco en el centro, un punto central y una escala en milésimas (mil = 0,001 rad) en la
+// horizontal y bajo el centro, con las marcas más juntas que se lean a ese aumento. Alrededor: aumento,
+// arma y munición, estado del cañón principal o del TOW, distancia medida (o la de la mira de combate),
+// elevación de la mira, rumbo de la torreta respecto al casco y FINA con Mayús.
+const SIGHT_COL = '#7dff6a';
+function drawGunnerSight(ctx, w, h) {
+  const cx = w / 2,
+    cy = h / 2,
+    R = Math.min(w, h) * 0.47,
+    pxPerRad = h / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
+    mil = pxPerRad / 1000,
+    step = [1, 2, 5, 10].find(m => m * mil >= 9) ?? 10;
+  ctx.save();
+  // ocular
+  ctx.fillStyle = 'rgba(0,0,0,.92)';
+  ctx.beginPath();
+  ctx.rect(0, 0, w, h);
+  ctx.arc(cx, cy, R, 0, Math.PI * 2);
+  ctx.fill('evenodd');
+  hudStroke(ctx, 'rgba(125,255,106,.35)', 1.5, () => ctx.arc(cx, cy, R, 0, Math.PI * 2));
+  // retícula
+  const gap = 14;
+  hudStroke(ctx, SIGHT_COL, 3, () => {
+    ctx.moveTo(cx - R * 0.92, cy);
+    ctx.lineTo(cx - R * 0.35, cy);
+    ctx.moveTo(cx + R * 0.35, cy);
+    ctx.lineTo(cx + R * 0.92, cy);
+    ctx.moveTo(cx, cy + R * 0.35);
+    ctx.lineTo(cx, cy + R * 0.92);
+  });
+  hudStroke(ctx, SIGHT_COL, 1.2, () => {
+    ctx.moveTo(cx - R * 0.35, cy);
+    ctx.lineTo(cx - gap, cy);
+    ctx.moveTo(cx + gap, cy);
+    ctx.lineTo(cx + R * 0.35, cy);
+    ctx.moveTo(cx, cy + gap);
+    ctx.lineTo(cx, cy + R * 0.35);
+    ctx.moveTo(cx, cy - gap);
+    ctx.lineTo(cx, cy - R * 0.2);
+    // escala en milésimas
+    for (let m = step; m * mil < R * 0.35; m += step) {
+      const big = m % (step * 5) === 0,
+        l = big ? 7 : 4;
+      for (const sx of [-1, 1]) {
+        ctx.moveTo(cx + sx * m * mil, cy - l);
+        ctx.lineTo(cx + sx * m * mil, cy + l);
+      }
+      ctx.moveTo(cx - l, cy + m * mil);
+      ctx.lineTo(cx + l, cy + m * mil);
+    }
+  });
+  ctx.fillStyle = SIGHT_COL;
+  ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
+  // textos alrededor del ocular
+  const sel = gunSel ? { id: 'gun', name: GUN_NAME } : ROCKETS[rocketSel],
+    deg = r => THREE.MathUtils.radToDeg(r),
+    m2 = AIRCRAFT === 'm2',
+    cd = m2 ? Math.max(0, S.towReload) : Math.max(0, wpnCd.main ?? 0),
+    mainSel = !gunSel && (sel.id === 'tow' || sel.cd === 'main'),
+    rd =
+      sel.id === 'tow'
+        ? S.towMag <= 0
+          ? `${tr('RECARGANDO')} ${cd.toFixed(1)} s`
+          : S.towUp < 0.95
+            ? tr('LANZADOR ABAJO')
+            : `${tr('TOW LISTO')} ×${S.towMag}`
+        : mainSel
+          ? cd > 0
+            ? `${tr('RECARGANDO')} ${cd.toFixed(1)} s`
+            : tr('CARGADO')
+          : '';
+  ctx.font = 'bold 14px ui-monospace, monospace';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  const L = Math.max(12, cx - R - 4 - 230),
+    top = 26;
+  hudText(ctx, `${tr('MIRA')} ×${GUNNER_MAGS[gunner.mag]}`, L, top, SIGHT_COL);
+  hudText(ctx, `${tr(sel.name.split(' ')[0])} ${Math.floor(ammo[sel.id])}`, L, top + 20, SIGHT_COL);
+  if (rd) hudText(ctx, rd, L, top + 40, cd > 0 || rd === tr('LANZADOR ABAJO') ? '#ffb84a' : SIGHT_COL);
+  if (held('ShiftLeft', 'ShiftRight')) hudText(ctx, tr('FINA'), L, top + 60, '#ffd76a');
+  ctx.textAlign = 'right';
+  const Rx = Math.min(w - 12, cx + R + 4 + 230);
+  hudText(
+    ctx,
+    fcs.range ? `${Math.round(fcs.range)} m` : `${tr('MIRA DE COMBATE')} ${BATTLESIGHT} m`,
+    Rx,
+    top,
+    fcs.range ? SIGHT_COL : '#ffb84a',
+  );
+  hudText(ctx, `EL ${deg(S.losEl) >= 0 ? '+' : ''}${deg(S.losEl).toFixed(1)}°`, Rx, top + 20, SIGHT_COL);
+  hudText(ctx, `AZ ${Math.round(-deg(turretRel()))}°`, Rx, top + 40, SIGHT_COL);
+  hudText(ctx, `${keyLabel('gear')} ${tr('LÁSER')}`, Rx, top + 60, 'rgba(125,255,106,.6)');
+  ctx.restore();
 }

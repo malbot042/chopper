@@ -41,7 +41,12 @@ function drawMapWin() {
   tBtn.textContent = `T · ${tr('AERONAVE')}`;
   mapWin.querySelector('[data-mw="KeyC"]').textContent =
     `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN'][camMode])}`;
-  mapWin.querySelector('[data-mw="KeyZ"]').textContent = `ZOOM · ×${ZOOMS[zoomIdx]}`;
+  mapWin.querySelector('[data-mw="KeyZ"]').textContent =
+    `ZOOM · ×${GROUND && gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`;
+  // blindados: vista del tirador (armor.js)
+  const sightBtn = mapWin.querySelector('[data-mw="KeyB"]');
+  sightBtn.hidden = !GROUND;
+  sightBtn.textContent = `${tr('MIRA')} · ${tr(gunner.on ? 'SÍ' : 'NO')}`;
   mapWin.querySelector('[data-mw="KeyV"]').textContent = `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`;
   mapWin.querySelector('[data-mw="KeyN"]').textContent = `NVG · ${tr(flir.nvg ? 'SÍ' : 'NO')}`;
   mapWin.querySelector('[data-mw="KeyH"]').textContent = `${tr('LUCES')} · ${tr(acLights.on ? 'SÍ' : 'NO')}`;

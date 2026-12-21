@@ -116,7 +116,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Textura del suelo:** generada en un lienzo de 1024 px con motas y manchas, repetida sin costuras y con anisotropía ×8. El mar tiene su propia textura de rizos.
 - **Rocas y vegetación:**
   - Se dibujan con `InstancedMesh`, repartidas en casillas de 400 m (descarte por cámara).
-  - Rocas: 1650 dodecaedros (unos 1100 en el frente, el resto alrededor).
+  - Rocas: 1650 dodecaedros (unos 1100 en el frente, el resto alrededor), de 1 a 4 m de radio y 0,5–1 de alto relativo.
+  - Con las aeronaves las rocas son solo decorado. **Con un blindado** (§4.7) son **coberturas**:
+    - Las de radio mayor de 3,2 se agrandan ×1,6 (peñascos de hasta ~6 m de alto).
+    - No cae ninguna a menos de 9 m de la carretera, a menos de 8 m de un pueblo, a menos de 70 m del parque de blindados ni a menos de 14 m más su radio de una posición enemiga del despliegue.
+    - Las de más de 1,2 m de alto (cima a 0,3 + 0,9 × su altura) son **obstáculos** de 0,75 × su radio de lado: paran el blindado (§5.6), los proyectiles y la línea de tiro de los enemigos (§7.1), los enemigos las usan para cubrirse y se ven en el minimapa con el color de las rocas del escenario.
   - Las piezas de cada árbol se funden en una sola geometría con color por vértice.
   - Cada árbol es un **obstáculo** con colisión.
   - No hay vegetación en los pueblos, la base, la carretera ni el agua.
@@ -451,12 +455,12 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 - **Marcha:** W avanza y S frena y da marcha atrás. La velocidad va hacia la pedida con la aceleración del vehículo; sin gas frena a 4 m/s² y al cambiar de sentido a 14 m/s². Con el motor dañado o sin combustible pierde potencia como las aeronaves (`engine()`); sin combustible no se mueve.
 - **Giro:** A/D giran el casco sobre las cadenas, también parado; a toda velocidad, un 30 % más despacio. El giro entra con algo de inercia.
-- **Control manual (§5.3):** el avance se conserva al soltar W/S, como un control de crucero (0,8 por segundo con la tecla pulsada); L lo quita.
-- **Torreta:** Q/E la giran a su velocidad (§4.7) y mantiene su rumbo aunque gire el casco. **L** la devuelve al frente (a 1,5 veces su velocidad) y quita el ajuste de elevación, con «TORRETA AL FRENTE». Con el mando, el stick derecho la gira; en táctil sigue sola al blanco de la cámara (§12.4) si está a menos de 1,4 rad del frente, y si no vuelve al frente.
-- **Cañón:** lo eleva la computadora de tiro (§6.3) hacia el blanco del telémetro, más el ajuste de R/F (0,25 rad/s; en el mando, el stick derecho arriba/abajo; en táctil, la barra), dentro de sus límites; se mueve a 0,5 rad/s.
+- **Control manual (§5.3):** el avance se conserva al soltar W/S, como un control de crucero (0,8 por segundo con la tecla pulsada); L lo quita. En los blindados solo con Bloq Mayús o la opción: Mayús mantenida es la puntería fina (§6.4).
+- **Torreta:** Q/E la giran, hasta su velocidad (§4.7), y mantiene su rumbo aunque gire el casco. **L** la devuelve al frente (a 1,5 veces su velocidad) y pone la línea de mira horizontal, con «TORRETA AL FRENTE». Con el mando, el stick derecho la gira; en táctil sigue sola al blanco de la cámara (§13.1) si está a menos de 1,4 rad del frente, y si no vuelve al frente.
+- **Mira y cañón:** R/F suben o bajan la línea de mira (en el mando, el stick derecho arriba/abajo; en táctil, la barra) y la computadora de tiro eleva el cañón sobre ella según la distancia medida con el láser. Los detalles, el ajuste fino y la vista del tirador, en §6.4.
 - **Dirección de tiro:** la de la torreta. La usan las armas, el fijado, la cámara del blanco y la persecución.
 - **Choques** (se mira el punto 2,6 m por delante, o por detrás en marcha atrás):
-  - Lo paran edificios, muros, cajas y cualquier obstáculo de más de 0,9 m que no sea vegetación, los vehículos enemigos (tanques, camiones, antiaéreos, SAM y radar), el mar y el río (salvo por el puente). Los lagos helados de la tundra se cruzan. Chocar a más de 4 m/s sacude la cámara con un golpe.
+  - Lo paran edificios, muros, cajas, rocas (§3.2) y cualquier obstáculo de más de 0,9 m que no sea vegetación, los vehículos enemigos (tanques, camiones, antiaéreos, SAM y radar), el mar y el río (salvo por el puente). Los lagos helados de la tundra se cruzan. Chocar a más de 4 m/s sacude la cámara con un golpe.
   - Los **árboles** los derriba a su paso: frena hasta un 45 % de su velocidad máxima, con un crujido y hojas.
   - No sale del mapa.
 - **Postura:** el morro sube al acelerar y baja al frenar, se ladea en los giros y vibra un poco en marcha.
@@ -541,7 +545,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 6.3 Armas de los blindados
 
-> Código: `js/armor.js` (`fcs`, `SMOKE_TIME`), `js/weapons.js` (`predictShot`)
+> Código: `js/armor.js` (`SMOKE_TIME`), `js/weapons.js` (`predictShot`)
 
 | | M1A1 Abrams | M2 Bradley |
 |---|---|---|
@@ -570,16 +574,39 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Solo con el vehículo **parado** (menos de 0,5 m/s) y el lanzador **arriba**: se levanta solo en ~1,25 s al elegir el TOW parado y baja al moverse. Si no, «DETENTE PARA LANZAR EL TOW».
   - Dos misiles listos en el lanzador; gastados los dos, recarga en 10 s («TOW RECARGADO»).
   - Fija blancos a 500 m (como los guiados de tierra de §6.1, en la dirección de la torreta).
-- **Computadora de tiro:**
-  - **Telémetro:** cada 0,1 s busca el blanco más cercano (de 6 a 1400 m) en la línea de la torreta: dentro de su silueta o de 0,05 rad. Ni civiles ni rehenes.
-  - Con él, calcula la elevación para que el arma elegida le dé con la caída de su proyectil (a los helicópteros, donde estarán) y la torreta la toma sola; el panel muestra la distancia (§13.1).
-  - Las miras del HUD (§13.3) se colocan donde de verdad impacta cada arma, simulando su trayectoria hasta el primer blanco o el suelo (`predictShot`).
+- **Puntería:** línea de mira, láser, computadora de tiro y vista del tirador, en §6.4.
 - **Humo (X):**
   - Cada salva (cada 1,5 s como mucho) levanta una cortina en abanico por delante de la torreta, a 10–22 m, que dura unos 9 s.
   - Mientras estés a menos de 16 m de su centro, las unidades enemigas a más de 30 m no te ven ni te disparan, y cada misil que viene a por ti pierde el blanco con la probabilidad de las bengalas de la dificultad.
   - En táctil sale sola, como las bengalas (§15.3).
 - **Rearme:** parado en el recuadro amarillo del parque de blindados (§4.7). Las ametralladoras y el cañón se recargan en cintas (el total en 3 s); el resto, una unidad cada 0,15 s, como el Apache, y el lanzador del TOW queda con dos misiles listos.
 - **Sonido:** la turbina del M1A1 silba (de 320 Hz, subiendo con la velocidad); el diésel del M2 retumba (de 120 Hz), con el traqueteo de las cadenas.
+
+### 6.4 Puntería de los blindados
+
+> Código: `js/armor.js` (`AIM_TAP`, `GUNNER_MAGS`, `SIGHT_COL`)
+
+- **Línea de mira y cañón:** el jugador mueve la **línea de mira** (rumbo de la torreta `S.tyaw` y elevación `S.losEl`). El cañón (`S.gunEl`) se eleva sobre ella lo que pide la distancia (la **computadora de tiro**), para que el arma elegida dé justo en el punto de la mira a esa distancia, con la caída de su proyectil. Cambiar de arma vuelve a calcularlo. El cañón se mueve a 0,5 rad/s y siempre dentro de sus límites (§4.7).
+- **Distancia:** la medida con el **láser**; sin medir, la de la **mira de combate**, 500 m.
+- **Láser (G; en el mando, pulsar el stick derecho):** recorre la línea de mira, desde el visor, metro a metro hasta 4000 m, y se queda con lo primero que encuentra: un blanco (también civiles o rehenes), un obstáculo (edificio, árbol…) o el suelo.
+  - Con retorno: pitido agudo y «LÁSER · 1240 m»; la distancia se queda hasta volver a medir (no sigue al blanco).
+  - Sin retorno: pitido grave, «LÁSER · SIN RETORNO» y vuelve la mira de combate.
+- **Ajuste fino:**
+  - Q/E (torreta) y R/F (mira): un toque corto mueve muy poco (6 % de la velocidad durante los primeros 0,3 s) y, mantenida, la tecla acelera hasta la velocidad máxima en ~1 s.
+  - La mira sube o baja a 0,25 rad/s como máximo.
+  - **Mayús** mantenida: todo a un 20 % (en la vista del tirador, «FINA»). En los blindados el control manual del avance (§5.6) queda solo con Bloq Mayús o la opción.
+  - Mando: curva cuadrática (fino al empezar a inclinar el stick).
+  - En la vista del tirador, además, ×2/aumento (×0,67 a ×3, ×0,33 a ×6 y ×0,17 a ×12).
+- **Táctil:** la torreta y la mira siguen solas al centro del blanco de la cámara (§13.1) y lo miden sin parar; la barra sube o baja la mira a mano.
+- **Vista del tirador (B; en el mando, la cruceta derecha; en táctil, el botón MIRA de la ventana del mapa):**
+  - La cámara pasa al visor de la torreta y mira por la línea de mira, sin el propio vehículo a la vista, estabilizada, con plano lejano de 4000 m. Con «MIRA DEL TIRADOR»; al salir, el nombre de la cámara.
+  - Aumento ×3, ×6 o ×12 (empieza en ×6): el campo de visión se divide por él. Z lo recorre; + −, la rueda y la cruceta arriba/abajo lo suben o bajan (Z y ZOOM, en la ventana del mapa).
+  - Al salir, la persecución arranca desde el visor. Se sale sola al quedar destruido.
+  - **Simbología** (verde, con contorno oscuro): fuera de un círculo de 0,47 × el lado menor, negro (el ocular). Dentro, barras gruesas desde los lados y desde abajo que dejan un hueco en el centro, un punto central y una escala en milésimas (0,001 rad) en la horizontal y bajo el centro: las marcas cada 1, 2, 5 o 10 milésimas, las más juntas que queden a 9 px o más, más largas cada cinco.
+  - A la izquierda: «MIRA ×6», el arma elegida y su munición, el estado del cañón principal («CARGADO» o «RECARGANDO 2,1 s», en ámbar) o del TOW («TOW LISTO ×2», «LANZADOR ABAJO», «RECARGANDO…») y «FINA» con Mayús.
+  - A la derecha: la distancia medida (o «MIRA DE COMBATE 500 m», en ámbar), la elevación de la mira («EL +1,2°»), el rumbo de la torreta respecto al casco («AZ 35°», positivo a la derecha) y la tecla del láser.
+  - Siguen las miras de impacto de §13.3 (sin la línea hasta el vehículo) y los cuadros de los blancos.
+- **Miras del HUD** (§13.3): se colocan donde de verdad impacta cada arma, simulando su trayectoria hasta el primer blanco o el suelo (`predictShot`).
 
 ---
 
@@ -607,9 +634,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Rehén | 4 | Civil con las manos en alto que agita los brazos; aro verde. |
 
 - **Contra los blindados** (§4.7; las misiones son las mismas):
-  - **Tanques:** te ven a 450 m y disparan a menos de **380 m** si tienen línea de tiro libre (sin obstáculos entre su cañón, a 2,2 m, y tú; se mira cada 0,3 s): proyectil de 30 de daño a 220 m/s, dispersión 0,006, cada 4,5–6,5 s. Alertados, solo buscan cobertura más allá de ese alcance.
-  - **Soldados:** te ven a 160 m. Uno de cada tres (al azar, 35 %) lleva **lanzacohetes (RPG)**: a menos de 110 m, cada 7–11 s, un cohete que sale a 70 m/s (hasta 75), corrige poco (giro 0,5), dura 3 s y hace 18 de daño.
-  - **Helicópteros:** además de las ráfagas, un **misil contracarro** cada 10–14 s si estás a menos de 450 m: sale a 40 m/s y acelera hasta 85, giro 2,2, vida 9 s, daño 30.
+  - **Tanques:** te ven a 450 m y disparan a menos de **380 m** si tienen línea de tiro libre (sin obstáculos, rocas incluidas, entre su cañón, a 2,2 m, y tu torreta, a 0,5 m sobre el punto de impacto; muestras cada 2 m, se mira cada 0,3 s): proyectil de 30 de daño a 220 m/s, dispersión 0,006, cada 4,5–6,5 s. Alertados, solo buscan cobertura más allá de ese alcance.
+  - **Soldados:** te ven a 160 m. Uno de cada tres (al azar, 35 %) lleva **lanzacohetes (RPG)**: a menos de 110 m y con línea de tiro libre (desde 1,5 m), cada 7–11 s, un cohete que sale a 70 m/s (hasta 75), corrige poco (giro 0,5), dura 3 s y hace 18 de daño.
+  - **Helicópteros:** además de las ráfagas, un **misil contracarro** cada 10–14 s si estás a menos de 450 m y te ve (si estás a cubierto, lo vuelve a intentar al cabo de 1 s): sale a 40 m/s y acelera hasta 85, giro 2,2, vida 9 s, daño 30.
   - Antiaéreos y helicópteros disparan como siempre (armas ligeras: apenas les hacen daño). Las lanzaderas SAM y el radar no los ven (van pegados al suelo) y los cazas no los atacan.
   - Disparos y misiles apuntan al centro del vehículo (≈ 1 m sobre el suelo); las balas aciertan a menos de 2,6 m de él y los misiles a menos de 2,6 m. Los ecos del suelo no les hacen perder misiles (§7.2).
   - El **humo** (§6.3) los oculta; en el parque de blindados (60 m alrededor) no les disparan, como en la base.
@@ -1089,6 +1116,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Distancia 16 m (aviones 26 m, blindados 14 m) × zoom; altura 6 m (aviones 8 m, blindados 4,5 m) × zoom.
     - Mira por delante y algo hacia abajo; el F-14 mira casi al horizonte y los blindados algo por encima de la torreta.
     - En los blindados sigue a la **torreta**, no al casco.
+  - **Vista del tirador** (blindados, B): en el visor de la torreta, con aumento (§6.4).
   - **Cenital con el norte fijo.**
   - **Cenital orientada al rumbo.**
 - **Zoom:** ×1, ×1,45, ×2 y ×2,7. Empieza en ×1,45; se cambia con Z, + − y la rueda.
@@ -1173,7 +1201,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `js/armor.js` (`drawArmorGauges`), `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`KMH`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWindGauge`, `drawWind`, `weaponEnvelope`)
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud (cinta y altímetro), velocidad, brújula, viento, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
-- **Blindados** (§4.7): la cinta de altitud es la **elevación del cañón** (de su mínima a su máxima, marcas cada 10°, grados y «ELEV»; el ajuste de R/F, en blanco) y el altímetro es el **indicador de la torreta** («TORRETA»): el casco con el morro arriba y la torreta con el cañón girada respecto a él; debajo, la distancia del telémetro al blanco (en verde; «----» sin blanco). El tren es el **cañón principal** («120»: una luz verde cargado, la recarga en segundos en ámbar) o el **TOW** («TOW»: una luz por misil listo en el lanzador; ABAJO con el lanzador recogido; la recarga). Gases como el Apache. Los km/h, × **1,25** (≈ 68 el M1A1, 72 el M2).
+- **Blindados** (§4.7): la cinta de altitud es la **elevación del cañón** (de su mínima a su máxima, marcas cada 10°, grados y «ELEV»; la línea de mira, en blanco) y el altímetro es el **indicador de la torreta** («TORRETA»): el casco con el morro arriba y la torreta con el cañón girada respecto a él; debajo, la distancia medida con el láser (en verde; sin medir, «B 500», la mira de combate, §6.4). El tren es el **cañón principal** («120»: una luz verde cargado, la recarga en segundos en ámbar) o el **TOW** («TOW»: una luz por misil listo en el lanzador; ABAJO con el lanzador recogido; la recarga). Gases como el Apache. Los km/h, × **1,25** (≈ 68 el M1A1, 72 el M2).
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 20 m (40 m en el A-10, 100 m en el F-14), la altitud en metros y flecha de ascenso o descenso.
   - A su derecha, **altímetro analógico clásico:** esfera de 0 a 9 (decenas de metros) con marcas cada 2 m; aguja larga que da una vuelta cada 100 m y aguja corta y ancha que da una vuelta cada 1000 m; dentro, «ALT». Las agujas en amarillo, como la cinta; las dos en rojo pegado al suelo (menos de 4 m sin estar posado).
@@ -1298,7 +1326,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Ventana del mapa** (al tocar el minimapa o, en el móvil, la línea de datos; pausa el juego):
   - El mapa de la misión a pantalla completa, con letra legible.
   - Lista corta de objetivos.
-  - Botones: ARMA (con la elegida; pasa a la siguiente), T, CÁMARA, ZOOM, FLIR, NVG, LUCES, PAUSA y SEGUIR (o Esc).
+  - Botones: ARMA (con la elegida; pasa a la siguiente), T, CÁMARA, ZOOM (en la vista del tirador, el aumento), MIRA (solo blindados: la vista del tirador), FLIR, NVG, LUCES, PAUSA y SEGUIR (o Esc).
   - En vertical, el mapa va encima.
 - **Panel de objetivos (tecla O):** la misma ficha que en el menú, con el estado real (se refresca cada 0,25 s).
   - Objetivos agrupados por fases: la actual resaltada, las cumplidas en verde.
@@ -1343,13 +1371,14 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Apache: desplazarse · aviones: tonel · blindados: torreta (izquierda / derecha) | Q / E | Vuelo |
 | Control manual: nivelar o estabilizar · blindados: torreta al frente | L | Vuelo |
 | Foco y luces de navegación | H | Vuelo |
-| Aviones: bajar o subir el tren de aterrizaje | G | Vuelo |
+| Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro) | G | Vuelo |
 | Disparar | Espacio | Armas |
 | Siguiente arma (Mayús: anterior) | Tab | Armas |
 | Cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 | Armas |
 | Bengalas (blindados: humo) | X | Armas |
 | Cambiar de cámara | C | Vista |
-| Zoom de la cámara | Z | Vista |
+| Zoom de la cámara (vista del tirador: aumento) | Z | Vista |
+| Blindados: vista del tirador (mira) | B | Vista |
 | Cámara térmica | V | Vista |
 | Visión nocturna | N | Vista |
 | Zoom del minimapa (Mayús: alejar) | M (Mayús + M aleja) | Vista |
@@ -1362,7 +1391,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Flechas y AvPág/RePág: alternativas de vuelo.
   - \+ − y rueda del ratón: zoom de la cámara.
   - Teclado numérico: mirar alrededor.
-  - Mayús o Bloq Mayús: control manual.
+  - Mayús o Bloq Mayús: control manual (en los blindados, Mayús: puntería fina; §6.4).
 - **Reasignación (página TECLADO):**
   - Una columna por grupo; se elige la acción y se pulsa la tecla nueva (Esc cancela).
   - Si otra acción ya la usaba, se intercambian.
@@ -1389,9 +1418,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Back: objetivos.
   - Start: pausa.
   - Pulsar el stick izquierdo: nivelar.
-  - Pulsar el stick derecho: tren de aterrizaje (aviones).
+  - Pulsar el stick derecho: tren de aterrizaje (aviones) o láser (blindados).
   - Cruceta arriba / abajo: zoom de la cámara.
   - Cruceta izquierda: FLIR.
+  - Cruceta derecha: vista del tirador (blindados).
 - **En los menús:** cruceta o stick para moverse (con repetición), A acepta y B o Start vuelven.
 - Al conectarse: «MANDO CONECTADO».
 
@@ -1408,11 +1438,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - **Barra vertical:** encima del stick.
     - Apache: altura; al soltarla mantiene la altura.
     - Aviones: velocidad, con + y −; al soltarla la mantiene.
-    - Blindados: eleva o baja el cañón. La torreta sigue sola al blanco de la cámara (§5.6).
+    - Blindados: sube o baja la línea de mira. La torreta y la mira siguen solas al blanco de la cámara, que se mide solo (§6.4).
   - **Botón FUEGO:** a la izquierda, con el arma elegida y su munición rotuladas debajo (nombre corto: CAÑÓN, HYDRA, HELLFIRE, AIM-9…).
 - **Tren de aterrizaje:** automático (§5.2).
 - **Armas:** se cambian con el botón **ARMA** de la ventana del mapa (pasa a la siguiente, como Tab). Las bengalas (o el humo de los blindados) salen solas cuando se acerca un misil.
-- **Resto de funciones:** en la ventana del mapa (arma, cambio de aeronave, cámara, zoom, FLIR, visión nocturna, luces y pausa).
+- **Resto de funciones:** en la ventana del mapa (arma, cambio de aeronave, cámara, zoom, FLIR, visión nocturna, luces y pausa; en los blindados, además, MIRA: la vista del tirador).
 - **Ficha de la misión en táctil:** mapa a pantalla completa a la izquierda (arriba en vertical) y texto y botones a la derecha.
 - Sin control manual ni página TECLADO.
 
@@ -1462,7 +1492,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **AYUDA:** un índice en cuatro columnas y una página por tema (Esc o VOLVER regresan al índice, al mismo tema):
   - **MISIONES:** Misión, Misiones, Relevo de aeronave, Base, Pacífico, Rehenes, Apoyo conjunto, Pareja, Civiles, Dificultad, Entrenamiento.
   - **VUELO:** Control manual (no en táctil), Tonel, Cámara, Colisiones, Averías, Combustible, Energía y techo, Blindados.
-  - **COMBATE:** Armas de los blindados, Qué ataca cada aeronave (lo que mejor se le da a cada una y los blancos comunes del Apache y el A-10), Armas, F-14, Amenazas, Misiles SAM.
+  - **COMBATE:** Puntería de los blindados, Armas de los blindados, Qué ataca cada aeronave (lo que mejor se le da a cada una y los blancos comunes del Apache y el A-10), Armas, F-14, Amenazas, Misiles SAM.
   - **ENTORNO:** De noche, Meteorología, Radio, Calidad automática.
   - Los textos citan las teclas asignadas en cada momento (TECLADO). En español y en inglés.
 
@@ -1556,4 +1586,5 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 12. Todas las teclas se pueden reasignar; el mando y la pantalla táctil funcionan.
 13. Las opciones se guardan y el idioma cambia todos los textos y la radio.
 14. No hay rayas de z-fighting en las capas planas al volar alto.
-15. El M1A1 y el M2 salen del parque de blindados en todas las misiones y escenarios, se conducen con la torreta estabilizada, disparan todas sus armas (el TOW solo parado), el enemigo los ataca (tanques, lanzacohetes y misiles de helicóptero), el humo los oculta, se rearman en su parque y se pueden elegir con T.
+15. El M1A1 y el M2 se apuntan con precisión: ajuste fino, láser con computadora de tiro y vista del tirador con aumento.
+16. El M1A1 y el M2 salen del parque de blindados en todas las misiones y escenarios, se conducen con la torreta estabilizada, disparan todas sus armas (el TOW solo parado), el enemigo los ataca (tanques, lanzacohetes y misiles de helicóptero), el humo los oculta, se rearman en su parque y se pueden elegir con T.

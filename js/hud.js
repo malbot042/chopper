@@ -355,7 +355,7 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
   }
   g.fillStyle = '#d9cfb6';
   for (const o of obstacles)
-    ((g.fillStyle = o.tree ? SC.mmTree : o.ship ? '#9aa3aa' : '#d9cfb6'),
+    ((g.fillStyle = o.tree ? SC.mmTree : o.ship ? '#9aa3aa' : o.rock ? SC.rock : '#d9cfb6'),
       g.fillRect((o.x - o.hw + W) * k, (o.z - o.hd + W) * k, Math.max(1, o.hw * 2 * k), Math.max(1, o.hd * 2 * k)));
   // la pista, encima (en el portaaviones va sobre la cubierta)
   g.fillStyle = '#3f3e3b';

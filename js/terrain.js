@@ -290,13 +290,31 @@ function scatter(inner) {
     if (Math.abs(x) > HALF || Math.abs(z) > HALF) return [x, z];
   }
 }
+// Con un blindado (§4.7) las rocas son coberturas: las de más de ROCK_MIN m de alto se registran como
+// obstáculos (paran el paso, los proyectiles y la línea de tiro), las más grandes se agrandan a
+// peñascos (×ROCK_BIG) y ninguna cae en la carretera, los pueblos, el parque de blindados ni sobre las
+// posiciones enemigas del despliegue.
+const ROCK_MIN = 1.2,
+  ROCK_BIG = 1.6;
 const rockLists = Array.from({ length: NT * NT }, () => []);
 for (let i = 0; i < 1650; i++) {
   const [x, z] = scatter(i < 1100),
-    s = 1 + rnd() * 3,
+    s0 = 1 + rnd() * 3,
     sy = 0.5 + rnd() * 0.5,
     ry = rnd() * 6;
   if (nearBase(x, z) || inWater(x, z, 4)) continue;
+  const s = GROUND && s0 > 3.2 ? s0 * ROCK_BIG : s0;
+  if (GROUND) {
+    if (
+      Math.abs(x - ROAD_X) < 9 ||
+      inTown(x * MX, z, 8) ||
+      Math.hypot(x - DEPOT.x, z - DEPOT.z) < 70 ||
+      LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < 14 + s && Math.abs(e.z - z) < 14 + s) // ni sobre un enemigo
+    )
+      continue;
+    const top = 0.3 + s * sy * 0.9;
+    if (top > ROCK_MIN) obstacles.push({ x, z, hw: s * 0.75, hd: s * 0.75, h: top, rock: true });
+  }
   _o.position.set(x, 0.3, z);
   _o.rotation.set(0, ry, 0);
   _o.scale.set(s, s * sy, s);

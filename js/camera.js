@@ -40,12 +40,16 @@ let lookOff = 0,
 const _lookV = new THREE.Vector3();
 function updateCamera(dt) {
   const touch = document.body.classList.contains('touch');
-  const fov = touch ? (innerHeight > innerWidth ? TOUCH_FOV_PORTRAIT : TOUCH_FOV) : 50;
+  // (vista del tirador de los blindados: el campo se divide por el aumento, armor.js)
+  const fov =
+    (touch ? (innerHeight > innerWidth ? TOUCH_FOV_PORTRAIT : TOUCH_FOV) : 50) /
+    (GROUND && gunner.on ? GUNNER_MAGS[gunner.mag] : 1);
   if (camera.fov !== fov) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
+  if (GROUND && gunner.on) return gunnerCamera();
   // (blindados: la persecución sigue a la torreta, no al casco)
   camYaw +=
     shortTurn(camYaw, camMode ? (GROUND && camMode === 2 ? S.tyaw : S.yaw) : 0) *

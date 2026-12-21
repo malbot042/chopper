@@ -46,10 +46,11 @@ const ACTIONS = [
   ['flares', 'KeyX', 'armas', 'Bengalas (blindados: humo)'],
   ['cam', 'KeyC', 'vista', 'Cambiar de cámara'],
   ['zoom', 'KeyZ', 'vista', 'Zoom de la cámara'],
+  ['sight', 'KeyB', 'vista', 'Blindados: vista del tirador (mira)'],
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
   ['nvg', 'KeyN', 'vista', 'Visión nocturna'],
   ['lights', 'KeyH', 'vuelo', 'Foco y luces de navegación (de noche te delatan)'],
-  ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje'],
+  ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro)'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa (Mayús: alejar)'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
   ['swap', 'KeyT', 'mision', 'Elegir otra aeronave o blindado (el que dejas vuelve solo a la base)'],
@@ -211,9 +212,15 @@ function act(code, shift = false) {
     camMode = (camMode + 1) % 3;
     flashMsg(CAM_NAMES[camMode], C.yel, 1.2);
   }
-  if (e.code === 'KeyZ') zoomIdx = (zoomIdx + 1) % ZOOMS.length;
-  if (e.code === 'Equal' || e.code === 'NumpadAdd') zoomIdx = Math.max(0, zoomIdx - 1);
-  if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoomIdx = Math.min(ZOOMS.length - 1, zoomIdx + 1);
+  // (en la vista del tirador de los blindados, el aumento de la mira: armor.js)
+  const sight = GROUND && gunner.on;
+  if (e.code === 'KeyZ')
+    if (sight) gunner.mag = (gunner.mag + 1) % GUNNER_MAGS.length;
+    else zoomIdx = (zoomIdx + 1) % ZOOMS.length;
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') sight ? gunnerZoom(1) : (zoomIdx = Math.max(0, zoomIdx - 1));
+  if (e.code === 'Minus' || e.code === 'NumpadSubtract')
+    sight ? gunnerZoom(-1) : (zoomIdx = Math.min(ZOOMS.length - 1, zoomIdx + 1));
+  if (e.code === 'KeyB') toggleGunner(); // blindados: vista del tirador
   // 0 cañón · 1 2 3 armas del soporte · Tab las recorre todas (cañón incluido)
   if (e.code === 'Digit0' || e.code === 'Numpad0') selectWeapon(0);
   if (/^Digit[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
@@ -222,7 +229,7 @@ function act(code, shift = false) {
   if (e.code === 'KeyT') openSwapMenu(); // menú para elegir aeronave (objectives.js)
   if (e.code === 'KeyI' && MISSION?.training && !S.dead) openMenu('pause', 'train'); // freeflight.js
   if (e.code === 'KeyX') dropFlares();
-  if (e.code === 'KeyG') toggleGear(); // aviones: tren de aterrizaje (flight.js)
+  if (e.code === 'KeyG') GROUND ? lase() : toggleGear(); // aviones: tren de aterrizaje (flight.js); blindados: láser (armor.js)
   if (e.code === 'KeyV') toggleFlir();
   if (e.code === 'KeyN') toggleNvg();
   if (e.code === 'KeyH') toggleLights();
@@ -236,7 +243,9 @@ addEventListener(
   'wheel',
   e => {
     if (paused) return;
-    zoomIdx = THREE.MathUtils.clamp(zoomIdx + Math.sign(e.deltaY), 0, ZOOMS.length - 1);
+    if (GROUND && gunner.on)
+      gunnerZoom(-Math.sign(e.deltaY)); // aumento de la mira (armor.js)
+    else zoomIdx = THREE.MathUtils.clamp(zoomIdx + Math.sign(e.deltaY), 0, ZOOMS.length - 1);
   },
   { passive: true },
 );
@@ -358,7 +367,8 @@ const PAD_BTN = {
   13: 'Minus',
   12: 'Equal',
   14: 'KeyV',
-  11: 'KeyG', // pulsar el stick derecho: tren de aterrizaje
+  15: 'KeyB', // cruceta derecha: vista del tirador (blindados)
+  11: 'KeyG', // pulsar el stick derecho: tren de aterrizaje (blindados: láser)
 };
 const PAD_MENU = {
   0: 'Enter',

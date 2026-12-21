@@ -169,7 +169,7 @@ function respawn() {
     onGround: PLANE || GROUND,
     tyaw: 0,
     gunEl: 0,
-    elevTrim: 0,
+    losEl: 0,
     recoil: 0,
     towUp: 0,
     towMag: 2,
@@ -232,6 +232,7 @@ function heliStep(t, dt, dist, yawTo, safe) {
   // contra un blindado, además, un misil contracarro cada 10–14 s
   if (GROUND && engage && dist3 < 450 * sightR() && !trainPassive() && (t.atgmCd = (t.atgmCd ?? 4) - dt) <= 0) {
     t.atgmCd = (10 + Math.random() * 4) * D().rate;
+    if (!lineOfSight(gp, gp.y)) t.atgmCd = 1; // a cubierto (rocas, edificios): espera a verte
     t.group.updateMatrixWorld(true);
     launchAtgm(t.body.localToWorld(new THREE.Vector3(1.4, -0.6, -1.5)), 40, 85, 2.2, 30, 9);
   }
@@ -290,15 +291,18 @@ const playerAgl = () => S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0);
 // 0 a LOW_AGL o más, 1 pegado al suelo (a 5 m)
 const lowK = () => THREE.MathUtils.clamp((LOW_AGL - playerAgl()) / (LOW_AGL - 5), 0, 1);
 // ¿hay algún obstáculo más alto que la línea entre p (a la altura h) y la aeronave? Muestras cada 6 m,
-// sin contar los primeros 8 m (la propia lanzadera) ni los últimos 4
+// sin contar los primeros 8 m (la propia lanzadera) ni los últimos 4. Contra un blindado, hasta su
+// torreta (GP.hitY + 0,5 m), cada 2 m (para no saltarse las rocas) y sin contar los primeros 3 m
 function lineOfSight(p, h) {
   const dx = S.pos.x - p.x,
     dz = S.pos.z - p.z,
-    d = Math.hypot(dx, dz);
-  for (let s = 8; s < d - 4; s += 6) {
+    d = Math.hypot(dx, dz),
+    ty = S.pos.y + (GROUND ? GP.hitY + 0.5 : 0),
+    st = GROUND ? 2 : 6;
+  for (let s = GROUND ? 3 : 8; s < d - (GROUND ? 3 : 4); s += st) {
     const k = s / d,
       top = obstacleAt(p.x + dx * k, p.z + dz * k, 0)?.h ?? 0;
-    if (top > h + (S.pos.y - h) * k) return false;
+    if (top > h + (ty - h) * k) return false;
   }
   return true;
 }
@@ -628,10 +632,15 @@ function enemiesStep(dt) {
       if (supportMove(t, dt)) continue; // corre a apoyar otra zona (tactics.js)
       const engaged = !S.dead && !safe && dist3 < 48 * sightR();
       // contra un blindado, uno de cada tres lleva lanzacohetes (RPG): dispara cada 7–11 s a RPG_R m
+      // (solo con línea de tiro libre, como los tanques)
       if (GROUND && (t.rpg ??= Math.random() < 0.35) && !S.dead && !safe && dist3 < RPG_R * sightR()) {
         spotted(t);
         threat = true;
-        if ((t.rpgCd = (t.rpgCd ?? 2 + Math.random() * 3) - dt) <= 0 && !trainPassive()) {
+        if ((t.losT = (t.losT ?? 0) - dt) <= 0) {
+          t.losT = 0.3;
+          t.los = lineOfSight(gp, 1.5);
+        }
+        if ((t.rpgCd = (t.rpgCd ?? 2 + Math.random() * 3) - dt) <= 0 && t.los && !trainPassive()) {
           t.rpgCd = (7 + Math.random() * 4) * D().rate;
           t.group.rotation.y = yawTo;
           launchAtgm(_w.copy(gp).add(_v.set(0, 1.5, 0)), 70, 75, 0.5, 18, 3);
