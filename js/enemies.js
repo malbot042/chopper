@@ -38,6 +38,7 @@ const nightSight = () => NIGHT_SIGHT[!isNight() ? 'day' : acLights.on ? 'lit' : 
 const sightR = () => nightSight().r * D().see;
 function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = null) {
   if (!tgt && trainPassive()) return; // entrenamiento pasivo: no te disparan (freeflight.js)
+  if (!tgt && hiddenBySmoke(from.x, from.z)) return; // blindados: tras la cortina de humo no te ven (armor.js)
   const b = enemyBullets.find(b => b.life <= 0);
   if (!b) return;
   const tp = tgt ? tgt.pos : S.pos,
@@ -45,7 +46,11 @@ function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = n
     vy = tgt ? tgt.vel.y : S.vy,
     vz = tgt ? tgt.vel.z : S.vel.z;
   const tt = from.distanceTo(tp) / speed; // apunta adelantándose al movimiento del blanco
-  _v.set(tp.x + vx * tt * 0.8, tp.y + vy * tt * 0.8 + (tgt ? (tgt.hy ?? 1.8) : 0.3), tp.z + vz * tt * 0.8)
+  _v.set(
+    tp.x + vx * tt * 0.8,
+    tp.y + vy * tt * 0.8 + (tgt ? (tgt.hy ?? 1.8) : GROUND ? GP.hitY : 0.3),
+    tp.z + vz * tt * 0.8,
+  )
     .sub(from)
     .normalize();
   _v.x += rv(spread);
@@ -65,10 +70,18 @@ function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = n
 
 // el A-10 va blindado: las balas y los misiles le hacen un 40 % menos de daño
 const ARMOR_K = AIRCRAFT === 'a10' ? 0.6 : 1;
+// → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// blindados: el factor depende de por dónde entra el impacto (frente, costado o trasera del casco) y las
+// armas ligeras (menos de 5 de daño: fusiles, ametralladoras, cañones antiaéreos) apenas les hacen nada
+function groundArmorK(dmg, from) {
+  if (dmg < 5) return GP.armor.small;
+  const a = angleDiff(Math.atan2(-(from.x - S.pos.x), -(from.z - S.pos.z)), S.yaw);
+  return a < 0.8 ? GP.armor.front : a > 2.4 ? GP.armor.rear : GP.armor.side;
+}
 // from: punto del impacto (bala o misil), para saber qué parte de la aeronave recibe (damageZone, cockpit.js)
 function hitPlayer(dmg, from = null) {
   if (S.dead) return;
-  dmg *= D().dmg * (from ? ARMOR_K : 1); // el blindaje, contra balas y misiles; no al salirse de la pista
+  dmg *= D().dmg * (from ? (GROUND ? groundArmorK(dmg, from) : ARMOR_K) : 1); // el blindaje, contra balas y misiles; no al salirse de la pista
   S.armor -= dmg;
   const inf = inTraining() && settings.train.infArmor;
   if (inf) S.armor = 100; // blindaje infinito (freeflight.js): se nota el impacto, no el daño
@@ -82,7 +95,7 @@ function hitPlayer(dmg, from = null) {
   if (S.armor <= 0 && !S.autorot) {
     S.armor = 0;
     // Apache con altura: el motor se para pero el rotor sigue girando (autorrotación); hay que posarlo
-    if (!PLANE && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > 8) {
+    if (!PLANE && !GROUND && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > 8) {
       S.autorot = true;
       flashMsg('¡MOTOR PARADO! AUTORROTACIÓN · POSA EL APACHE DESPACIO', C.red, 4);
       [880, 660, 440].forEach((f, i) => setTimeout(() => beep(f, 0.2, 'square', 0.05), i * 150));
@@ -101,7 +114,12 @@ function playerDown() {
   // con aeronaves limitadas (difícil, objectives.js): cuántas quedan
   const left = livesLeft();
   if (left > 0 && left < Infinity)
-    flashMsg(left > 1 ? `DERRIBADO · QUEDAN ${left} AERONAVES` : 'DERRIBADO · QUEDA 1 AERONAVE', C.red, 3.5);
+    flashMsg(
+      (GROUND ? 'DESTRUIDO' : 'DERRIBADO') + (left > 1 ? ` · QUEDAN ${left} AERONAVES` : ' · QUEDA 1 AERONAVE'),
+      C.red,
+      3.5,
+    );
+  else if (GROUND) flashMsg('¡BLINDADO DESTRUIDO!', C.red, 3);
   explode(S.pos.clone(), 2.2, false);
   heli.visible = false;
   S.vel.set(0, 0, 0);
@@ -128,7 +146,7 @@ function damageFx(dt) {
   const k = S.autorot ? 1 : 1 - S.armor / 30;
   damageSmokeT = 0.09 - k * 0.05;
   heli.updateMatrixWorld();
-  body.localToWorld(_w.set(0, 1.2, PLANE ? 3 : 1));
+  body.localToWorld(_w.set(0, GROUND ? 1.6 : 1.2, PLANE ? 3 : GROUND ? 1.8 : 1));
   const c = 0.45 - k * 0.3;
   emit(smoke, _w, _v.set(rv(1), 1.5, rv(1)).addScaledVector(S.vel, 0.2), 1.6 + k, 1 + k, 3 + k * 2, 0.6, [c, c, c]);
   if (k > 0.5 && Math.random() < 0.3)
@@ -148,7 +166,14 @@ function respawn() {
     pitch: 0,
     roll: 0,
     speed: 0,
-    onGround: PLANE,
+    onGround: PLANE || GROUND,
+    tyaw: 0,
+    gunEl: 0,
+    elevTrim: 0,
+    recoil: 0,
+    towUp: 0,
+    towMag: 2,
+    towReload: 0,
   });
   S.pos.copy(START);
   S.vel.set(0, 0, 0);
@@ -204,6 +229,12 @@ function heliStep(t, dt, dist, yawTo, safe) {
       t.fireCd = (3 + Math.random() * 2) * D().rate;
     }
   }
+  // contra un blindado, además, un misil contracarro cada 10–14 s
+  if (GROUND && engage && dist3 < 450 * sightR() && !trainPassive() && (t.atgmCd = (t.atgmCd ?? 4) - dt) <= 0) {
+    t.atgmCd = (10 + Math.random() * 4) * D().rate;
+    t.group.updateMatrixWorld(true);
+    launchAtgm(t.body.localToWorld(new THREE.Vector3(1.4, -0.6, -1.5)), 40, 85, 2.2, 30, 9);
+  }
   if (t.burst > 0 && (t.burstT -= dt) <= 0) {
     t.burstT = 0.09;
     t.burst--;
@@ -247,9 +278,14 @@ const SAM_R = 480,
   SAM_MOVE = 1.5,
   AA_AMBUSH = 0.6,
   AA_QUIET = 10,
-  TANK_SEE = 150,
-  SOLDIER_SEE = 90,
-  HELI_HUNT = 900;
+  TANK_SEE = GROUND ? 450 : 150, // a un blindado lo ven (y le disparan) desde mucho más lejos
+  SOLDIER_SEE = GROUND ? 160 : 90,
+  HELI_HUNT = 900,
+  // alcance del cañón de los tanques: contra una aeronave, solo si vuela bajo y cerca; contra un blindado,
+  // TANK_GUN_R m con línea de tiro libre
+  TANK_GUN_R = GROUND ? 380 : 75,
+  RPG_R = 110, // los soldados con lanzacohetes, contra los blindados
+  DEPOT_SAFE = 60; // radio sin fuego enemigo alrededor del parque de blindados
 const playerAgl = () => S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0);
 // 0 a LOW_AGL o más, 1 pegado al suelo (a 5 m)
 const lowK = () => THREE.MathUtils.clamp((LOW_AGL - playerAgl()) / (LOW_AGL - 5), 0, 1);
@@ -271,6 +307,26 @@ function lineOfSight(p, h) {
 // → requirements.md §7.2 Misiles enemigos y bengalas
 const samMissiles = [],
   flares = [];
+// → requirements.md §7.1 Unidades de tierra
+// contra los blindados: misil contracarro de un helicóptero o cohete (RPG) de un soldado, desde pos hacia
+// tu blindado. speed y max: velocidad inicial y máxima; turn: cuánto corrige (el RPG casi nada); dmg; life
+function launchAtgm(pos, speed, max, turn, dmg, life) {
+  if (S.dead || hiddenBySmoke(pos.x, pos.z)) return;
+  const obj = new THREE.Group();
+  samMissileMesh(obj);
+  obj.scale.setScalar(0.6);
+  obj.position.copy(pos);
+  scene.add(obj);
+  const dir = _samTp
+    .set(S.pos.x, S.pos.y + GP.hitY, S.pos.z)
+    .sub(pos)
+    .normalize()
+    .clone();
+  samMissiles.push({ obj, pos: pos.clone(), dir, speed, max, turn, dmg, life, decoy: null, tgt: null });
+  noise(0.4, 0.1, 1100, 300);
+  for (let i = 0; i < 6; i++)
+    emit(smoke, pos, _v.set(rv(2), rv(1) + 0.5, rv(2)), 1.2, 0.8, 2.5, 0.55, [0.85, 0.84, 0.8]);
+}
 let flareCd = 0,
   samWarnT = 0;
 const _samTp = new THREE.Vector3();
@@ -290,6 +346,7 @@ function launchSam(src, tgt = null) {
 }
 // X: suelta un par de bengalas; cada misil que te persigue puede irse tras ellas
 function dropFlares() {
+  if (GROUND) return dropSmoke(); // blindados: salva de humo (armor.js)
   if (S.dead || flareCd > 0 || ammo.flare <= 0) return;
   ammo.flare--;
   flareCd = 0.45;
@@ -339,7 +396,16 @@ function samStep(dt) {
     m.life -= dt;
     m.speed = Math.min(m.max ?? 110, m.speed + 70 * dt); // max/turn/dmg: los misiles de los cazas (fighters.js)
     // tgt: misil contra el Black Hawk, que suelta bengalas solo (con éxito según la dificultad)
-    const tp = m.tgt ? (m.tgt.alive ? _samTp.copy(m.tgt.pos).setY(m.tgt.pos.y + 1.8) : null) : S.dead ? null : S.pos;
+    // (blindados: al centro del vehículo, no al suelo)
+    const tp = m.tgt
+      ? m.tgt.alive
+        ? _samTp.copy(m.tgt.pos).setY(m.tgt.pos.y + 1.8)
+        : null
+      : S.dead
+        ? null
+        : GROUND
+          ? _samTp.copy(S.pos).setY(S.pos.y + GP.hitY)
+          : S.pos;
     if (m.tgt && tp && !m.decoy && !m.tried && m.pos.distanceTo(tp) < 140) {
       m.tried = true;
       for (const k of [-1, 1])
@@ -362,7 +428,7 @@ function samStep(dt) {
       else if (Math.random() < 0.35) m.lost = true;
     }
     // vuelo bajo: los ecos del suelo pueden hacerle perder el blanco (no a los que van a por el Black Hawk)
-    if (!m.tgt && tp && !m.decoy && !m.lost && Math.random() < LOST_RATE * lowK() * dt) m.lost = true;
+    if (!GROUND && !m.tgt && tp && !m.decoy && !m.lost && Math.random() < LOST_RATE * lowK() * dt) m.lost = true;
     const goal = m.decoy ? m.decoy.pos : m.lost ? null : tp;
     if (goal) m.dir.lerp(_v.copy(goal).sub(m.pos).normalize(), Math.min(1, (m.turn ?? 1.9) * dt)).normalize();
     m.pos.addScaledVector(m.dir, m.speed * dt);
@@ -373,7 +439,7 @@ function samStep(dt) {
     emit(smoke, _p, _v.set(rv(0.5), rv(0.5) + 0.3, rv(0.5)), 2.2, 0.7, 3, 0.55, [0.92, 0.91, 0.88]);
     emit(fire, _p, _v.copy(m.dir).multiplyScalar(-10), 0.08, 1, 0.3, 1, [1, 0.85, 0.5], [1, 0.4, 0.1]);
     const ground = groundHeightAt(m.pos.x, m.pos.z, 0);
-    const hit = !m.decoy && !m.lost && tp && m.pos.distanceTo(tp) < 4.5;
+    const hit = !m.decoy && !m.lost && tp && m.pos.distanceTo(tp) < (GROUND ? 2.6 : 4.5);
     if (hit || m.pos.y < ground + 0.3 || m.life <= 0 || (m.decoy && m.pos.distanceTo(m.decoy.pos) < 4)) {
       if (hit) m.tgt ? bhHit(40) : hitPlayer(m.dmg ?? 32, m.pos);
       explode(m.pos.clone(), 1.4, false);
@@ -398,14 +464,19 @@ function enemiesStep(dt) {
   Object.assign(spike, { lvl: 0, t: null, d: 0, k: 0 });
   spikers.clear();
   tacticsStep(dt); // alertas, radar, refuerzos y parejas de helicópteros (tactics.js)
-  const safe = Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS;
+  // (blindados: también en su parque)
+  const safe =
+    Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS ||
+    (GROUND && Math.hypot(S.pos.x - DEPOT.x, S.pos.z - DEPOT.z) < DEPOT_SAFE);
   for (const t of targets) {
     if (!t.alive) continue;
     const gp = t.group.position;
     const dx = S.pos.x - gp.x,
       dz = S.pos.z - gp.z,
-      dist = Math.hypot(dx, dz),
-      dist3 = Math.hypot(dist, S.pos.y);
+      // blindados tras su cortina de humo: para esta unidad, como si estuvieras lejísimos
+      hid = hiddenBySmoke(gp.x, gp.z),
+      dist = hid ? 1e9 : Math.hypot(dx, dz),
+      dist3 = hid ? 1e9 : Math.hypot(dist, S.pos.y);
     const yawTo = Math.atan2(-dx, -dz); // mismo convenio que el rumbo del Apache
     if (t.fighter) {
       fighterStep(t, dt, safe);
@@ -526,20 +597,27 @@ function enemiesStep(dt) {
     } else if (t.kind === 'tanque') {
       if (!S.dead && dist3 < TANK_SEE * sightR()) spotted(t);
       tankStep(t, dt, dist); // a cubierto y con humo (tactics.js)
-      if (t.alert > 0 && dist3 >= 75)
+      if (t.alert > 0 && dist3 >= TANK_GUN_R)
         t.turret.rotation.y = angleTo(
           t.turret.rotation.y,
           Math.atan2(-(t.alertPos.x - gp.x), -(t.alertPos.z - gp.z)) - t.group.rotation.y,
           0.7 * dt,
         );
-      const inRange = !S.dead && dist3 < 75 * sightR() && S.pos.y < 14; // el cañón del tanque solo alcanza si vuelas bajo
+      // contra un blindado: con línea de tiro libre (se mira cada 0,3 s)
+      if (GROUND && (t.losT = (t.losT ?? 0) - dt) <= 0 && dist < TANK_GUN_R * sightR()) {
+        t.losT = 0.3;
+        t.los = lineOfSight(gp, 2.2);
+      }
+      const inRange = !S.dead && !safe && dist3 < TANK_GUN_R * sightR() && (GROUND ? t.los : S.pos.y < 14); // a una aeronave, solo si vuela bajo
       if (inRange) {
+        if (GROUND) threat = true;
         t.turret.rotation.y = angleTo(t.turret.rotation.y, yawTo - t.group.rotation.y, 0.7 * dt);
         if ((t.fireCd -= dt) <= 0 && angleDiff(t.turret.rotation.y, yawTo - t.group.rotation.y) < 0.08) {
           t.fireCd = (4.5 + Math.random() * 2) * D().rate;
           t.group.updateMatrixWorld(true);
           t.turret.localToWorld(_w.copy(t.muzzle));
-          enemyShoot(_w, 95, 0.015 * D().acc * nightSight().acc, 14, true);
+          if (GROUND) enemyShoot(_w, 220, 0.006 * D().acc * nightSight().acc, 30, true);
+          else enemyShoot(_w, 95, 0.015 * D().acc * nightSight().acc, 14, true);
           for (let i = 0; i < 8; i++)
             emit(smoke, _w, _v.set(rv(2), 1 + Math.random(), rv(2)), 1.2, 1, 3, 0.5, [0.7, 0.68, 0.62]);
           noise(0.5, 0.25 * THREE.MathUtils.clamp(1.4 - dist3 / 100, 0.3, 1), 900, 80);
@@ -549,6 +627,16 @@ function enemiesStep(dt) {
       if (!S.dead && !safe && dist3 < SOLDIER_SEE * sightR()) spotted(t);
       if (supportMove(t, dt)) continue; // corre a apoyar otra zona (tactics.js)
       const engaged = !S.dead && !safe && dist3 < 48 * sightR();
+      // contra un blindado, uno de cada tres lleva lanzacohetes (RPG): dispara cada 7–11 s a RPG_R m
+      if (GROUND && (t.rpg ??= Math.random() < 0.35) && !S.dead && !safe && dist3 < RPG_R * sightR()) {
+        spotted(t);
+        threat = true;
+        if ((t.rpgCd = (t.rpgCd ?? 2 + Math.random() * 3) - dt) <= 0 && !trainPassive()) {
+          t.rpgCd = (7 + Math.random() * 4) * D().rate;
+          t.group.rotation.y = yawTo;
+          launchAtgm(_w.copy(gp).add(_v.set(0, 1.5, 0)), 70, 75, 0.5, 18, 3);
+        }
+      }
       const cover = soldierCover(t, dt); // alertado: corre a cubrirse y se queda allí (tactics.js)
       if (cover === 'run') continue;
       if (engaged) {
@@ -626,7 +714,12 @@ function enemiesStep(dt) {
       else bhHit(b.dmg);
       if (b.shell) explode(p, 0.6, false);
       b.life = 0;
-    } else if (!b.tgt && !S.dead && p.distanceToSquared(S.pos) < (b.shell ? 2.6 : 2.0) ** 2) {
+    } else if (
+      !b.tgt &&
+      !S.dead &&
+      p.distanceToSquared(GROUND ? _w.copy(S.pos).setY(S.pos.y + GP.hitY) : S.pos) <
+        (b.shell || GROUND ? 2.6 : 2.0) ** 2
+    ) {
       if (rolling() && Math.random() < 0.75) continue; // en pleno tonel, casi todas pasan de largo
       hitPlayer(b.dmg, p);
       if (b.shell) explode(p, 0.6, false);

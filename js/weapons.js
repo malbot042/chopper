@@ -5,34 +5,63 @@
 // ================================================================ ARMAS
 // → requirements.md §6.1 Arsenal
 // en el A-10 el misil guiado (Maverick) usa la lógica del Hellfire; los del F-14 son aire-aire
-const ROCKETS = F14
-  ? [
-      { id: 'aim9', name: 'AIM-9 SIDEWINDER', cooldown: 0.6 },
-      { id: 'aim7', name: 'AIM-7 SPARROW', cooldown: 1.0 },
-      { id: 'aim54', name: 'AIM-54 PHOENIX', cooldown: 1.5 },
-    ]
-  : PLANE
+// → requirements.md §6.3 Armas de los blindados
+// blindados: el M1A1 lleva el cañón de 120 mm con dos municiones (que comparten la recarga, cd: 'main'),
+// la M2 de 12,7 mm y la coaxial; el M2 Bradley, el Bushmaster de 25 mm (explosiva y perforante), el TOW
+// y la coaxial. mg: ametralladora (balas, como el cañón); shell: proyectil del cañón principal
+const ARMOR_WPNS = {
+  m1a1: [
+    { id: 'apfsds', name: 'APFSDS M829', cooldown: 4, cd: 'main', shell: true },
+    { id: 'heat', name: 'HEAT M830', cooldown: 4, cd: 'main', shell: true },
+    { id: 'm2hb', name: 'M2 12,7 MM', cooldown: 0.14, mg: true },
+  ],
+  m2: [
+    { id: 'ap25', name: 'APDS 25 MM', cooldown: 0.25, mg: true },
+    { id: 'tow', name: 'TOW', cooldown: 1.5 },
+    { id: 'coax', name: 'M240C 7,62', cooldown: 0.1, mg: true },
+  ],
+};
+const ROCKETS = GROUND
+  ? ARMOR_WPNS[AIRCRAFT]
+  : F14
     ? [
-        { id: 'hydra', name: 'HYDRA 70', cooldown: 0.09 },
-        { id: 'hellfire', name: 'MAVERICK', cooldown: 0.8 },
-        { id: 'bomb', name: 'MK-82', cooldown: 0.35 },
+        { id: 'aim9', name: 'AIM-9 SIDEWINDER', cooldown: 0.6 },
+        { id: 'aim7', name: 'AIM-7 SPARROW', cooldown: 1.0 },
+        { id: 'aim54', name: 'AIM-54 PHOENIX', cooldown: 1.5 },
       ]
-    : [
-        { id: 'hydra', name: 'HYDRA 70', cooldown: 0.11 },
-        { id: 'hellfire', name: 'HELLFIRE', cooldown: 0.9 },
-        { id: 'cluster', name: 'RACIMO', cooldown: 1.0 },
-      ];
-const AMMO_MAX = F14
-  ? { gun: 675, aim9: 4, aim7: 4, aim54: 2, flare: 30 }
-  : PLANE
-    ? { gun: 1150, hydra: 28, hellfire: 6, bomb: 10, flare: 30 }
-    : { gun: 1200, hydra: 38, hellfire: 8, cluster: 6, flare: 20 };
+    : PLANE
+      ? [
+          { id: 'hydra', name: 'HYDRA 70', cooldown: 0.09 },
+          { id: 'hellfire', name: 'MAVERICK', cooldown: 0.8 },
+          { id: 'bomb', name: 'MK-82', cooldown: 0.35 },
+        ]
+      : [
+          { id: 'hydra', name: 'HYDRA 70', cooldown: 0.11 },
+          { id: 'hellfire', name: 'HELLFIRE', cooldown: 0.9 },
+          { id: 'cluster', name: 'RACIMO', cooldown: 1.0 },
+        ];
+// (en los blindados, flare son las salvas de humo)
+const AMMO_MAX = GROUND
+  ? AIRCRAFT === 'm1a1'
+    ? { gun: 2400, apfsds: 22, heat: 18, m2hb: 900, flare: 6 }
+    : { gun: 600, ap25: 300, tow: 7, coax: 1600, flare: 6 }
+  : F14
+    ? { gun: 675, aim9: 4, aim7: 4, aim54: 2, flare: 30 }
+    : PLANE
+      ? { gun: 1150, hydra: 28, hellfire: 6, bomb: 10, flare: 30 }
+      : { gun: 1200, hydra: 38, hellfire: 8, cluster: 6, flare: 20 };
 // GAU-8: proyectiles explosivos de 30 mm, con metralla al impactar (splash: radio y daño)
-const GUN = F14
-  ? { rate: 40, dmg: 6, muzzle: [-0.5, 0.1, -5.0], hitR: 0.9, splashR: 1.5, splash: 4 } // M61 Vulcan de 20 mm
-  : PLANE
-    ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 }
-    : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.5, splashR: 2.4, splash: 11 }; // M230 de 30 mm, también explosivo
+// blindados: speed, drop y life, la balística de cada bala; armorK, el daño contra los tanques (las
+// ametralladoras apenas les hacen nada)
+const GUN = GROUND
+  ? AIRCRAFT === 'm1a1'
+    ? { rate: 10, dmg: 2.5, hitR: 0.4, splashR: 0.8, splash: 1.5, speed: 280, drop: 6, life: 2, armorK: 0.1 } // coaxial M240
+    : { rate: 4, dmg: 12, hitR: 0.6, splashR: 2.2, splash: 8, speed: 260, drop: 5, life: 3, armorK: 0.35 } // M242 Bushmaster, explosiva
+  : F14
+    ? { rate: 40, dmg: 6, muzzle: [-0.5, 0.1, -5.0], hitR: 0.9, splashR: 1.5, splash: 4 } // M61 Vulcan de 20 mm
+    : PLANE
+      ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 }
+      : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.5, splashR: 2.4, splash: 11 }; // M230 de 30 mm, también explosivo
 // misiles aire-aire del F-14: alcance de fijación (m), cono (rad), velocidad máxima (m/s), giro (1/s),
 // vida (s) y daño. Se guían solos al blanco fijado; los cazas enemigos pueden desviarlos con bengalas.
 const AAM = {
@@ -40,6 +69,19 @@ const AAM = {
   aim7: { range: 1200, cone: 0.3, max: 210, turn: 4, life: 8, dmg: 320 },
   aim54: { range: 1900, cone: 0.18, max: 230, turn: 2.6, life: 13, dmg: 420 },
 };
+// las demás balas de los blindados (armas del soporte con mg) y los proyectiles del cañón principal
+// (dmg: impacto directo; boom: potencia de la explosión; ap: perforante, la mitad contra edificios;
+// heat: carga hueca, ×0,7 contra tanques)
+const MG = {
+  m2hb: { dmg: 6, hitR: 0.5, splashR: 0.8, splash: 2, speed: 260, drop: 6, life: 2.5, armorK: 0.25 },
+  ap25: { dmg: 24, hitR: 0.6, splashR: 0, splash: 0, speed: 330, drop: 4, life: 3, armorK: 1, ap: true },
+  coax: { dmg: 2.5, hitR: 0.4, splashR: 0.8, splash: 1.5, speed: 280, drop: 6, life: 2, armorK: 0.1 },
+};
+const SHELL = {
+  apfsds: { speed: 420, drop: 3, life: 3.2, dmg: 320, boom: 0.45, ap: true },
+  heat: { speed: 280, drop: 5, life: 3.6, dmg: 220, boom: 1.4, heat: true },
+};
+const GUIDED = new Set(['hellfire', 'tow']); // guiados contra tierra (Hellfire, Maverick y TOW)
 const ammo = { ...AMMO_MAX };
 // arma seleccionada: gunSel = cañón; si no, ROCKETS[rocketSel]. Espacio dispara la seleccionada.
 let gunSel = true,
@@ -54,6 +96,7 @@ let gunSel = true,
   rearmAcc = 0,
   readyT = 0, // aviones: tiempo parados en pista sin nada que rearmar
   atBase = false;
+const wpnCd = {}; // blindados: recarga de cada arma (el cañón principal, compartida: cd 'main')
 // i: 0 cañón, 1..3 armas del soporte
 function selectWeapon(i) {
   if (i === 0 ? gunSel : !gunSel && rocketSel === i - 1) return;
@@ -66,6 +109,7 @@ function selectWeapon(i) {
 const tracerGeo = new THREE.BoxGeometry(0.1, 0.1, 2.2);
 const tracerMat = new THREE.MeshBasicMaterial({ color: '#fff1a0' });
 const rocketGeo = new THREE.CylinderGeometry(0.09, 0.09, 1.1, 6).rotateX(Math.PI / 2);
+const mainShellGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.7, 6).rotateX(Math.PI / 2); // proyectil de 120 mm
 const missileGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.7, 8).rotateX(Math.PI / 2);
 const bombletGeo = new THREE.SphereGeometry(0.18, 6, 4);
 const bombGeo = new THREE.CapsuleGeometry(0.2, 0.9, 4, 8).rotateX(Math.PI / 2);
@@ -113,6 +157,11 @@ const DEG = Math.PI / 180;
 const aimAheadDist = gun =>
   gun ? (PLANE ? 34 + S.pos.y * 0.8 : 16 + S.pos.y * 0.55) : PLANE ? 50 + S.pos.y * 0.9 : 26 + S.pos.y * 0.6;
 function aimDir(from, gun, out) {
+  // blindados: por donde apunta el cañón (rumbo de la torreta y elevación)
+  if (GROUND) {
+    const c = Math.cos(S.gunEl);
+    return out.set(fwd.x * c, Math.sin(S.gunEl), fwd.z * c);
+  }
   if (F14)
     return out
       .copy(fwd)
@@ -199,7 +248,172 @@ function predictRocket(out) {
   return null;
 }
 
+const _bs = new THREE.Vector3(),
+  _bv = new THREE.Vector3();
+// → requirements.md §6.3 Armas de los blindados
+// blindados: dónde da el disparo del arma de balística B (las balas, las ametralladoras o el proyectil del
+// cañón): en el primer blanco que encuentre por el camino o en el suelo; null si se pierde
+function predictShot(B, out) {
+  const p = muzzleWorld(_bs),
+    v = aimDir(p, true, _bv).multiplyScalar(B.speed).add(S.vel),
+    dt = 1 / 60;
+  for (let t = 0; t < B.life; t += dt) {
+    v.y -= B.drop * dt;
+    p.addScaledVector(v, dt);
+    if (hitTarget(p, 0.2)) return out.copy(p);
+    const gh = groundHeightAt(p.x, p.z, 0);
+    if (p.y <= gh) return out.set(p.x, gh, p.z);
+  }
+  return null;
+}
+// la balística del arma elegida (para la computadora de tiro, armor.js); el TOW va recto
+function shotBallistics() {
+  if (gunSel) return GUN;
+  const id = ROCKETS[rocketSel].id;
+  return SHELL[id] ?? MG[id] ?? { speed: 400, drop: 0.01, life: 6 };
+}
+// una bala de un blindado (B: su balística), desde la boca; contra un helicóptero cerca de la línea de
+// tiro, la ráfaga va a su punto de adelanto
+function fireBullet(B, from) {
+  const b = bullets.find(b => b.life <= 0);
+  if (!b) return;
+  aimDir(from, true, _v);
+  let best = null,
+    bestA = 0.25;
+  for (const t of targets) {
+    if (!t.alive || !t.air) continue;
+    const dx = t.group.position.x - from.x,
+      dz = t.group.position.z - from.z,
+      d = Math.hypot(dx, dz);
+    if (d > 380) continue;
+    const a = angleDiff(Math.atan2(-dx, -dz), S.tyaw);
+    if (a < bestA) ((bestA = a), (best = t));
+  }
+  if (best) {
+    const tt = from.distanceTo(best.group.position) / B.speed;
+    _v.set(
+      best.group.position.x + best.vx * tt,
+      best.group.position.y + (best.vy ?? 0) * tt + 0.5 * B.drop * tt * tt,
+      best.group.position.z + best.vz * tt,
+    )
+      .sub(from)
+      .normalize();
+  }
+  _v.x += rv(0.008);
+  _v.y += rv(0.006);
+  _v.z += rv(0.008);
+  b.m.position.copy(from);
+  b.vel.copy(_v.normalize()).multiplyScalar(B.speed).add(S.vel);
+  b.life = B.life;
+  b.spec = B;
+  b.hitCounted = false;
+  b.m.visible = true;
+  trainShot();
+  emit(fire, from, S.vel, 0.05, B.dmg > 8 ? 1.6 : 0.9, 0.3, 0.9, [1, 0.85, 0.4]);
+  noise(0.06, B.dmg > 8 ? 0.11 : 0.06, B.dmg > 8 ? 1500 : 3200, 500);
+}
+// blindados: dispara el arma del soporte elegida (cañón principal, ametralladora o TOW)
+let towSaid = 0;
+function fireArmor() {
+  const w = ROCKETS[rocketSel],
+    key = w.cd ?? w.id;
+  if ((wpnCd[key] ?? 0) > 0) return;
+  if (ammo[w.id] <= 0) {
+    beep(180, 0.12, 'square', 0.05);
+    wpnCd[key] = 0.3;
+    return;
+  }
+  const muzzle = muzzleWorld(new THREE.Vector3());
+  if (w.mg) {
+    if (w.id === 'm2hb') {
+      // la M2 va en la cúpula del jefe
+      heli.updateMatrixWorld(true);
+      AV.userData.turret.localToWorld(muzzle.set(0.6, 0.94, -1.0));
+    }
+    fireBullet(MG[w.id], muzzle);
+  } else if (w.id === 'tow') {
+    // el TOW: con el vehículo parado y el lanzador arriba; dos listos y luego hay que recargar
+    const now = performance.now();
+    if (Math.abs(S.speed) > 0.5 || S.towUp < 0.95 || S.towMag <= 0) {
+      if (now - towSaid > 1500) {
+        towSaid = now;
+        flashMsg(S.towMag <= 0 ? 'RECARGANDO EL TOW' : 'DETENTE PARA LANZAR EL TOW', C.yel, 1.2, false);
+        beep(300, 0.1, 'square', 0.04);
+      }
+      wpnCd[key] = 0.3;
+      return;
+    }
+    heli.updateMatrixWorld(true);
+    const pos = AV.userData.tow.localToWorld(new THREE.Vector3(0, 0.1 * (S.towMag === 2 ? 1 : -1), -1.3));
+    launch('tow', pos, aimDir(pos, false, new THREE.Vector3()).setY(0.08).normalize(), 30, lockTarget);
+    S.towMag--;
+    if (S.towMag <= 0 && ammo.tow > 1) S.towReload = 10;
+    for (let i = 0; i < 10; i++)
+      emit(smoke, pos, _v.set(rv(2), rv(1), rv(2)).addScaledVector(fwd, 3), 1, 0.8, 3, 0.5, [0.85, 0.85, 0.82]);
+    noise(0.6, 0.16, 2500, 300);
+    beep(220, 0.4, 'sawtooth', 0.03, 110);
+  } else {
+    // cañón principal: proyectil, fogonazo, polvo alrededor del casco, retroceso y estampido
+    const B = SHELL[w.id],
+      r = launch(w.id, muzzle, aimDir(muzzle, false, new THREE.Vector3()), B.speed);
+    r.vel.add(S.vel);
+    S.recoil = 1;
+    shake = Math.max(shake, 0.35);
+    for (let i = 0; i < 14; i++)
+      emit(
+        fire,
+        muzzle,
+        _v
+          .copy(fwd)
+          .multiplyScalar(6 + Math.random() * 14)
+          .add(_w.set(rv(2), rv(1.5), rv(2))),
+        0.12,
+        2.4,
+        0.6,
+        1,
+        [1, 0.85, 0.45],
+        [1, 0.4, 0.1],
+      );
+    for (let i = 0; i < 16; i++)
+      emit(
+        smoke,
+        muzzle,
+        _v
+          .copy(fwd)
+          .multiplyScalar(4 * Math.random())
+          .add(_w.set(rv(3), rv(1.5) + 0.5, rv(3))),
+        1.8,
+        1.2,
+        4.5,
+        0.55,
+        [0.78, 0.76, 0.7],
+      );
+    for (let i = 0; i < 12; i++) {
+      const a = Math.random() * 6.28;
+      emit(
+        smoke,
+        _w.set(S.pos.x + Math.cos(a) * 3, 0.4, S.pos.z + Math.sin(a) * 3),
+        _v.set(Math.cos(a) * 5, 0.6, Math.sin(a) * 5),
+        1.4,
+        1.2,
+        4,
+        0.4,
+        [0.78, 0.7, 0.55],
+      );
+    }
+    noise(0.9, 0.5, 900, 40);
+  }
+  ammo[w.id]--;
+  if (!w.mg) trainShot();
+  wpnCd[key] = w.cooldown;
+}
+
 function fireGun() {
+  if (GROUND) {
+    fireBullet(GUN, muzzleWorld(_p));
+    ammo.gun--;
+    return;
+  }
   const b = bullets.find(b => b.life <= 0);
   if (!b) return;
   heli.updateMatrixWorld();
@@ -241,18 +455,20 @@ function fireGun() {
 
 function launch(type, pos, dir, speed, target = null) {
   const geo =
-    type === 'hellfire' || AAM[type]
+    GUIDED.has(type) || AAM[type]
       ? missileGeo
-      : type === 'bomblet'
-        ? bombletGeo
-        : type === 'bomb'
-          ? bombGeo
-          : rocketGeo;
+      : SHELL[type]
+        ? mainShellGeo
+        : type === 'bomblet'
+          ? bombletGeo
+          : type === 'bomb'
+            ? bombGeo
+            : rocketGeo;
   const obj = new THREE.Group();
   obj.add(new THREE.Mesh(geo, rocketMat));
   if (type !== 'bomblet' && type !== 'bomb') {
     const g = new THREE.Mesh(glowGeo, glowMat);
-    g.position.z = type === 'hellfire' || AAM[type] ? 0.95 : 0.65;
+    g.position.z = GUIDED.has(type) || AAM[type] ? 0.95 : SHELL[type] ? 0.3 : 0.65;
     obj.add(g);
   }
   obj.position.copy(pos);
@@ -413,7 +629,7 @@ function findLock() {
       dz = t.group.position.z - S.pos.z,
       d = Math.hypot(dx, dz);
     const pref = t.site === prefSite; // el preferente se fija antes, más lejos y más de lado
-    if (d > (PLANE ? 280 : 150) * (pref ? 1.3 : 1) || d < 8) continue;
+    if (d > (PLANE ? 280 : GROUND ? 500 : 150) * (pref ? 1.3 : 1) || d < 8) continue; // blindados: el alcance del TOW
     const ang = Math.acos(THREE.MathUtils.clamp((dx * fwd.x + dz * fwd.z) / d, -1, 1));
     if (ang > (pref ? 0.8 : 0.55)) continue;
     const score = d * (1 + ang * 3) * (pref ? 0.1 : 1);
@@ -456,11 +672,13 @@ function convoyStep(t, dt) {
 function weaponsStep(dt) {
   gunCd -= dt;
   rocketCd -= dt;
+  for (const k in wpnCd) wpnCd[k] -= dt;
   if (!S.dead && gunSel && held('Space') && gunCd <= 0 && ammo.gun > 0) {
     fireGun();
     gunCd = 1 / GUN.rate;
   }
-  if (!S.dead && !gunSel && held('Space') && rocketCd <= 0) fireRocket();
+  if (!S.dead && !gunSel && held('Space') && GROUND) fireArmor();
+  else if (!S.dead && !gunSel && held('Space') && rocketCd <= 0) fireRocket();
 
   // camiones que circulan por la carretera
   simTick++;
@@ -483,16 +701,17 @@ function weaponsStep(dt) {
   for (const b of bullets) {
     if (b.life <= 0) continue;
     b.life -= dt;
-    const p = b.m.position;
-    b.vel.y -= BULLET_DROP * dt;
+    const p = b.m.position,
+      B = b.spec ?? GUN; // las balas de los blindados llevan su balística
+    b.vel.y -= (B.drop ?? BULLET_DROP) * dt;
     p.addScaledVector(b.vel, dt);
     b.m.lookAt(p.x + b.vel.x, p.y + b.vel.y, p.z + b.vel.z);
-    const t = hitTarget(p, GUN.hitR);
+    const t = hitTarget(p, B.hitR);
     const gh = groundHeightAt(p.x, p.z, 0);
     if (t || p.y <= gh) {
       if (t) {
         trainHit(b);
-        damage(t, GUN.dmg);
+        damage(t, B.dmg * (t.kind === 'tanque' ? (B.armorK ?? 1) : B.ap && t.obstacle ? 0.5 : 1));
         for (let i = 0; i < 4; i++)
           emit(fire, p, randomDir(_v).multiplyScalar(10), 0.25, 0.3, 0.1, 1, [1, 0.9, 0.5], [1, 0.4, 0.1], 20);
         if (Math.random() < 0.3) noise(0.05, 0.05, 5000, 2000);
@@ -501,7 +720,7 @@ function weaponsStep(dt) {
         for (let i = 0; i < 2; i++)
           emit(smoke, p, _v.set(rv(1.5), 1.5 + Math.random() * 2, rv(1.5)), 0.7, 0.5, 1.8, 0.5, [0.78, 0.68, 0.5]);
         emit(fire, p, _v.set(0, 0, 0), PLANE ? 0.12 : 0.06, PLANE ? 2.2 : 0.9, 0.3, 0.8, [1, 0.8, 0.4]);
-        damageArea(p, GUN.splashR, GUN.splash);
+        if (B.splash) damageArea(p, B.splashR, B.splash);
       }
       b.life = 0;
     }
@@ -516,6 +735,17 @@ function weaponsStep(dt) {
       r.vel.y -= 22 * dt;
       r.pos.addScaledVector(r.vel, dt).addScaledVector(wind, WIND_DRIFT * dt); // el viento arrastra
       if (r.type === 'bomb') r.obj.lookAt(r.pos.x + r.vel.x, r.pos.y + r.vel.y, r.pos.z + r.vel.z);
+    } else if (SHELL[r.type]) {
+      // proyectil del cañón principal: balístico, rápido; se mira el impacto en pasos de 1 m
+      const B = SHELL[r.type],
+        n = Math.max(1, Math.ceil((r.vel.length() * dt) / 1));
+      r.vel.y -= B.drop * dt;
+      for (let k = 0; k < n && !r.hitT; k++) {
+        r.pos.addScaledVector(r.vel, dt / n);
+        r.hitT = hitTarget(r.pos, 0.3);
+      }
+      r.obj.lookAt(r.pos.x + r.vel.x, r.pos.y + r.vel.y, r.pos.z + r.vel.z);
+      if (Math.random() < 0.5) emit(fire, r.pos, _v.set(0, 0, 0), 0.06, 0.5, 0.2, 0.8, [1, 0.9, 0.6], [1, 0.5, 0.2]); // trazadora
     } else {
       if (AAM[r.type]) {
         // aire-aire: acelera hasta su máxima y gira hacia el punto de intercepción del blanco
@@ -529,8 +759,8 @@ function weaponsStep(dt) {
             .normalize();
           r.dir.lerp(_v, Math.min(1, m.turn * dt)).normalize();
         }
-      } else if (r.type === 'hellfire') {
-        r.speed = Math.max(r.speed, Math.min(95, r.speed + 60 * dt));
+      } else if (GUIDED.has(r.type)) {
+        r.speed = Math.max(r.speed, Math.min(r.type === 'tow' ? 80 : 95, r.speed + 60 * dt));
         // humo del tanque (tactics.js): la mitad de las veces el misil pierde el blanco y sigue recto
         if (r.target?.smokeT > 0 && !r.smoked) {
           r.smoked = true;
@@ -551,7 +781,7 @@ function weaponsStep(dt) {
       }
       r.vel.copy(r.dir).multiplyScalar(r.speed);
       r.pos.addScaledVector(r.vel, dt);
-      if (r.type !== 'hellfire') r.pos.addScaledVector(wind, WIND_DRIFT * dt); // los guiados se corrigen solos
+      if (!GUIDED.has(r.type)) r.pos.addScaledVector(wind, WIND_DRIFT * dt); // los guiados se corrigen solos
       r.obj.lookAt(r.pos.x + r.dir.x, r.pos.y + r.dir.y, r.pos.z + r.dir.z);
       // estela
       _p.copy(r.pos).addScaledVector(r.dir, -0.8);
@@ -580,16 +810,22 @@ function weaponsStep(dt) {
     }
     // espoleta de proximidad de los aire-aire: estalla a pocos metros del blanco
     const near = AAM[r.type] && r.target?.alive && r.target.group.position.distanceTo(r.pos) < 7 ? r.target : null;
-    let t = near ?? hitTarget(r.pos, 0.4);
+    let t = near ?? r.hitT ?? hitTarget(r.pos, 0.4);
     if (t && AAM[r.type] && !t.air) t = null; // aire-aire: no sirven contra blancos de tierra
-    if (t || r.pos.y <= ground + 0.05 || r.age > (AAM[r.type]?.life ?? 7)) {
+    if (t || r.pos.y <= ground + 0.05 || r.age > (AAM[r.type]?.life ?? SHELL[r.type]?.life ?? 7)) {
       if (t && AAM[r.type]) {
         baseKill = !!r.base; // misil de la defensa de la base (basedefense.js): el derribo no es tuyo
         damage(t, AAM[r.type].dmg);
         baseKill = false;
       }
-      if (t && (r.type === 'hellfire' || r.type === 'bomb')) damage(t, 400); // impacto directo: destruye un tanque
-      const hit = explode(r.pos, { hellfire: 1.8, bomblet: 0.65, bomb: 2.6, aim54: 1.4 }[r.type] ?? 1, !AAM[r.type]); // los aire-aire solo dañan al caza alcanzado: ni metralla ni daño en tierra
+      if (t && (GUIDED.has(r.type) || r.type === 'bomb')) damage(t, 400); // impacto directo: destruye un tanque
+      const B = SHELL[r.type];
+      if (t && B) damage(t, B.dmg * (B.heat && t.kind === 'tanque' ? 0.7 : B.ap && t.obstacle ? 0.5 : 1));
+      const hit = explode(
+        r.pos,
+        B?.boom ?? { hellfire: 1.8, tow: 1.8, bomblet: 0.65, bomb: 2.6, aim54: 1.4 }[r.type] ?? 1,
+        !AAM[r.type],
+      ); // los aire-aire solo dañan al caza alcanzado: ni metralla ni daño en tierra
       if ((t || hit) && !r.base) trainHit(r.parent ?? r);
       scene.remove(r.obj);
       rockets.splice(i, 1);
@@ -598,11 +834,16 @@ function weaponsStep(dt) {
 
   // → requirements.md §6.2 Rearme
   // rearme en el helipuerto
+  // blindados: parados dentro del recuadro del parque de blindados
   const onPad =
     !S.dead &&
-    (PLANE
-      ? S.onGround && S.speed < 1 && onRunwayAt(S.pos.x, S.pos.z)
-      : Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < 7 && S.pos.y < BASE_Y + P.minAlt + 0.6 && S.vel.length() < 3);
+    (GROUND
+      ? Math.hypot(S.pos.x - DEPOT.x, S.pos.z - DEPOT.z) < 7 && Math.abs(S.speed) < 0.5
+      : PLANE
+        ? S.onGround && S.speed < 1 && onRunwayAt(S.pos.x, S.pos.z)
+        : Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < 7 &&
+          S.pos.y < BASE_Y + P.minAlt + 0.6 &&
+          S.vel.length() < 3);
   atBase = onPad;
   rearming =
     onPad &&
@@ -614,9 +855,12 @@ function weaponsStep(dt) {
     S.fuel = Math.min(1, S.fuel + dt / (PLANE ? 4 : 6)); // y reposta: lleno en 4 s (Apache 6 s)
     rearmAcc += dt;
     ammo.gun = Math.min(AMMO_MAX.gun, ammo.gun + (PLANE ? 900 : 500) * dt);
+    // las ametralladoras de los blindados, a cintas (en 3 s); lo demás, de uno en uno
+    for (const w of ROCKETS) if (w.mg) ammo[w.id] = Math.min(AMMO_MAX[w.id], ammo[w.id] + (AMMO_MAX[w.id] / 3) * dt);
     if (rearmAcc > (PLANE ? 0.07 : 0.15)) {
       rearmAcc = 0;
-      for (const id of [...ROCKETS.map(r => r.id), 'flare']) if (ammo[id] < AMMO_MAX[id]) ammo[id]++;
+      for (const id of [...ROCKETS.filter(r => !r.mg).map(r => r.id), 'flare']) if (ammo[id] < AMMO_MAX[id]) ammo[id]++;
+      if (GROUND) ((S.towMag = Math.min(2, ammo.tow ?? 2)), (S.towReload = 0));
       beep(520, 0.05, 'triangle', 0.03, 700);
     }
   }
@@ -682,11 +926,13 @@ function updateFX(dt) {
   // puntería (ver aim): dónde impactan de verdad la ráfaga y el arma elegida
   heli.updateMatrixWorld();
   const selId = ROCKETS[rocketSel].id;
-  aim.guided = !gunSel && (selId === 'hellfire' || !!AAM[selId]); // guiados: Hellfire/Maverick y aire-aire
-  aim.gun = S.dead ? null : predictGun(_aimG);
+  aim.guided = !gunSel && (GUIDED.has(selId) || !!AAM[selId]); // guiados: Hellfire/Maverick, TOW y aire-aire
+  aim.gun = S.dead ? null : GROUND ? predictShot(GUN, _aimG) : predictGun(_aimG);
   aim.bomb = selId === 'bomb';
   aim.wpn = null;
-  if (!S.dead && !gunSel && !aim.guided) {
+  if (GROUND) {
+    if (!S.dead && !gunSel && !aim.guided) aim.wpn = predictShot(shotBallistics(), _aimW);
+  } else if (!S.dead && !gunSel && !aim.guided) {
     if (aim.bomb) {
       // caída libre: t = √(2h/g)
       const tf = (2 + Math.sqrt(4 + 44 * Math.max(0, S.pos.y - 0.8))) / 22;
@@ -701,8 +947,11 @@ function updateFX(dt) {
 
   // rotor: el sonido sube con el esfuerzo
   if (rotorFilter)
-    // reactores: el mismo timbre en el A-10 y el F-14 (sin pasar del tono de la velocidad máxima del A-10)
-    rotorFilter.frequency.value = PLANE
-      ? 260 + Math.min(S.speed, 70) * 9 + ab.k * 420 // con postquemador, más agudo
-      : 180 + S.vel.length() * 4 + Math.abs(S.vy) * 10;
+    // reactores: el mismo timbre en el A-10 y el F-14 (sin pasar del tono de la velocidad máxima del A-10);
+    // blindados: la turbina del M1A1 silba, el diésel del M2 retumba
+    rotorFilter.frequency.value = GROUND
+      ? (AIRCRAFT === 'm1a1' ? 320 : 120) + Math.abs(S.speed) * (AIRCRAFT === 'm1a1' ? 16 : 11)
+      : PLANE
+        ? 260 + Math.min(S.speed, 70) * 9 + ab.k * 420 // con postquemador, más agudo
+        : 180 + S.vel.length() * 4 + Math.abs(S.vy) * 10;
 }

@@ -8,39 +8,44 @@
 // A-10 (stepPlane): siempre avanza, el alabeo manda el viraje, despega y aterriza en la pista.
 // Colisiones: cajas alineadas (obstacles) indexadas en una rejilla; groundHeightAt() da la altura
 // del obstáculo más alto bajo un punto.
-const P = F14
-  ? // F-14: rápido, ágil y alto; necesita más carrera para despegar y aterriza más rápido
-    { accel: 30, minSpeed: 36, maxSpeed: 95, yawMax: 1.0, climbMax: 45, minAlt: 3, maxAlt: 520, rotate: 38, land: 52 }
-  : AIRCRAFT === 'a10'
-    ? { accel: 22, minSpeed: 24, maxSpeed: 80, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 200 }
-    : {
-        accel: 40,
-        maxSpeed: 32,
-        reverseMax: 14,
-        strafeMax: 16,
-        drag: 1.2,
-        yawAccel: 1.3,
-        yawMax: 1.05,
-        yawDrag: 2, // giro: rapidez al entrar / al soltar (1/s), máximo (rad/s)
-        climb: 32,
-        climbMax: 11,
-        minAlt: 1.5,
-        maxAlt: 120,
-      };
+const P = GROUND
+  ? GROUND_P[AIRCRAFT] // blindados: por tierra (armor.js)
+  : F14
+    ? // F-14: rápido, ágil y alto; necesita más carrera para despegar y aterriza más rápido
+      { accel: 30, minSpeed: 36, maxSpeed: 95, yawMax: 1.0, climbMax: 45, minAlt: 3, maxAlt: 520, rotate: 38, land: 52 }
+    : AIRCRAFT === 'a10'
+      ? { accel: 22, minSpeed: 24, maxSpeed: 80, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 200 }
+      : {
+          accel: 40,
+          maxSpeed: 32,
+          reverseMax: 14,
+          strafeMax: 16,
+          drag: 1.2,
+          yawAccel: 1.3,
+          yawMax: 1.05,
+          yawDrag: 2, // giro: rapidez al entrar / al soltar (1/s), máximo (rad/s)
+          climb: 32,
+          climbMax: 11,
+          minAlt: 1.5,
+          maxAlt: 120,
+        };
 // los aviones, en la cabecera de la pista (o a popa en la cubierta del portaaviones); el Apache, en el helipuerto
-const START = PLANE
-  ? new THREE.Vector3(RW.x, RW.y + 1.1, RW.z + RW.len / 2 - 12)
-  : new THREE.Vector3(BASE.x, BASE_Y + 1.5, BASE.z);
+const START = GROUND
+  ? new THREE.Vector3(DEPOT.x, 0, DEPOT.z) // blindados: en su parque, de cara al norte
+  : PLANE
+    ? new THREE.Vector3(RW.x, RW.y + 1.1, RW.z + RW.len / 2 - 12)
+    : new THREE.Vector3(BASE.x, BASE_Y + 1.5, BASE.z);
 // → requirements.md §13.1 Panel inferior
 // km/h que se muestran (velocímetro, avisos y cámara del blanco): el mundo está a escala reducida y las
 // aeronaves van más despacio que las reales, así que solo el número se escala para parecerse a sus
-// velocidades de verdad (máxima: Apache ≈ 290, A-10 ≈ 720, F-14 ≈ 1370 km/h). La física no cambia.
-const KMH = 3.6 * (F14 ? 4 : 2.5);
+// velocidades de verdad (máxima: Apache ≈ 290, A-10 ≈ 720, F-14 ≈ 1370 km/h; M1A1 ≈ 68, M2 ≈ 72). La
+// física no cambia.
+const KMH = 3.6 * (F14 ? 4 : GROUND ? 1.25 : 2.5);
 
 const S = {
   pos: START.clone(),
   speed: 0,
-  onGround: PLANE,
+  onGround: PLANE || GROUND, // los blindados, siempre
   vel: new THREE.Vector3(),
   vy: 0,
   yaw: 0,
@@ -51,6 +56,15 @@ const S = {
   crash: 0,
   fuel: 1, // combustible, 0–1 (fuelStep)
   throttle: null, // aviones: palanca de gases, 0–1 (null: la que mantiene la velocidad actual; stepPlane)
+  // blindados (armor.js): rumbo de la torreta en el mundo, elevación del cañón y su ajuste, retroceso,
+  // lanzador del TOW (arriba 0–1, misiles listos y recarga)
+  tyaw: 0,
+  gunEl: 0,
+  elevTrim: 0,
+  recoil: 0,
+  towUp: 0,
+  towMag: 2,
+  towReload: 0,
 };
 // 0 = cenital con el norte fijo, 1 = cenital orientada al rumbo, 2 = persecución (detrás, con horizonte)
 let camMode = 2; // persecución por defecto en las dos aeronaves
@@ -99,6 +113,7 @@ const fwd = new THREE.Vector3(),
 function step(dt) {
   if (S.dead) return;
   if (PLANE) return stepPlane(dt);
+  if (GROUND) return stepGround(dt); // blindados (armor.js)
   let thr = axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
   let turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
   const side = axis((held('KeyE') ? 1 : 0) - (held('KeyQ') ? 1 : 0), analog.side);
@@ -248,7 +263,7 @@ function gearStep(dt) {
 // entra en autorrotación; los aviones no pueden acelerar ni subir y planean (bajan a 4 m/s) hasta la
 // pista: tocar el suelo fuera de ella los destruye. Se reposta en la base, con el rearme (weapons.js).
 // fuelTime: la autonomía (tiempo que queda al gasto actual), en el panel y en la línea de datos del móvil.
-const FUEL_MIN = F14 ? 6 : AIRCRAFT === 'a10' ? 8 : 9,
+const FUEL_MIN = GROUND ? GROUND_P[AIRCRAFT].fuelMin : F14 ? 6 : AIRCRAFT === 'a10' ? 8 : 9,
   FUEL_LOW = 0.25,
   FUEL_CRIT = 0.1;
 let fuelBeepT = 0,
@@ -271,7 +286,8 @@ function fuelStep(dt) {
   S.fuel = Math.max(0, S.fuel - rate * dt);
   if (S.fuel <= 0) {
     [880, 660, 440].forEach((f, i) => setTimeout(() => beep(f, 0.2, 'square', 0.05), i * 150));
-    if (!PLANE && !S.autorot) {
+    if (GROUND) flashMsg('¡SIN COMBUSTIBLE! · MOTOR PARADO · PIDE RELEVO', C.red, 4);
+    else if (!PLANE && !S.autorot) {
       S.autorot = true;
       flashMsg('¡SIN COMBUSTIBLE! AUTORROTACIÓN · POSA EL APACHE DESPACIO', C.red, 4);
     } else if (PLANE) flashMsg('¡SIN COMBUSTIBLE! · PLANEA HASTA LA PISTA', C.red, 4);

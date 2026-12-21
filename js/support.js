@@ -15,7 +15,14 @@
 // Son las mismas aeronaves de la flota (ferry.js): despegan cuando estás en el aire y, al gastar los
 // misiles o pasar SUP_TIME (el F-14, también con el cielo despejado), vuelven solas, se rearman y pueden
 // salir otra vez. Con T las tomas donde estén.
-const SUPPORT_OF = { apache: ['a10', 'f14'], a10: ['apache', 'f14'], f14: [] };
+// (blindados: el A-10 y el Apache por tierra y el F-14 si hay aeronaves enemigas; los blindados no apoyan)
+const SUPPORT_OF = {
+  apache: ['a10', 'f14'],
+  a10: ['apache', 'f14'],
+  f14: [],
+  m1a1: ['a10', 'apache', 'f14'],
+  m2: ['a10', 'apache', 'f14'],
+};
 // qué ataca cada una, de lo que mejor se le da a lo que peor (cada puesto, como si estuviera un 35 % más lejos)
 const SUP_KINDS = {
   a10: ['tanque', 'sam', 'antiaéreo', 'radar', 'camión', 'soldado'],
@@ -34,7 +41,7 @@ const SUP_MSLS = 4, // misiles por salida
   SUP_CLEAR = 8; // s sin ellas hasta que se vuelve
 const SUP_COL = '#7fd8ff';
 let supSaidT = -1e9;
-const supports = (MISSION?.joint ? FLEET.filter(a => a !== AIRCRAFT) : []).map(type =>
+const supports = (MISSION?.joint ? FLEET.filter(a => a !== AIRCRAFT && !GROUND_TYPES.includes(a)) : []).map(type =>
   Object.assign(wingUnit(type), {
     air: type === 'f14', // solo sale contra aeronaves enemigas
     pos: new THREE.Vector3(BASE.x, BASE_Y, BASE.z),
@@ -168,7 +175,12 @@ function supportUnitStep(u, dt) {
       u.scanT = 0.5;
       u.alarm = supportTarget(u, supZones()) ? u.alarm + 0.5 : 0;
     }
-    const flying = !S.dead && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > (PLANE ? 25 : 12),
+    // (blindados: en cuanto sales del parque)
+    const flying =
+        !S.dead &&
+        (GROUND
+          ? Math.hypot(S.pos.x - DEPOT.x, S.pos.z - DEPOT.z) > 50
+          : S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > (PLANE ? 25 : 12)),
       busy = u.plane && supports.some(o => o.plane && o.takeoff); // la pista, de uno en uno
     // en difícil salen aunque estés en tierra, si no ocupas su pista (o su helipuerto)
     const clear = flying || (D().trio && u.plane !== PLANE);

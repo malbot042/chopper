@@ -55,6 +55,33 @@ const WP = {
     msl: { cd: 6, dmg: 120, speed: 260 },
     air: true, // solo cazas
   },
+  // blindados: por tierra (ground); msl es el cañón principal del M1A1 o el TOW del M2
+  m1a1: {
+    cruise: 12,
+    max: 17,
+    turn: 0.8,
+    alt: 0,
+    slot: [14, 16],
+    range: 600,
+    standoff: 320,
+    gun: { cd: 0.1, burst: 12, rest: 2, dmg: 2, speed: 280 },
+    msl: { cd: 7, dmg: 220, speed: 300 },
+    kinds: ['tanque', 'camión', 'antiaéreo', 'sam', 'soldado', 'radar', 'helicóptero'],
+    ground: true,
+  },
+  m2: {
+    cruise: 12,
+    max: 17,
+    turn: 0.9,
+    alt: 0,
+    slot: [14, 16],
+    range: 500,
+    standoff: 280,
+    gun: { cd: 0.25, burst: 6, rest: 2, dmg: 10, speed: 260 },
+    msl: { cd: 14, dmg: 300, speed: 80 },
+    kinds: ['tanque', 'camión', 'antiaéreo', 'sam', 'soldado', 'radar', 'helicóptero'],
+    ground: true,
+  },
 };
 const WPA = WP[AIRCRAFT];
 // una aeronave aliada que vuela y dispara sola: la pareja y el apoyo (support.js). wp: sus datos (WP);
@@ -62,7 +89,8 @@ const WPA = WP[AIRCRAFT];
 const wingUnit = type => ({
   type,
   wp: WP[type],
-  plane: type !== 'apache',
+  plane: type !== 'apache' && !WP[type].ground,
+  ground: !!WP[type].ground,
   on: false,
   tgt: null,
   station: null,
@@ -90,13 +118,25 @@ function wingSpawn() {
     c = Math.cos(S.yaw),
     s = Math.sin(S.yaw),
     k = WING_LEADS ? -1 : 1; // el líder, delante y a tu izquierda
-  wing.pos = new THREE.Vector3(S.pos.x + (sx * c + sz * s) * k, S.pos.y + 4, S.pos.z + (-sx * s + sz * c) * k);
+  wing.pos = new THREE.Vector3(
+    S.pos.x + (sx * c + sz * s) * k,
+    GROUND ? 0 : S.pos.y + 4,
+    S.pos.z + (-sx * s + sz * c) * k,
+  );
   wing.yaw = S.yaw;
   wing.roll = 0;
-  wing.speed = Math.max(PLANE ? WPA.cruise * 0.8 : 0, Math.hypot(S.vel.x, S.vel.z));
+  wing.speed = GROUND ? 0 : Math.max(PLANE ? WPA.cruise * 0.8 : 0, Math.hypot(S.vel.x, S.vel.z));
   wing.vel = new THREE.Vector3();
   wing.on = true;
-  flashMsg(WING_LEADS ? 'LÍDER EN EL AIRE · SÍGUELO Y CÚBRELO' : 'PAREJA EN FORMACIÓN', '#7fd8ff', 3);
+  flashMsg(
+    WING_LEADS
+      ? GROUND
+        ? 'LÍDER EN MARCHA · SÍGUELO Y CÚBRELO'
+        : 'LÍDER EN EL AIRE · SÍGUELO Y CÚBRELO'
+      : 'PAREJA EN FORMACIÓN',
+    '#7fd8ff',
+    3,
+  );
 }
 
 // entrenamiento: al cambiar la opción en vuelo, la pareja aparece (al despegar) o se va
@@ -145,8 +185,14 @@ function leaderTarget() {
 function wingStep(dt) {
   if (!WING_ON || missionDone) return;
   if (!wing.on) {
-    // aparece cuando despegas
-    if (!S.dead && S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > (PLANE ? 25 : 12)) wingSpawn();
+    // aparece cuando despegas (blindados: al salir del parque)
+    if (
+      !S.dead &&
+      (GROUND
+        ? Math.hypot(S.pos.x - DEPOT.x, S.pos.z - DEPOT.z) > 30
+        : S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0) > (PLANE ? 25 : 12))
+    )
+      wingSpawn();
     return;
   }
   // blanco: se revisa cada medio segundo
@@ -183,7 +229,8 @@ function wingStep(dt) {
 }
 // vuelo y armas de una aeronave aliada (u: wingUnit), y su modelo
 function wingFly(u, dt) {
-  if (u.plane) planeWing(u, dt);
+  if (u.ground) groundWing(u, dt);
+  else if (u.plane) planeWing(u, dt);
   else heliWing(u, dt);
   wingWeapons(u, dt);
   wingPose(u, dt);
@@ -202,6 +249,35 @@ function formationPoint() {
     c = Math.cos(S.yaw),
     s = Math.sin(S.yaw);
   return _wv.set(S.pos.x + sx * c + sz * s, S.pos.y, S.pos.z - sx * s + sz * c);
+}
+
+// blindado: a distancia de tiro del blanco (o en su hueco de la formación), por tierra, con la torreta
+// hacia el blanco
+function groundWing(u, dt) {
+  const t = u.tgt;
+  let tx, tz;
+  if (t) {
+    const p = t.group.position,
+      dx = u.pos.x - p.x,
+      dz = u.pos.z - p.z,
+      d = Math.hypot(dx, dz) || 1;
+    if (d > u.wp.standoff) ((tx = p.x + (dx / d) * u.wp.standoff), (tz = p.z + (dz / d) * u.wp.standoff));
+    else ((tx = u.pos.x), (tz = u.pos.z));
+  } else if (u.station) ((tx = u.station.x), (tz = u.station.z));
+  else {
+    const f = formationPoint();
+    ((tx = f.x), (tz = f.z));
+  }
+  const d = Math.hypot(tx - u.pos.x, tz - u.pos.z);
+  if (d > 3) driveToward(u, tx, tz, Math.min(u.wp.max, d * 0.4 + 2), dt, u.wp.turn);
+  else u.speed = 0;
+  u.vel.set(-Math.sin(u.yaw) * u.speed, 0, -Math.cos(u.yaw) * u.speed);
+  const ud = u.inner.userData;
+  if (ud.turret) {
+    const aim = t ? Math.atan2(-(t.group.position.x - u.pos.x), -(t.group.position.z - u.pos.z)) - u.yaw : 0;
+    ud.turret.rotation.y += THREE.MathUtils.clamp(angleDiffSigned(aim, ud.turret.rotation.y), -dt, dt);
+    for (const w of ud.wheels) w.rotation.x -= (u.speed * dt) / 0.35;
+  }
 }
 
 function heliWing(u, dt) {
@@ -348,12 +424,16 @@ function wingWeapons(u, dt) {
   const p = t.group.position,
     d = u.pos.distanceTo(p),
     bearing = Math.atan2(-(p.x - u.pos.x), -(p.z - u.pos.z)),
-    ahead = Math.abs(angleDiffSigned(bearing, u.yaw)) < (u.plane ? 0.25 : 0.35);
+    // (blindados: hacia donde apunta la torreta)
+    ahead =
+      Math.abs(angleDiffSigned(bearing, u.yaw + (u.ground ? u.inner.userData.turret.rotation.y : 0))) <
+      (u.plane ? 0.25 : u.ground ? 0.1 : 0.35);
   if (!ahead) return;
   const G = u.wp.gun;
   if (d < u.wp.range * (t.air ? 0.35 : 0.75) && u.gunCd <= 0) {
     if (u.burst <= 0) u.burst = G.burst;
-    _wv2.set(-Math.sin(u.yaw) * 3, -0.4, -Math.cos(u.yaw) * 3).add(u.pos);
+    if (u.ground) _wv2.set(-Math.sin(bearing) * 3, 1.6, -Math.cos(bearing) * 3).add(u.pos);
+    else _wv2.set(-Math.sin(u.yaw) * 3, -0.4, -Math.cos(u.yaw) * 3).add(u.pos);
     enemyShoot(_wv2, G.speed, 0.02, G.dmg, false, wingWrap(t), allyTracerMat);
     u.gunCd = --u.burst > 0 ? G.cd : G.rest;
     const near = 1 - S.pos.distanceTo(u.pos) / 300;
@@ -363,12 +443,14 @@ function wingWeapons(u, dt) {
     u.msls--;
     u.mslCd = u.wp.msl.cd * (0.8 + Math.random() * 0.4);
     const m = new THREE.Mesh(wingMslGeo, wingMslMat);
-    m.position.set(u.pos.x, u.pos.y - 0.8, u.pos.z);
+    m.position.set(u.pos.x, u.pos.y + (u.ground ? 1.8 : -0.8), u.pos.z);
     scene.add(m);
+    if (u.ground) noise(0.5, 0.2 * Math.max(0, 1 - S.pos.distanceTo(u.pos) / 400), 900, 60);
+    const h = u.ground ? bearing : u.yaw;
     u.missiles.push({
       m,
       t,
-      v: new THREE.Vector3(-Math.sin(u.yaw), 0, -Math.cos(u.yaw)).multiplyScalar(u.wp.msl.speed * 0.5),
+      v: new THREE.Vector3(-Math.sin(h), 0, -Math.cos(h)).multiplyScalar(u.wp.msl.speed * 0.5),
       life: 12,
     });
   }

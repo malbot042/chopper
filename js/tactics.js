@@ -289,7 +289,7 @@ function tankStep(t, dt, dist) {
   }
   if (supportMove(t, dt)) return; // acudiendo en apoyo de otra zona
   // alertado y fuera del alcance de su cañón: busca dónde cubrirse de ti (cada 4 s)
-  if (t.alert > 0 && dist > 75) {
+  if (t.alert > 0 && dist > TANK_GUN_R) {
     if ((t.planT = (t.planT ?? 0) - dt) <= 0) {
       t.planT = 4;
       const c = coverPoint(gp.x, gp.z, 60, 2.5, t.alertPos, 5);

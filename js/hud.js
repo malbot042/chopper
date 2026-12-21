@@ -95,100 +95,104 @@ function drawInstruments(alt, speed, hdg) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // altitud: cinta vertical con marcas (cada 20 m; 40 m en el A-10, 100 m en el F-14) y flecha de ascenso/descenso
-  const tx = 14,
-    top = 8,
-    bot = h - 8,
-    frac = Math.min(1, alt / P.maxAlt),
-    y = bot - (bot - top) * frac,
-    low = alt < 4 && alt > P.minAlt + 0.3;
-  ctx.fillStyle = 'rgba(0,0,0,.45)';
-  ctx.fillRect(tx - 5, top, 10, bot - top);
-  ctx.fillStyle = low ? C.red : C.yel;
-  ctx.fillRect(tx - 5, y, 10, bot - y);
-  ctx.fillStyle = C.dim;
-  const step = P.maxAlt > 500 ? 100 : P.maxAlt > 150 ? 40 : 20; // menos marcas cuanto más alta la escala
-  for (let m = 0; m <= P.maxAlt; m += step) {
-    const yy = bot - ((bot - top) * m) / P.maxAlt;
-    ctx.fillRect(tx + 6, yy, m % (step * 2) ? 3 : 6, 1);
-  }
-  ctx.fillStyle = low ? C.red : C.yel;
-  ctx.beginPath();
-  ctx.moveTo(tx + 7, y);
-  ctx.lineTo(tx + 13, y - 4);
-  ctx.lineTo(tx + 13, y + 4);
-  ctx.fill();
-  ctx.font = 'bold 15px ui-monospace, monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(alt.toFixed(0), tx + 16, THREE.MathUtils.clamp(y, top + 6, bot - 6));
-  if (Math.abs(S.vy) > 0.6) {
-    const up = S.vy > 0,
-      ay = THREE.MathUtils.clamp(y, top + 6, bot - 6) + (up ? -14 : 14);
+  // blindados: elevación del cañón y torreta con el telémetro en lugar de la altitud (armor.js)
+  if (GROUND) drawArmorGauges(ctx, h);
+  else {
+    // altitud: cinta vertical con marcas (cada 20 m; 40 m en el A-10, 100 m en el F-14) y flecha de ascenso/descenso
+    const tx = 14,
+      top = 8,
+      bot = h - 8,
+      frac = Math.min(1, alt / P.maxAlt),
+      y = bot - (bot - top) * frac,
+      low = alt < 4 && alt > P.minAlt + 0.3;
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.fillRect(tx - 5, top, 10, bot - top);
+    ctx.fillStyle = low ? C.red : C.yel;
+    ctx.fillRect(tx - 5, y, 10, bot - y);
+    ctx.fillStyle = C.dim;
+    const step = P.maxAlt > 500 ? 100 : P.maxAlt > 150 ? 40 : 20; // menos marcas cuanto más alta la escala
+    for (let m = 0; m <= P.maxAlt; m += step) {
+      const yy = bot - ((bot - top) * m) / P.maxAlt;
+      ctx.fillRect(tx + 6, yy, m % (step * 2) ? 3 : 6, 1);
+    }
+    ctx.fillStyle = low ? C.red : C.yel;
     ctx.beginPath();
-    ctx.moveTo(tx + 22, ay + (up ? -4 : 4));
-    ctx.lineTo(tx + 18, ay + (up ? 2 : -2));
-    ctx.lineTo(tx + 26, ay + (up ? 2 : -2));
+    ctx.moveTo(tx + 7, y);
+    ctx.lineTo(tx + 13, y - 4);
+    ctx.lineTo(tx + 13, y + 4);
     ctx.fill();
-  }
+    ctx.font = 'bold 15px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(alt.toFixed(0), tx + 16, THREE.MathUtils.clamp(y, top + 6, bot - 6));
+    if (Math.abs(S.vy) > 0.6) {
+      const up = S.vy > 0,
+        ay = THREE.MathUtils.clamp(y, top + 6, bot - 6) + (up ? -14 : 14);
+      ctx.beginPath();
+      ctx.moveTo(tx + 22, ay + (up ? -4 : 4));
+      ctx.lineTo(tx + 18, ay + (up ? 2 : -2));
+      ctx.lineTo(tx + 26, ay + (up ? 2 : -2));
+      ctx.fill();
+    }
 
-  // altímetro analógico clásico. Esfera de 0 a 9 (decenas de metros) con marcas cada 2 m; la
-  // aguja larga da una vuelta cada 100 m y la corta (ancha, con punta) una cada 1000 m; dentro, ALT.
-  // Va a la derecha de la cinta (con la cifra y la flecha de ascenso). En rojo pegado al suelo.
-  const ax = 102,
-    ay = h / 2,
-    ar = 37,
-    ac = low ? C.red : C.yel;
-  ctx.fillStyle = 'rgba(0,0,0,.45)';
-  ctx.beginPath();
-  ctx.arc(ax, ay, ar, 0, Math.PI * 2);
-  ctx.fill();
-  arc(ctx, ax, ay, ar, 0, Math.PI * 2, 'rgba(255,255,255,.25)', 1.5);
-  for (let i = 0; i < 50; i++) {
-    const a = (i * Math.PI) / 25,
-      len = i % 5 ? 3 : 6;
-    ctx.fillStyle = i % 5 ? C.dim : C.txt;
-    ctx.save();
-    ctx.translate(ax, ay);
-    ctx.rotate(a);
-    ctx.fillRect(-0.6, -ar + 2, 1.2, len);
-    ctx.restore();
-  }
-  ctx.font = 'bold 9px ui-monospace, monospace';
-  ctx.fillStyle = C.txt;
-  for (let n = 0; n < 10; n++) {
-    const a = (n * Math.PI) / 5;
-    ctx.fillText(n, ax + Math.sin(a) * (ar - 14), ay - Math.cos(a) * (ar - 14) + 0.5);
-  }
-  ctx.font = '7px ui-monospace, monospace';
-  ctx.fillStyle = C.dim;
-  ctx.fillText('ALT', ax, ay + 12);
-  // agujas: la corta (miles) debajo, la larga (centenas) encima
-  const hand = (a, len, width, tip) => {
-    ctx.save();
-    ctx.translate(ax, ay);
-    ctx.rotate(a);
+    // altímetro analógico clásico. Esfera de 0 a 9 (decenas de metros) con marcas cada 2 m; la
+    // aguja larga da una vuelta cada 100 m y la corta (ancha, con punta) una cada 1000 m; dentro, ALT.
+    // Va a la derecha de la cinta (con la cifra y la flecha de ascenso). En rojo pegado al suelo.
+    const ax = 102,
+      ay = h / 2,
+      ar = 37,
+      ac = low ? C.red : C.yel;
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
     ctx.beginPath();
-    ctx.moveTo(-width, 4);
-    ctx.lineTo(-width, -len + tip);
-    ctx.lineTo(0, -len);
-    ctx.lineTo(width, -len + tip);
-    ctx.lineTo(width, 4);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(0,0,0,.6)';
-    ctx.strokeStyle = 'rgba(0,0,0,.6)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = ac;
+    ctx.arc(ax, ay, ar, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
-  };
-  const am = Math.max(0, alt);
-  hand(((am % 1000) / 1000) * Math.PI * 2, ar - 18, 2.4, 6);
-  hand(((am % 100) / 100) * Math.PI * 2, ar - 4, 1, 4);
-  ctx.fillStyle = C.txt;
-  ctx.beginPath();
-  ctx.arc(ax, ay, 2.5, 0, Math.PI * 2);
-  ctx.fill();
+    arc(ctx, ax, ay, ar, 0, Math.PI * 2, 'rgba(255,255,255,.25)', 1.5);
+    for (let i = 0; i < 50; i++) {
+      const a = (i * Math.PI) / 25,
+        len = i % 5 ? 3 : 6;
+      ctx.fillStyle = i % 5 ? C.dim : C.txt;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(a);
+      ctx.fillRect(-0.6, -ar + 2, 1.2, len);
+      ctx.restore();
+    }
+    ctx.font = 'bold 9px ui-monospace, monospace';
+    ctx.fillStyle = C.txt;
+    for (let n = 0; n < 10; n++) {
+      const a = (n * Math.PI) / 5;
+      ctx.fillText(n, ax + Math.sin(a) * (ar - 14), ay - Math.cos(a) * (ar - 14) + 0.5);
+    }
+    ctx.font = '7px ui-monospace, monospace';
+    ctx.fillStyle = C.dim;
+    ctx.fillText('ALT', ax, ay + 12);
+    // agujas: la corta (miles) debajo, la larga (centenas) encima
+    const hand = (a, len, width, tip) => {
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(-width, 4);
+      ctx.lineTo(-width, -len + tip);
+      ctx.lineTo(0, -len);
+      ctx.lineTo(width, -len + tip);
+      ctx.lineTo(width, 4);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.strokeStyle = 'rgba(0,0,0,.6)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = ac;
+      ctx.fill();
+      ctx.restore();
+    };
+    const am = Math.max(0, alt);
+    hand(((am % 1000) / 1000) * Math.PI * 2, ar - 18, 2.4, 6);
+    hand(((am % 100) / 100) * Math.PI * 2, ar - 4, 1, 4);
+    ctx.fillStyle = C.txt;
+    ctx.beginPath();
+    ctx.arc(ax, ay, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // velocidad: arco de 270° con aguja
   const sx = 184,
@@ -596,10 +600,17 @@ function drawToast() {
   let msg = '',
     color = C.yel;
   if (S.dead) {
-    msg = S.ditched ? 'ATERRIZAJE DE EMERGENCIA · TRIPULACIÓN A SALVO' : 'DERRIBADO';
+    msg = S.ditched ? 'ATERRIZAJE DE EMERGENCIA · TRIPULACIÓN A SALVO' : GROUND ? 'DESTRUIDO' : 'DERRIBADO';
     color = S.ditched ? C.grn : C.red;
   } else if (samIncoming()) {
-    msg = ammo.flare > 0 ? `¡MISIL! · ${keyLabel('flares')} BENGALAS` : '¡MISIL! · SIN BENGALAS · ESQUIVA';
+    // (blindados: humo)
+    msg = GROUND
+      ? ammo.flare > 0
+        ? `¡MISIL! · ${keyLabel('flares')} HUMO`
+        : '¡MISIL! · SIN HUMO · CÚBRETE'
+      : ammo.flare > 0
+        ? `¡MISIL! · ${keyLabel('flares')} BENGALAS`
+        : '¡MISIL! · SIN BENGALAS · ESQUIVA';
     color = C.red;
   } else if (spike.lvl > 1) {
     // te han fijado: va a lanzar (enemies.js, spike), con lo que lo rompe
@@ -643,6 +654,9 @@ function drawToast() {
   } else if (PLANE && S.fuel <= 0 && !S.onGround) {
     msg = `SIN COMBUSTIBLE · PLANEA HASTA LA PISTA${gear.down ? '' : ` · ${keyLabel('gear')} BAJA EL TREN`}`;
     color = C.red;
+  } else if (GROUND && S.fuel <= 0) {
+    msg = `SIN COMBUSTIBLE · MOTOR PARADO${canSwap() ? ` · ${keyLabel('swap')} PIDE RELEVO` : ''}`;
+    color = C.red;
   } else if (S.fuel < FUEL_CRIT && !atBase) {
     msg = 'COMBUSTIBLE MÍNIMO · VUELVE A LA BASE';
     color = C.red;
@@ -662,7 +676,7 @@ function drawToast() {
     msg = 'BANDIDO EN COMBATE';
     color = C.red;
   } else if (threat) {
-    msg = 'AMENAZA ANTIAÉREA';
+    msg = GROUND ? 'BAJO FUEGO ENEMIGO' : 'AMENAZA ANTIAÉREA';
     color = C.red;
   } else if (atBase && baseUnderAttack()) {
     msg = 'BASE BAJO ATAQUE · NO SE PUEDE REARMAR';
@@ -673,6 +687,9 @@ function drawToast() {
   } else if (atBase && canSwap()) {
     msg = `EN BASE · ${keyLabel('swap')} CAMBIA DE AERONAVE`;
     color = C.grn;
+  } else if (GROUND && AIRCRAFT === 'm2' && !gunSel && sel.id === 'tow' && Math.abs(S.speed) > 0.5) {
+    msg = 'TOW · DETENTE PARA LANZAR';
+    color = C.yel;
   } else if (PLANE && !S.onGround && gear.down && !onApproach() && !isTouch()) {
     msg = `TREN ABAJO · ${keyLabel('gear')} SUBE EL TREN`;
     color = C.yel;

@@ -307,6 +307,45 @@ const SCHEMES = {
     },
   },
 };
+// blindados: vistos desde arriba, el casco con las dos cadenas, la torreta, el conductor delante y el motor
+// detrás (el M2, con el TOW al costado izquierdo de la torreta)
+function armorScheme(len, wid, tz, tr, m2) {
+  const hl = len / 2,
+    hw = wid / 2;
+  return {
+    zones: [
+      { id: 'tl', name: 'CADENA IZQ.', w: 1.5, polys: [sqr(-hw, -hl, -hw + 0.5, hl)] },
+      { id: 'tr', name: 'CADENA DCHA.', w: 1.5, polys: [sqr(hw - 0.5, -hl, hw, hl)] },
+      { id: 'fus', name: 'CASCO', w: 3, polys: [sqr(-hw + 0.5, -hl + 0.9, hw - 0.5, hl - 1.2)] },
+      { id: 'nose', name: 'CONDUCTOR', w: 1, polys: [sqr(-hw + 0.5, -hl, hw - 0.5, -hl + 0.9)] },
+      { id: 'eng', name: 'MOTOR', w: 1.5, polys: [sqr(-hw + 0.5, hl - 1.2, hw - 0.5, hl)] },
+      { id: 'tur', name: 'TORRETA', w: 2, polys: [oval(m2 ? 0.2 : 0, tz, tr, tr * (m2 ? 0.9 : 1.15))] },
+    ],
+    stations: m2
+      ? {
+          gun: [[0.25, tz - 2.6]],
+          ap25: [[0.25, tz - 2.1]],
+          tow: [[-0.8, tz]],
+          coax: [[0.45, tz - 1.2]],
+          flare: [
+            [-0.4, tz - 0.8],
+            [0.8, tz - 0.8],
+          ],
+        }
+      : {
+          gun: [[0.2, tz - 1.9]],
+          apfsds: [[0, tz - 3.6]],
+          heat: [[0, tz - 2.8]],
+          m2hb: [[0.6, tz - 0.2]],
+          flare: [
+            [-1.0, tz - 0.9],
+            [1.0, tz - 0.9],
+          ],
+        },
+  };
+}
+SCHEMES.m1a1 = armorScheme(5.4, 2.5, 0.3, 1.15, false);
+SCHEMES.m2 = armorScheme(4.6, 2.4, -0.1, 0.85, true);
 const SCHEME = SCHEMES[AIRCRAFT] ?? SCHEMES.apache;
 // límites del esquema y centro de cada zona
 {
@@ -454,12 +493,12 @@ function drawIntegrity(ctx, cx, y) {
 // debajo; a los lados, la ficha de cada arma: tecla, nombre, cantidad y barra, unida con una
 // línea a su estación. Las mismas teclas que antes (0, 1 2 3, X); tocar una ficha o una estación la elige.
 const WM = hiDPI($('wpnMap'));
-const GUN_NAME = F14 ? 'M61' : PLANE ? 'GAU-8' : 'M230';
+const GUN_NAME = F14 ? 'M61' : PLANE ? 'GAU-8' : AIRCRAFT === 'm1a1' ? 'M240' : AIRCRAFT === 'm2' ? 'M242' : 'M230';
 // fichas: lado (−1 izquierda, 1 derecha) y fila
 const WM_ENTRIES = [
   { id: 'gun', key: 'gun', act: 'Digit0', name: GUN_NAME, side: -1, y: 3 },
   { id: ROCKETS[0].id, key: 'w1', act: 'Digit1', name: ROCKETS[0].name.split(' ')[0], side: -1, y: 35 },
-  { id: 'flare', key: 'flares', act: 'KeyX', name: 'BENGALAS', side: -1, y: 67 },
+  { id: 'flare', key: 'flares', act: 'KeyX', name: GROUND ? 'HUMO' : 'BENGALAS', side: -1, y: 67 },
   { id: ROCKETS[1].id, key: 'w2', act: 'Digit2', name: ROCKETS[1].name.split(' ')[0], side: 1, y: 19 },
   { id: ROCKETS[2].id, key: 'w3', act: 'Digit3', name: ROCKETS[2].name.split(' ')[0], side: 1, y: 51 },
 ];
@@ -477,13 +516,19 @@ const STATION_SIZE = {
   aim7: [1.5, 0.24],
   aim54: [1.9, 0.3],
   flare: [0.4, 0.4],
+  apfsds: [1.3, 0.16],
+  heat: [0.9, 0.2],
+  m2hb: [0.7, 0.14],
+  ap25: [1.0, 0.14],
+  tow: [1.3, 0.34],
+  coax: [0.6, 0.1],
 };
 function entryState(e) {
   const sel = gunSel ? 'gun' : ROCKETS[rocketSel].id,
     left = Math.floor(ammo[e.id]);
   return {
     sel: e.id === sel,
-    lock: e.id === sel && (e.id === 'hellfire' || e.id.startsWith('aim')) && !!lockTarget,
+    lock: e.id === sel && (e.id === 'hellfire' || e.id === 'tow' || e.id.startsWith('aim')) && !!lockTarget,
     empty: left <= 0,
     firing: e.id === 'flare' ? flareCd > 0.2 : e.id === sel && held('Space') && left > 0,
     left,
@@ -617,7 +662,7 @@ $('wpnMap').addEventListener('pointerdown', ev => {
 const tgpEl = $('tgp'),
   TG = hiDPI($('tgpHud')),
   tgpCam = new THREE.PerspectiveCamera(20, TG.w / TG.h, 1, 3000);
-const TGP_RANGE = F14 ? 2600 : PLANE ? 1600 : 1000;
+const TGP_RANGE = F14 ? 2600 : PLANE ? 1600 : GROUND ? 1400 : 1000;
 const tgp = { t: null, pickT: 0, acqT: 0, look: new THREE.Vector3(), pt: new THREE.Vector3(), fov: 30 };
 const tgpTrack = { pos: new THREE.Vector3(), time: 0, spd: 0, crs: 0 };
 const TGP_COL = '#cfeec0';
@@ -635,7 +680,7 @@ function tgpPick() {
       dz = p.z - S.pos.z,
       d = Math.hypot(dx, dz, p.y - S.pos.y);
     if (d > TGP_RANGE) continue;
-    const ang = angleDiff(Math.atan2(-dx, -dz), S.yaw);
+    const ang = angleDiff(Math.atan2(-dx, -dz), GROUND ? S.tyaw : S.yaw); // blindados: hacia la torreta
     if (ang > 1.25) continue;
     let sc = d * (1 + ang * 1.5);
     if (pref.has(t)) sc *= 0.4;

@@ -22,13 +22,14 @@ const CAMO = {
   pacifico: ['#8e9aa2', '#6b7984', '#4b5965'],
 };
 const CAMO_COLS = CAMO[MISSION?.scenario] ?? CAMO.desierto;
-function camoMat(color, scale, roughness = 0.72) {
+// cols: los tres tonos (por defecto, los del escenario; los blindados llevan los suyos, armor.js)
+function camoMat(color, scale, roughness = 0.72, cols = CAMO_COLS) {
   const m = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.15 });
   m.userData.camo = true;
   m.onBeforeCompile = sh => {
-    sh.uniforms.camoA = { value: new THREE.Color(CAMO_COLS[0]) };
-    sh.uniforms.camoB = { value: new THREE.Color(CAMO_COLS[1]) };
-    sh.uniforms.camoC = { value: new THREE.Color(CAMO_COLS[2]) };
+    sh.uniforms.camoA = { value: new THREE.Color(cols[0]) };
+    sh.uniforms.camoB = { value: new THREE.Color(cols[1]) };
+    sh.uniforms.camoC = { value: new THREE.Color(cols[2]) };
     sh.uniforms.camoK = { value: scale };
     sh.vertexShader =
       'attribute vec3 camoPos;\nvarying vec3 vCamo;\n' +

@@ -20,11 +20,28 @@ const AIRCRAFT_INFO = {
     short: 'A-10',
     desc: 'Avión de apoyo cercano. Rápido y blindado, cañón GAU-8, Maverick y bombas. Solo aterriza en la pista.',
   },
+  m1a1: {
+    name: 'M1A1 ABRAMS',
+    short: 'M1A1',
+    desc: 'Carro de combate. Muy blindado de frente, cañón de 120 mm (perforante y de carga hueca), ametralladoras y humo. Sale del parque de blindados.',
+  },
+  m2: {
+    name: 'M2 BRADLEY',
+    short: 'M2',
+    desc: 'Vehículo de combate de infantería. Más ágil y menos blindado: cañón Bushmaster de 25 mm (también contra helicópteros), TOW parado y humo.',
+  },
 };
 // aeronaves de una misión: todas, en cualquiera (en la propia misión se cambia con T en cualquier momento).
 // Primero las de sus fases en orden o la que recomienda (aircraft), que es la que sale elegida en la ficha
 const aircraftOf = m => [
-  ...new Set([...(m.phases ?? []).map(p => p.aircraft).filter(Boolean), ...(m.aircraft ?? []), 'apache', 'a10', 'f14']),
+  ...new Set([
+    ...(m.phases ?? []).map(p => p.aircraft).filter(Boolean),
+    ...(m.aircraft ?? []),
+    'apache',
+    'a10',
+    'f14',
+    ...GROUND_TYPES,
+  ]),
 ];
 // cada despegue trae un despliegue nuevo, salvo que la ficha ya haya fijado uno (seed)
 // pref: sitio del objetivo preferente elegido en la ficha (opcional)
@@ -190,12 +207,26 @@ const HELP = () =>
           'On the jets, R/F move the throttle (THR on the panel), which stays where you leave it; speed is separate: climbing costs speed and diving gives it at the same throttle, and in a dive you can exceed top speed. Hard turns (and barrel rolls) also bleed speed: add throttle or dive to get it back. The afterburner lights while you hold R at full throttle. When slow, the jet climbs less. Service ceiling: 120 m for the Apache, 200 m for the A-10 and 520 m for the F-14.',
           false,
         ],
+        [
+          'Blindados',
+          'Armor',
+          `El <b>M1A1 Abrams</b> y el <b>M2 Bradley</b> salen y se rearman (parados en el recuadro amarillo) en el parque de blindados, junto a la base (en el Pacífico, en la playa). ${keyLabel('fwd')}/${keyLabel('back')} avanzan, frenan y dan marcha atrás; ${keyLabel('left')}/${keyLabel('right')} giran el casco, también parados. ${keyLabel('strafeL')}/${keyLabel('strafeR')} giran la torreta, que no se mueve al girar el casco, y ${keyLabel('level')} la pone al frente. El telémetro mide la distancia al blanco que tengas delante y el cañón se eleva solo para darle; ${keyLabel('up')}/${keyLabel('down')} lo suben o bajan además. La persecución sigue a la torreta. No cruzan el río salvo por el puente ni el mar; los árboles los derriban al pasar, frenando. Con el mando, el stick derecho mueve la torreta y el cañón; en táctil, la torreta sigue sola al blanco de la cámara.`,
+          `The <b>M1A1 Abrams</b> and <b>M2 Bradley</b> start and rearm (stopped inside the yellow box) at the armor park, next to the base (on the beach in the Pacific). ${keyLabel('fwd')}/${keyLabel('back')} drive, brake and reverse; ${keyLabel('left')}/${keyLabel('right')} turn the hull, even when stopped. ${keyLabel('strafeL')}/${keyLabel('strafeR')} traverse the turret, which holds its heading when the hull turns, and ${keyLabel('level')} brings it to the front. The rangefinder measures the distance to the target ahead and the gun elevates by itself to hit it; ${keyLabel('up')}/${keyLabel('down')} add more or less elevation. The chase camera follows the turret. They cannot cross the river except over the bridge, nor the sea; trees are knocked down as they pass, slowing them. With a gamepad, the right stick moves turret and gun; on touch, the turret follows the camera's target by itself.`,
+          false,
+        ],
       ],
     ],
     [
       'COMBATE',
       'COMBAT',
       [
+        [
+          'Armas de los blindados',
+          'Armor weapons',
+          `M1A1: ametralladora coaxial (0), cañón de 120 mm con perforante <b>APFSDS</b> (1, contra carros) y de carga hueca <b>HEAT</b> (2, explosiva, contra todo), que comparten la recarga de unos 4 s, y la <b>M2</b> de 12,7 mm del jefe (3). M2 Bradley: cañón <b>Bushmaster</b> de 25 mm con explosiva (0) o perforante (1), que también derriba helicópteros, el <b>TOW</b> (2, guiado; solo parado, con el lanzador arriba: dos listos y luego recarga) y la coaxial (3). ${keyLabel('flares')} lanza <b>humo</b>: tras la cortina el enemigo no te ve ni te dispara y los misiles pueden perderte. Contra ellos disparan los tanques (desde lejos), los soldados con lanzacohetes y los helicópteros con misiles; las balas apenas les hacen daño. El blindaje es mayor de frente que de lado, y menor por detrás.`,
+          `M1A1: coaxial machine gun (0), 120 mm gun with <b>APFSDS</b> sabot (1, against tanks) and <b>HEAT</b> (2, explosive, against anything), sharing a ~4 s reload, and the commander's <b>M2</b> .50 cal (3). M2 Bradley: 25 mm <b>Bushmaster</b> with high explosive (0) or armor-piercing (1), which also brings down helicopters, the <b>TOW</b> (2, guided; only when stopped, with the launcher raised: two ready, then a reload) and the coaxial (3). ${keyLabel('flares')} fires <b>smoke</b>: behind the screen the enemy cannot see or shoot you and missiles may lose you. Tanks (from long range), soldiers with rocket launchers and helicopters with missiles fire at them; bullets barely hurt them. Armor is thickest at the front, thinner at the sides and thinnest at the rear.`,
+          false,
+        ],
         [
           'Qué ataca cada aeronave',
           'What each aircraft attacks',
@@ -331,7 +362,13 @@ const backFromBrief = () => go('missions', groundMissions().indexOf(briefMission
 // entrenamiento: la aeronave elegida en su menú (luego, el escenario)
 let trainAircraft = 'f14',
   trainIndex = 0;
-const TRAINING_MENU = { f14: 'AIRE-AIRE', a10: 'ATAQUE AL SUELO', apache: 'APOYO A LAS TROPAS' };
+const TRAINING_MENU = {
+  f14: 'AIRE-AIRE',
+  a10: 'ATAQUE AL SUELO',
+  apache: 'APOYO A LAS TROPAS',
+  m1a1: 'COMBATE TERRESTRE',
+  m2: 'COMBATE TERRESTRE',
+};
 // abre la ficha de una misión
 function openBrief(m) {
   briefMission = m;
@@ -430,7 +467,7 @@ function pages() {
       },
       items: [
         ...aircraftOf(briefMission).map(a => [
-          `${tr('DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
+          `${tr(GROUND_TYPES.includes(a) ? 'EN MARCHA' : 'DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
           () => startMission(briefMission.id, a, briefSeed, briefPref),
         ]),
         // pareja (wingman.js): sin ella, te acompaña una o eres el punto y lidera la IA
@@ -450,7 +487,7 @@ function pages() {
       title: tr('VUELO LIBRE'),
       html: `<p class="bdesc">${tr('Sin objetivos ni enemigos: vuela por el escenario a tu aire.')}</p>`,
       items: SCENARIO_IDS.flatMap(sc =>
-        ['apache', 'a10', 'f14'].map(a => [
+        ['apache', 'a10', 'f14', ...GROUND_TYPES].map(a => [
           `${tr(SCENARIOS[sc].name)} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
           () => startMission('libre-' + sc, a),
         ]),
@@ -583,7 +620,9 @@ function pages() {
           const rec = MISSION?.phases && phaseAircraft() === a,
             tag =
               a === AIRCRAFT
-                ? 'EN VUELO'
+                ? GROUND
+                  ? 'EN MARCHA'
+                  : 'EN VUELO'
                 : supportsUp().some(u => u.type === a)
                   ? 'EN APOYO'
                   : fleet[a]?.where === 'rtb' || ferries.some(f => f.type === a)

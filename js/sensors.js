@@ -374,6 +374,7 @@ function drawFuelGauge(ctx, x, h) {
 // gris, ↓ / ↑ en ámbar parpadeando mientras se mueve; con el aviso de tren arriba en la aproximación,
 // ARRIBA y todo en rojo parpadeando. El Apache tiene tren fijo: siempre en verde, con «FIJO».
 function drawGearPanel(ctx, x, h) {
+  if (GROUND) return drawGunReady(ctx, x, h); // blindados: el cañón principal o el TOW (armor.js)
   const w = 34,
     blink = Math.sin(performance.now() / 120) > 0,
     warn = gearWarning(),

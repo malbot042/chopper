@@ -6,18 +6,21 @@
 // → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
 // En cualquier misión, T cambia de aeronave en cualquier momento (swapAircraft, objectives.js). La que
 // dejas la toma el piloto automático y vuelve a la base: el Apache se posa en el helipuerto y los aviones
-// hacen la aproximación por el sur y aterrizan en la pista. Al llegar queda reparada y rearmada.
+// hacen la aproximación por el sur y aterrizan en la pista; los blindados vuelven por tierra a su parque
+// (DEPOT), rodeando lo que les corta el paso. Al llegar queda reparada y rearmada.
 // Mientras regresa no la atacan. Si vuelves a ella antes de que llegue, la retomas donde esté, con su
 // blindaje y su munición.
 // fleet: estado de cada aeronave entre recargas: { where: 'base' | 'rtb', pos, yaw, speed, vy, phase,
 // armor, ammo }. La que vuelas no está en ferries (la llevan S y ammo).
-const FLEET = ['apache', 'a10', 'f14'];
+const FLEET = ['apache', 'a10', 'f14', ...GROUND_TYPES];
 const fleet = Object.fromEntries(FLEET.map(a => [a, { where: 'base' }]));
 const ferries = [];
 const FERRY = {
   apache: { cruise: 28, alt: 30 },
   a10: { cruise: 45, land: 34, turn: 0.6, alt: 60 },
   f14: { cruise: 65, land: 46, turn: 0.55, alt: 70 },
+  m1a1: { cruise: 11 },
+  m2: { cruise: 12 },
 };
 // punto de toma (a unos metros de la cabecera sur) y de inicio de la aproximación, en el eje de la pista
 const TD_Z = RW.z + RW.len / 2 - 25,
@@ -25,7 +28,14 @@ const TD_Z = RW.z + RW.len / 2 - 25,
 
 function ferryModel(type) {
   const g = new THREE.Group(),
-    inner = type === 'apache' ? parked.clone(true) : type === 'a10' ? buildA10() : buildF14();
+    inner =
+      type === 'apache'
+        ? parked.clone(true)
+        : type === 'a10'
+          ? buildA10()
+          : GROUND_TYPES.includes(type)
+            ? buildArmor(type)
+            : buildF14();
   if (type === 'apache') {
     // la copia del Apache aparcado: sin su sitio ni su giro en la base
     inner.position.set(0, 0, 0);
@@ -75,6 +85,7 @@ function ferryStep(dt) {
   for (let i = ferries.length - 1; i >= 0; i--) {
     const f = ferries[i];
     if (f.type === 'apache') heliFerry(f, dt);
+    else if (GROUND_TYPES.includes(f.type)) groundFerry(f, dt);
     else planeFerry(f, dt);
     if (!ferries.includes(f)) continue;
     f.g.position.copy(f.pos);
@@ -104,6 +115,15 @@ function heliFerry(f, dt) {
   f.roll = THREE.MathUtils.damp(f.roll, 0, 3, dt);
   f.speed = sp;
   if (d < 1 && f.pos.y < pad + 0.15) ferryArrive(f);
+}
+// blindados: por tierra hasta su parque; si se queda atascado mucho rato (más de 60 s), lo recoge una grúa
+// (llega igualmente)
+function groundFerry(f, dt) {
+  const moved = driveToward(f, DEPOT.x, DEPOT.z, FERRY[f.type].cruise, dt);
+  f.stuckT = moved ? 0 : (f.stuckT ?? 0) + dt;
+  const w = f.inner.userData.wheels;
+  if (w) for (const x of w) x.rotation.x -= (f.speed * dt) / 0.35;
+  if (Math.hypot(DEPOT.x - f.pos.x, DEPOT.z - f.pos.z) < 4 || f.stuckT > 60) ferryArrive(f);
 }
 // aviones: al inicio de la aproximación por el sur, luego en el eje de la pista bajando hasta la toma,
 // y rodando hasta parar. Si llega mal alineado, da otra vuelta.

@@ -56,14 +56,15 @@ renderer.setAnimationLoop(() => {
   heli.position.copy(S.pos);
   heli.rotation.y = S.yaw;
   body.rotation.set(S.pitch, 0, S.roll);
-  body.position.y = PLANE ? 0 : Math.sin(performance.now() / 400) * 0.06; // ligero balanceo en vuelo estacionario
+  body.position.y = PLANE || GROUND ? 0 : Math.sin(performance.now() / 400) * 0.06; // ligero balanceo en vuelo estacionario
   S.rotorSpin += dt * 28;
   rotor.rotation.y = S.rotorSpin;
   tailRotor.rotation.x = S.rotorSpin * 1.6;
   const lit = navLightsOn(); // de noche, a oscuras: apagadas (H)
-  beacon.visible = lit && Math.sin(performance.now() / 160) > 0.6;
-  navLights[0].visible = navLights[1].visible = lit;
-  navLights[2].visible = lit && performance.now() % 1200 < 90;
+  beacon.visible = !GROUND && lit && Math.sin(performance.now() / 160) > 0.6;
+  navLights[0].visible = navLights[1].visible = lit && (!GROUND || isNight());
+  navLights[2].visible = GROUND ? lit && isNight() : lit && performance.now() % 1200 < 90;
+  armorVisualStep(dt); // blindados: torreta, cañón, ruedas, TOW, polvo (armor.js)
   afterburnerStep(dt);
   gearVisualStep();
 
@@ -71,7 +72,7 @@ renderer.setAnimationLoop(() => {
   const alt = S.pos.y - gh;
 
   // polvo si vuela bajo
-  if (!PLANE && alt < 9 && !S.dead)
+  if (!PLANE && !GROUND && alt < 9 && !S.dead)
     for (let n = 0; n < 3; n++) {
       const i = (dustIdx = (dustIdx + 1) % DUST),
         a = Math.random() * 6.28;

@@ -299,22 +299,26 @@ const EN = {
   ARMAS: 'WEAPONS',
   VISTA: 'VIEW',
   MISIÓN: 'MISSION',
-  'Apache: avanzar · A-10: bajar el morro': 'Apache: forward · A-10: nose down',
-  'Apache: frenar · A-10: subir el morro': 'Apache: back · A-10: nose up',
+  'Apache: avanzar · A-10: bajar el morro · blindados: avanzar': 'Apache: forward · A-10: nose down · armor: forward',
+  'Apache: frenar · A-10: subir el morro · blindados: frenar y marcha atrás':
+    'Apache: back · A-10: nose up · armor: brake and reverse',
   'Girar a la izquierda': 'Turn left',
   NIVELANDO: 'LEVELING',
   'LISTO PARA DESPEGAR': 'READY FOR TAKEOFF',
   '¡COLISIÓN!': 'COLLISION!',
   'CONTROL MANUAL': 'MANUAL CONTROL',
   ESTABILIZANDO: 'STEADYING',
-  'Control manual: nivelar o estabilizar': 'Manual control: level or steady',
+  'Control manual: nivelar o estabilizar · blindados: torreta al frente':
+    'Manual control: level or steady · armor: turret to the front',
   'Girar a la derecha': 'Turn right',
-  'Apache: subir · aviones: más gas': 'Apache: climb · jets: throttle up',
-  'Apache: bajar · aviones: menos gas (y frenar en pista)':
-    'Apache: descend · jets: throttle down (and brake on the runway)',
-  'Apache: desplazarse a la izquierda · aviones: tonel a la izquierda':
-    'Apache: strafe left · planes: barrel roll left',
-  'Apache: desplazarse a la derecha · aviones: tonel a la derecha': 'Apache: strafe right · planes: barrel roll right',
+  'Apache: subir · aviones: más gas · blindados: subir el cañón':
+    'Apache: climb · jets: throttle up · armor: raise the gun',
+  'Apache: bajar · aviones: menos gas (y frenar en pista) · blindados: bajar el cañón':
+    'Apache: descend · jets: throttle down (and brake on the runway) · armor: lower the gun',
+  'Apache: desplazarse a la izquierda · aviones: tonel a la izquierda · blindados: torreta a la izquierda':
+    'Apache: strafe left · planes: barrel roll left · armor: turret left',
+  'Apache: desplazarse a la derecha · aviones: tonel a la derecha · blindados: torreta a la derecha':
+    'Apache: strafe right · planes: barrel roll right · armor: turret right',
   Disparar: 'Fire',
   'Siguiente arma (Mayús: anterior)': 'Next weapon (Shift: previous)',
   Cañón: 'Cannon',
@@ -322,6 +326,7 @@ const EN = {
   'Arma 2 del soporte': 'Pylon weapon 2',
   'Arma 3 del soporte': 'Pylon weapon 3',
   Bengalas: 'Flares',
+  'Bengalas (blindados: humo)': 'Flares (armor: smoke)',
   'Cambiar de cámara': 'Switch camera',
   'Zoom de la cámara': 'Camera zoom',
   'Cámara térmica (FLIR)': 'Thermal camera (FLIR)',
@@ -477,8 +482,8 @@ const EN = {
   'TROPAS EN LA PLAYA': 'TROOPS ON THE BEACH',
   'DESTRUYE LAS DEFENSAS': 'DESTROY THE DEFENSES',
   // ---- cambio de aeronave en cualquier momento (ferry.js)
-  'Elegir otra aeronave (la que dejas vuelve sola a la base)':
-    'Choose another aircraft (the one you leave flies back to base)',
+  'Elegir otra aeronave o blindado (el que dejas vuelve solo a la base)':
+    'Choose another aircraft or vehicle (the one you leave returns to base on its own)',
   'CAMBIAR DE AERONAVE': 'SWITCH AIRCRAFT',
   'EN VUELO': 'FLYING',
   'VOLVIENDO A LA BASE': 'RETURNING TO BASE',
@@ -551,6 +556,38 @@ const EN = {
   'Blindados, columnas de camiones, antiaéreos y lanzaderas SAM: aparece un grupo y, al destruirlo, otro.':
     'Armor, truck columns, AA guns and SAM launchers: a group appears and, once you destroy it, another one.',
   'Entrenamiento de apoyo': 'Support training',
+  // ---- blindados: M1A1 Abrams y M2 Bradley (armor.js)
+  'Carro de combate. Muy blindado de frente, cañón de 120 mm (perforante y de carga hueca), ametralladoras y humo. Sale del parque de blindados.':
+    'Main battle tank. Heavy frontal armor, 120 mm gun (sabot and HEAT), machine guns and smoke. Starts from the armor park.',
+  'Vehículo de combate de infantería. Más ágil y menos blindado: cañón Bushmaster de 25 mm (también contra helicópteros), TOW parado y humo.':
+    'Infantry fighting vehicle. Nimbler and lighter armored: 25 mm Bushmaster cannon (also against helicopters), TOW when stopped, and smoke.',
+  'Entrenamiento de carros': 'Armor training',
+  'Carros enemigos, camiones, antiaéreos, infantería con lanzacohetes y helicópteros: aparece un grupo y, al destruirlo, otro.':
+    'Enemy tanks, trucks, anti-aircraft guns, infantry with rocket launchers and helicopters: one group appears and, when destroyed, another.',
+  'COMBATE TERRESTRE': 'GROUND COMBAT',
+  CARROS: 'TANKS',
+  'EN MARCHA': 'MOVE OUT',
+  'TORRETA AL FRENTE': 'TURRET TO THE FRONT',
+  'TOW RECARGADO': 'TOW RELOADED',
+  'RECARGANDO EL TOW': 'RELOADING THE TOW',
+  'DETENTE PARA LANZAR EL TOW': 'STOP TO LAUNCH THE TOW',
+  'TOW · DETENTE PARA LANZAR': 'TOW · STOP TO LAUNCH',
+  'MOTOR PARADO': 'ENGINE STOPPED',
+  'PIDE RELEVO': 'CALL FOR ANOTHER VEHICLE',
+  DESTRUIDO: 'DESTROYED',
+  '¡BLINDADO DESTRUIDO!': 'VEHICLE DESTROYED!',
+  'LÍDER EN MARCHA': 'LEAD MOVING OUT',
+  'SIN HUMO': 'NO SMOKE',
+  CÚBRETE: 'TAKE COVER',
+  'BAJO FUEGO ENEMIGO': 'UNDER ENEMY FIRE',
+  HUMO: 'SMOKE',
+  ELEV: 'ELEV',
+  TORRETA: 'TURRET',
+  LISTO: 'READY',
+  'CADENA IZQ.': 'LEFT TRACK',
+  'CADENA DCHA.': 'RIGHT TRACK',
+  CASCO: 'HULL',
+  CONDUCTOR: 'DRIVER',
   'Helicópteros, infantería y vehículos ligeros: aparece un grupo y, al destruirlo, otro.':
     'Helicopters, infantry and light vehicles: a group appears and, once you destroy it, another one.',
   'Base enemiga': 'Enemy base',
@@ -585,6 +622,8 @@ const EN_PATTERNS = [
   [/^BLACK HAWK CON (\d+) REHENES$/, 'BLACK HAWK WITH $1 HOSTAGES'],
   [/^BLINDAJE (\d+)%$/, 'ARMOR $1%'],
   [/^(\S+) BENGALAS$/, '$1 FLARES'],
+  [/^(\S+) HUMO$/, '$1 SMOKE'],
+  [/^(\S+) PIDE RELEVO$/, '$1 FOR ANOTHER VEHICLE'],
   [/^(\S+) ACELERA$/, '$1 THROTTLE UP'],
   [/^(\S+) DESPEGA$/, '$1 TAKE OFF'],
   [/^DESPEGUE A (\d+) km\/h$/, 'ROTATE AT $1 km/h'],

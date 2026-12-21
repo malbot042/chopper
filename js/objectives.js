@@ -94,7 +94,7 @@ let phaseReached = MISSION?.phases ? phaseNow() : -1;
 const phaseOf = () => MISSION?.phases?.[Math.min(phaseReached, MISSION.phases.length - 1)];
 // aeronave recomendada para la fase actual (null: cualquiera); es una recomendación, no obligatoria
 const phaseAircraft = () => (phaseReached < MISSION.phases.length ? phaseOf().aircraft : null);
-const AC_SHORT = { apache: 'APACHE', a10: 'A-10', f14: 'F-14' };
+const AC_SHORT = { apache: 'APACHE', a10: 'A-10', f14: 'F-14', m1a1: 'M1A1', m2: 'M2' };
 function phaseMsg() {
   const p = phaseOf(),
     n = Math.min(phaseReached, MISSION.phases.length - 1) + 1;
@@ -280,6 +280,16 @@ function drawMissionMap(cv, m, a, live) {
   };
   if (sc.carrier) label(tr('PORTAAVIONES'), px(CARRIER.x), pz(CARRIER.z + CARRIER.len / 2) + 15, '#8fe07a');
   else label(tr('BASE'), px(bx), pz(bz + 40) + 15, '#8fe07a');
+  // parque de blindados (armor.js), si se juega con uno
+  if (live ? GROUND : aircraftOf(m).some(x => GROUND_TYPES.includes(x))) {
+    const d = depotOf(sc);
+    g.fillStyle = '#9a978c';
+    g.fillRect(px(d.x - 24), pz(d.z - 17), 48 * k, 34 * k);
+    g.strokeStyle = '#8fe07a';
+    g.lineWidth = 2;
+    g.strokeRect(px(d.x - 24), pz(d.z - 17), 48 * k, 34 * k);
+    if (sc.carrier) label(tr('BLINDADOS'), px(d.x), pz(d.z - 17) - 6, '#8fe07a');
+  }
   // desembarco: rumbo de las lanchas a la playa y, en partida, las fuerzas propias en verde
   if (objectivesOf(m).some(o => o.landing) && sc.carrier) {
     g.setLineDash([4, 5]);
@@ -668,8 +678,8 @@ function checkMission(dt) {
 // y el mismo despliegue (#s=); el estado de la misión (con el Black Hawk y la flota) viaja en
 // sessionStorage y se restaura al cargar.
 const HANDOVER_KEY = 'apache-a10:handover';
-// T abre el menú de aeronaves (menus.js, página «swap»): las tres, en el orden de las fases
-const SWAP_ORDER = ['f14', 'a10', 'apache'];
+// T abre el menú de aeronaves (menus.js, página «swap»): las tres, en el orden de las fases, y los dos blindados
+const SWAP_ORDER = ['f14', 'a10', 'apache', ...GROUND_TYPES];
 let handedOver = false,
   swapping = false, // fundido en curso: T no vuelve a contar
   swapTo = null; // la aeronave elegida en el menú
@@ -722,7 +732,7 @@ function handOver() {
         where: 'rtb',
         pos: [S.pos.x, S.pos.y, S.pos.z],
         yaw: S.yaw,
-        speed: PLANE ? S.speed : Math.hypot(S.vel.x, S.vel.z),
+        speed: PLANE ? S.speed : GROUND ? Math.abs(S.speed) : Math.hypot(S.vel.x, S.vel.z),
         vy: S.vy,
         phase: PLANE && S.onGround ? 'roll' : 'cruise',
         armor: S.armor,
@@ -896,6 +906,11 @@ function handOver() {
         S.vy = 0;
         if (S.onGround) S.pos.y = RW.y + 1.1;
         resetGear();
+      } else if (GROUND) {
+        // blindados: en el suelo, parado, con la torreta al frente
+        S.pos.y = 0;
+        S.speed = 0;
+        S.tyaw = f.yaw;
       } else S.vel.set(-Math.sin(f.yaw) * f.speed, 0, -Math.cos(f.yaw) * f.speed);
       camPos.set(S.pos.x + Math.sin(S.yaw) * 30, S.pos.y + 25, S.pos.z + Math.cos(S.yaw) * 30);
       camLook.copy(S.pos);

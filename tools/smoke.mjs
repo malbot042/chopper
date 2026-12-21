@@ -23,7 +23,7 @@ page.on('console', m => m.type() === 'error' && errors.push(m.text()));
 await page.goto(URL);
 await page.waitForFunction(() => typeof MISSIONS !== 'undefined');
 const runs = await page.evaluate(() =>
-  MISSIONS.flatMap(m => (m.aircraft ? [m.aircraft] : ['apache', 'a10']).map(a => [m.id, a])),
+  MISSIONS.flatMap(m => (m.aircraft ? [m.aircraft] : ['apache', 'a10', ...GROUND_TYPES]).map(a => [m.id, a])),
 );
 
 let failed = 0;

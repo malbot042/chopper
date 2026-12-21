@@ -166,7 +166,7 @@ const freeMission = scenario => ({
 // entrenamiento: uno por aeronave y escenario. Aparece un blanco y, al destruirlo, otro (freeflight.js):
 // cazas cada vez mejores para el F-14, blindados y defensas para el A-10, helicópteros e infantería
 // para el Apache. No se acaba: se sale desde la pausa.
-const TRAINING_AIRCRAFT = ['f14', 'a10', 'apache'];
+const TRAINING_AIRCRAFT = ['f14', 'a10', 'apache', 'm1a1', 'm2'];
 const TRAINING_INFO = {
   f14: {
     name: 'Entrenamiento aire-aire',
@@ -179,6 +179,15 @@ const TRAINING_INFO = {
   apache: {
     name: 'Entrenamiento de apoyo',
     desc: 'Helicópteros, infantería y vehículos ligeros: aparece un grupo y, al destruirlo, otro.',
+  },
+  // blindados: combate en tierra contra carros, vehículos, infantería con lanzacohetes y helicópteros
+  m1a1: {
+    name: 'Entrenamiento de carros',
+    desc: 'Carros enemigos, camiones, antiaéreos, infantería con lanzacohetes y helicópteros: aparece un grupo y, al destruirlo, otro.',
+  },
+  m2: {
+    name: 'Entrenamiento de carros',
+    desc: 'Carros enemigos, camiones, antiaéreos, infantería con lanzacohetes y helicópteros: aparece un grupo y, al destruirlo, otro.',
   },
 };
 const trainingMission = (scenario, a) => ({
@@ -308,8 +317,12 @@ const MISSIONS = [
   ...SCENARIO_IDS.flatMap(sc => TRAINING_AIRCRAFT.map(a => trainingMission(sc, a))),
 ];
 const PARAMS = new URLSearchParams(location.hash.slice(1));
-const AIRCRAFT = ['a10', 'f14'].includes(PARAMS.get('a')) ? PARAMS.get('a') : 'apache';
-const PLANE = AIRCRAFT !== 'apache'; // avión (A-10 o F-14): despega de la pista y siempre avanza
+// → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// el vehículo del jugador: las tres aeronaves y los dos blindados (GROUND_TYPES), que van por tierra
+const GROUND_TYPES = ['m1a1', 'm2'];
+const AIRCRAFT = ['a10', 'f14', ...GROUND_TYPES].includes(PARAMS.get('a')) ? PARAMS.get('a') : 'apache';
+const GROUND = GROUND_TYPES.includes(AIRCRAFT); // blindado: va por tierra, con torreta (armor.js)
+const PLANE = AIRCRAFT === 'a10' || AIRCRAFT === 'f14'; // avión (A-10 o F-14): despega de la pista y siempre avanza
 const F14 = AIRCRAFT === 'f14'; // caza: combate aéreo (ver fighters.js)
 const MISSION = MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
 const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
@@ -393,6 +406,17 @@ const waterAt = (sc, x, z, m = 0) =>
   (sc.river && Math.abs(z - riverZ(x)) < 15 + m) ||
   (sc.lakes ?? []).some(([lx, lz, rx, rz]) => ((x - lx) / (rx + m)) ** 2 + ((z - lz) / (rz + m)) ** 2 < 1);
 const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m && Math.abs(z - t.z) < t.hd + m);
+// → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// Parque de blindados: donde salen, se rearman y vuelven los blindados. En tierra, junto a la puerta norte
+// de la base (dentro de su zona segura); en el Pacífico, una cabeza de playa en la costa sur de la isla,
+// al oeste de las defensas de la playa (DEPOT_CLEAR m a su alrededor quedan libres de enemigos).
+const DEPOT_CLEAR = 170;
+function depotOf(sc) {
+  if (!sc.island) return { x: (BASE0.x - 34) * sc.mx, z: BASE0.z - 72 };
+  const x = -640;
+  return { x, z: coastZ(x) - 28 };
+}
+const DEPOT = depotOf(SC);
 // qué pone en el mapa cada grupo y cuántas unidades de cada tipo trae
 const GROUP_INFO = {
   reinf: 'Refuerzos',
@@ -431,7 +455,8 @@ const SINGULAR = {
 function layoutMission(m, seed) {
   const R = mulberry32(seed),
     sc = SCENARIOS[m.scenario],
-    mx = sc.mx;
+    mx = sc.mx,
+    dep = depotOf(sc);
   const groups = m.groups,
     out = [],
     sites = [];
@@ -442,6 +467,7 @@ function layoutMission(m, seed) {
     if (inTown(x, z, r) || Math.abs(x - BASE0.x) < 14 + r) return false; // pueblos y carretera
     if (Math.hypot(x + 54, z + 150) < 8 + r || (x > -100 && x < -56 && Math.abs(z - 12) < 6 + r)) return false; // torre y depósitos
     if (waterAt(sc, x * mx, z, r)) return false;
+    if (sc.island && Math.hypot(x - dep.x, z - dep.z) < DEPOT_CLEAR + r) return false; // la cabeza de playa de los blindados
     return !sep || sites.every(s => Math.hypot(s.x - x, s.z - z) > s.r + sep);
   };
   // busca un sitio libre; si el frente está muy lleno, relaja la separación.

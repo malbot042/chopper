@@ -6,7 +6,7 @@
 // → requirements.md §3.1 Coordenadas y tamaños · §3.2 Escenarios
 // Suelo con textura generada en un canvas (colores del escenario), río o lagos, carretera, pista,
 // pueblo, rocas y vegetación. Todo lo que se puede chocar se registra en `obstacles`.
-function groundTexture(repeat = GROUND / 50) {
+function groundTexture(repeat = GROUND_SIZE / 50) {
   const c = document.createElement('canvas');
   c.width = c.height = 1024;
   const g = c.getContext('2d');
@@ -53,7 +53,7 @@ function seaTexture() {
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(GROUND / 60, GROUND / 60);
+  t.repeat.set(GROUND_SIZE / 60, GROUND_SIZE / 60);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   return t;
@@ -63,9 +63,9 @@ function seaTexture() {
 // adelanta con polygonOffset según su orden
 const layer = (mat, k) =>
   Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -k, polygonOffsetUnits: -4 * k });
-const GROUND = 8000; // el suelo visible llega mucho más allá de la zona de juego
+const GROUND_SIZE = 8000; // el suelo visible llega mucho más allá de la zona de juego
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(GROUND, GROUND),
+  new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE),
   SC.island
     ? new THREE.MeshStandardMaterial({ map: seaTexture(), roughness: 0.25, metalness: 0.15 })
     : new THREE.MeshStandardMaterial({ map: groundTexture(), roughness: 1 }),

@@ -24,7 +24,16 @@ const FREE_TYPES = {
     { make: 'truck', grp: 'road', w: 2, n: [1, 2, 3] },
     { make: 'tank', grp: 'tanksN', w: 1, n: [1, 1, 2] },
   ],
+  // blindados: carros, camiones, antiaéreos, infantería (con lanzacohetes) y helicópteros
+  m1a1: [
+    { make: 'tank', grp: 'tanksN', w: 4, n: [1, 2, 3] },
+    { make: 'truck', grp: 'road', w: 2, n: [2, 3, 4] },
+    { make: 'aa', grp: 'aa', w: 1, n: [1, 1, 2] },
+    { make: 'squad', grp: 'squads', w: 2, n: [3, 5, 7] },
+    { make: 'heli', grp: 'helis', w: 1, n: [1, 1, 1] },
+  ],
 };
+FREE_TYPES.m2 = FREE_TYPES.m1a1;
 
 // ---- Opciones del entrenamiento (tecla I) ----
 // → requirements.md §10 Entrenamiento y vuelo libre
@@ -75,7 +84,14 @@ const TRAIN_KINDS = {
     ['INFANTERÍA', ['squad']],
     ['VEHÍCULOS', ['truck', 'tank']],
   ],
+  m1a1: [
+    ['AL AZAR', null],
+    ['CARROS', ['tank']],
+    ['INFANTERÍA', ['squad']],
+    ['HELICÓPTEROS', ['heli']],
+  ],
 };
+TRAIN_KINDS.m2 = TRAIN_KINDS.m1a1;
 const trainKinds = () => TRAIN_KINDS[MISSION?.training] ?? [['AL AZAR', null]];
 const inTraining = () => !!MISSION?.training;
 // entrenamiento en pasivo: el enemigo no dispara (enemies.js, fighters.js)
@@ -110,8 +126,8 @@ function setTrain(key, v) {
   if (key === 'wing') wingTrainApply(); // la pareja aparece o se va ya (wingman.js)
 }
 
-const FREE_MIN = 380, // m desde la aeronave a los que aparece el siguiente grupo
-  FREE_MAX = 850,
+const FREE_MIN = GROUND ? 300 : 380, // m desde la aeronave a los que aparece el siguiente grupo (blindados: algo más cerca)
+  FREE_MAX = GROUND ? 600 : 850,
   FREE_DELAY = 2.5; // s entre destruir un grupo y que aparezca el siguiente
 const free = { site: null, t: 3 };
 function freePoint() {

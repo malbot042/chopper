@@ -46,7 +46,10 @@ function updateCamera(dt) {
     camera.updateProjectionMatrix();
   }
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
-  camYaw += shortTurn(camYaw, camMode ? S.yaw : 0) * (1 - Math.exp(-(camMode === 2 ? 2.2 : camMode ? 2 : 3) * dt));
+  // (blindados: la persecución sigue a la torreta, no al casco)
+  camYaw +=
+    shortTurn(camYaw, camMode ? (GROUND && camMode === 2 ? S.tyaw : S.yaw) : 0) *
+    (1 - Math.exp(-(camMode === 2 ? 2.2 : camMode ? 2 : 3) * dt));
   let desired, target, k, viewFar;
   const pressed = LOOK_KEYS.find(([k]) => held(k))?.[1];
   if (pressed !== undefined && pressed !== lookPrev) lookLatch = numLockOn && pressed !== 0 ? pressed : null;
@@ -60,14 +63,14 @@ function updateCamera(dt) {
     // se mire con el teclado numérico: la cámara se pone al otro lado de la aeronave)
     const dirX = -Math.sin(camYaw + lookOff),
       dirZ = -Math.cos(camYaw + lookOff),
-      dist = (PLANE ? 26 : 16) * zoom,
-      up = (PLANE ? 8 : 6) * zoom;
+      dist = (PLANE ? 26 : GROUND ? 14 : 16) * zoom,
+      up = (PLANE ? 8 : GROUND ? 4.5 : 6) * zoom;
     desired = new THREE.Vector3(S.pos.x - dirX * dist, S.pos.y + up, S.pos.z - dirZ * dist);
     desired.y = Math.max(desired.y, groundHeightAt(desired.x, desired.z, 1) + 3);
-    // F-14: mira casi al horizonte (el combate es en el aire)
+    // F-14: mira casi al horizonte (el combate es en el aire); los blindados, por encima de la torreta
     target = new THREE.Vector3(
       S.pos.x + dirX * 45,
-      S.pos.y - (F14 ? (touch ? 8 : 3) : touch ? 20 : 9),
+      S.pos.y - (F14 ? (touch ? 8 : 3) : GROUND ? (touch ? 1 : -2) : touch ? 20 : 9),
       S.pos.z + dirZ * 45,
     ); // en táctil, más suelo y menos cielo
     viewFar = 3000; // se ve hasta el horizonte

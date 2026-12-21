@@ -6,23 +6,31 @@
 // → requirements.md §12.1 Hora del día (Opciones › HORA) · §4.5 Luces de la aeronave
 // foco bajo el morro y luces de navegación (se ven sobre todo de noche)
 const searchlight = new THREE.SpotLight('#fff1d0', 0, 110, 0.42, 0.6, 1.3);
-searchlight.position.set(0, -0.6, PLANE ? -5 : -3.4);
+// (blindados: los faros, delante del casco, alumbrando el camino)
+searchlight.position.set(0, GROUND ? 1.1 : -0.6, PLANE ? -5 : GROUND ? -3.2 : -3.4);
 body.add(searchlight);
-searchlight.target.position.set(0, -16, -24);
+searchlight.target.position.set(0, GROUND ? -2 : -16, -24);
 body.add(searchlight.target);
 const navMat = c => new THREE.MeshBasicMaterial({ color: c });
+// (blindados: sin luces de navegación; las tres van en los faros y el piloto trasero)
 const navLights = (
-  PLANE
+  GROUND
     ? [
-        ['#ff2a2a', -6.2, -0.2, -0.3],
-        ['#2aff5a', 6.2, -0.2, -0.3],
-        ['#ffffff', 0, 0.4, 5.6],
+        ['#fff2c0', -1.0, 1.1, -2.66],
+        ['#fff2c0', 1.0, 1.1, -2.66],
+        ['#ff2a2a', 0, 1.0, 2.66],
       ]
-    : [
-        ['#ff2a2a', -1.95, 0.12, 0.25],
-        ['#2aff5a', 1.95, 0.12, 0.25],
-        ['#ffffff', 0, 2.1, 7.9],
-      ]
+    : PLANE
+      ? [
+          ['#ff2a2a', -6.2, -0.2, -0.3],
+          ['#2aff5a', 6.2, -0.2, -0.3],
+          ['#ffffff', 0, 0.4, 5.6],
+        ]
+      : [
+          ['#ff2a2a', -1.95, 0.12, 0.25],
+          ['#2aff5a', 1.95, 0.12, 0.25],
+          ['#ffffff', 0, 2.1, 7.9],
+        ]
 ).map(([c, x, y, z]) => {
   const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), navMat(c));
   m.position.set(x, y, z);
@@ -31,6 +39,7 @@ const navLights = (
 });
 const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), navMat('#ff3030'));
 beacon.position.set(0, 0.75, PLANE ? 3.0 : 1.6);
+beacon.visible = !GROUND;
 body.add(beacon);
 // (en el portaaviones, sobre la cubierta a estribor, sin pisar la pista)
 const baseLights = (

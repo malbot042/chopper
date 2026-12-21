@@ -36,9 +36,10 @@ function unlockAudio() {
     const am = audio.createGain();
     am.gain.value = 0.5;
     const lfo = audio.createOscillator();
-    lfo.frequency.value = PLANE ? 45 : 16;
+    // (blindados: el traqueteo de las cadenas y el motor; el diésel del M2, más marcado)
+    lfo.frequency.value = PLANE ? 45 : GROUND ? (AIRCRAFT === 'm2' ? 24 : 32) : 16;
     const depth = audio.createGain();
-    depth.gain.value = PLANE ? 0.06 : 0.45;
+    depth.gain.value = PLANE ? 0.06 : GROUND ? (AIRCRAFT === 'm2' ? 0.3 : 0.15) : 0.45;
     lfo.connect(depth).connect(am.gain);
     const vol = audio.createGain();
     vol.gain.value = 0.22;

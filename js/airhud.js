@@ -306,7 +306,7 @@ function drawAirHud() {
 
   let on = false;
   if (gunSel) {
-    const air = gunAirTarget(_ah2);
+    const air = GROUND ? null : gunAirTarget(_ah2); // blindados: el retículo en el punto de impacto
     if (air) {
       drawLeadPipper(ctx, air);
       on = air.hit;
