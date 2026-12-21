@@ -23,9 +23,12 @@ renderer.setAnimationLoop(() => {
       camera.position.set(BASE.x + Math.cos(titleT * 0.07) * 75, BASE_Y + 34, BASE.z + Math.sin(titleT * 0.07) * 75);
       camera.lookAt(BASE.x, BASE_Y + 2, BASE.z);
       if (titleFrame++ % 2) return; // el fondo del menú, a 30 fps
-    } else if (!needsRender) return; // en pausa la imagen no cambia: no se redibuja
+    } else if (cmdOpen && !menuMode)
+      updateCamera(dt); // vista de mando en pausa: la cámara se sigue moviendo (command.js)
+    else if (!needsRender) return; // en pausa la imagen no cambia: no se redibuja
     needsRender = false;
     renderer.render(scene, camera);
+    drawCmdView();
     if (menuMode !== 'title') renderTgp(); // la cámara del blanco, en su hueco del panel
     return;
   }
@@ -98,7 +101,7 @@ renderer.setAnimationLoop(() => {
   updateFX(dt);
   weatherStep(dt);
   radioStep();
-  updateCamera(dt);
+  updateCamera(dt); // (en la vista de mando, el sol sigue a la cámara)
   const speed = Math.hypot(S.vel.x, S.vel.z) * KMH; // km/h a escala (flight.js)
   const hdg = ((((-S.yaw * 180) / Math.PI) % 360) + 360) % 360;
   drawPanel(alt, speed, hdg);
@@ -108,5 +111,6 @@ renderer.setAnimationLoop(() => {
   updateSupMark();
   updateCmdMarks();
   renderFrame();
+  drawCmdView();
   renderTgp();
 });

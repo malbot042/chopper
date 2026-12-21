@@ -53,7 +53,7 @@ const ACTIONS = [
   ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro)'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa (Mayús: alejar)'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
-  ['cmd', 'KeyY', 'mision', 'Modo Mando: mapa de órdenes'],
+  ['cmd', 'KeyY', 'mision', 'Modo Mando: vista de mando'],
   ['swap', 'KeyT', 'mision', 'Elegir otra aeronave o blindado (el que dejas vuelve solo a la base)'],
   ['train', 'KeyI', 'mision', 'Opciones del entrenamiento'],
 ].map(([id, code, group, label]) => ({ id, code, group, label }));
@@ -197,7 +197,7 @@ function press(code, shift = false) {
     if (code === 'Escape' || code === 'KeyO') closeMap(); // con la ventana del mapa abierta, solo se cierra
     return;
   }
-  if (cmdOpen) return cmdKey(code); // mapa de mando (command.js)
+  if (cmdOpen) return cmdKey(code, shift); // vista de mando (command.js)
   if (code === 'Escape') {
     openMenu('pause');
     return;
@@ -245,7 +245,7 @@ addEventListener('keyup', e => {
 addEventListener(
   'wheel',
   e => {
-    if (paused) return;
+    if (paused || cmdOpen) return; // (la vista de mando tiene su rueda, command.js)
     if (GROUND && gunner.on)
       gunnerZoom(-Math.sign(e.deltaY)); // aumento de la mira (armor.js)
     else zoomIdx = THREE.MathUtils.clamp(zoomIdx + Math.sign(e.deltaY), 0, ZOOMS.length - 1);

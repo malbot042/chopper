@@ -4,14 +4,16 @@
 
 // ================================================================ MODO MANDO
 // → requirements.md §8.6 Modo Mando
-// Con el modo Mando (CMD, missions.js; se elige en la ficha de la misión) el Apache, el A-10, el F-14,
-// el M1A1 y el M2 están en juego a la vez: tú llevas uno y la IA los demás, cada uno con su orden. Con T
-// saltas a cualquiera donde esté y el que dejas sigue con su orden. Sustituye a la pareja y al apoyo.
-// Cada unidad tiene su blindaje, sus misiles (o proyectiles) y, las aeronaves, su combustible; si le
-// faltan, o la dañan mucho, vuelve sola a la base (ferry.js), se rearma y sigue con su orden. El enemigo
-// también les dispara (squadThreats): derribadas o destruidas, vuelven a estar en la base al cabo de
-// CMD_REPAIR s. Las órdenes se dan en el mapa de mando (tecla Y), que pausa el juego.
-// Estados: you (la llevas tú) · base · out (en misión; takeoff: despegando) · rtb · down
+// En las misiones (CMD, missions.js; no en el entrenamiento ni en el vuelo libre) tienes a tu mando una
+// fuerza con varias unidades de cada tipo (CMD_FORCE): tú llevas una y las demás esperan en la base, en
+// reserva, hasta que les das una orden en la vista de mando (tecla Y, o MANDO en la ventana del mapa).
+// Entonces salen y la IA las lleva, cada una con su orden; puedes tomar el mando de cualquiera donde esté
+// y la que dejas sigue con su orden. Cada unidad tiene su blindaje, sus misiles (o proyectiles) y, las
+// aeronaves, su combustible; si le faltan, o la dañan mucho, vuelve sola a la base, se rearma y sigue con
+// su orden. El enemigo también les dispara (squadThreats): derribadas o destruidas, vuelven a estar en la
+// base al cabo de CMD_REPAIR s.
+// Estados: you (la llevas tú) · base (en reserva o rearmándose) · out (en misión; takeoff: despegando) ·
+// rtb (volviendo a la base) · down (destruida, en reparación)
 const CMD_COL = '#7fd8ff';
 const CMD_MSLS = { apache: 8, a10: 6, f14: 6, m1a1: 30, m2: 7 }; // misiles (o proyectiles) por salida
 const CMD_TIME = { apache: 420, a10: 480, f14: 420 }; // s de combustible por salida
@@ -28,30 +30,40 @@ const CMD_RANK = {
   m1a1: ['tanque', 'helicóptero', 'antiaéreo', 'soldado', 'camión', 'sam', 'radar'],
   m2: ['soldado', 'helicóptero', 'camión', 'antiaéreo', 'tanque', 'sam', 'radar'],
 };
-// salida escalonada al empezar la misión (s)
-const CMD_START = { m1a1: 2, m2: 3, apache: 4, a10: 6, f14: 10 };
+// la fuerza: cuántas unidades de cada tipo (una de las de tu tipo es la tuya)
+const CMD_FORCE = { m1a1: 3, m2: 3, apache: 2, a10: 2, f14: 2 };
+// una unidad: id «m2-2», n (su número dentro del tipo) y su nombre («M2·2»; si es la única, «M2»)
+function cmdNewUnit(type, n) {
+  const id = `${type}-${n}`;
+  return Object.assign(wingUnit(type), {
+    id,
+    n,
+    name: CMD_FORCE[type] > 1 ? `${AC_SHORT[type]}·${n}` : AC_SHORT[type],
+    state: type === AIRCRAFT && n === 1 ? 'you' : 'base',
+    order: { k: 'base' }, // en reserva
+    armor: 100,
+    msls: CMD_MSLS[type],
+    time: CMD_TIME[type] ?? Infinity,
+    wait: 0,
+    downT: 0,
+    models: [],
+    stationV: { x: 0, z: 0 },
+    mark: makeWingMark('cmdMark-' + id),
+  });
+}
 const squad = CMD
-  ? FLEET.map(type =>
-      Object.assign(wingUnit(type), {
-        state: type === AIRCRAFT ? 'you' : 'base',
-        order: { k: 'libre' },
-        armor: 100,
-        msls: CMD_MSLS[type],
-        time: CMD_TIME[type] ?? Infinity,
-        wait: CMD_START[type],
-        downT: 0,
-        models: [],
-        stationV: { x: 0, z: 0 },
-        mark: makeWingMark('cmdMark-' + type),
-      }),
-    )
+  ? FLEET.flatMap(type => Array.from({ length: CMD_FORCE[type] }, (_, i) => cmdNewUnit(type, i + 1)))
   : [];
-const squadOf = type => squad.find(u => u.type === type);
+const cmdById = id => squad.find(u => u.id === id);
+const cmdYou = () => squad.find(u => u.state === 'you');
 const cmdUp = () => squad.filter(u => u.state === 'out');
+// la unidad que llevas (o la última que llevaste, si estás en la vista de mando)
+let cmdMine = cmdYou()?.id ?? null;
 
 // ---- órdenes ----
 // k: libre · tareas (cats) · escolta (refs) · cubrir (refs) · atacar (site) · zona (x, z) · ir (x, z) · base
-// refs: las unidades propias que escolta o cubre (la tuya incluida), por tipo
+// (base: en la base, en reserva; cualquier otra orden la hace salir)
+// refs: las unidades propias que escolta o cubre (la tuya incluida), por id
 // cats: las tareas, tipos de blanco que busca por todo el frente (CMD_CATS)
 const CMD_CATS = [
   { id: 'caza', name: 'CAZAS', kinds: ['caza'] },
@@ -66,7 +78,7 @@ const catKind = t => (t.fighter ? 'caza' : t.kind);
 // las tareas que puede hacer cada unidad
 const cmdCatsOf = u =>
   CMD_CATS.filter(c => (u.wp.air ? ['caza', 'heli'].includes(c.id) : c.kinds.some(k => u.wp.kinds.includes(k))));
-// reparto por tipos (con el que empieza el despliegue): el A-10, el radar y los SAM; el Apache, los
+// tareas por tipo (botón TAREAS POR TIPO): el A-10, el radar y los SAM; el Apache, los
 // blindados; el F-14, los helicópteros y los cazas; el M1A1 y el M2, la infantería y los blindados
 const CMD_TASKS = {
   a10: ['sam', 'radar'],
@@ -75,23 +87,7 @@ const CMD_TASKS = {
   m1a1: ['inf', 'blind'],
   m2: ['inf', 'blind'],
 };
-function cmdPreset(name) {
-  const o =
-    name === 'tareas'
-      ? Object.fromEntries(FLEET.map(a => [a, { k: 'tareas', cats: [...CMD_TASKS[a]] }]))
-      : name === 'grupo'
-        ? {
-            // grupo de combate: el M2 escolta al M1A1, el Apache cubre a los dos blindados, el A-10 a los tres
-            // y el F-14 da protección aérea sobre el M1A1
-            m1a1: { k: 'libre' },
-            m2: { k: 'escolta', refs: ['m1a1'] },
-            apache: { k: 'cubrir', refs: ['m1a1', 'm2'] },
-            a10: { k: 'cubrir', refs: ['m1a1', 'm2', 'apache'] },
-            f14: { k: 'cubrir', refs: ['m1a1'] },
-          }
-        : Object.fromEntries(FLEET.map(a => [a, { k: 'libre' }]));
-  for (const u of squad) cmdOrder(u, o[u.type]);
-}
+const cmdTypeTasks = u => ({ k: 'tareas', cats: [...CMD_TASKS[u.type]] });
 function cmdOrder(u, o) {
   u.order = { ...o };
   u.tgt = null;
@@ -99,8 +95,8 @@ function cmdOrder(u, o) {
   u.hurtSaid = false;
 }
 // posición de una unidad propia (la tuya o la de la IA en misión), o null
-function cmdPosOf(type) {
-  const u = squadOf(type);
+function cmdPosOf(id) {
+  const u = cmdById(id);
   if (u?.state === 'you') return S.dead ? null : { x: S.pos.x, z: S.pos.z, yaw: S.yaw };
   return u?.state === 'out' && !u.takeoff ? { x: u.pos.x, z: u.pos.z, yaw: u.yaw } : null;
 }
@@ -175,7 +171,7 @@ function cmdThink(u) {
     u.tgt = (list.length ? cmdPick(u, u.pos.x, u.pos.z, 1e5, list) : null) ?? self();
     if (!list.length && !o.empty && msgT <= 0) {
       o.empty = true;
-      flashMsg(`${AC_SHORT[u.type]}: SIN BLANCOS DE MIS TAREAS`, CMD_COL, 2);
+      flashMsg(`${u.name}: SIN BLANCOS DE MIS TAREAS`, CMD_COL, 2);
     } else if (list.length) o.empty = false;
     const f = cmdFront();
     u.station = cmdStation(u, f.x, f.z);
@@ -185,7 +181,7 @@ function cmdThink(u) {
       // destruido (o ya no le queda nada que pueda atacar): se queda defendiendo la zona
       const p = { x: o.x, z: o.z };
       cmdOrder(u, { k: 'zona', x: p.x, z: p.z });
-      if (msgT <= 0) flashMsg(`${AC_SHORT[u.type]}: OBJETIVO CUMPLIDO · DEFIENDO LA ZONA`, CMD_COL, 2.5);
+      if (msgT <= 0) flashMsg(`${u.name}: OBJETIVO CUMPLIDO · DEFIENDO LA ZONA`, CMD_COL, 2.5);
       return cmdThink(u);
     }
     const sc = siteCenterOf(o.site);
@@ -204,7 +200,7 @@ function cmdThink(u) {
   } else if (o.k === 'ir') {
     u.tgt = self();
     u.station = cmdStation(u, o.x, o.z);
-  } else if ((o.k === 'escolta' || o.k === 'cubrir') && (c = cmdCenter(o.refs.filter(r => r !== u.type)))) {
+  } else if ((o.k === 'escolta' || o.k === 'cubrir') && (c = cmdCenter(o.refs.filter(r => r !== u.id)))) {
     const esc = o.k === 'escolta';
     u.tgt = cmdPick(u, c.x, c.z, R * (esc ? 0.7 : 1)) ?? self();
     // su sitio: a un lado y detrás (las que escoltan lo mismo, por turnos a cada lado)
@@ -224,7 +220,7 @@ function cmdThink(u) {
   }
   if (u.tgt && u.tgt !== u.said && msgT <= 0 && o.k !== 'libre') {
     u.said = u.tgt;
-    flashMsg(`${AC_SHORT[u.type]}: ATACO ${tr(SINGULAR[u.tgt.kind] ?? u.tgt.kind).toUpperCase()}`, CMD_COL, 1.8, false);
+    flashMsg(`${u.name}: ATACO ${tr(SINGULAR[u.tgt.kind] ?? u.tgt.kind).toUpperCase()}`, CMD_COL, 1.8, false);
   }
 }
 
@@ -237,10 +233,31 @@ function cmdModel(u) {
 }
 // sale de la base: los aviones desde la cabecera de la pista, el Apache del helipuerto y los blindados de
 // su parque, a cada lado del recuadro
+// sitio de salida de cada blindado: en fila delante del parque (de 7 en 7 m)
+function cmdGate(u) {
+  const i = squad.filter(x => x.ground).indexOf(u);
+  return { x: DEPOT.x + ((i % 6) - 2.5) * 7, z: DEPOT.z - 6 - Math.floor(i / 6) * 9 };
+}
+// ¿está libre su salida? (la pista, de uno en uno y no contigo en ella; el helipuerto y el sitio de
+// cada blindado, sin nadie encima)
+function cmdGateFree(u) {
+  const near = (x, z, r) =>
+    squad.some(o => o !== u && o.state === 'out' && Math.hypot(o.pos.x - x, o.pos.z - z) < r) ||
+    (!S.dead && Math.hypot(S.pos.x - x, S.pos.z - z) < r);
+  if (u.plane) return !squad.some(o => o.plane && o.state === 'out' && o.takeoff) && !(PLANE && S.onGround && !S.dead);
+  if (u.ground) {
+    const g = cmdGate(u);
+    return !near(g.x, g.z, 5);
+  }
+  return (
+    !squad.some(o => o !== u && !o.plane && !o.ground && o.state === 'out' && o.takeoff) && !near(BASE.x, BASE.z, 8)
+  );
+}
 function cmdLaunch(u) {
   cmdModel(u);
+  const g = u.ground && cmdGate(u);
   u.pos = u.ground
-    ? new THREE.Vector3(DEPOT.x + (u.type === 'm1a1' ? -9 : 9), 0, DEPOT.z - 6)
+    ? new THREE.Vector3(g.x, 0, g.z)
     : u.plane
       ? new THREE.Vector3(RW.x, RW.y + 1.1, RW.z + RW.len / 2 - 25)
       : new THREE.Vector3(BASE.x, BASE_Y + 1.5, BASE.z);
@@ -250,23 +267,26 @@ function cmdLaunch(u) {
   u.hurtSaid = false;
   u.scanT = 0;
 }
+// adónde vuelve cada una: los blindados a su parque; las aeronaves, a la base
+const cmdHome = u => (u.ground ? cmdGate(u) : u.plane ? { x: RW.x, z: RW.z } : BASE);
 function cmdReturn(u, why) {
-  if (why && msgT <= 0)
-    flashMsg(`${AC_SHORT[u.type]}: VUELVO A LA BASE${why === 'ORDEN' ? '' : ` · ${why}`}`, CMD_COL, 2.5);
-  addFerry(
-    u.type,
-    { where: 'rtb', pos: u.pos.toArray(), yaw: u.yaw, speed: u.speed, vy: 0, phase: 'cruise' },
-    { g: u.g, inner: u.inner, rotor: u.rotor, tail: u.tail },
-  );
-  fleet[u.type] = { where: 'rtb' };
-  Object.assign(u, { state: 'rtb', on: false, tgt: null });
+  if (why && msgT <= 0) flashMsg(`${u.name}: VUELVO A LA BASE${why === 'ORDEN' ? '' : ` · ${why}`}`, CMD_COL, 2.5);
+  const h = cmdHome(u);
+  Object.assign(u, { state: 'rtb', tgt: null });
+  u.station = cmdStation(u, h.x, h.z);
+}
+// en la base: se quita del campo y se rearma (si no tiene que quedarse, vuelve a salir al cabo de CMD_TURN s)
+function cmdLand(u) {
+  scene.remove(u.g);
+  Object.assign(u, { state: 'base', on: false, wait: CMD_TURN, armor: 100, msls: CMD_MSLS[u.type] });
+  u.time = CMD_TIME[u.type] ?? Infinity;
 }
 // derribada o destruida: explota y vuelve a estar en la base, reparada, al cabo de CMD_REPAIR s
 function cmdDown(u) {
   explode(u.pos.clone(), u.ground ? 1.6 : 1.3, false);
   scene.remove(u.g);
   Object.assign(u, { state: 'down', on: false, tgt: null, downT: CMD_REPAIR, armor: 0 });
-  flashMsg(`${AC_SHORT[u.type]} ${u.ground ? 'DESTRUIDO' : 'DERRIBADO'} · EN LA BASE EN ${CMD_REPAIR} s`, C.red, 3);
+  flashMsg(`${u.name} ${u.ground ? 'DESTRUIDO' : 'DERRIBADO'} · EN LA BASE EN ${CMD_REPAIR} s`, C.red, 3);
 }
 
 function cmdStep(dt) {
@@ -277,24 +297,25 @@ function cmdStep(dt) {
 }
 function cmdUnitStep(u, dt) {
   wingMissilesStep(u, dt); // los misiles que siguen en el aire
-  u.on = u.state === 'out';
+  u.on = u.state === 'out' || u.state === 'rtb';
   if (u.state === 'you') return;
   if (u.state === 'down') {
     if ((u.downT -= dt) <= 0) {
       Object.assign(u, { state: 'base', wait: 0, armor: 100 });
-      flashMsg(`${AC_SHORT[u.type]} REPARADO EN LA BASE`, CMD_COL, 2.5);
+      flashMsg(`${u.name} REPARADO EN LA BASE`, CMD_COL, 2.5);
     }
     return;
   }
   if (u.state === 'rtb') {
-    if (fleet[u.type].where === 'base') Object.assign(u, { state: 'base', wait: CMD_TURN, armor: 100 });
-    return;
+    // de vuelta: vuela (o rueda) hasta la base y allí se quita del campo
+    const h = cmdHome(u);
+    if (Math.hypot(u.pos.x - h.x, u.pos.z - h.z) < (u.plane ? 750 : u.ground ? 12 : 30)) return cmdLand(u); // (los aviones vuelan en círculo de 600 m)
+    u.tgt = null;
+    return wingFly(u, dt);
   }
   if (u.state === 'base') {
     if (missionDone || u.order.k === 'base' || (u.wait -= dt) > 0) return;
-    // la pista, de uno en uno, y libre si estás en ella con tu avión
-    if (u.plane && (squad.some(o => o.plane && o.state === 'out' && o.takeoff) || (PLANE && S.onGround && !S.dead)))
-      return;
+    if (!cmdGateFree(u)) return;
     return cmdLaunch(u);
   }
   // en misión
@@ -388,7 +409,7 @@ function cmdHit(u, dmg) {
   if (u.armor <= 0) return cmdDown(u);
   if (u.armor < 60 && !u.hurtSaid && msgT <= 0) {
     u.hurtSaid = true;
-    flashMsg(`${AC_SHORT[u.type]}: ME HAN DADO · BLINDAJE ${Math.round(u.armor)} %`, C.yel, 2.5);
+    flashMsg(`${u.name}: ME HAN DADO · BLINDAJE ${Math.round(u.armor)} %`, C.yel, 2.5);
   }
 }
 const _sq = new THREE.Vector3(),
@@ -495,7 +516,13 @@ function sqMissilesStep(dt) {
 // los blindados de la IA no se atraviesan entre sí ni contigo (groundCell, armor.js); self: quién mira
 function cmdBlocks(x, z, r, self) {
   for (const u of squad)
-    if (u !== self && u.ground && u.state === 'out' && Math.hypot(u.pos.x - x, u.pos.z - z) < 3.4 + r) return true;
+    if (
+      u !== self &&
+      u.ground &&
+      (u.state === 'out' || u.state === 'rtb') &&
+      Math.hypot(u.pos.x - x, u.pos.z - z) < 3.4 + r
+    )
+      return true;
   return !!self && GROUND && !S.dead && Math.hypot(S.pos.x - x, S.pos.z - z) < 3.4 + r;
 }
 
@@ -510,6 +537,7 @@ function cmdState() {
   return squad.map(u => {
     const you = u.state === 'you';
     return {
+      id: u.id,
       type: u.type,
       state: you ? (atBase ? 'base' : 'out') : u.state,
       order: u.order,
@@ -524,12 +552,25 @@ function cmdState() {
     };
   });
 }
-// en la flota (ferry.js), la que vas a tomar, si estaba en misión: la retomas donde esté
+// la que tomas de un tipo (con T): la elegida en la vista de mando o, si no, una en el campo, una que
+// vuelve o una de la base (no una destruida)
+let cmdTakeId = null;
+function cmdPickTake(st, type) {
+  const of = st.filter(s => s.type === type && s.state !== 'down');
+  return (
+    of.find(s => s.id === cmdTakeId) ??
+    of.find(s => s.state === 'out') ??
+    of.find(s => s.state === 'rtb') ??
+    of.find(s => s.state === 'base')
+  );
+}
+// en la flota (ferry.js), la que vas a tomar, si estaba en el campo: la retomas donde esté
 function cmdFleet(fl, st, to) {
-  fl[AIRCRAFT] = { where: 'base' }; // la que dejas no vuelve a la base: sigue con su orden
-  for (const s of st) if (s.state === 'out' && s.type !== AIRCRAFT) fl[s.type] = { where: 'base' };
-  const s = st.find(s => s.type === to);
-  if (s?.state === 'out')
+  fl[AIRCRAFT] = { where: 'base' }; // la que dejas no vuelve con el piloto automático: sigue con su orden
+  const s = cmdPickTake(st, to);
+  if (!s) return;
+  s.take = true;
+  if (s.state === 'out' || s.state === 'rtb')
     fl[to] = {
       where: 'rtb',
       pos: s.pos,
@@ -541,24 +582,20 @@ function cmdFleet(fl, st, to) {
       fuel: s.time != null && CMD_TIME[to] ? s.time / CMD_TIME[to] : 1,
       ammoFrac: s.msls / CMD_MSLS[to],
     };
+  else fl[to] = { where: 'base' };
 }
-// ¿se puede tomar? (no si está destruida)
-const cmdCanTake = type => !CMD || squadOf(type)?.state !== 'down';
-// tras recargar: cada unidad como estaba
+// ¿se puede tomar? (no si están destruidas todas las de ese tipo)
+const cmdCanTake = type => !CMD || squad.some(u => u.type === type && u.state !== 'down');
+// tras recargar: cada unidad como estaba; la que tomaste, la tuya
 function cmdRestore(st) {
   for (const s of st) {
-    const u = squadOf(s.type);
+    const u = cmdById(s.id);
     if (!u) continue;
     Object.assign(u, { order: s.order, wait: s.wait ?? 0, downT: s.downT ?? 0, armor: s.armor ?? 100 });
     u.msls = s.msls ?? CMD_MSLS[u.type];
     u.time = s.time ?? Infinity;
-    if (u.type === AIRCRAFT) {
-      u.state = 'you';
-      continue;
-    }
-    u.state = s.state === 'you' ? 'out' : s.state;
-    if (u.state === 'rtb' && fleet[u.type].where === 'base') u.state = 'base';
-    if (u.state !== 'out') continue;
+    u.state = s.take ? 'you' : s.state === 'you' ? 'out' : s.state;
+    if (u.state !== 'out' && u.state !== 'rtb') continue;
     cmdModel(u);
     u.pos = new THREE.Vector3(...s.pos);
     Object.assign(u, { vel: new THREE.Vector3(), yaw: s.yaw, roll: 0, speed: s.speed ?? 0, takeoff: false, on: true });
@@ -566,7 +603,14 @@ function cmdRestore(st) {
     else if (u.plane)
       u.pos.y = Math.max(u.pos.y, groundHeightAt(u.pos.x, u.pos.z, 6) + 30); // en vuelo
     else u.pos.y = Math.max(u.pos.y, groundHeightAt(u.pos.x, u.pos.z, 6) + 9);
+    if (u.state === 'rtb') cmdReturn(u, '');
   }
+  if (!cmdYou()) {
+    const u = squad.find(u => u.type === AIRCRAFT && u.state === 'base') ?? squad.find(u => u.type === AIRCRAFT);
+    if (u.g) scene.remove(u.g);
+    u.state = 'you';
+  }
+  cmdMine = cmdYou().id;
 }
 // tu munición, en la fracción que le quedaba a la unidad que tomas
 function cmdAmmo(frac) {
@@ -575,7 +619,7 @@ function cmdAmmo(frac) {
 }
 
 // ---- textos ----
-const cmdRefsTxt = refs => refs.map(r => AC_SHORT[r]).join(' · ');
+const cmdRefsTxt = refs => refs.map(r => cmdById(r)?.name ?? '?').join(' · ');
 function cmdOrderTxt(u) {
   const o = u.order;
   switch (o.k) {
@@ -605,47 +649,75 @@ function cmdStateTxt(u) {
   if (u.state === 'you') return tr(GROUND ? 'TÚ · EN MARCHA' : 'TÚ · EN VUELO');
   if (u.state === 'down') return `${tr(u.ground ? 'DESTRUIDO' : 'DERRIBADO')} · ${Math.ceil(u.downT)} s`;
   if (u.state === 'rtb') return tr('VOLVIENDO A LA BASE');
-  if (u.state === 'base') return tr(u.order.k === 'base' ? 'EN LA BASE' : 'REARMANDO');
+  if (u.state === 'base') return tr(u.order.k === 'base' ? 'EN RESERVA' : u.wait > 0 ? 'REARMANDO' : 'SALIENDO');
   if (u.takeoff) return tr('DESPEGANDO');
   return u.tgt ? `${tr('ATACANDO')} ${tr(SINGULAR[u.tgt.kind] ?? u.tgt.kind).toUpperCase()}` : tr('EN MISIÓN');
 }
-// para el menú de T (menus.js)
-const cmdTag = type => {
-  const u = squadOf(type);
-  return u.state === 'out' ? cmdOrderTxt(u) : cmdStateTxt(u);
-};
+// para el menú de T (menus.js): cuántas de ese tipo hay en el campo, en reserva y destruidas (null si
+// todas siguen en reserva: el menú dice lo de siempre)
+function cmdTag(type) {
+  const of = squad.filter(u => u.type === type && u.state !== 'you'),
+    n = st => of.filter(u => st.includes(u.state)).length,
+    out = n(['out', 'rtb']),
+    down = n(['down']);
+  if (!out && !down) return null;
+  return [
+    out && `${out} ${tr('EN EL CAMPO')}`,
+    n(['base']) && `${n(['base'])} ${tr('EN LA BASE')}`,
+    down && `${down} ${tr('EN REPARACIÓN')}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 // ---- marcadores en pantalla ----
 function updateCmdMarks() {
-  for (const u of squad) placeWingMark(u.mark, u, AC_SHORT[u.type]);
+  for (const u of squad) placeWingMark(u.mark, u, u.name);
 }
 
 // ================================================================ VISTA DE MANDO (tecla Y)
 // → requirements.md §8.6 Modo Mando
-// Como un juego de estrategia en tiempo real: pantalla completa con el mapa de la misión en vivo (se
-// redibuja 10 veces por segundo, con tus unidades y las enemigas moviéndose) y, a un lado, una ficha por
-// unidad y los botones. El juego sigue (Espacio o PAUSA lo paran) y tu unidad también la lleva la IA,
-// con su orden, mientras mandas (S.away: para el enemigo no estás; ver enemies.js). Y, Esc o SEGUIR te
-// devuelven a tu unidad; TOMAR EL MANDO, Intro o un doble toque en su ficha o su icono, a la elegida (si
-// es otra, con el relevo de T).
-// Elegir: tocar su ficha o su icono (o 1–5) la elige o la quita; arrastrar en el mapa elige las que
-// quedan dentro del recuadro. Ordenar: tocar el mapa con unidades elegidas da la orden según lo que se
-// toca: un enemigo, ATACAR; una unidad propia, ESCOLTAR (los aviones, CUBRIR); el terreno, DEFENDER LA
-// ZONA. Los botones ESCOLTAR, CUBRIR, ZONA e IR fijan qué hace el siguiente toque; MANTENER, LIBRE y BASE
-// se dan al momento; REPARTO POR TIPOS, GRUPO DE COMBATE y TODOS LIBRES, a todas. Las TAREAS de cada
-// ficha (SAM, RADAR, BLINDADOS…) encargan a esa unidad todos los blancos de esos tipos.
-// Al empezar una misión en modo Mando se abre en pausa, con el reparto por tipos: el DESPLIEGUE.
+// Como un juego de estrategia en tiempo real: el campo de batalla real, en 3D, visto desde arriba con
+// una cámara libre (cmdCam) que se desplaza, se acerca y gira sobre el terreno; encima, una capa 2D
+// (cwView) con las marcas de tus unidades y de los enemigos, sus órdenes y el recuadro de selección.
+// Arriba, una barra con el tiempo, el mensaje y PAUSA, MENÚ y VOLVER A MI UNIDAD; abajo, la consola:
+// el minimapa (tocarlo lleva la cámara allí), la fuerza (una fila por tipo, una ficha por unidad), lo
+// elegido (estado, orden y tareas) y las órdenes. Todo cabe en la pantalla, sin desplazarse.
+// El juego sigue (Espacio o PAUSA lo paran) y tu unidad también la lleva la IA mientras mandas (S.away:
+// para el enemigo no estás; ver enemies.js). Y, Esc o VOLVER A MI UNIDAD te devuelven a ella; TOMAR EL
+// MANDO, Intro o un doble clic en su marca, a la elegida (de otro tipo, con el relevo de T).
+// Cámara: WASD o flechas y arrastrar con el botón derecho (en táctil, con un dedo) la desplazan; la rueda
+// (o pellizcar) acerca y aleja; Q y E la giran; F la centra en las elegidas.
+// Elegir: clic en su ficha o su marca (Mayús: añadir o quitar; en táctil, cada toque añade o quita),
+// arrastrar un recuadro con el botón izquierdo, el nombre del tipo o 1–5 (todas las de ese tipo).
+// Ordenar: con el botón derecho (en táctil, tocando) según lo que hay debajo: un enemigo, ATACAR; una
+// unidad propia, ESCOLTAR (los aviones, CUBRIR); el terreno, DEFENDER LA ZONA. Los botones ESCOLTAR,
+// CUBRIR, ZONA e IR fijan qué hace el siguiente clic; MANTENER, LIBRE, BASE y TAREAS POR TIPO se dan al
+// momento. Las TAREAS (SAM, RADAR, BLINDADOS…) encargan a las elegidas todos los blancos de esos tipos.
+// Las que están en reserva salen de la base al recibir una orden (escalonadas).
 const cmdWin = document.getElementById('cmdWin'),
-  cwCanvas = cmdWin.querySelector('canvas'),
+  cwCanvas = cmdWin.querySelector('canvas.mmap'), // el minimapa
+  cwView = cmdWin.querySelector('canvas.cw-view'), // la capa sobre la vista 3D
+  cwG = cwView.getContext('2d'),
   cwUnits = cmdWin.querySelector('.cw-units'),
+  cwSel = cmdWin.querySelector('.cw-sel'),
   cwHint = cmdWin.querySelector('.cw-hint');
 let cmdOpen = false;
-const cw = { sel: new Set(), tool: null, msg: '', hits: [], drag: null, cardsT: 0, deploy: false };
+const cw = { sel: new Set(), tool: null, msg: '', hits: [], foes: [], drag: null, cardsT: 0, mouse: null };
+// la cámara de mando: el punto del suelo al que mira, la distancia, el rumbo (0: mirando al norte)
+const CMD_DIST = [45, 1700],
+  CMD_PITCH = 0.95; // inclinación (rad sobre la horizontal)
+const cmdCam = { x: 0, z: 0, dist: 420, yaw: 0, tx: 0, tz: 0, tdist: 420 };
+const cwKeys = new Set(); // teclas mantenidas (desplazar y girar la cámara)
+addEventListener('keydown', e => cmdOpen && !menuMode && cwKeys.add(e.code));
+addEventListener('keyup', e => cwKeys.delete(e.code));
+addEventListener('blur', () => cwKeys.clear());
 
-// tu unidad pasa a la IA (con su orden) o vuelve a tus manos
+// tu unidad pasa a la IA (con su orden; si no tenía, MANTENER donde está) o vuelve a tus manos
 function cmdLeave() {
-  const u = squadOf(AIRCRAFT);
-  if (u.state !== 'you') return;
+  const u = cmdYou();
+  if (!u) return;
+  cmdMine = u.id;
   gunner.on = false;
   if (S.dead) Object.assign(u, { state: 'down', downT: CMD_REPAIR });
   else if (atBase || (S.onGround && !GROUND)) Object.assign(u, { state: 'base', wait: 0 });
@@ -666,18 +738,18 @@ function cmdLeave() {
       tgt: null,
       scanT: 0,
     });
+    if (u.order.k === 'base') cmdOrder(u, { k: 'ir', x: u.pos.x, z: u.pos.z });
   }
   S.dead = true;
   S.away = true;
   heli.visible = false;
 }
-// vuelves a tu unidad donde esté (si está en la base, sales de ella; si está destruida, no se puede)
-function cmdTakeBack() {
-  const u = squadOf(AIRCRAFT);
+// tomas una unidad de tu tipo donde esté (en la base, sales de ella; destruida, no se puede)
+function cmdTakeBack(u) {
   if (u.state === 'you') return true;
   if (u.state === 'down') return false;
   S.away = false;
-  if (u.state === 'out') {
+  if (u.state === 'out' || u.state === 'rtb') {
     S.dead = false;
     S.pos.copy(u.pos);
     S.yaw = u.yaw;
@@ -697,107 +769,149 @@ function cmdTakeBack() {
       S.tyaw = u.yaw;
     } else S.vel.set(-Math.sin(u.yaw) * u.speed, 0, -Math.cos(u.yaw) * u.speed);
     scene.remove(u.g);
-  } else {
-    // en la base o volviendo a ella: sales de la base, reparado y rearmado
-    const f = ferries.find(f => f.type === u.type);
-    if (f) {
-      scene.remove(f.g);
-      ferries.splice(ferries.indexOf(f), 1);
-      fleet[u.type] = { where: 'base' };
-    }
-    respawn();
-  }
+  } else respawn(); // en la base: sale reparada y rearmada
   heli.visible = true;
   u.state = 'you';
   u.on = false;
+  cmdMine = u.id;
   camPos.set(S.pos.x + Math.sin(S.yaw) * 30, S.pos.y + 25, S.pos.z + Math.cos(S.yaw) * 30);
   camLook.copy(S.pos);
   return true;
 }
 
-// abre la vista de mando; deploy: al empezar la misión, en pausa
-function openCmd(deploy = false) {
+// abre la vista de mando
+function openCmd() {
   if (!CMD || !MISSION || menuMode || mapOpen || cmdOpen || missionDone) return;
   cmdLeave();
   cmdOpen = true;
-  cw.deploy = deploy;
   keys.clear();
   vkeys.clear();
   Object.assign(analog, { thr: 0, turn: 0, side: 0, lift: 0 });
   document.body.classList.add('cmd-open');
-  paused = deploy;
-  cw.msg = deploy ? tr('DESPLIEGUE: REPARTE LAS TAREAS Y PULSA INICIAR') : '';
+  // la cámara empieza sobre tu unidad (en la base, algo al norte: hacia el frente)
+  const p = cmdWhere(cmdById(cmdMine)) ?? { x: BASE.x, z: BASE.z - 220 };
+  Object.assign(cmdCam, { x: p.x, z: p.z, tx: p.x, tz: p.z, yaw: 0 });
+  cmdCam.dist = cmdCam.tdist = 420;
+  cw.fog = scene.fog ? { f: scene.fog, near: scene.fog.near, far: scene.fog.far } : null;
+  cwKeys.clear();
+  if (!squad.some(u => u.state === 'out' || u.state === 'rtb'))
+    cw.msg = tr('TU FUERZA ESTÁ EN LA BASE: ELIGE UNIDADES Y DALES UNA ORDEN PARA DESPLEGARLAS');
   drawCmdWin(true);
 }
-// vuelves al juego, a tu unidad (o a la elegida: take)
-function closeCmd(take = AIRCRAFT) {
+// vuelves al juego, a tu unidad (o a la elegida: id)
+function closeCmd(id = cmdMine) {
   if (!cmdOpen) return;
-  if (take !== AIRCRAFT) {
-    if (!cmdCanTake(take)) return cmdSay(tr('EN REPARACIÓN'));
-    // otra unidad: el relevo de T (recarga); esta sigue con la IA
+  const u = cmdById(id);
+  if (!u || u.state === 'down')
+    return cmdSay(tr(id === cmdMine ? 'TU UNIDAD ESTÁ EN REPARACIÓN: TOMA EL MANDO DE OTRA' : 'EN REPARACIÓN'));
+  if (u.type !== AIRCRAFT) {
+    // de otro tipo: el relevo de T (recarga); la tuya sigue con la IA
     if (!canSwap()) return cmdSay(tr('AHORA NO SE PUEDE CAMBIAR'));
+    cmdTakeId = id;
     paused = false;
+    cmdFogBack();
+    cmdCamOff();
     cmdOpen = false;
     document.body.classList.remove('cmd-open');
-    return swapAircraft(take);
+    return swapAircraft(u.type);
   }
-  if (!cmdTakeBack()) return cmdSay(tr('TU UNIDAD ESTÁ EN REPARACIÓN: TOMA EL MANDO DE OTRA'));
+  cmdTakeBack(u);
+  cmdFogBack();
+  cmdCamOff();
+  keys.clear(); // (lo que se pulsó para mover la cámara no pilota)
   cmdOpen = false;
-  cw.deploy = false;
   document.body.classList.remove('cmd-open');
   if (!menuMode) paused = false;
   autoQ.warm = 2;
   autoQ.t = autoQ.frames = 0;
 }
+// la niebla (tormenta de arena) se aparta en la vista de mando: se ve el campo desde arriba
+function cmdFogBack() {
+  if (cw.fog && scene.fog === cw.fog.f) Object.assign(scene.fog, { near: cw.fog.near, far: cw.fog.far });
+  cw.fog = null;
+}
 const cmdSay = m => ((cw.msg = m), beep(300, 0.08, 'square', 0.03), drawCmdWin(true));
 function cmdPause(on = !paused) {
   paused = on;
-  if (!on) cw.deploy = false;
   beep(on ? 500 : 800, 0.05, 'triangle', 0.04);
   drawCmdWin(true);
 }
 // teclas con la vista de mando abierta
-function cmdKey(code) {
+function cmdKey(code, shift = false) {
   if (code === 'Escape' || code === 'KeyY') return closeCmd();
   if (code === 'Space') return cmdPause();
   if ((code === 'Enter' || code === 'NumpadEnter') && cw.sel.size === 1) return closeCmd([...cw.sel][0]);
+  if (code === 'KeyF') return cmdCenter3d();
   const n = /^(Digit|Numpad)([1-5])$/.exec(code);
-  if (n) cmdToggle(SWAP_ORDER[+n[2] - 1]);
+  if (n) cmdPickType(SWAP_ORDER[+n[2] - 1], shift);
 }
-function cmdToggle(type) {
-  if (!type) return;
-  if (cw.sel.has(type)) cw.sel.delete(type);
-  else cw.sel.add(type);
+// elegir: solo esta (o añadirla o quitarla: add)
+function cmdSelect(id, add = false) {
+  if (!add) cw.sel = new Set([id]);
+  else if (cw.sel.has(id)) cw.sel.delete(id);
+  else cw.sel.add(id);
   cw.msg = '';
   beep(1100, 0.03, 'square', 0.025);
   drawCmdWin(true);
 }
-const cmdSelected = () => [...cw.sel].map(squadOf);
-// da una orden a las elegidas; o(u) devuelve la orden de cada una (null: esa no puede)
+// todas las de un tipo (las destruidas no)
+function cmdPickType(type, add = false) {
+  if (!type) return;
+  const ids = squad.filter(u => u.type === type && u.state !== 'down').map(u => u.id);
+  if (!add) cw.sel = new Set(ids);
+  else ids.forEach(id => cw.sel.add(id));
+  cw.msg = '';
+  beep(1100, 0.03, 'square', 0.025);
+  drawCmdWin(true);
+}
+const cmdSelected = () => [...cw.sel].map(cmdById).filter(Boolean);
+// nombres de unas cuantas, por tipos: «2 M1A1, M2·3»
+function cmdNames(list) {
+  return SWAP_ORDER.flatMap(t => {
+    const of = list.filter(u => u.type === t);
+    return of.length > 1 ? [`${of.length} ${AC_SHORT[t]}`] : of.map(u => u.name);
+  }).join(', ');
+}
+// da una orden a las elegidas; o(u) devuelve la orden de cada una (null: esa no puede). Las que están en
+// la base salen escalonadas (las de la pista y el helipuerto esperan además a que estén libres)
 function cmdGive(o, label) {
-  const sel = cmdSelected();
+  const sel = cmdSelected().filter(u => u.state !== 'down');
   if (!sel.length) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
   const ok = [],
     no = [];
+  let k = 0;
   for (const u of sel) {
     const ou = o(u);
-    if (ou) (cmdOrder(u, ou), ok.push(AC_SHORT[u.type]));
-    else no.push(AC_SHORT[u.type]);
+    if (!ou) {
+      no.push(u);
+      continue;
+    }
+    cmdOrder(u, ou);
+    if (u.state === 'base' && ou.k !== 'base') u.wait = Math.min(u.wait, k++ * 1.2);
+    ok.push(u);
   }
-  cw.msg = [ok.length && `${ok.join(', ')}: ${label}`, no.length && `${no.join(', ')}: ${tr('NO PUEDE')}`]
+  cw.msg = [ok.length && `${cmdNames(ok)}: ${label}`, no.length && `${cmdNames(no)}: ${tr('NO PUEDE')}`]
     .filter(Boolean)
     .join(' · ');
   cw.tool = null;
   beep(ok.length ? 700 : 300, 0.06, 'triangle', 0.04, ok.length ? 950 : 250);
   drawCmdWin(true);
 }
-// una tarea de una unidad (su ficha): se añade o se quita; sin ninguna, LIBRE
-function cmdTask(type, cat) {
-  const u = squadOf(type),
-    cats = u.order.k === 'tareas' ? u.order.cats.filter(c => c !== cat) : [];
-  if (!(u.order.k === 'tareas' && u.order.cats.includes(cat))) cats.push(cat);
-  cmdOrder(u, cats.length ? { k: 'tareas', cats } : { k: 'libre' });
-  cw.msg = `${AC_SHORT[type]}: ${cmdOrderTxt(u)}`;
+// una tarea para las elegidas: si ya la tienen todas las que pueden, se quita; si no, se añade
+function cmdTask(cat) {
+  const sel = cmdSelected().filter(u => u.state !== 'down' && cmdCatsOf(u).some(c => c.id === cat));
+  if (!sel.length) return;
+  const has = u => u.order.k === 'tareas' && u.order.cats.includes(cat),
+    off = sel.every(has);
+  let k = 0;
+  for (const u of sel) {
+    const cats = u.order.k === 'tareas' ? u.order.cats.filter(c => c !== cat) : [];
+    if (!off) cats.push(cat);
+    cmdOrder(u, cats.length ? { k: 'tareas', cats } : { k: 'libre' });
+    if (u.state === 'base') u.wait = Math.min(u.wait, k++ * 1.2);
+  }
+  const name = tr(CMD_CATS.find(c => c.id === cat).name);
+  cw.msg = `${cmdNames(sel)}: ${off ? tr('SIN') : ''} ${name}`.replace(':  ', ': ');
   beep(700, 0.05, 'triangle', 0.04, 950);
   drawCmdWin(true);
 }
@@ -810,269 +924,597 @@ const cmdNear = (list, x, y, r) => {
   }
   return best;
 };
-const cwScale = () => cwCanvas.width / 640;
-// toque en el mapa: unidad propia, complejo enemigo o terreno
-function cmdTap(x, y, wx, wz) {
-  const own = cmdNear(cw.hits, x, y, 16 * cwScale() + 8);
-  if (own && (!cw.sel.size || (cw.sel.has(own.type) && cw.sel.size === 1))) return cmdToggle(own.type);
-  if (own) {
-    const cover = cw.tool === 'cubrir' || (!cw.tool && ['a10', 'f14'].some(a => cw.sel.has(a)));
-    const k = cw.tool === 'escolta' ? 'escolta' : cover ? 'cubrir' : 'escolta';
+// clic o toque en la vista (x, y en px de pantalla). how: sel (botón izquierdo: elegir; con una
+// herramienta, ordenar), ord (botón derecho: ordenar) o tap (dedo: elegir u ordenar según lo que haya)
+function cmdTap(x, y, how, shift = false) {
+  const own = cmdNear(cw.hits, x, y, 26),
+    foe = cw.tool === 'ir' || cw.tool === 'zona' ? null : cmdNear(cw.foes, x, y, 22);
+  if (how === 'sel' && !cw.tool) {
+    if (own) return cmdSelect(own.id, shift);
+    if (!shift && cw.sel.size) {
+      cw.sel.clear();
+      cw.msg = '';
+      drawCmdWin(true);
+    }
+    return;
+  }
+  if (how === 'tap' && own && (!cw.sel.size || cw.sel.has(own.id))) return cmdSelect(own.id, true);
+  if (!cw.sel.size) return own ? cmdSelect(own.id) : cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
+  if (own && !(cw.sel.size === 1 && cw.sel.has(own.id))) {
+    const cover = cw.tool === 'cubrir' || (!cw.tool && cmdSelected().some(u => u.plane));
+    const k = cw.tool === 'escolta' ? 'escolta' : cover ? 'cubrir' : 'escolta',
+      to = cmdById(own.id);
     return cmdGive(
-      u => (u.type === own.type ? null : { k: u.plane && k === 'escolta' ? 'cubrir' : k, refs: [own.type] }),
-      `${tr(k === 'cubrir' ? 'CUBRIR A' : 'ESCOLTAR A')} ${AC_SHORT[own.type]}`,
+      u => (u.id === own.id ? null : { k: u.plane && k === 'escolta' ? 'cubrir' : k, refs: [own.id] }),
+      `${tr(k === 'cubrir' ? 'CUBRIR A' : 'ESCOLTAR A')} ${to.name}`,
     );
   }
-  const site = cw.tool === 'ir' || cw.tool === 'zona' ? null : cmdNear(mapHits, x, y, 26 * cwScale() + 14);
-  if (site && cw.sel.size) {
-    const grp = targets.find(t => t.site === site.site)?.grp,
-      c = siteCenterOf(site.site);
+  if (foe) {
+    const site = foe.t.site,
+      grp = foe.t.grp,
+      c = siteCenterOf(site) ?? foe.t.group.position;
     return cmdGive(
-      u =>
-        siteUnits(site.site).some(t => cmdCan(u, t)) ? { k: 'atacar', site: site.site, grp, x: c.x, z: c.z } : null,
+      u => (siteUnits(site).some(t => cmdCan(u, t)) ? { k: 'atacar', site, grp, x: c.x, z: c.z } : null),
       `${tr('ATACAR')} ${tr(GROUP_INFO[grp] ?? 'OBJETIVO').toUpperCase()}`,
     );
   }
-  if (!cw.sel.size) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
-  if (cw.tool === 'ir') return cmdGive(() => ({ k: 'ir', x: wx, z: wz }), tr('IR AHÍ Y MANTENER'));
-  cmdGive(() => ({ k: 'zona', x: wx, z: wz }), tr('DEFENDER LA ZONA'));
+  const w = cwPick(x, y);
+  if (!w) return;
+  if (cw.tool === 'ir') return cmdGive(() => ({ k: 'ir', x: w.x, z: w.z }), tr('IR AHÍ Y MANTENER'));
+  cmdGive(() => ({ k: 'zona', x: w.x, z: w.z }), tr('DEFENDER LA ZONA'));
 }
-// dónde está en el mapa cada una (la tuya, la que vuelve a la base y las que están en misión)
+// dónde está cada una (la tuya, las que están en el campo y las que vuelven)
 function cmdWhere(u) {
+  if (!u) return null;
   if (u.state === 'you') return S.dead ? null : S.pos;
-  if (u.state === 'out') return u.pos;
-  if (u.state === 'rtb') return ferries.find(f => f.type === u.type)?.pos ?? null;
+  if (u.state === 'out' || u.state === 'rtb') return u.pos;
   return null;
 }
 const cwK = () => cwCanvas.width / (2 * HALF);
-// el mapa con las unidades; cards: rehacer también las fichas (no a cada fotograma: se perderían toques)
+const unitCol = u => (u.id === cmdMine ? '#ffd76a' : u.state === 'rtb' ? 'rgba(127,216,255,.5)' : CMD_COL);
+// el minimapa, con tus unidades, las aeronaves enemigas y lo que abarca la vista; cards: rehacer
+// también la consola (no a cada fotograma: se perderían toques)
 function drawCmdWin(cards = false) {
   if (!cmdOpen) return;
   const r = cwCanvas.getBoundingClientRect(),
     sz = Math.round(Math.min(r.width, r.height) * Math.min(devicePixelRatio, 1.5));
   if (sz > 0 && cwCanvas.width !== sz) cwCanvas.width = cwCanvas.height = sz;
-  drawMissionMap(cwCanvas, MISSION, AIRCRAFT, true);
-  const g = cwCanvas.getContext('2d'),
-    k = cwK(),
-    px = x => (x + HALF) * k,
-    pz = z => (z + HALF) * k,
-    big = Math.max(1, cwCanvas.width / 700);
-  // aeronaves enemigas en vuelo (cazas y helicópteros), en rojo con su rumbo
-  for (const t of targets) {
-    if (!t.alive || !(t.fighter || t.kind === 'helicóptero')) continue;
-    const p = t.group.position;
-    g.save();
-    g.translate(px(p.x), pz(p.z));
-    g.rotate(-(t.fighter ? t.yaw : t.group.rotation.y));
+  if (sz > 0) {
+    drawMissionMap(cwCanvas, MISSION, AIRCRAFT, true);
+    const g = cwCanvas.getContext('2d'),
+      k = cwK(),
+      px = x => (x + HALF) * k,
+      pz = z => (z + HALF) * k,
+      big = Math.max(1, cwCanvas.width / 500);
+    // aeronaves enemigas en vuelo, en rojo
     g.fillStyle = '#ff5a4a';
-    g.strokeStyle = '#000';
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(0, -7 * big);
-    g.lineTo(5 * big, 5 * big);
-    g.lineTo(-5 * big, 5 * big);
-    g.closePath();
-    g.fill();
-    g.stroke();
-    g.restore();
-  }
-  cw.hits = [];
-  // órdenes: línea discontinua a su blanco, su zona (con su radio) o lo que escolta
-  for (const u of squad) {
-    const p = cmdWhere(u);
-    if (!p || u.state === 'rtb') continue;
-    const o = u.order;
-    let to = null;
-    if (u.state === 'out' && u.tgt?.alive) to = u.tgt.group.position;
-    else if (o.k === 'atacar' || o.k === 'zona' || o.k === 'ir') to = { x: o.x, z: o.z };
-    else if (o.k === 'escolta' || o.k === 'cubrir') to = cmdCenter(o.refs.filter(r => r !== u.type));
-    if (!to) continue;
-    g.setLineDash([6, 5]);
-    g.strokeStyle = u.tgt?.alive ? 'rgba(255,110,90,.85)' : 'rgba(127,216,255,.75)';
-    g.lineWidth = cw.sel.has(u.type) ? 2.5 : 1.5;
-    g.beginPath();
-    g.moveTo(px(p.x), pz(p.z));
-    g.lineTo(px(to.x), pz(to.z));
-    g.stroke();
-    if (o.k === 'zona') {
+    for (const t of targets) {
+      if (!t.alive || !(t.fighter || t.kind === 'helicóptero')) continue;
+      const p = t.group.position;
+      g.fillRect(px(p.x) - 2 * big, pz(p.z) - 2 * big, 4 * big, 4 * big);
+    }
+    // tus unidades: un punto (las elegidas, con aro blanco)
+    for (const u of squad) {
+      const p = cmdWhere(u);
+      if (!p) continue;
       g.beginPath();
-      g.arc(px(o.x), pz(o.z), Math.min(CMD_R[u.type], 900) * k, 0, 7);
+      g.arc(px(p.x), pz(p.z), 3.5 * big, 0, 7);
+      g.fillStyle = u.state === 'you' ? '#ffd76a' : unitCol(u);
+      g.fill();
+      g.strokeStyle = cw.sel.has(u.id) ? '#fff' : '#000';
+      g.lineWidth = cw.sel.has(u.id) ? 2 * big : 1;
       g.stroke();
     }
-    g.setLineDash([]);
-  }
-  // las unidades: flecha azul con su rumbo y su nombre (la tuya, amarilla); las elegidas, con aro blanco
-  g.font = `bold ${Math.round(11 * big)}px ui-monospace, monospace`;
-  g.textAlign = 'center';
-  for (const u of squad) {
-    const p = cmdWhere(u);
-    if (!p) continue;
-    const x = px(p.x),
-      y = pz(p.z),
-      R = 8 * big,
-      yaw = u.state === 'you' ? S.yaw : u.state === 'rtb' ? ferries.find(f => f.type === u.type)?.yaw : u.yaw;
-    cw.hits.push({ type: u.type, x, y });
-    if (cw.sel.has(u.type)) {
+    // lo que abarca la vista 3D: el trapecio de suelo que se ve
+    const corners = [
+      [0, 0],
+      [innerWidth, 0],
+      [innerWidth, innerHeight],
+      [0, innerHeight],
+    ].map(([x, y]) => cwPick(x, y, true));
+    if (corners.every(Boolean)) {
       g.beginPath();
-      g.arc(x, y, R + 6, 0, 7);
-      g.strokeStyle = '#fff';
-      g.lineWidth = 3;
-      g.stroke();
-    }
-    g.save();
-    g.translate(x, y);
-    g.rotate(-(yaw ?? 0));
-    g.beginPath();
-    if (u.ground) g.rect(-R * 0.7, -R, R * 1.4, R * 1.8);
-    else {
-      g.moveTo(0, -R * 1.2);
-      g.lineTo(R * 0.85, R * 0.9);
-      g.lineTo(0, R * 0.4);
-      g.lineTo(-R * 0.85, R * 0.9);
+      corners.forEach((c, i) => g[i ? 'lineTo' : 'moveTo'](px(c.x), pz(c.z)));
       g.closePath();
+      g.strokeStyle = 'rgba(255,255,255,.85)';
+      g.lineWidth = 1.5 * big;
+      g.stroke();
     }
-    g.fillStyle = u.state === 'you' ? '#ffd76a' : u.state === 'rtb' ? 'rgba(127,216,255,.45)' : CMD_COL;
-    g.fill();
-    g.strokeStyle = '#000';
-    g.lineWidth = 2;
-    g.stroke();
-    g.restore();
-    // blindaje, en una barrita bajo el icono
-    const ar = u.state === 'you' ? S.armor : u.armor;
-    g.fillStyle = 'rgba(0,0,0,.7)';
-    g.fillRect(x - R, y + R + 3, R * 2, 3 * big);
-    g.fillStyle = ar < 40 ? '#ff5a4a' : '#7ee07e';
-    g.fillRect(x - R, y + R + 3, (R * 2 * Math.max(0, ar)) / 100, 3 * big);
-    g.lineWidth = 3.5;
-    g.strokeStyle = 'rgba(0,0,0,.85)';
-    g.strokeText(AC_SHORT[u.type], x, y - R - 6);
-    g.fillStyle = u.state === 'you' ? '#ffd76a' : CMD_COL;
-    g.fillText(AC_SHORT[u.type], x, y - R - 6);
-  }
-  // recuadro de selección al arrastrar
-  if (cw.drag?.box) {
-    const d = cw.drag;
-    g.strokeStyle = '#fff';
-    g.setLineDash([4, 3]);
-    g.lineWidth = 1.5;
-    g.strokeRect(Math.min(d.x0, d.x1), Math.min(d.y0, d.y1), Math.abs(d.x1 - d.x0), Math.abs(d.y1 - d.y0));
-    g.setLineDash([]);
-  }
-  // en pausa, un rótulo arriba
-  if (paused) {
-    g.font = `bold ${Math.round(16 * big)}px ui-monospace, monospace`;
-    g.lineWidth = 4;
-    g.strokeStyle = 'rgba(0,0,0,.85)';
-    const txt = tr(cw.deploy ? 'DESPLIEGUE · EN PAUSA' : 'EN PAUSA');
-    g.strokeText(txt, cwCanvas.width / 2, 48 * big);
-    g.fillStyle = '#ffd76a';
-    g.fillText(txt, cwCanvas.width / 2, 48 * big);
   }
   if (cards) drawCmdCards();
 }
-// fichas y botones
+// la consola: la fuerza, lo elegido y los botones
 function drawCmdCards() {
-  cwUnits.innerHTML = SWAP_ORDER.map((a, i) => {
-    const u = squadOf(a),
-      you = u.state === 'you',
-      armor = Math.max(0, Math.round(you ? S.armor : u.armor)),
-      msl = you ? Math.round(CMD_MSLS[a] * ammoFrac()) : u.msls,
-      fuel = you ? S.fuel : u.time === Infinity ? null : u.time / CMD_TIME[a],
-      cats = u.order.k === 'tareas' ? u.order.cats : [];
-    return `<div class="cw-card${cw.sel.has(a) ? ' sel' : ''}${you || a === AIRCRAFT ? ' you' : ''} st-${u.state}" data-t="${a}">
-      <div><b>${i + 1} · ${AC_SHORT[a]}</b>${a === AIRCRAFT ? ` <em>${tr('TU UNIDAD')}</em>` : ''} <span>${cmdStateTxt(u)}</span></div>
-      <div class="cw-ord">${cmdOrderTxt(u)}</div>
-      <div class="cw-tasks">${cmdCatsOf(u)
-        .map(c => `<button data-task="${c.id}" class="${cats.includes(c.id) ? 'on' : ''}">${tr(c.name)}</button>`)
-        .join('')}</div>
-      <div class="cw-bars"><i style="--v:${armor}%" class="${armor < 40 ? 'low' : ''}"></i>
-      <span>MSL ${msl}${fuel != null ? ` · ${tr('COMB.')} ${Math.round(Math.max(0, fuel) * 100)} %` : ''}</span></div>
-    </div>`;
+  cwUnits.innerHTML = SWAP_ORDER.map((type, i) => {
+    const chips = squad
+      .filter(u => u.type === type)
+      .map(u => {
+        const you = u.state === 'you',
+          ar = Math.max(0, Math.round(you ? S.armor : u.armor)),
+          st = you ? 'out' : u.state === 'base' && u.order.k !== 'base' ? 'go' : u.state;
+        return `<button class="cw-chip st-${st}${cw.sel.has(u.id) ? ' sel' : ''}${u.id === cmdMine ? ' mine' : ''}" data-id="${u.id}" title="${u.name} · ${cmdStateTxt(u)}"><b>${u.n}</b><i style="--v:${ar}%" class="${ar < 40 ? 'low' : ''}"></i></button>`;
+      })
+      .join('');
+    return `<div class="cw-row"><button class="cw-tn" data-type="${type}">${i + 1} ${AC_SHORT[type]}</button>${chips}</div>`;
   }).join('');
+  // lo elegido
+  const sel = cmdSelected();
+  let html;
+  if (sel.length) {
+    const u = sel[0],
+      you = u.state === 'you';
+    if (sel.length === 1) {
+      const msl = you ? Math.round(CMD_MSLS[u.type] * ammoFrac()) : u.msls,
+        fuel = you ? S.fuel : u.time === Infinity ? null : u.time / CMD_TIME[u.type];
+      html = `<div><b>${u.name}</b> · ${cmdStateTxt(u)}</div><div class="cw-ord">${cmdOrderTxt(u)}</div>
+        <div class="cw-num">${tr('BLINDAJE')} ${Math.max(0, Math.round(you ? S.armor : u.armor))} % · MSL ${msl}${fuel != null ? ` · ${tr('COMB.')} ${Math.round(Math.max(0, fuel) * 100)} %` : ''}</div>`;
+    } else {
+      const orders = [...new Set(sel.map(cmdOrderTxt))];
+      html = `<div><b>${sel.length} ${tr('UNIDADES')}</b> · ${cmdNames(sel)}</div><div class="cw-ord">${orders.length === 1 ? orders[0] : tr('ÓRDENES DISTINTAS')}</div>`;
+    }
+    const cats = CMD_CATS.filter(c => sel.some(u => cmdCatsOf(u).some(x => x.id === c.id)));
+    html += `<div class="cw-tasks">${cats
+      .map(c => {
+        const can = sel.filter(u => cmdCatsOf(u).some(x => x.id === c.id)),
+          on = can.every(u => u.order.k === 'tareas' && u.order.cats.includes(c.id));
+        return `<button data-task="${c.id}" class="${on ? 'on' : ''}">${tr(c.name)}</button>`;
+      })
+      .join('')}</div>`;
+  } else
+    html = `<div class="cw-none">${tr(
+      document.body.classList.contains('touch')
+        ? 'TOCA UNA FICHA O UNA MARCA PARA ELEGIR (EL TIPO: TODAS LAS DE ESE TIPO) · UN DEDO MUEVE LA VISTA, DOS ACERCAN'
+        : 'CLIC EN UNA FICHA O UNA MARCA, O ARRASTRA UN RECUADRO (MAYÚS: AÑADIR) · 1–5: TODAS LAS DE UN TIPO · WASD Y BOTÓN DERECHO MUEVEN LA VISTA, RUEDA ACERCA, Q E GIRAN',
+    )}</div>`;
+  cwSel.innerHTML = html;
+  const touch = document.body.classList.contains('touch');
   cwHint.textContent =
     cw.msg ||
-    (!cw.sel.size
-      ? tr('ELIGE UNIDADES: TOCA SU FICHA O SU ICONO (1–5), O ARRASTRA EN EL MAPA · DOBLE TOQUE: TOMAR EL MANDO')
-      : cw.tool
+    (cw.tool
+      ? tr(
+          {
+            escolta: 'TOCA UNA UNIDAD PROPIA PARA ESCOLTARLA',
+            cubrir: 'TOCA UNA UNIDAD PROPIA PARA CUBRIRLA',
+            zona: 'TOCA EL TERRENO: ZONA A DEFENDER',
+            ir: 'TOCA EL TERRENO: ADÓNDE IR',
+          }[cw.tool],
+        )
+      : cw.sel.size
         ? tr(
-            {
-              escolta: 'TOCA UNA UNIDAD PROPIA PARA ESCOLTARLA',
-              cubrir: 'TOCA UNA UNIDAD PROPIA PARA CUBRIRLA',
-              zona: 'TOCA EL MAPA: ZONA A DEFENDER',
-              ir: 'TOCA EL MAPA: ADÓNDE IR',
-            }[cw.tool],
+            touch
+              ? 'TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (DEFENDER)'
+              : 'CLIC DERECHO: EN UN ENEMIGO, ATACAR · EN UNA UNIDAD PROPIA, ESCOLTAR · EN EL TERRENO, DEFENDER · F: CENTRAR',
           )
-        : tr('TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (DEFENDER)'));
+        : '');
   cmdWin.querySelector('.mw-title').textContent = `${tr('MANDO')} · ${fmtTime(missionTime)}`;
   for (const b of cmdWin.querySelectorAll('[data-cw]')) {
     const id = b.dataset.cw;
-    b.textContent = tr(
-      id === 'pause' ? (paused ? (cw.deploy ? 'INICIAR' : 'REANUDAR') : 'PAUSA') : (b.dataset.es ??= b.textContent),
-    );
+    b.textContent = tr(id === 'pause' ? (paused ? 'REANUDAR' : 'PAUSA') : (b.dataset.es ??= b.textContent));
     b.classList.toggle('on', cw.tool === id || (id === 'pause' && paused));
-    if (id === 'take')
-      b.disabled =
-        cw.sel.size !== 1 ||
-        squadOf([...cw.sel][0]).state === 'down' ||
-        !(swapAllowed() || [...cw.sel][0] === AIRCRAFT);
+    if (id === 'take') {
+      const u = sel.length === 1 && sel[0];
+      b.disabled = !u || u.state === 'down' || !(u.type === AIRCRAFT || swapAllowed());
+    } else if (!['pause', 'menu', 'close'].includes(id)) b.disabled = !sel.length && id !== 'ver';
   }
 }
-// fichas: un toque elige; en una tarea, la cambia; doble toque, tomar el mando
+// la fuerza: clic en una ficha la elige (Mayús o táctil: añadir o quitar); doble clic, centrar la vista
+// en ella; en el tipo, todas las de ese tipo
 cwUnits.addEventListener('pointerdown', e => {
-  const task = e.target.closest('[data-task]'),
-    c = e.target.closest('[data-t]');
-  if (!c) return;
+  const chip = e.target.closest('[data-id]'),
+    tn = e.target.closest('[data-type]');
+  if (!chip && !tn) return;
   e.preventDefault();
-  if (task) return cmdTask(c.dataset.t, task.dataset.task);
-  const now = performance.now();
-  if (cw.lastCard === c.dataset.t && now - cw.lastT < 350) return closeCmd(c.dataset.t);
-  cw.lastCard = c.dataset.t;
+  const add = e.shiftKey || e.pointerType === 'touch';
+  if (tn) return cmdPickType(tn.dataset.type, e.shiftKey);
+  const id = chip.dataset.id,
+    now = performance.now();
+  if (cw.lastCard === id && now - cw.lastT < 350) {
+    cw.sel = new Set([id]);
+    return cmdCenter3d();
+  }
+  cw.lastCard = id;
   cw.lastT = now;
-  cmdToggle(c.dataset.t);
+  cmdSelect(id, add);
 });
-// mapa: toque (orden o elegir), doble toque en una unidad (tomar el mando) o arrastrar (recuadro)
-const cwPoint = e => {
-  const r = cwCanvas.getBoundingClientRect();
-  return [((e.clientX - r.left) * cwCanvas.width) / r.width, ((e.clientY - r.top) * cwCanvas.height) / r.height];
-};
+cwSel.addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-task]');
+  if (!b) return;
+  e.preventDefault();
+  cmdTask(b.dataset.task);
+});
+// minimapa: tocar o arrastrar lleva la cámara allí
+function cwMini(e) {
+  const r = cwCanvas.getBoundingClientRect(),
+    k = cwK(),
+    x = ((e.clientX - r.left) * cwCanvas.width) / r.width / k - HALF,
+    z = ((e.clientY - r.top) * cwCanvas.height) / r.height / k - HALF;
+  cmdCam.tx = cmdCam.x = THREE.MathUtils.clamp(x, -HALF, HALF);
+  cmdCam.tz = cmdCam.z = THREE.MathUtils.clamp(z, -HALF, HALF);
+  drawCmdWin();
+}
 cwCanvas.addEventListener('pointerdown', e => {
-  const [x, y] = cwPoint(e);
-  cw.drag = { x0: x, y0: y, x1: x, y1: y, box: false };
   cwCanvas.setPointerCapture(e.pointerId);
+  cw.mini = true;
+  cwMini(e);
 });
-cwCanvas.addEventListener('pointermove', e => {
-  if (!cw.drag) return;
-  [cw.drag.x1, cw.drag.y1] = cwPoint(e);
-  if (Math.hypot(cw.drag.x1 - cw.drag.x0, cw.drag.y1 - cw.drag.y0) > 12 * cwScale()) cw.drag.box = true;
-  if (cw.drag.box) drawCmdWin();
+cwCanvas.addEventListener('pointermove', e => cw.mini && cwMini(e));
+cwCanvas.addEventListener('pointerup', () => (cw.mini = false));
+
+// ---- la vista 3D ----
+const _cmdV = new THREE.Vector3(),
+  _cmdRay = new THREE.Raycaster();
+// de la pantalla al suelo: el punto del terreno bajo (x, y) (px de pantalla); flat: contra el plano
+// (más barato; para el recuadro del minimapa)
+function cwPick(x, y, flat = false) {
+  _cmdRay.setFromCamera({ x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 }, camera);
+  const o = _cmdRay.ray.origin,
+    d = _cmdRay.ray.direction;
+  if (d.y > -0.01) return null;
+  if (flat) {
+    const t = -o.y / d.y;
+    return { x: o.x + d.x * t, z: o.z + d.z * t };
+  }
+  // por pasos a lo largo del rayo, hasta pasar bajo el terreno
+  const step = Math.max(2, cmdCam.dist / 150);
+  for (let t = 0; t < cmdCam.dist * 6; t += step) {
+    const px = o.x + d.x * t,
+      pz = o.z + d.z * t;
+    if (o.y + d.y * t <= groundHeightAt(px, pz, 0)) return { x: px, z: pz };
+  }
+  return null;
+}
+// de un punto del mundo a la pantalla (null si queda detrás de la cámara)
+function cwScreen(x, y, z) {
+  _cmdV.set(x, y, z).project(camera);
+  if (_cmdV.z > 1) return null;
+  return { x: ((_cmdV.x + 1) / 2) * innerWidth, y: ((1 - _cmdV.y) / 2) * innerHeight };
+}
+// alto de la consola de abajo: el punto al que mira la cámara queda en el centro de lo que se ve
+const cwBarH = () => cmdWin.querySelector('.cw-bar').offsetHeight;
+// la cámara (desde updateCamera, camera.js): mira al punto (x, z) desde arriba e inclinada
+function cmdCamera(dt) {
+  const c = cmdCam,
+    kb = (...k) => k.some(x => cwKeys.has(x)),
+    sp = c.dist * 1.3 * dt * (cwKeys.has('ShiftLeft') || cwKeys.has('ShiftRight') ? 2.5 : 1),
+    fx = -Math.sin(c.yaw),
+    fz = -Math.cos(c.yaw);
+  const f = (kb('KeyW', 'ArrowUp') ? 1 : 0) - (kb('KeyS', 'ArrowDown') ? 1 : 0),
+    r = (kb('KeyD', 'ArrowRight') ? 1 : 0) - (kb('KeyA', 'ArrowLeft') ? 1 : 0);
+  c.tx += (fx * f - fz * r) * sp;
+  c.tz += (fz * f + fx * r) * sp;
+  c.yaw += ((kb('KeyQ') ? 1 : 0) - (kb('KeyE') ? 1 : 0)) * 1.4 * dt;
+  c.tx = THREE.MathUtils.clamp(c.tx, -HALF, HALF);
+  c.tz = THREE.MathUtils.clamp(c.tz, -HALF, HALF);
+  c.x = THREE.MathUtils.damp(c.x, c.tx, 10, dt);
+  c.z = THREE.MathUtils.damp(c.z, c.tz, 10, dt);
+  c.dist = THREE.MathUtils.damp(c.dist, c.tdist, 9, dt);
+  const gy = groundHeightAt(c.x, c.z, 0),
+    h = Math.sin(CMD_PITCH) * c.dist,
+    back = Math.cos(CMD_PITCH) * c.dist;
+  camera.position.set(c.x - fx * back, gy + h, c.z - fz * back);
+  camera.position.y = Math.max(camera.position.y, groundHeightAt(camera.position.x, camera.position.z, 0) + 15);
+  camera.lookAt(c.x, gy, c.z);
+  // la consola tapa la parte de abajo: el centro de la imagen sube a lo que queda a la vista
+  const bar = Math.min(cwBarH(), innerHeight * 0.6);
+  camera.setViewOffset(innerWidth, innerHeight, 0, bar / 2, innerWidth, innerHeight);
+  const far = Math.round(c.dist * 4 + 800);
+  camera.far = far;
+  camera.updateProjectionMatrix();
+  if (cw.fog && scene.fog === cw.fog.f) Object.assign(scene.fog, { near: c.dist * 0.9, far: c.dist * 3.5 + 400 });
+  // la sombra del sol, donde se mira
+  sun.position.set(c.x + sunOffset[0], sunOffset[1], c.z + sunOffset[2]);
+  sun.target.position.set(c.x, 0, c.z);
+}
+// al salir, la cámara vuelve a ser la de siempre
+function cmdCamOff() {
+  camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+// acercar o alejar (k > 1, alejar) hacia el punto (x, y) de la pantalla
+function cmdZoom(k, x = innerWidth / 2, y = innerHeight / 2) {
+  const c = cmdCam,
+    d = THREE.MathUtils.clamp(c.tdist * k, CMD_DIST[0], CMD_DIST[1]),
+    w = cwPick(x, y, true);
+  if (w) {
+    const f = 1 - d / c.tdist;
+    c.tx += (w.x - c.tx) * f;
+    c.tz += (w.z - c.tz) * f;
+  }
+  c.tdist = d;
+}
+// arrastrar la vista: el suelo sigue al dedo
+function cmdPan(dx, dy) {
+  const c = cmdCam,
+    m = (2 * c.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / innerHeight,
+    fx = -Math.sin(c.yaw),
+    fz = -Math.cos(c.yaw),
+    dyk = dy / Math.sin(CMD_PITCH); // en profundidad el suelo se ve escorzado
+  c.tx += (fz * dx + fx * dyk) * m;
+  c.tz += (-fx * dx + fz * dyk) * m;
+  c.x = c.tx;
+  c.z = c.tz;
+}
+// centrar en las elegidas (o en tu unidad)
+function cmdCenter3d() {
+  const ps = (cw.sel.size ? cmdSelected() : [cmdById(cmdMine)]).map(cmdWhere).filter(Boolean);
+  if (!ps.length) return cmdSay(tr('EN LA BASE'));
+  cmdCam.tx = ps.reduce((a, p) => a + p.x, 0) / ps.length;
+  cmdCam.tz = ps.reduce((a, p) => a + p.z, 0) / ps.length;
+  beep(900, 0.03, 'square', 0.02);
+  drawCmdWin(true);
+}
+const foeAir = t => t.fighter || t.kind === 'helicóptero';
+// la capa sobre la vista 3D, a cada fotograma (loop.js): marcas, órdenes, recuadro y rótulos
+function drawCmdView() {
+  if (!cmdOpen) return;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5),
+    W = innerWidth,
+    H = innerHeight;
+  if (cwView.width !== Math.round(W * dpr) || cwView.height !== Math.round(H * dpr)) {
+    cwView.width = Math.round(W * dpr);
+    cwView.height = Math.round(H * dpr);
+  }
+  const g = cwG;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+  g.font = 'bold 12px ui-monospace, monospace';
+  g.textAlign = 'center';
+  // enemigos: rombo rojo sobre cada uno (los que vuelan, triángulo); bajo el ratón, su nombre
+  cw.foes = [];
+  for (const t of targets) {
+    if (!t.alive || t.site == null || t.host || t.kind === 'civil' || t.kind === 'rehén') continue;
+    const p = t.group.position,
+      sp = cwScreen(p.x, p.y + (foeAir(t) ? 3 : 5), p.z);
+    if (!sp || sp.x < -20 || sp.y < -20 || sp.x > W + 20 || sp.y > H + 20) continue;
+    cw.foes.push({ t, x: sp.x, y: sp.y });
+    const R = 5;
+    g.beginPath();
+    if (foeAir(t)) {
+      g.moveTo(sp.x, sp.y - R * 1.3);
+      g.lineTo(sp.x + R, sp.y + R);
+      g.lineTo(sp.x - R, sp.y + R);
+    } else {
+      g.moveTo(sp.x, sp.y - R);
+      g.lineTo(sp.x + R, sp.y);
+      g.lineTo(sp.x, sp.y + R);
+      g.lineTo(sp.x - R, sp.y);
+    }
+    g.closePath();
+    g.fillStyle = t.alert ? '#ff5a4a' : 'rgba(255,90,74,.7)';
+    g.fill();
+    g.strokeStyle = '#000';
+    g.lineWidth = 1;
+    g.stroke();
+  }
+  const hover = cw.mouse && cmdNear(cw.foes, cw.mouse.x, cw.mouse.y, 22);
+  // órdenes: línea discontinua a su blanco, su zona (con su radio) o lo que escolta (de todas; las de
+  // las elegidas, más gruesas)
+  for (const u of squad) {
+    const p = cmdWhere(u);
+    if (!p || u.state === 'rtb' || u.state === 'you') continue;
+    const o = u.order;
+    let to = null;
+    if (u.tgt?.alive) to = u.tgt.group.position;
+    else if (o.k === 'atacar' || o.k === 'zona' || o.k === 'ir') to = { x: o.x, z: o.z };
+    else if (o.k === 'escolta' || o.k === 'cubrir') to = cmdCenter(o.refs.filter(r => r !== u.id));
+    if (!to) continue;
+    const a = cwScreen(p.x, groundHeightAt(p.x, p.z, 0) + 1, p.z),
+      b = cwScreen(to.x, groundHeightAt(to.x, to.z, 0) + 1, to.z);
+    const sel = cw.sel.has(u.id);
+    g.setLineDash([7, 6]);
+    g.strokeStyle = u.tgt?.alive ? `rgba(255,110,90,${sel ? 0.9 : 0.45})` : `rgba(127,216,255,${sel ? 0.9 : 0.4})`;
+    g.lineWidth = sel ? 2.5 : 1.2;
+    if (a && b) {
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(b.x, b.y);
+      g.stroke();
+    }
+    if ((o.k === 'zona' || o.k === 'atacar') && sel) {
+      // su zona: el círculo sobre el suelo
+      const R = o.k === 'zona' ? Math.min(CMD_R[u.type], 900) : 60;
+      g.beginPath();
+      let first = true;
+      for (let i = 0; i <= 32; i++) {
+        const an = (i / 32) * Math.PI * 2,
+          x = o.x + Math.cos(an) * R,
+          z = o.z + Math.sin(an) * R,
+          q = cwScreen(x, groundHeightAt(x, z, 0), z);
+        if (!q) {
+          first = true;
+          continue;
+        }
+        g[first ? 'moveTo' : 'lineTo'](q.x, q.y);
+        first = false;
+      }
+      g.stroke();
+    }
+    g.setLineDash([]);
+  }
+  // tus unidades: aro (las que vuelan, con un palo hasta su sombra), nombre y blindaje
+  cw.hits = [];
+  for (const u of squad) {
+    const p = cmdWhere(u);
+    if (!p) continue;
+    const gy = groundHeightAt(p.x, p.z, 0),
+      top = cwScreen(p.x, Math.max(p.y, gy) + 2, p.z),
+      foot = cwScreen(p.x, gy + 0.3, p.z);
+    if (!top || !foot) continue;
+    const col = unitCol(u),
+      sel = cw.sel.has(u.id),
+      R = Math.max(9, Math.min(22, 2600 / cmdCam.dist));
+    cw.hits.push({ id: u.id, x: top.x, y: top.y });
+    if (Math.hypot(top.x - foot.x, top.y - foot.y) > 6) {
+      g.strokeStyle = 'rgba(127,216,255,.5)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(foot.x, foot.y);
+      g.lineTo(top.x, top.y);
+      g.stroke();
+      g.beginPath();
+      g.ellipse(foot.x, foot.y, R * 0.5, R * 0.25, 0, 0, 7);
+      g.stroke();
+    }
+    g.beginPath();
+    g.ellipse(top.x, top.y, R, R * 0.6, 0, 0, 7);
+    g.strokeStyle = sel ? '#7dff6a' : col;
+    g.lineWidth = sel ? 3 : 2;
+    g.stroke();
+    const ar = Math.max(0, u.state === 'you' ? S.armor : u.armor),
+      ty = top.y - R * 0.6 - 8;
+    g.fillStyle = 'rgba(0,0,0,.7)';
+    g.fillRect(top.x - 18, ty - 1, 36, 5);
+    g.fillStyle = ar < 40 ? '#ff5a4a' : '#7ee07e';
+    g.fillRect(top.x - 17, ty, (34 * ar) / 100, 3);
+    if (sel || cmdCam.dist < 900) {
+      g.lineWidth = 3.5;
+      g.strokeStyle = 'rgba(0,0,0,.85)';
+      g.strokeText(u.name, top.x, ty - 5);
+      g.fillStyle = sel ? '#7dff6a' : col;
+      g.fillText(u.name, top.x, ty - 5);
+    }
+  }
+  // el enemigo bajo el ratón: su complejo y su tipo
+  if (hover) {
+    const txt = `${tr(GROUP_INFO[hover.t.grp] ?? 'OBJETIVO').toUpperCase()} · ${tr(hover.t.kind).toUpperCase()}`;
+    g.beginPath();
+    g.arc(hover.x, hover.y, 11, 0, 7);
+    g.strokeStyle = '#ff5a4a';
+    g.lineWidth = 2;
+    g.stroke();
+    g.lineWidth = 3.5;
+    g.strokeStyle = 'rgba(0,0,0,.85)';
+    g.strokeText(txt, hover.x, hover.y - 16);
+    g.fillStyle = '#ff9a8a';
+    g.fillText(txt, hover.x, hover.y - 16);
+  }
+  // recuadro de selección
+  if (cw.drag?.box) {
+    const d = cw.drag,
+      x = Math.min(d.x0, d.x1),
+      y = Math.min(d.y0, d.y1),
+      w = Math.abs(d.x1 - d.x0),
+      h = Math.abs(d.y1 - d.y0);
+    g.strokeStyle = '#7dff6a';
+    g.fillStyle = 'rgba(125,255,106,.08)';
+    g.lineWidth = 1.5;
+    g.fillRect(x, y, w, h);
+    g.strokeRect(x, y, w, h);
+  }
+  // en pausa, un rótulo
+  if (paused) {
+    const txt = tr('EN PAUSA');
+    g.font = 'bold 18px ui-monospace, monospace';
+    g.lineWidth = 4;
+    g.strokeStyle = 'rgba(0,0,0,.85)';
+    g.strokeText(txt, W / 2, 80);
+    g.fillStyle = '#ffd76a';
+    g.fillText(txt, W / 2, 80);
+  }
+}
+
+// ratón y dedos sobre la vista: izquierdo, elegir (arrastrar: recuadro); derecho, ordenar (arrastrar:
+// desplazar); central, desplazar; rueda, acercar. Táctil: un dedo toca o desplaza; dos, pellizcar.
+const cwPtrs = new Map();
+cwView.addEventListener('contextmenu', e => e.preventDefault());
+cwView.addEventListener('pointerdown', e => {
+  cwView.setPointerCapture(e.pointerId);
+  cwPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (cwPtrs.size === 2) {
+    // pellizco: se olvida el toque de un dedo
+    const [a, b] = [...cwPtrs.values()];
+    cw.drag = null;
+    cw.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    return;
+  }
+  const touch = e.pointerType === 'touch';
+  cw.drag = {
+    x0: e.clientX,
+    y0: e.clientY,
+    x1: e.clientX,
+    y1: e.clientY,
+    lx: e.clientX,
+    ly: e.clientY,
+    touch,
+    pan: touch || e.button !== 0, // con el dedo o los botones derecho y central, desplazar
+    how: touch ? 'tap' : e.button === 2 ? 'ord' : 'sel',
+    shift: e.shiftKey,
+    moved: false,
+    box: false,
+  };
 });
-cwCanvas.addEventListener('pointerup', () => {
+cwView.addEventListener('pointermove', e => {
+  cw.mouse = { x: e.clientX, y: e.clientY };
+  const p = cwPtrs.get(e.pointerId);
+  if (p) Object.assign(p, { x: e.clientX, y: e.clientY });
+  if (cw.pinch && cwPtrs.size === 2) {
+    const [a, b] = [...cwPtrs.values()],
+      d = Math.hypot(a.x - b.x, a.y - b.y),
+      mx = (a.x + b.x) / 2,
+      my = (a.y + b.y) / 2;
+    if (d > 10) cmdZoom(cw.pinch.d / d, mx, my);
+    cmdPan(mx - cw.pinch.x, my - cw.pinch.y);
+    Object.assign(cw.pinch, { d, x: mx, y: my });
+    return;
+  }
+  const dr = cw.drag;
+  if (!dr) return;
+  dr.x1 = e.clientX;
+  dr.y1 = e.clientY;
+  if (Math.hypot(dr.x1 - dr.x0, dr.y1 - dr.y0) > 10) dr.moved = true;
+  if (!dr.moved) return;
+  if (dr.pan) cmdPan(e.clientX - dr.lx, e.clientY - dr.ly);
+  else dr.box = true;
+  dr.lx = e.clientX;
+  dr.ly = e.clientY;
+});
+function cwUp(e) {
+  cwPtrs.delete(e.pointerId);
+  if (cw.pinch) {
+    if (!cwPtrs.size) cw.pinch = null;
+    return;
+  }
   const d = cw.drag;
   cw.drag = null;
-  if (!d) return;
+  if (!d || e.type === 'pointercancel') return;
   if (d.box) {
-    // las que quedan dentro del recuadro
+    // las que quedan dentro del recuadro (con Mayús, se añaden)
     const [xa, xb] = [Math.min(d.x0, d.x1), Math.max(d.x0, d.x1)],
-      [ya, yb] = [Math.min(d.y0, d.y1), Math.max(d.y0, d.y1)];
-    cw.sel = new Set(cw.hits.filter(h => h.x >= xa && h.x <= xb && h.y >= ya && h.y <= yb).map(h => h.type));
+      [ya, yb] = [Math.min(d.y0, d.y1), Math.max(d.y0, d.y1)],
+      ids = cw.hits.filter(h => h.x >= xa && h.x <= xb && h.y >= ya && h.y <= yb).map(h => h.id);
+    if (!d.shift) cw.sel = new Set();
+    ids.forEach(id => cw.sel.add(id));
     cw.msg = '';
     beep(1100, 0.03, 'square', 0.025);
     return drawCmdWin(true);
   }
-  const own = cmdNear(cw.hits, d.x0, d.y0, 16 * cwScale() + 8),
+  if (d.moved) return; // se desplazó la vista
+  // doble clic (o toque) en una marca: tomar el mando
+  const own = cmdNear(cw.hits, d.x0, d.y0, 26),
     now = performance.now();
-  if (own && cw.lastIcon === own.type && now - cw.lastT < 350) return closeCmd(own.type);
-  cw.lastIcon = own?.type;
-  cw.lastT = now;
-  const k = cwK();
-  cmdTap(d.x0, d.y0, d.x0 / k - HALF, d.y0 / k - HALF);
-});
+  if (own && d.how !== 'ord' && cw.lastIcon === own.id && now - cw.lastIconT < 350) return closeCmd(own.id);
+  cw.lastIcon = own?.id;
+  cw.lastIconT = now;
+  cmdTap(d.x0, d.y0, d.how, d.shift);
+}
+cwView.addEventListener('pointerup', cwUp);
+cwView.addEventListener('pointercancel', cwUp);
+cwView.addEventListener('pointerleave', () => (cw.mouse = null));
+cwView.addEventListener(
+  'wheel',
+  e => {
+    e.preventDefault();
+    cmdZoom(e.deltaY > 0 ? 1.18 : 1 / 1.18, e.clientX, e.clientY);
+  },
+  { passive: false },
+);
 for (const b of cmdWin.querySelectorAll('[data-cw]'))
   b.addEventListener('click', () => {
     const id = b.dataset.cw;
     if (id === 'close') return closeCmd();
     if (id === 'pause') return cmdPause();
     if (id === 'menu') return openMenu('pause');
+    if (id === 'ver') return cmdCenter3d();
     if (['escolta', 'cubrir', 'zona', 'ir'].includes(id)) {
       cw.tool = cw.tool === id ? null : id;
       cw.msg = '';
@@ -1080,32 +1522,18 @@ for (const b of cmdWin.querySelectorAll('[data-cw]'))
     }
     if (id === 'mantener')
       return cmdGive(u => {
-        const p = cmdWhere(u) ?? (u.ground ? DEPOT : BASE);
-        return { k: 'ir', x: p.x, z: p.z };
+        const p = cmdWhere(u);
+        return p ? { k: 'ir', x: p.x, z: p.z } : null;
       }, tr('MANTENER POSICIÓN'));
     if (id === 'libre') return cmdGive(() => ({ k: 'libre' }), tr('LIBRE'));
-    if (id === 'base') return cmdGive(() => ({ k: 'base' }), tr('A LA BASE'));
-    if (['grupo', 'libres', 'tareas'].includes(id)) {
-      cmdPreset(id);
-      cw.msg = tr({ grupo: 'GRUPO DE COMBATE', libres: 'TODOS LIBRES', tareas: 'REPARTO POR TIPOS' }[id]);
-      beep(700, 0.06, 'triangle', 0.04, 950);
-      return drawCmdWin(true);
-    }
+    if (id === 'base') return cmdGive(u => (u.state === 'you' ? null : { k: 'base' }), tr('A LA BASE'));
+    if (id === 'tipo') return cmdGive(cmdTypeTasks, tr('TAREAS POR TIPO'));
     if (id === 'take') closeCmd([...cw.sel][0]);
   });
 addEventListener('resize', () => drawCmdWin(true));
-// en vivo: el mapa 10 veces por segundo y las fichas cada medio segundo
+// en vivo: el minimapa 10 veces por segundo y la consola cada medio segundo
 setInterval(() => {
   if (!cmdOpen || menuMode) return;
   const cards = (cw.cardsT = (cw.cardsT + 1) % 5) === 0;
   drawCmdWin(cards);
 }, 100);
-// al empezar la misión (no en un relevo, que trae las órdenes), el reparto por tipos
-if (CMD) cmdPreset('tareas');
-// el despliegue: al empezar la misión en modo Mando, la vista de mando en pausa (objectives.js)
-function cmdDeploy() {
-  if (!CMD) return;
-  cmdLeave();
-  for (const u of squad) Object.assign(u, { state: 'base', wait: CMD_START[u.type] });
-  openCmd(true);
-}

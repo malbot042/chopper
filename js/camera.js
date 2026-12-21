@@ -49,6 +49,7 @@ function updateCamera(dt) {
     camera.updateProjectionMatrix();
   }
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
+  if (cmdOpen) return cmdCamera(dt); // vista de mando: cámara libre sobre el campo (command.js)
   if (GROUND && gunner.on) return gunnerCamera();
   // (blindados: la persecución sigue a la torreta, no al casco)
   camYaw +=

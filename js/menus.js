@@ -127,8 +127,8 @@ const HELP = () =>
         [
           'Modo Mando',
           'Command mode',
-          `Se activa en la ficha de la misión (<b>MODO MANDO</b>) y se juega como un juego de estrategia: el Apache, el A-10, el F-14, el M1A1 y el M2 están en juego a la vez, cada uno con su orden. La misión empieza en la <b>vista de mando</b>, en pausa (el despliegue), con el reparto por tipos: el A-10 a por los SAM y el radar, el Apache a por los blindados, el F-14 a por cazas y helicópteros, y los dos blindados a por la infantería y los blindados. Cambia las <b>tareas</b> de cada unidad en su ficha y pulsa <b>INICIAR</b> (o Espacio). La vista es en vivo: ves moverse a tus unidades y a las enemigas; Espacio la pausa. Elige unidades tocando su ficha o su icono (1–5) o arrastrando un recuadro en el mapa, y toca el mapa: un enemigo, <b>ATACAR</b>; una unidad propia, <b>ESCOLTAR</b> (los aviones, <b>CUBRIR</b>); el terreno, <b>DEFENDER</b>. Un <b>doble toque</b> en una unidad (o TOMAR EL MANDO) te pone a sus mandos; <b>${keyLabel('cmd')}</b> te devuelve a la vista, y mientras tanto tu unidad la lleva la IA. Cada unidad tiene blindaje, misiles y, las aeronaves, combustible: si le faltan o la dañan mucho, vuelve sola a rearmarse. El enemigo también les dispara: derribadas o destruidas, están de nuevo en la base al cabo de 60 s.`,
-          `Turn it on in the mission sheet (<b>COMMAND MODE</b>) and play it like a strategy game: the Apache, A-10, F-14, M1A1 and M2 are all in play at once, each with its order. The mission starts in the <b>command view</b>, paused (deployment), split by target type: the A-10 goes for SAMs and the radar, the Apache for armor, the F-14 for fighters and helicopters, and both tanks for infantry and armor. Change each unit's <b>tasks</b> on its card and press <b>START</b> (or Space). The view is live: you see your units and the enemy move; Space pauses it. Pick units by tapping their card or icon (1–5) or dragging a box on the map, then tap the map: an enemy, <b>ATTACK</b>; a friendly unit, <b>ESCORT</b> (jets: <b>COVER</b>); the ground, <b>DEFEND</b>. <b>Double-tap</b> a unit (or TAKE CONTROL) to take its controls; <b>${keyLabel('cmd')}</b> brings you back to the view, while the AI drives your unit. Each unit has armor, missiles and, aircraft, fuel: when short, or badly damaged, it goes back to rearm. The enemy fires at them too: shot down or destroyed, they are back at base after 60 s.`,
+          `En todas las misiones tienes a tu mando una fuerza: 3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14 (una de ellas es la tuya). Esperan en la base hasta que les das una orden en la <b>vista de mando</b>: <b>${keyLabel('cmd')}</b> o <b>MANDO</b> en la ventana del mapa. Es el campo de batalla en 3D, en vivo y desde arriba, como en un juego de estrategia: <b>WASD</b> o el botón derecho mueven la vista (en táctil, un dedo), la rueda acerca (pellizcar), <b>Q</b> y <b>E</b> la giran, <b>F</b> la centra y el minimapa la lleva a otro sitio; Espacio pausa. Elige unidades con clic en su ficha o su marca (Mayús: añadir), arrastrando un recuadro o con el nombre del tipo (1–5: todas las de ese tipo). Luego, clic derecho (en táctil, toca): en un enemigo, <b>ATACAR</b> su complejo; en una unidad propia, <b>ESCOLTAR</b> (los aviones, <b>CUBRIR</b>); en el terreno, <b>DEFENDER</b> la zona. Las <b>tareas</b> (SAM, RADAR, BLINDADOS, CAZAS…) les encargan todos los blancos de esos tipos: por ejemplo, el F-14 con CAZAS y HELICÓPTEROS cubre todo el espacio aéreo. Así puedes mandar 2 M1A1 y 3 M2 con un Apache a un objetivo, un A-10 y un Apache juntos al rescate, o el F-14 a cubrir a una unidad. Un <b>doble clic</b> en una marca (o TOMAR EL MANDO) te pone a sus mandos y la que dejas sigue con su orden. Cada unidad tiene blindaje, misiles y, las aeronaves, combustible: si le faltan o la dañan mucho, vuelve sola a rearmarse y luego sigue con su orden. Derribadas o destruidas, están de nuevo en la base al cabo de 60 s.`,
+          `In every mission you command a force: 3 M1A1, 3 M2, 2 Apache, 2 A-10 and 2 F-14 (one of them is yours). They wait at base until you give them an order in the <b>command view</b>: <b>${keyLabel('cmd')}</b> or <b>COMMAND</b> in the map window. It is the live 3D battlefield seen from above, like a strategy game: <b>WASD</b> or the right button move the view (touch: one finger), the wheel zooms (pinch), <b>Q</b> and <b>E</b> rotate it, <b>F</b> centers it and the minimap jumps elsewhere; Space pauses. Pick units by clicking their card or marker (Shift: add), dragging a box or with the type name (1–5: every unit of that type). Then right-click (touch: tap): an enemy, <b>ATTACK</b> its site; a friendly unit, <b>ESCORT</b> (jets: <b>COVER</b>); the ground, <b>DEFEND</b> the area. <b>Tasks</b> (SAM, RADAR, ARMOR, FIGHTERS…) give them every target of those types: e.g. the F-14 with FIGHTERS and HELICOPTERS covers the whole airspace. So you can send 2 M1A1 and 3 M2 with an Apache to an objective, an A-10 and an Apache together to a rescue, or the F-14 to cover a unit. <b>Double-click</b> a marker (or TAKE CONTROL) to take its controls; the one you leave keeps its order. Each unit has armor, missiles and, aircraft, fuel: when short or badly damaged it goes back to rearm and then resumes its order. Shot down or destroyed, they are back at base after 60 s.`,
           false,
         ],
         [
@@ -478,39 +478,17 @@ function pages() {
         drawMissionMap(cv, briefMission, menuAircraft, false);
       },
       items: [
-        // en el modo Mando, un solo botón: la misión empieza en la vista de mando (command.js)
-        ...(settings.cmd
-          ? [
-              [
-                tr('DESPLEGAR · MODO MANDO'),
-                () => startMission(briefMission.id, aircraftOf(briefMission)[0], briefSeed, briefPref),
-              ],
-            ]
-          : aircraftOf(briefMission).map(a => [
-              `${tr(GROUND_TYPES.includes(a) ? 'EN MARCHA' : 'DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
-              () => startMission(briefMission.id, a, briefSeed, briefPref),
-            ])),
-        // pareja (wingman.js): sin ella, te acompaña una o eres el punto y lidera la IA (no en el modo Mando)
-        ...(settings.cmd
-          ? []
-          : [
-              [
-                `${tr('PAREJA')} <span class="val">${tr(WING_MODES[settings.wing])}</span>`,
-                () => {
-                  settings.wing = (settings.wing + 1) % WING_MODES.length;
-                  saveSettings();
-                  go('brief', aircraftOf(briefMission).length);
-                },
-              ],
-            ]),
-        // → requirements.md §8.6 Modo Mando
-        // modo Mando (command.js): las cinco unidades a la vez, con órdenes desde el mapa de mando (Y)
+        ...aircraftOf(briefMission).map(a => [
+          `${tr(GROUND_TYPES.includes(a) ? 'EN MARCHA' : 'DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
+          () => startMission(briefMission.id, a, briefSeed, briefPref),
+        ]),
+        // pareja (wingman.js): sin ella, te acompaña una o eres el punto y lidera la IA
         [
-          `${tr('MODO MANDO')} <span class="val">${tr(settings.cmd ? 'SÍ' : 'NO')}</span>`,
+          `${tr('PAREJA')} <span class="val">${tr(WING_MODES[settings.wing])}</span>`,
           () => {
-            settings.cmd = settings.cmd ? 0 : 1;
+            settings.wing = (settings.wing + 1) % WING_MODES.length;
             saveSettings();
-            go('brief', settings.cmd ? 1 : aircraftOf(briefMission).length + 1);
+            go('brief', aircraftOf(briefMission).length);
           },
         ],
         [tr('VOLVER'), backFromBrief],
@@ -669,8 +647,8 @@ function pages() {
                 ? GROUND
                   ? 'EN MARCHA'
                   : 'EN VUELO'
-                : CMD
-                  ? cmdTag(a) // modo Mando: su orden o su estado (command.js)
+                : CMD && cmdTag(a)
+                  ? cmdTag(a) // modo Mando: cuántas hay en el campo, en la base y en reparación (command.js)
                   : supportsUp().some(u => u.type === a)
                     ? 'EN APOYO'
                     : fleet[a]?.where === 'rtb' || ferries.some(f => f.type === a)
@@ -690,7 +668,7 @@ function pages() {
         }),
         [tr('CONTINUAR'), closeMenu],
       ],
-      html: `<p class="bdesc">${tr(CMD ? 'Modo Mando: la tomas donde esté y la que dejas sigue con su orden.' : 'La que dejas vuelve sola a la base, donde se repara, se rearma y reposta. Si la retomas antes, sigue donde esté.')}</p>`,
+      html: `<p class="bdesc">${tr(CMD ? 'Modo Mando: tomas una de las que están en el campo (o sales de la base) y la que dejas sigue con su orden; sin orden, vuelve a la base.' : 'La que dejas vuelve sola a la base, donde se repara, se rearma y reposta. Si la retomas antes, sigue donde esté.')}</p>`,
     },
     // ayuda: índice por columnas (MISIONES, VUELO, COMBATE, ENTORNO); cada tema, su página
     help: {

@@ -579,176 +579,14 @@ body.map-open #toast {
     height: auto;
   }
 }
-
-/* mapa de mando (tecla Y, modo Mando): pantalla completa, el juego en pausa */
-#cmdWin {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 18; /* bajo el menú (la pausa, desde MENÚ) */
-  background: #0b0f0a;
-  gap: 14px;
-  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
-}
-body.cmd-open #cmdWin {
-  display: flex;
-}
 body.cmd-open #touch,
-body.cmd-open #panel {
+body.cmd-open #panel,
+body.cmd-open .wingMark {
   display: none !important;
 }
-/* en la vista de mando (en vivo) los avisos siguen a la vista, sobre el mapa */
+/* en la vista de mando (en vivo) los avisos siguen a la vista */
 body.cmd-open #toast {
   z-index: 19;
-}
-#cmdWin .mw-map {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-#cmdWin canvas {
-  aspect-ratio: 1;
-  width: auto;
-  height: 100%;
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: 8px;
-  touch-action: none;
-  cursor: pointer;
-}
-#cmdWin .mw-side {
-  flex: 0 0 min(300px, 40vw);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow-y: auto;
-  font-size: 14px;
-}
-#cmdWin .mw-title {
-  color: #ffd76a;
-  font-weight: bold;
-  letter-spacing: 3px;
-  font-size: 15px;
-}
-#cmdWin .mw-obj div {
-  margin: 3px 0;
-  line-height: 1.3;
-}
-#cmdWin .mw-obj .ok {
-  color: #7ee07e;
-}
-#cmdWin .mw-obj .later {
-  opacity: 0.5;
-}
-#cmdWin .mw-obj b {
-  color: #ffd76a;
-}
-#cmdWin .mw-btns {
-  margin-top: auto;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-#cmdWin button {
-  font: inherit;
-  font-size: 12px;
-  letter-spacing: 1px;
-  color: #ffd76a;
-  min-height: 44px;
-  border-radius: 8px;
-  background: rgba(255, 215, 106, 0.08);
-  border: 2px solid rgba(255, 215, 106, 0.45);
-  touch-action: manipulation;
-}
-#cmdWin button:disabled {
-  opacity: 0.3;
-}
-#cmdWin button.go {
-  grid-column: 1 / -1;
-  color: #0b0f0a;
-  background: #ffd76a;
-  font-weight: bold;
-  min-height: 52px;
-}
-@media (orientation: portrait) {
-  #cmdWin {
-    flex-direction: column;
-  }
-  #cmdWin .mw-side {
-    flex: 1 1 auto;
-  }
-  #cmdWin .mw-map {
-    flex: 0 0 auto;
-  }
-  #cmdWin canvas {
-    width: 100%;
-    height: auto;
-  }
-}
-#cmdWin .mw-side {
-  flex-basis: min(360px, 44vw);
-}
-#cmdWin .cw-card {
-  border: 2px solid rgba(127, 216, 255, 0.3);
-  border-radius: 8px;
-  padding: 6px 8px;
-  cursor: pointer;
-  font-size: 12px;
-  line-height: 1.35;
-  color: #cfe9f5;
-}
-#cmdWin .cw-card b {
-  color: #7fd8ff;
-  letter-spacing: 1px;
-}
-#cmdWin .cw-card.you b {
-  color: #ffd76a;
-}
-#cmdWin .cw-card.sel {
-  border-color: #fff;
-  background: rgba(127, 216, 255, 0.12);
-}
-#cmdWin .cw-card.st-down {
-  opacity: 0.55;
-}
-#cmdWin .cw-ord {
-  color: #fff;
-}
-#cmdWin .cw-ord span {
-  opacity: 0.6;
-}
-#cmdWin .cw-bars {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-#cmdWin .cw-bars i {
-  flex: 0 0 60px;
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, #7ee07e var(--v), rgba(255, 255, 255, 0.15) var(--v));
-}
-#cmdWin .cw-bars i.low {
-  background: linear-gradient(90deg, #ff5a4a var(--v), rgba(255, 255, 255, 0.15) var(--v));
-}
-#cmdWin .cw-units {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-#cmdWin .cw-hint {
-  color: #ffd76a;
-  font-size: 12px;
-  min-height: 2.6em;
-}
-#cmdWin button.on {
-  background: #7fd8ff;
-  color: #0b0f0a;
-  border-color: #7fd8ff;
 }
 
 #minimap {
@@ -1386,46 +1224,270 @@ b {
   cursor: pointer;
 }
 
-#cmdWin .cw-card em {
-  font-style: normal;
-  font-size: 10px;
-  color: #ffd76a;
+/* vista de mando (tecla Y): el campo de batalla en 3D a pantalla completa, con la capa de marcas, una
+   barra arriba y la consola abajo (minimapa · fuerza · lo elegido · órdenes). Nada se desplaza. */
+#cmdWin {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 18; /* bajo el menú (la pausa, desde MENÚ) */
+  overflow: hidden;
+  font-size: 12px;
+  color: #cfe9f5;
+}
+body.cmd-open #cmdWin {
+  display: block;
+}
+body.cmd-open {
+  overflow: hidden;
+}
+#cmdWin canvas.cw-view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+#cmdWin button {
+  font: inherit;
+  font-size: 11px;
   letter-spacing: 1px;
+  color: #ffd76a;
+  min-height: 30px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 215, 106, 0.08);
+  border: 1px solid rgba(255, 215, 106, 0.45);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+#cmdWin button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+#cmdWin button.on {
+  background: #7fd8ff;
+  color: #0b0f0a;
+  border-color: #7fd8ff;
+}
+#cmdWin button.go {
+  color: #0b0f0a;
+  background: #ffd76a;
+  font-weight: bold;
+}
+/* arriba: título, mensaje y botones */
+#cmdWin .cw-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px
+    max(10px, env(safe-area-inset-left));
+  background: linear-gradient(rgba(11, 15, 10, 0.85), rgba(11, 15, 10, 0));
+  pointer-events: none;
+}
+#cmdWin .cw-top > * {
+  pointer-events: auto;
+}
+#cmdWin .mw-title {
+  color: #ffd76a;
+  letter-spacing: 3px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#cmdWin .cw-hint {
+  flex: 1;
+  min-width: 0;
+  color: #ffd76a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+/* abajo: la consola */
+#cmdWin .cw-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(150px, 27vh, 220px);
+  display: grid;
+  grid-template-columns: auto minmax(150px, 1.1fr) minmax(150px, 1.2fr) minmax(190px, 1fr);
+  gap: 10px;
+  padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+  background: rgba(11, 15, 10, 0.9);
+  border-top: 2px solid rgba(127, 216, 255, 0.35);
+  box-sizing: border-box;
+}
+#cmdWin .cw-bar > * {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+#cmdWin .mw-map {
+  height: 100%;
+  aspect-ratio: 1;
+}
+#cmdWin canvas.mmap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  touch-action: none;
+  cursor: pointer;
+}
+/* la fuerza: una fila por tipo */
+#cmdWin .cw-units {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+}
+#cmdWin .cw-row {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  min-height: 0;
+}
+#cmdWin .cw-row button {
+  min-height: 0;
+  height: 100%;
+}
+#cmdWin .cw-tn {
+  flex: 0 0 64px;
+  text-align: left;
+  color: #7fd8ff;
+  border-color: rgba(127, 216, 255, 0.35);
+  background: transparent;
+}
+#cmdWin .cw-chip {
+  flex: 0 0 38px;
+  position: relative;
+  padding: 0;
+  color: #cfe9f5;
+  border: 1px solid rgba(127, 216, 255, 0.35);
+  background: rgba(255, 255, 255, 0.04);
+}
+#cmdWin .cw-chip b {
+  font-size: 12px;
+}
+#cmdWin .cw-chip i {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 2px;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #7ee07e var(--v), rgba(255, 255, 255, 0.15) var(--v));
+}
+#cmdWin .cw-chip i.low {
+  background: linear-gradient(90deg, #ff5a4a var(--v), rgba(255, 255, 255, 0.15) var(--v));
+}
+#cmdWin .cw-chip.st-out {
+  background: rgba(127, 216, 255, 0.35);
+  color: #fff;
+}
+#cmdWin .cw-chip.st-go {
+  background: repeating-linear-gradient(135deg, rgba(127, 216, 255, 0.3) 0 4px, transparent 4px 8px);
+}
+#cmdWin .cw-chip.st-rtb {
+  background: rgba(127, 216, 255, 0.15);
+}
+#cmdWin .cw-chip.st-down {
+  opacity: 0.45;
+  border-color: #ff5a4a;
+  color: #ff5a4a;
+}
+#cmdWin .cw-chip.mine {
+  border-color: #ffd76a;
+}
+#cmdWin .cw-chip.sel {
+  outline: 2px solid #7dff6a;
+  outline-offset: -2px;
+}
+/* lo elegido */
+#cmdWin .cw-sel {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.3;
+}
+#cmdWin .cw-sel b {
+  color: #7dff6a;
+  letter-spacing: 1px;
+}
+#cmdWin .cw-ord {
+  color: #fff;
+}
+#cmdWin .cw-num,
+#cmdWin .cw-none {
+  opacity: 0.75;
 }
 #cmdWin .cw-tasks {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin: 4px 0;
+  margin-top: 2px;
 }
 #cmdWin .cw-tasks button {
   min-height: 24px;
-  padding: 2px 7px;
   font-size: 10px;
-  border-radius: 5px;
   color: #cfe9f5;
-  border: 1px solid rgba(127, 216, 255, 0.35);
+  border-color: rgba(127, 216, 255, 0.35);
   background: transparent;
 }
 #cmdWin .cw-tasks button.on {
   color: #0b0f0a;
   background: #7fd8ff;
-  border-color: #7fd8ff;
 }
-#cmdWin .mw-title {
-  letter-spacing: 4px;
+/* las órdenes */
+#cmdWin .mw-btns {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 4px;
 }
-body:not(.touch) #cmdWin {
-  gap: 22px;
-  padding: 16px 20px 12px;
-  background: radial-gradient(ellipse at 30% 40%, #141b12 0%, #0b0f0a 70%);
+#cmdWin .mw-btns button {
+  min-height: 0;
 }
-body:not(.touch) #cmdWin .mw-side {
-  flex-basis: clamp(360px, 34vw, 560px);
+/* pantallas estrechas o bajas: sin minimapa */
+@media (max-width: 760px), (max-height: 420px) {
+  #cmdWin .mw-map {
+    display: none;
+  }
+  #cmdWin .cw-bar {
+    grid-template-columns: minmax(130px, 1fr) minmax(120px, 1fr) minmax(170px, 1fr);
+    gap: 6px;
+  }
+  #cmdWin button {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #cmdWin .cw-tn {
+    flex-basis: 50px;
+  }
+  #cmdWin .cw-chip {
+    flex-basis: 30px;
+  }
 }
-body:not(.touch) #cmdWin .mw-btns {
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-}
-body:not(.touch) #cmdWin .mw-map {
-  justify-content: flex-end;
+/* vertical: la consola, en dos filas (la fuerza y lo elegido; las órdenes) */
+@media (orientation: portrait) {
+  #cmdWin .cw-bar {
+    height: 44vh;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr auto;
+  }
+  #cmdWin .mw-btns {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(5, 1fr);
+    grid-auto-rows: 34px;
+  }
+  #cmdWin .cw-top .mw-title {
+    display: none;
+  }
 }

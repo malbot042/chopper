@@ -42,7 +42,7 @@ function drawMapWin() {
   const sightBtn = mapWin.querySelector('[data-mw="KeyB"]');
   sightBtn.hidden = !GROUND;
   sightBtn.textContent = `${tr('MIRA')} · ${tr(gunner.on ? 'SÍ' : 'NO')}`;
-  mapWin.querySelector('[data-mw="KeyY"]').hidden = !CMD; // modo Mando (command.js)
+  mapWin.querySelector('[data-mw="KeyY"]').hidden = !CMD; // modo Mando (command.js): en todas las misiones
   mapWin.querySelector('[data-mw="KeyY"]').textContent = tr('MANDO');
   mapWin.querySelector('[data-mw="KeyV"]').textContent = `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`;
   mapWin.querySelector('[data-mw="KeyN"]').textContent = `NVG · ${tr(flir.nvg ? 'SÍ' : 'NO')}`;

@@ -685,7 +685,7 @@ function swapAircraft(to) {
   const text = `RELEVO EN ${AC_SHORT[to]}${
     atBase
       ? ''
-      : CMD
+      : CMD && cmdYou()?.order.k !== 'base'
         ? ` · EL ${AC_SHORT[AIRCRAFT]} SIGUE CON SU ORDEN`
         : ` · EL ${AC_SHORT[AIRCRAFT]} VUELVE A LA BASE`
   }`;
@@ -921,8 +921,6 @@ heli.traverse(o => {
   if (o.isMesh) o.castShadow = o.renderOrder !== 2; // las calcomanías (aircraft.js) no
 });
 applySettings();
-// modo Mando: la misión empieza en la vista de mando, en pausa (el despliegue, command.js)
-if (CMD && !handedOver) cmdDeploy();
 if (!MISSION) openMenu('title');
 else if (!handedOver) flashMsg(MISSION.name.toUpperCase(), C.yel, 3);
 // misión coordinada: fase alcanzada ya con el estado restaurado tras un relevo, y su orden al despegar

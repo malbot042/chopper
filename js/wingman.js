@@ -17,7 +17,7 @@ const WING_MODES = ['NO', 'TE ACOMPAÑA', 'ERES EL PUNTO'];
 settings.wing = THREE.MathUtils.clamp(settings.wing ?? 1, 0, 2);
 // en el entrenamiento manda settings.train.wing (tecla I): 0 no · 1 en defensa · 2 activa; nunca lidera
 // (en el modo Mando no hay pareja: command.js)
-let WING_ON = !!MISSION && !CMD && (MISSION.training ? settings.train.wing > 0 : settings.wing > 0);
+let WING_ON = !!MISSION && (MISSION.training ? settings.train.wing > 0 : settings.wing > 0);
 const WING_LEADS = WING_ON && !MISSION.training && settings.wing === 2; // la IA lidera
 // por aeronave: velocidad de crucero y máxima, giro (rad/s), altura sobre el suelo, hueco en la
 // formación (a la derecha, detrás), alcance de ataque, qué ataca y sus armas

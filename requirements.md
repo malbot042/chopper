@@ -861,7 +861,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 8.4 Pareja (wingman)
 
 > Código: `js/wingman.js`
-- **Modos** (se eligen en la ficha de la misión, opción **PAREJA**; por defecto «TE ACOMPAÑA»; en el modo Mando, §8.6, no hay pareja):
+- **Modos** (se eligen en la ficha de la misión, opción **PAREJA**; por defecto «TE ACOMPAÑA»):
   - **NO:** se vuela solo.
   - **TE ACOMPAÑA:** tú lideras.
     - La pareja vuela en formación a tu derecha y algo por detrás.
@@ -943,12 +943,12 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 8.6 Modo Mando
 
-> Código: `index.html`, `js/command.js` (`cmdWin`), `js/menus.js`, `js/missions.js`
+> Código: `index.html`, `js/command.js` (`cmdWin`), `js/missions.js`
 
-- **Cuándo:** opción **MODO MANDO** (SÍ/NO, por defecto NO; se guarda) en la ficha de la misión, bajo PAREJA. En todas las misiones de la lista; nunca en el entrenamiento ni en el vuelo libre. Sustituye a la pareja (§8.4) y al apoyo conjunto (§8.5), que no salen.
-- **Las cinco unidades a la vez:** el Apache, el A-10, el F-14, el M1A1 y el M2. Tú llevas una y la IA las demás (vuelo, conducción y armas de la pareja de su tipo, §8.4), cada una con su **orden**.
-- **Relevo (T, §8.3):** saltas a cualquiera donde esté, con su blindaje, su combustible y su munición (la de tu aeronave, en la misma fracción que le quedaba de misiles). La que dejas **sigue con su orden** donde estaba (si estabas posado en la base, queda en la base); no vuelve a la base. El aviso dice «… · EL M1A1 SIGUE CON SU ORDEN». En el menú de T, cada una lleva su orden o su estado; no se puede tomar la que está destruida («M2 EN REPARACIÓN»). El estado de todas, con sus órdenes, viaja con el relevo.
-- **Salidas:** al empezar, desde la base, escalonadas: M1A1 a los 2 s, M2 a los 3, Apache a los 4, A-10 a los 6 y F-14 a los 10. Los blindados salen de su parque, a 9 m a cada lado del recuadro; el Apache, del helipuerto; los aviones, de uno en uno desde la cabecera de la pista, y no mientras estés en tierra con tu avión.
+- **Cuándo:** en todas las misiones de la lista, siempre (no hay opción); nunca en el entrenamiento ni en el vuelo libre. Convive con la pareja (§8.4) y el apoyo conjunto (§8.5). Se manda desde la **vista de mando**: tecla **Y**, o **MANDO** en la ventana del mapa (§13.4: el primer botón, destacado y a todo el ancho).
+- **La fuerza:** 3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14; una de las de tu tipo es la tuya. Cada una se llama por su tipo y su número («M2·2»; la única de un tipo, solo por el tipo). Las demás empiezan **en la base, en reserva** (orden BASE) y salen al recibir cualquier otra orden; la IA las lleva (vuelo, conducción y armas de la pareja de su tipo, §8.4), cada una con su **orden**. Sin ninguna en el campo, se juega como siempre.
+- **Relevo (T, §8.3):** tomas una del tipo elegido: la elegida en la vista de mando o, si no, una que esté en el campo, una que vuelva o una de la base (no una destruida), donde esté, con su blindaje, su combustible y su munición (la de tu aeronave, en la misma fracción que le quedaba de misiles). La que dejas **sigue con su orden** donde estaba (si estabas posado en la base, queda en la base): «… · EL M1A1 SIGUE CON SU ORDEN»; si no tenía (BASE), vuelve a la base por sí misma («… · EL M1A1 VUELVE A LA BASE»). En el menú de T, un tipo con unidades en el campo o en reparación lo dice («2 EN EL CAMPO · 1 EN LA BASE · 1 EN REPARACIÓN»); si no, lo de siempre. No se puede tomar un tipo con todas destruidas («M2 EN REPARACIÓN»). El estado de todas, con sus órdenes, viaja con el relevo.
+- **Salidas:** al recibir una orden, escalonadas (1,2 s entre una y la siguiente de las que la reciben juntas). Los blindados salen de su parque, cada uno de su sitio: en filas de 6, a 7 m uno de otro delante del recuadro (9 m entre filas), y esperan si hay alguien encima; el Apache, del helipuerto, de uno en uno y sin nadie a menos de 8 m; los aviones, de uno en uno desde la cabecera de la pista, y no mientras estés en tierra con tu avión.
 - **Recursos por salida:**
 
 | | Misiles o proyectiles | Combustible | Daño que recibe |
@@ -960,7 +960,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | M2 | 7 | — | ×0,8 |
 
   - Las armas ligeras (menos de 5 de daño) solo hacen un 10 % a los blindados.
-  - Con menos de 30 de blindaje, sin misiles, sin combustible o con la orden BASE, vuelve sola a la base (piloto automático de la flota, §8.3): «M2: VUELVO A LA BASE · DAÑADO» (SIN MUNICIÓN, SIN COMBUSTIBLE). A los 20 s de llegar sale otra vez, reparada y rearmada, y sigue con su orden (con BASE se queda).
+  - Con menos de 30 de blindaje, sin misiles, sin combustible o con la orden BASE, vuelve sola a la base: «M2·2: VUELVO A LA BASE · DAÑADO» (SIN MUNICIÓN, SIN COMBUSTIBLE). Va con su propio vuelo o conducción (sin atacar ni recibir fuego) y, al llegar (los blindados a 12 m de su sitio del parque, el Apache a 30 m de la base, los aviones, que dan vueltas de 600 m alrededor, a 750 m del centro de la pista), se retira del campo. A los 20 s sale otra vez, reparada y rearmada, y sigue con su orden (con BASE se queda en reserva).
   - Por debajo de 60 de blindaje avisa una vez: «M2: ME HAN DADO · BLINDAJE 54 %».
   - **Derribada o destruida:** explota, «M2 DESTRUIDO · EN LA BASE EN 60 s» (las aeronaves, DERRIBADO) y, a los 60 s, «M2 REPARADO EN LA BASE»; sale de nuevo con su orden.
   - Al cumplir (o fracasar) la misión, vuelven todas a la base.
@@ -975,16 +975,15 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | ATACAR un complejo | Va a por las unidades de ese complejo que puede atacar, la más cercana primero. Al no quedar ninguna: «M1A1: OBJETIVO CUMPLIDO · DEFIENDO LA ZONA» y pasa a DEFENDER esa zona. |
 | DEFENDER LA ZONA (el F-14, PATRULLA AÉREA) | Va a ese punto y ataca lo que esté a menos de su radio. |
 | IR / MANTENER | Va a ese punto (MANTENER: donde está) y se queda; solo se defiende. |
-| BASE | Vuelve a la base y se queda allí. |
+| BASE | Vuelve a la base y se queda allí, en reserva. |
 
   - Radio: Apache 600 m, A-10 900, F-14 2500, M1A1 450, M2 400. Si no tiene blanco por su orden, se defiende de lo que esté a menos de 0,6 × su alcance de ataque.
   - Si lo que escolta o cubre no está en misión, actúa como LIBRE.
   - El F-14 solo ataca cazas y helicópteros; los demás, lo de su lista (§8.4). Entre varias, cada una evita el blanco de otra (cuenta como un 60 % más lejos).
   - Preferencias de los blindados: M1A1 tanque, helicóptero, antiaéreo, soldado, camión, SAM, radar; M2 soldado, helicóptero, camión, antiaéreo, tanque, SAM, radar. Las aeronaves, las del apoyo (§8.5).
   - Al cambiar de blanco (salvo en LIBRE) lo dice en el aviso, sin radio: «M2: ATACO SOLDADO».
-  - **REPARTO POR TIPOS** (con el que empiezan): A-10 SAM y RADAR, Apache BLINDADOS, F-14 CAZAS y HELICÓPTEROS, M1A1 y M2 INFANTERÍA y BLINDADOS.
-  - **GRUPO DE COMBATE**: M1A1 LIBRE, M2 ESCOLTA AL M1A1, Apache CUBRE AL M1A1 y al M2, A-10 CUBRE a los dos blindados y al Apache, F-14 CUBRE AL M1A1 (protección aérea). **TODOS LIBRES**: todas en LIBRE.
-  - Tu unidad también tiene orden: la que seguirá al dejarla.
+  - **TAREAS POR TIPO** (a las elegidas): A-10 SAM y RADAR, Apache BLINDADOS, F-14 CAZAS y HELICÓPTEROS (todo el espacio aéreo), M1A1 y M2 INFANTERÍA y BLINDADOS.
+  - Tu unidad también tiene orden: la que seguirá al dejarla (al abrir la vista de mando, si no tenía, MANTENER donde está).
 - **El enemigo también les dispara** (además de a ti), a la más cercana de las que puede, con línea de tiro libre donde se indica (las rocas y los edificios cubren, §3.2):
 
 | Enemigo | Contra | Alcance | Cada | Daño |
@@ -1003,20 +1002,22 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Alcances por la dificultad (`D().see`); cadencia (`D().rate`), puntería (`D().acc`) y daño (`D().dmg`) también. En el entrenamiento pasivo, nada.
   - Los misiles van guiados (giro 3; el cohete 0,6) y nueve segundos como mucho; contra una aeronave, que suelta bengalas, el 45 % se engaña al cabo de 0,6–1,6 s y sigue recto. Explotan al acercarse a menos de 4 m o al tocar el suelo.
 - **Los blindados no se atraviesan:** los de la IA se apartan entre sí y de ti (a menos de 3,4 m más su radio), y tú no puedes atravesarlos.
-- **Indicadores:** rombo azul con su nombre y la distancia en pantalla, punto azul en el minimapa y en el mapa de objetivos.
-- **Vista de mando (tecla Y; en la ventana del mapa, botón MANDO):** como un juego de estrategia en tiempo real, a pantalla completa (la misma disposición que la ventana del mapa, §13.4).
-  - **En vivo:** el juego sigue; el mapa se redibuja 10 veces por segundo (las fichas, cada medio segundo) con tus unidades y las enemigas moviéndose. **Espacio** o **PAUSA** lo paran (en pausa, «EN PAUSA» sobre el mapa y el botón dice REANUDAR). Los avisos (§13.2) siguen visibles, encima.
-  - **Tu unidad también la lleva la IA** mientras mandas, con su orden: al abrir la vista pasa a la escuadra donde está, con su blindaje, su combustible y la fracción de munición que le queda (si estaba posada en la base, o en tierra con un avión o el Apache, queda en la base; si estaba derribada, en reparación). Para el enemigo no estás en el campo (`S.away`): no te ve ni te dispara, no reapareces y las oleadas de cazas siguen.
-  - **Volver al juego:** Y, Esc o VOLVER A MI UNIDAD te devuelven a tu unidad donde esté, con su blindaje, su combustible y su munición (si está en la base o volviendo a ella, sales de la base reparado y rearmado; si está destruida, no se puede: «TU UNIDAD ESTÁ EN REPARACIÓN: TOMA EL MANDO DE OTRA»). **TOMAR EL MANDO**, Intro o un **doble toque** en su ficha o su icono te llevan a la elegida: si es otra, con el relevo de T (§8.3); la tuya sigue con la IA.
-  - **El mapa:** el de la misión (§13.4) con tus unidades: flecha (aeronaves) o rectángulo (blindados) con su rumbo, en azul (la tuya, amarilla; la que vuelve a la base, más clara), su nombre encima y una barrita de blindaje debajo (roja por debajo de 40); las elegidas, con aro blanco. Una línea discontinua a lo que hace cada una: roja a su blanco, azul a su zona, su punto o lo que escolta; en DEFENDER, un círculo con su radio (900 m como mucho). Los cazas y helicópteros enemigos, como triángulos rojos con su rumbo.
-  - **Fichas** (una por unidad, numeradas 1–5 en el orden de T; la tuya marcada «TU UNIDAD»): nombre, estado (EN MISIÓN, ATACANDO TANQUE, DESPEGANDO, VOLVIENDO A LA BASE, REARMANDO, EN LA BASE, DESTRUIDO · 34 s), orden, sus **tareas** (botones de los tipos de blanco que puede atacar; los elegidos, resaltados), barra de blindaje (roja por debajo de 40) y misiles y combustible. Arriba, «MANDO · 4:12» (tiempo de misión).
-  - **Elegir:** tocar su ficha o su icono (o 1–5) la elige o la quita; **arrastrar** en el mapa elige las que quedan dentro del recuadro (discontinuo, blanco).
-  - **Tareas:** tocar una tarea de una ficha la añade o la quita de las de esa unidad (orden TAREAS); sin ninguna, LIBRE.
-  - **Ordenar, tocando el mapa** con unidades elegidas: un enemigo (un complejo) → ATACAR (las que no pueden atacar nada de él: «NO PUEDE»); una unidad propia → ESCOLTAR (si hay un A-10 o un F-14 entre las elegidas, CUBRIR); el terreno → DEFENDER LA ZONA. Tocar la única elegida la quita.
-  - **Botones:** ESCOLTAR, CUBRIR, ZONA e IR fijan qué hace el siguiente toque (resaltados); MANTENER, LIBRE y BASE se dan al momento a las elegidas; REPARTO POR TIPOS, GRUPO DE COMBATE y TODOS LIBRES, a todas; TOMAR EL MANDO; MENÚ (la pausa, §16, encima de la vista); PAUSA; VOLVER A MI UNIDAD.
-  - Debajo de las fichas, qué hacer ahora o lo que se acaba de ordenar («M1A1, APACHE: ATACAR BASE SAM»), con un pitido (grave si ninguna puede).
-- **Despliegue:** al empezar una misión en modo Mando (no tras un relevo) se abre la vista de mando **en pausa** («DESPLIEGUE · EN PAUSA» y «DESPLIEGUE: REPARTE LAS TAREAS Y PULSA INICIAR»), con todas en la base, tu unidad incluida, y el **reparto por tipos**. INICIAR (o Espacio) pone el juego en marcha y salen escalonadas.
-- **En la ficha de la misión**, con MODO MANDO en SÍ, en lugar de DESPEGAR y EN MARCHA hay un solo botón, **DESPLEGAR · MODO MANDO** (carga la partida con la primera aeronave de la misión), y no aparece PAREJA.
+- **Indicadores:** rombo azul con su nombre («M2·2») y la distancia en pantalla, punto azul en el minimapa y en el mapa de objetivos.
+- **Vista de mando (tecla Y; en la ventana del mapa, MANDO):** como un juego de estrategia en tiempo real: el **campo de batalla real**, en 3D, a pantalla completa, con una cámara libre sobre el terreno y una capa con las marcas encima. Arriba, una barra («MANDO · 4:12», el mensaje, PAUSA, MENÚ y VOLVER A MI UNIDAD); abajo, la **consola** (27 % del alto, entre 150 y 220 px; en vertical, 44 %): minimapa · fuerza · lo elegido · órdenes. Todo cabe en la pantalla: nada se desplaza.
+  - **En vivo:** el juego sigue y se ve moverse todo (la capa de marcas, a cada fotograma; el minimapa, 10 veces por segundo; la consola, cada medio segundo). **Espacio** o **PAUSA** lo paran («EN PAUSA» arriba, en el centro; el botón dice REANUDAR); en pausa la cámara se sigue moviendo. Los avisos (§13.2) siguen visibles, encima.
+  - Al abrirla sin ninguna unidad fuera de la base: «TU FUERZA ESTÁ EN LA BASE: ELIGE UNIDADES Y DALES UNA ORDEN PARA DESPLEGARLAS».
+  - **Cámara de mando:** mira a un punto del suelo desde 45–1 700 m (empieza a 420 sobre tu unidad o, si está en la base, 220 m al norte de ella), inclinada 0,95 rad sobre la horizontal y con el norte arriba; el centro de la imagen sube la mitad del alto de la consola, para quedar en el centro de lo que se ve. **WASD o flechas** la desplazan (a 1,3 veces la distancia por segundo; con Mayús, 2,5 veces más); **arrastrar con el botón derecho o el central** (en táctil, con un dedo) arrastra el suelo; la **rueda** (en táctil, **pellizcar**) acerca y aleja hacia el punto señalado (un paso de rueda, ×1,18); **Q y E** la giran; **F** o **CENTRAR** la llevan a las elegidas (sin ninguna, a tu unidad); tocar o arrastrar en el **minimapa** la lleva allí. Se queda dentro del mapa y nunca a menos de 15 m del suelo. El plano lejano se aleja con la distancia (4 veces más 800 m), la niebla de la tormenta de arena se aparta (empieza al 0,9 de la distancia; vuelve como estaba al salir) y la sombra del sol sigue al punto que se mira.
+  - **Tu unidad también la lleva la IA** mientras mandas: al abrir la vista pasa a la fuerza donde está, con su blindaje, su combustible y la fracción de munición que le queda (si estaba posada en la base, o en tierra con un avión o el Apache, queda en la base; si estaba derribada, en reparación). Para el enemigo no estás en el campo (`S.away`): no te ve ni te dispara, no reapareces y las oleadas de cazas siguen.
+  - **Volver al juego:** Y, Esc o VOLVER A MI UNIDAD te devuelven a tu unidad donde esté (si está en la base, sales de ella reparado y rearmado; si está destruida, no se puede: «TU UNIDAD ESTÁ EN REPARACIÓN: TOMA EL MANDO DE OTRA»). **TOMAR EL MANDO** (con una elegida), Intro o un **doble clic** (o doble toque) en su marca te llevan a la elegida: si es de tu tipo, al momento; si es de otro, con el relevo de T (§8.3). La que dejas sigue con la IA.
+  - **Las marcas:** cada unidad tuya en el campo, con un aro sobre ella (azul; la tuya, amarilla; la que vuelve a la base, más clara; las elegidas, verde y más grueso) de un tamaño que crece al acercarse (9–22 px), su nombre (hasta 900 m de distancia; las elegidas, siempre) y una barrita de blindaje encima (roja por debajo de 40); las que vuelan, con un palo hasta una elipse en el suelo bajo ellas. Cada enemigo, con un rombo rojo encima (los que vuelan, triángulo; más claro si no está en alerta); con el ratón encima, un aro rojo y su complejo y tipo («BASE SAM · SAM»). Una línea discontinua por el suelo a lo que hace cada una (más marcada en las elegidas): roja a su blanco, azul a su zona, su punto o lo que escolta; de las elegidas, el círculo de su zona (DEFENDER: su radio, 900 m como mucho; ATACAR: 60 m) sobre el suelo.
+  - **El minimapa** (a la izquierda de la consola; no aparece en pantallas de menos de 760 px de ancho o 420 de alto): el de la misión (§13.4) con tus unidades (puntos; las elegidas, con aro blanco), los cazas y helicópteros enemigos (cuadraditos rojos) y, en blanco, el trapecio de suelo que abarca la vista.
+  - **La fuerza:** una fila por tipo, con su nombre («3 M2», en el orden de T) y una ficha pequeña por unidad: su número, una barrita de blindaje y el color de su estado (en el campo, azul; saliendo, rayada; volviendo, azul claro; en reserva o rearmándose, oscura; destruida, roja y apagada); la tuya, con borde amarillo; las elegidas, con borde verde. Con el ratón encima, su nombre y su estado.
+  - **Lo elegido:** con una, su nombre y estado (EN MISIÓN, ATACANDO TANQUE, DESPEGANDO, VOLVIENDO A LA BASE, SALIENDO, REARMANDO, EN RESERVA, DESTRUIDO · 34 s), su orden y su blindaje, misiles y combustible; con varias, cuántas y cuáles («5 UNIDADES · 2 M1A1, 3 M2») y su orden (o «ÓRDENES DISTINTAS»). Debajo, las **tareas** que puede hacer alguna (resaltadas las que tienen todas las que pueden). Sin ninguna elegida, cómo elegir.
+  - **Elegir:** clic en su ficha o su marca la elige sola (con Mayús, la añade o la quita; en táctil, cada toque añade o quita); clic en el nombre del tipo o **1–5**, todas las de ese tipo (no las destruidas; con Mayús, se añaden); **arrastrar con el botón izquierdo** en la vista, las que quedan dentro del recuadro (verde; con Mayús, se añaden); clic izquierdo en el terreno, ninguna. Doble clic en una ficha centra la vista en ella.
+  - **Ordenar** con unidades elegidas: **clic derecho** (en táctil, tocar; con ESCOLTAR, CUBRIR, ZONA o IR, también el clic izquierdo) según lo que hay debajo: un enemigo → ATACAR su complejo (las que no pueden atacar nada de él: «NO PUEDE»); una unidad propia → ESCOLTAR (si hay un avión entre las elegidas, CUBRIR); el terreno (el punto del suelo bajo el puntero) → DEFENDER LA ZONA. En táctil, tocar una elegida (o cualquiera sin ninguna elegida) la añade o la quita.
+  - **Tareas:** tocar una tarea la añade a las elegidas que pueden hacerla (orden TAREAS) o, si ya la tienen todas, la quita; sin ninguna, LIBRE.
+  - **Órdenes** (botones): ESCOLTAR, CUBRIR, ZONA e IR fijan qué hace el siguiente clic (resaltados); MANTENER (donde está; no a las de la base), LIBRE, TAREAS POR TIPO y BASE se dan al momento a las elegidas; CENTRAR; TOMAR EL MANDO. Sin ninguna elegida, solo CENTRAR.
+  - En la barra de arriba, qué hacer ahora o lo que se acaba de ordenar («2 M1A1, M2·3, APACHE·1: ATACAR BASE SAM»), con un pitido (grave si ninguna puede).
 
 ---
 
@@ -1187,6 +1188,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ## 11. Cámara
 
 > Código: `js/camera.js` (`LOOK_KEYS`), `js/input.js` (`capsOn`)
+
+En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§8.6).
 
 - **Modos (tecla C, aviso con el nombre):**
   - **Persecución** (la de inicio): detrás y algo por encima.
@@ -1408,7 +1411,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - Objetivos agrupados por fases (la actual resaltada, las cumplidas en verde), con la cuenta y un icono por cada unidad, viva o muerta; los secundarios; la leyenda.
     - Va en un recuadro con el borde izquierdo amarillo; cada fase, separada por una línea fina.
   - El mapa: todo el frente, cada grupo con su icono, su nombre y las unidades que quedan; tropas propias en verde; el apoyo conjunto y las unidades del modo Mando en azul; línea del frente; rumbo de las lanchas. Tocar un grupo lo marca como objetivo preferente.
-  - Botones: ARMA (con la elegida; pasa a la siguiente), T, CÁMARA, ZOOM (en la vista del tirador, el aumento), MIRA (solo blindados: la vista del tirador), MANDO (solo en el modo Mando: el mapa de mando, §8.6), FLIR, NVG, LUCES, PAUSA y SEGUIR (o Esc).
+  - Botones: MANDO (en las misiones: la vista de mando, §8.6; el primero, destacado y a todo el ancho), ARMA (con la elegida; pasa a la siguiente), T, CÁMARA, ZOOM (en la vista del tirador, el aumento), MIRA (solo blindados: la vista del tirador), FLIR, NVG, LUCES, PAUSA y SEGUIR (o Esc).
   - En vertical, el mapa va encima.
 - **Etiquetas en la esquina superior izquierda:** cámara térmica o visión nocturna y la meteorología.
 
@@ -1460,7 +1463,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Visión nocturna | N | Vista |
 | Zoom del minimapa (Mayús: alejar) | M (Mayús + M aleja) | Vista |
 | Objetivos y mapa | O | Misión |
-| Modo Mando: mapa de órdenes | Y | Misión |
+| Modo Mando: vista de mando | Y | Misión |
 | Elegir otra aeronave o blindado | T | Misión |
 | Opciones del entrenamiento | I | Misión |
 
@@ -1537,7 +1540,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Lista numerada con el nombre, el récord, «RESCATE · » o «ASALTO · », el escenario y las aeronaves.
   - **Ficha de la misión:**
     - A pantalla completa, en todos los dispositivos, con la misma disposición que la ventana del mapa en partida (§13.4): el mapa del despliegue lo más grande que cabe a la izquierda (clic para el objetivo preferente) y, a la derecha, la ficha (nombre, escenario y aeronaves, descripción, misión conjunta, objetivos por fases y leyenda) con los botones debajo. En vertical, el mapa arriba, la ficha y los botones debajo.
-    - Botones, en rejilla (de 150 px como mínimo; en táctil, de dos en dos): «DESPEGAR · <aeronave>» por cada aeronave y «EN MARCHA · <blindado>» por cada blindado (M1A1, M2), PAREJA (cicla entre los tres modos), MODO MANDO (§8.6) y VOLVER. El primero (el recomendado) va destacado en amarillo.
+    - Botones, en rejilla (de 150 px como mínimo; en táctil, de dos en dos): «DESPEGAR · <aeronave>» por cada aeronave y «EN MARCHA · <blindado>» por cada blindado (M1A1, M2), PAREJA (cicla entre los tres modos) y VOLVER. El primero (el recomendado) va destacado en amarillo.
     - La ayuda de teclas, abajo a la derecha (no en táctil).
 - **ENTRENAMIENTO:** aeronave (aire-aire F-14, ataque A-10, apoyo Apache, combate terrestre M1A1 y M2) → escenario.
 - **VUELO LIBRE:** en dos niveles. Primero el escenario (los 4); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…) y los 2 blindados («… · EN MARCHA»). VOLVER o Esc vuelven al nivel anterior, con el escenario elegido marcado (igual que Esc en el escenario del entrenamiento vuelve a su aeronave).
