@@ -462,7 +462,8 @@ function samStep(dt) {
 const samIncoming = () => !S.dead && samMissiles.some(m => !m.decoy && !m.lost && !m.tgt);
 
 function enemiesStep(dt) {
-  if (S.dead && !missionFailed && (S.deadTimer -= dt) <= 0) respawn();
+  // (S.away: en la vista de mando del modo Mando no estás en el campo, command.js)
+  if (S.dead && !S.away && !missionFailed && (S.deadTimer -= dt) <= 0) respawn();
   threat = false;
   bandit = false;
   Object.assign(spike, { lvl: 0, t: null, d: 0, k: 0 });

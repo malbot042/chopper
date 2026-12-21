@@ -585,7 +585,7 @@ body.map-open #toast {
   display: none;
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 18; /* bajo el menú (la pausa, desde MENÚ) */
   background: #0b0f0a;
   gap: 14px;
   padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
@@ -595,9 +595,12 @@ body.cmd-open #cmdWin {
   display: flex;
 }
 body.cmd-open #touch,
-body.cmd-open #panel,
-body.cmd-open #toast {
+body.cmd-open #panel {
   display: none !important;
+}
+/* en la vista de mando (en vivo) los avisos siguen a la vista, sobre el mapa */
+body.cmd-open #toast {
+  z-index: 19;
 }
 #cmdWin .mw-map {
   flex: 1 1 auto;
@@ -1381,4 +1384,48 @@ b {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+#cmdWin .cw-card em {
+  font-style: normal;
+  font-size: 10px;
+  color: #ffd76a;
+  letter-spacing: 1px;
+}
+#cmdWin .cw-tasks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+#cmdWin .cw-tasks button {
+  min-height: 24px;
+  padding: 2px 7px;
+  font-size: 10px;
+  border-radius: 5px;
+  color: #cfe9f5;
+  border: 1px solid rgba(127, 216, 255, 0.35);
+  background: transparent;
+}
+#cmdWin .cw-tasks button.on {
+  color: #0b0f0a;
+  background: #7fd8ff;
+  border-color: #7fd8ff;
+}
+#cmdWin .mw-title {
+  letter-spacing: 4px;
+}
+body:not(.touch) #cmdWin {
+  gap: 22px;
+  padding: 16px 20px 12px;
+  background: radial-gradient(ellipse at 30% 40%, #141b12 0%, #0b0f0a 70%);
+}
+body:not(.touch) #cmdWin .mw-side {
+  flex-basis: clamp(360px, 34vw, 560px);
+}
+body:not(.touch) #cmdWin .mw-btns {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+body:not(.touch) #cmdWin .mw-map {
+  justify-content: flex-end;
 }

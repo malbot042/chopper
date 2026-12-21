@@ -127,8 +127,8 @@ const HELP = () =>
         [
           'Modo Mando',
           'Command mode',
-          `Se activa en la ficha de la misión (<b>MODO MANDO</b>). El Apache, el A-10, el F-14, el M1A1 y el M2 están en juego a la vez: llevas uno y la IA los demás, cada uno con su orden (no hay pareja ni apoyo). Con <b>${keyLabel('swap')}</b> saltas a cualquiera donde esté y el que dejas sigue con su orden. <b>${keyLabel('cmd')}</b> (o MANDO en la ventana del mapa) abre el <b>mapa de mando</b>, con el juego en pausa: elige unidades tocando su ficha o su icono (o con 1–5) y toca el mapa: un enemigo, <b>ATACAR</b>; una unidad propia, <b>ESCOLTAR</b> (los aviones, <b>CUBRIR</b>); el terreno, <b>DEFENDER LA ZONA</b> (el F-14, patrulla aérea). ESCOLTAR, CUBRIR, ZONA e IR fijan qué hace el siguiente toque; MANTENER, LIBRE y BASE se dan al momento; GRUPO DE COMBATE (el M2 escolta al M1A1, el Apache cubre a los blindados, el A-10 a los tres y el F-14 da protección aérea) y TODOS LIBRES, a todas. Empiezan en grupo de combate. Cada unidad tiene blindaje, misiles y, las aeronaves, combustible: si le faltan o la dañan mucho, vuelve sola a rearmarse y sigue con su orden. El enemigo también les dispara: derribadas o destruidas, están de nuevo en la base al cabo de 60 s.`,
-          `Turn it on in the mission sheet (<b>COMMAND MODE</b>). The Apache, A-10, F-14, M1A1 and M2 are all in play at once: you drive one and the AI the rest, each with its order (no wingman or support). With <b>${keyLabel('swap')}</b> you jump into any of them where it is and the one you leave carries on with its order. <b>${keyLabel('cmd')}</b> (or COMMAND on the map window) opens the <b>command map</b>, with the game paused: pick units by tapping their card or icon (or 1–5) and tap the map: an enemy, <b>ATTACK</b>; a friendly unit, <b>ESCORT</b> (jets: <b>COVER</b>); the ground, <b>DEFEND THE AREA</b> (the F-14, air patrol). ESCORT, COVER, AREA and GO set what the next tap does; HOLD, FREE and BASE apply at once; BATTLE GROUP (the M2 escorts the M1A1, the Apache covers the armor, the A-10 all three and the F-14 provides air cover) and ALL FREE, to every unit. They start as a battle group. Each unit has armor, missiles and, aircraft, fuel: when short, or badly damaged, it goes back to rearm and then resumes its order. The enemy fires at them too: shot down or destroyed, they are back at base after 60 s.`,
+          `Se activa en la ficha de la misión (<b>MODO MANDO</b>) y se juega como un juego de estrategia: el Apache, el A-10, el F-14, el M1A1 y el M2 están en juego a la vez, cada uno con su orden. La misión empieza en la <b>vista de mando</b>, en pausa (el despliegue), con el reparto por tipos: el A-10 a por los SAM y el radar, el Apache a por los blindados, el F-14 a por cazas y helicópteros, y los dos blindados a por la infantería y los blindados. Cambia las <b>tareas</b> de cada unidad en su ficha y pulsa <b>INICIAR</b> (o Espacio). La vista es en vivo: ves moverse a tus unidades y a las enemigas; Espacio la pausa. Elige unidades tocando su ficha o su icono (1–5) o arrastrando un recuadro en el mapa, y toca el mapa: un enemigo, <b>ATACAR</b>; una unidad propia, <b>ESCOLTAR</b> (los aviones, <b>CUBRIR</b>); el terreno, <b>DEFENDER</b>. Un <b>doble toque</b> en una unidad (o TOMAR EL MANDO) te pone a sus mandos; <b>${keyLabel('cmd')}</b> te devuelve a la vista, y mientras tanto tu unidad la lleva la IA. Cada unidad tiene blindaje, misiles y, las aeronaves, combustible: si le faltan o la dañan mucho, vuelve sola a rearmarse. El enemigo también les dispara: derribadas o destruidas, están de nuevo en la base al cabo de 60 s.`,
+          `Turn it on in the mission sheet (<b>COMMAND MODE</b>) and play it like a strategy game: the Apache, A-10, F-14, M1A1 and M2 are all in play at once, each with its order. The mission starts in the <b>command view</b>, paused (deployment), split by target type: the A-10 goes for SAMs and the radar, the Apache for armor, the F-14 for fighters and helicopters, and both tanks for infantry and armor. Change each unit's <b>tasks</b> on its card and press <b>START</b> (or Space). The view is live: you see your units and the enemy move; Space pauses it. Pick units by tapping their card or icon (1–5) or dragging a box on the map, then tap the map: an enemy, <b>ATTACK</b>; a friendly unit, <b>ESCORT</b> (jets: <b>COVER</b>); the ground, <b>DEFEND</b>. <b>Double-tap</b> a unit (or TAKE CONTROL) to take its controls; <b>${keyLabel('cmd')}</b> brings you back to the view, while the AI drives your unit. Each unit has armor, missiles and, aircraft, fuel: when short, or badly damaged, it goes back to rearm. The enemy fires at them too: shot down or destroyed, they are back at base after 60 s.`,
           false,
         ],
         [
@@ -376,6 +376,8 @@ const backFromBrief = () => go('missions', groundMissions().indexOf(briefMission
 // entrenamiento: la aeronave elegida en su menú (luego, el escenario)
 let trainAircraft = 'f14',
   trainIndex = 0;
+// vuelo libre: el escenario elegido en su menú (luego, el vehículo)
+let freeScenario = SCENARIO_IDS[0];
 const TRAINING_MENU = {
   f14: 'AIRE-AIRE',
   a10: 'ATAQUE AL SUELO',
@@ -476,19 +478,31 @@ function pages() {
         drawMissionMap(cv, briefMission, menuAircraft, false);
       },
       items: [
-        ...aircraftOf(briefMission).map(a => [
-          `${tr(GROUND_TYPES.includes(a) ? 'EN MARCHA' : 'DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
-          () => startMission(briefMission.id, a, briefSeed, briefPref),
-        ]),
-        // pareja (wingman.js): sin ella, te acompaña una o eres el punto y lidera la IA
-        [
-          `${tr('PAREJA')} <span class="val">${tr(WING_MODES[settings.wing])}</span>`,
-          () => {
-            settings.wing = (settings.wing + 1) % WING_MODES.length;
-            saveSettings();
-            go('brief', aircraftOf(briefMission).length);
-          },
-        ],
+        // en el modo Mando, un solo botón: la misión empieza en la vista de mando (command.js)
+        ...(settings.cmd
+          ? [
+              [
+                tr('DESPLEGAR · MODO MANDO'),
+                () => startMission(briefMission.id, aircraftOf(briefMission)[0], briefSeed, briefPref),
+              ],
+            ]
+          : aircraftOf(briefMission).map(a => [
+              `${tr(GROUND_TYPES.includes(a) ? 'EN MARCHA' : 'DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
+              () => startMission(briefMission.id, a, briefSeed, briefPref),
+            ])),
+        // pareja (wingman.js): sin ella, te acompaña una o eres el punto y lidera la IA (no en el modo Mando)
+        ...(settings.cmd
+          ? []
+          : [
+              [
+                `${tr('PAREJA')} <span class="val">${tr(WING_MODES[settings.wing])}</span>`,
+                () => {
+                  settings.wing = (settings.wing + 1) % WING_MODES.length;
+                  saveSettings();
+                  go('brief', aircraftOf(briefMission).length);
+                },
+              ],
+            ]),
         // → requirements.md §8.6 Modo Mando
         // modo Mando (command.js): las cinco unidades a la vez, con órdenes desde el mapa de mando (Y)
         [
@@ -496,22 +510,34 @@ function pages() {
           () => {
             settings.cmd = settings.cmd ? 0 : 1;
             saveSettings();
-            go('brief', aircraftOf(briefMission).length + 1);
+            go('brief', settings.cmd ? 1 : aircraftOf(briefMission).length + 1);
           },
         ],
         [tr('VOLVER'), backFromBrief],
       ],
     },
     // vuelo libre: escenario y aeronave, y a volar (sin objetivos ni enemigos)
+    // → requirements.md §16 Menús y opciones
+    // en dos niveles: escenario y, luego, vehículo
     free: {
       title: tr('VUELO LIBRE'),
       html: `<p class="bdesc">${tr('Sin objetivos ni enemigos: vuela por el escenario a tu aire.')}</p>`,
-      items: SCENARIO_IDS.flatMap(sc =>
-        ['apache', 'a10', 'f14', ...GROUND_TYPES].map(a => [
-          `${tr(SCENARIOS[sc].name)} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
-          () => startMission('libre-' + sc, a),
-        ]),
-      ).concat([[tr('VOLVER'), () => go('main', 2)]]),
+      items: SCENARIO_IDS.map(sc => [
+        tr(SCENARIOS[sc].name),
+        () => {
+          freeScenario = sc;
+          go('freeac');
+        },
+      ]).concat([[tr('VOLVER'), () => go('main', 2)]]),
+    },
+    freeac: {
+      title: `${tr('VUELO LIBRE')} · ${tr(SCENARIOS[freeScenario].name)}`,
+      items: ['apache', 'a10', 'f14', ...GROUND_TYPES]
+        .map(a => [
+          `${AIRCRAFT_INFO[a].name} <span class="val">${tr(GROUND_TYPES.includes(a) ? 'EN MARCHA' : 'DESPEGAR')}</span>`,
+          () => startMission('libre-' + freeScenario, a),
+        ])
+        .concat([[tr('VOLVER'), () => go('free', SCENARIO_IDS.indexOf(freeScenario))]]),
     },
     options: {
       title: tr('OPCIONES'),
@@ -864,6 +890,8 @@ function menuKey(e) {
     if (menuPage === 'brief') backFromBrief();
     else if (menuPage === 'train' || menuPage === 'swap') closeMenu();
     else if (menuPage === 'helpSec') go('help', helpIndex());
+    else if (menuPage === 'freeac') go('free', SCENARIO_IDS.indexOf(freeScenario));
+    else if (menuPage === 'trainsc') go('training', trainIndex);
     else if (!['main', 'end'].includes(menuPage)) go('main');
     else if (menuMode === 'pause') closeMenu();
   }

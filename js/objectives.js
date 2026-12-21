@@ -660,7 +660,8 @@ let handedOver = false,
   swapping = false, // fundido en curso: T no vuelve a contar
   swapTo = null; // la aeronave elegida en el menú
 // se puede cambiar (sin contar el menú abierto, que es desde donde se elige)
-const swapAllowed = () => !!MISSION && !missionDone && !S.dead && !S.autorot && !swapping;
+// (desde la vista de mando del modo Mando también, aunque tu unidad la lleve la IA: S.away)
+const swapAllowed = () => !!MISSION && !missionDone && (!S.dead || S.away) && !S.autorot && !swapping;
 const canSwap = () => swapAllowed() && !menuMode;
 // T: abre el menú para elegir aeronave
 function openSwapMenu() {
@@ -697,7 +698,7 @@ function swapAircraft(to) {
   const wait = () => {
     const t = (performance.now() - t0) / 1000;
     // si te derriban durante el fundido, se cancela
-    if (S.dead || missionDone) {
+    if ((S.dead && !S.away) || missionDone) {
       swapping = false;
       fadeEl.classList.remove('on');
       return;
@@ -920,6 +921,8 @@ heli.traverse(o => {
   if (o.isMesh) o.castShadow = o.renderOrder !== 2; // las calcomanías (aircraft.js) no
 });
 applySettings();
+// modo Mando: la misión empieza en la vista de mando, en pausa (el despliegue, command.js)
+if (CMD && !handedOver) cmdDeploy();
 if (!MISSION) openMenu('title');
 else if (!handedOver) flashMsg(MISSION.name.toUpperCase(), C.yel, 3);
 // misión coordinada: fase alcanzada ya con el estado restaurado tras un relevo, y su orden al despegar

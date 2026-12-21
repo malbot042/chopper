@@ -599,7 +599,7 @@ function drawToast() {
   const sel = gunSel ? { id: 'gun', name: 'MUNICIÓN DE CAÑÓN' } : ROCKETS[rocketSel];
   let msg = '',
     color = C.yel;
-  if (S.dead) {
+  if (S.dead && !S.away) {
     msg = S.ditched ? 'ATERRIZAJE DE EMERGENCIA · TRIPULACIÓN A SALVO' : GROUND ? 'DESTRUIDO' : 'DERRIBADO';
     color = S.ditched ? C.grn : C.red;
   } else if (samIncoming()) {

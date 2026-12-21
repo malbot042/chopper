@@ -596,7 +596,7 @@ function spawnFighters(list, k = 1) {
   return made;
 }
 function wavesStep(dt) {
-  if (!MISSION?.waves || missionDone || S.dead) return;
+  if (!MISSION?.waves || missionDone || (S.dead && !S.away)) return; // (también en la vista de mando)
   if (waves.site !== null && targets.some(t => t.site === waves.site && t.alive)) return;
   if (waves.i >= MISSION.waves.length) return;
   if ((waves.t -= dt) > 0) return;
