@@ -361,7 +361,13 @@ const EN = {
   'AL TERMINAR': 'WHEN DONE',
   'AYUDA DE MANDO': 'COMMAND HELP',
   CERRAR: 'CLOSE',
-  'TUTORIAL GUIADO: CINCO LECCIONES': 'GUIDED TUTORIAL: FIVE LESSONS',
+  'TUTORIAL GUIADO PASO A PASO': 'STEP-BY-STEP GUIDED TUTORIAL',
+  PASO: 'STEP',
+  SALTAR: 'SKIP',
+  AQUÍ: 'HERE',
+  '(Y: VUELVE A LA VISTA DE MANDO)': '(Y: BACK TO THE COMMAND VIEW)',
+  'TUTORIAL COMPLETADO': 'TUTORIAL COMPLETE',
+  'AHORA, OLEADAS SIN FIN': 'NOW, ENDLESS WAVES',
   'SE SALE DE LA MISIÓN: TOCA OTRA VEZ': 'THIS LEAVES THE MISSION: TAP AGAIN',
   ESPERAR: 'WAIT',
   PREFERENTE: 'PRIORITY',
@@ -634,23 +640,12 @@ const EN = {
   'YA VAN': 'ALREADY GOING',
   'ENTRENAMIENTO DE MANDO': 'COMMAND TRAINING',
   'Entrenamiento de mando': 'Command training',
-  'CINCO LECCIONES Y OLEADAS SIN FIN': 'FIVE LESSONS AND ENDLESS WAVES',
-  'Cinco lecciones para aprender a mandar tu fuerza (elegir unidades, elegir el objetivo primero, fuerzas mixtas, el espacio aéreo y todo a la vez) y, después, oleadas sin fin.':
-    'Five lessons to learn to command your force (picking units, picking the target first, mixed forces, the airspace and everything at once), then endless waves.',
+  'TUTORIAL GUIADO Y OLEADAS SIN FIN': 'GUIDED TUTORIAL AND ENDLESS WAVES',
+  'Un tutorial guiado paso a paso: la vista, elegir unidades, mandarlas a un sitio, atacar, el objetivo primero, fuerzas mixtas, escoltar y cubrir, las tareas, tomar el mando y el mapa; cada paso espera a que lo hagas. Después, oleadas sin fin.':
+    'A step-by-step guided tutorial: the view, picking units, sending them somewhere, attacking, target first, mixed forces, escorting and covering, tasks, taking control and the map; each step waits for you to do it. Then endless waves.',
   'Manda tu fuerza (3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14) desde la vista de mando, sobre el campo de batalla, como en un juego de estrategia; cuando quieras, toma los mandos de cualquiera. La misión empieza en la vista de mando (en el juego, tecla {k}).':
     'Command your force (3 M1A1, 3 M2, 2 Apache, 2 A-10 and 2 F-14) from the command view, over the battlefield, like a strategy game; take the controls of any of them whenever you like. The mission starts in the command view (in game, key {k}).',
-  'BLINDADOS: ELIGE LOS M1A1 (TECLA 4 O SU NOMBRE) Y HAZ CLIC DERECHO EN UN TANQUE':
-    'ARMOR: PICK THE M1A1S (KEY 4 OR THEIR NAME) AND RIGHT-CLICK A TANK',
-  'OBJETIVO PRIMERO: CLIC EN LA LANZADERA SAM, DEJA EL A-10 PROPUESTO Y PULSA ENVIAR':
-    'TARGET FIRST: CLICK THE SAM LAUNCHER, KEEP THE SUGGESTED A-10 AND PRESS SEND',
-  'FUERZA MIXTA: CLIC EN LA INFANTERÍA, PON 2 M2 Y 1 APACHE CON + Y − Y PULSA ENVIAR':
-    'MIXED FORCE: CLICK THE INFANTRY, SET 2 M2 AND 1 APACHE WITH + AND − AND PRESS SEND',
-  'ESPACIO AÉREO: ELIGE LOS F-14 (TECLA 1) Y ACTIVA LAS TAREAS CAZAS Y HELICÓPTEROS':
-    'AIRSPACE: PICK THE F-14S (KEY 1) AND TURN ON THE FIGHTERS AND HELICOPTERS TASKS',
-  'TODO A LA VEZ: REPARTE TU FUERZA ENTRE LOS TRES OBJETIVOS (O TAREAS POR TIPO A TODAS)':
-    'ALL AT ONCE: SPLIT YOUR FORCE AMONG THE THREE TARGETS (OR TASKS BY TYPE FOR ALL)',
   'TRES GRUPOS: REPARTE TU FUERZA': 'THREE GROUPS: SPLIT YOUR FORCE',
-  'LECCIÓN SUPERADA': 'LESSON COMPLETE',
   'OLEADA SUPERADA': 'WAVE CLEARED',
   'EL ENEMIGO REFUERZA LA ZONA ATACADA': 'THE ENEMY REINFORCES THE AREA UNDER ATTACK',
   'EL ENEMIGO CONTRAATACA': 'THE ENEMY COUNTERATTACKS',
@@ -764,7 +759,6 @@ const EN_PATTERNS = [
   [/^PAREJA: VOY A POR LO QUE DISPARA A LAS TROPAS$/, "WINGMAN: GOING FOR WHAT'S SHOOTING THE TROOPS"],
   [/^APOYO (\S+): VOY A POR LO QUE TE DISPARA$/, "$1 SUPPORT: GOING FOR WHAT'S SHOOTING YOU"],
   [/^APOYO (\S+): VOY A POR LO QUE DISPARA A LAS TROPAS$/, "$1 SUPPORT: GOING FOR WHAT'S SHOOTING THE TROOPS"],
-  [/^LECCIÓN (\d+)$/, 'LESSON $1'],
   [/^OLEADA (\d+)$/, 'WAVE $1'],
   [/^ROMPE O TONEL \((.+)\)$/, 'BREAK OR ROLL ($1)'],
   [/^LÍDER: VOY A POR (.+)$/, 'LEAD: GOING FOR $1'],

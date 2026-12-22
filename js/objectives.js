@@ -807,8 +807,8 @@ function handOver() {
     allies: LANDING ? alliesState() : null,
     // árboles caídos (terrain.js): índice, rumbo de la caída y si están quemados
     trees: fallenTrees,
-    // entrenamiento de mando (freeflight.js): la lección o la oleada en curso
-    ctrI: MISSION.cmdTrain ? ctr.i : null,
+    // entrenamiento de mando (freeflight.js): el paso del tutorial o la oleada en curso
+    ctrI: MISSION.cmdTrain ? tutHandI() : null,
   };
   sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
   startMission(MISSION.id, swapTo, LAYOUT_SEED);

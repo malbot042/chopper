@@ -804,6 +804,7 @@ function openCmd(fromMap = false) {
   cmdCamStart(p);
   if (!squad.some(u => u.state === 'out' || u.state === 'rtb'))
     cw.msg = tr('TU FUERZA ESTÁ EN LA BASE: ELIGE UNIDADES Y DALES UNA ORDEN PARA DESPLEGARLAS');
+  cw.fromMap = fromMap;
   if (fromMap) {
     paused = true;
     radioStop();
@@ -1243,6 +1244,7 @@ function drawCmdCards() {
       b.disabled = !u || u.state === 'down' || !(u.type === AIRCRAFT || swapAllowed());
     } else if (!['pause', 'menu', 'close', 'mis', 'help'].includes(id)) b.disabled = !sel.length && id !== 'ver';
   }
+  if (MISSION.cmdTrain) tutHighlight(); // (la consola se ha rehecho: lo que toca, otra vez resaltado)
 }
 // la fuerza: clic en una ficha la elige (Mayús o táctil: añadir o quitar); doble clic, centrar la vista
 // en ella; en el tipo, todas las de ese tipo
@@ -1296,6 +1298,7 @@ function cwMini(e, cv) {
     z = ((e.clientY - r.top) * cv.height) / r.height / k - HALF;
   cmdCam.tx = cmdCam.x = THREE.MathUtils.clamp(x, -HALF, HALF);
   cmdCam.tz = cmdCam.z = THREE.MathUtils.clamp(z, -HALF, HALF);
+  cw.miniT = performance.now(); // (el tutorial lo comprueba, freeflight.js)
   drawCmdMini(cv);
 }
 function cwMiniBind(cv) {
@@ -1675,15 +1678,20 @@ function drawCmdView() {
     g.fillRect(x, y, w, h);
     g.strokeRect(x, y, w, h);
   }
-  // en el entrenamiento de mando, la lección en curso (freeflight.js)
-  if (MISSION.cmdTrain && cmdOpen) {
-    const txt = trMsg(cmdTrainText());
-    g.font = `bold ${W < 760 ? 11 : 14}px ui-monospace, monospace`;
-    g.lineWidth = 4;
-    g.strokeStyle = 'rgba(0,0,0,.85)';
-    g.strokeText(txt, W / 2, 66, W - 20);
-    g.fillStyle = CMD_COL;
-    g.fillText(txt, W / 2, 66, W - 20);
+  // en el tutorial del entrenamiento de mando, adónde ir: un aro amarillo que late y «AQUÍ» (freeflight.js)
+  const tm = tutMark();
+  if (tm) {
+    const c = cwScreen(tm.x, groundHeightAt(tm.x, tm.z, 0) + 0.5, tm.z);
+    if (c) {
+      const k = 1 + 0.25 * Math.sin(performance.now() / 180),
+        R = Math.max(10, Math.min(40, 6000 / cmdCam.dist)) * k;
+      g.strokeStyle = '#ffd76a';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.ellipse(c.x, c.y, R, R * 0.55, 0, 0, 7);
+      g.stroke();
+      cwLabel(g, tr('AQUÍ'), c.x, c.y - R * 0.55 - 8, '#ffd76a');
+    }
   }
   // en pausa, un rótulo
   if (paused && cmdOpen) {
@@ -2104,7 +2112,7 @@ function cmdHelpOpen() {
   cwHelp.querySelector('[data-help="close"]').textContent = tr('CERRAR');
   const tut = cwHelp.querySelector('[data-help="tut"]');
   tut.hidden = !!MISSION.cmdTrain; // (ya estás en él)
-  tut.textContent = tr('TUTORIAL GUIADO: CINCO LECCIONES');
+  tut.textContent = tr('TUTORIAL GUIADO PASO A PASO');
   cw.tutAsk = false;
   cwHelp.hidden = false;
   cwHelp.querySelector('.cw-help-body').scrollTop = 0;

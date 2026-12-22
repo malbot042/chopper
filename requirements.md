@@ -1033,7 +1033,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Vista de mando (tecla Y; también O, en pausa y con el panel MISIÓN abierto):** como un juego de estrategia en tiempo real: el **campo de batalla real**, en 3D, a pantalla completa, con una cámara libre sobre el terreno y una capa con las marcas encima. Arriba, una barra («MANDO · 4:12», el mensaje, MISIÓN, AYUDA, PAUSA, MENÚ y VOLVER A MI UNIDAD); abajo, la **consola** (27 % del alto, entre 150 y 220 px; en vertical, 44 %): minimapa · fuerza · lo elegido · órdenes. Todo cabe en la pantalla: nada se desplaza. El HUD de puntería (§13.1) no se ve (tampoco al abrirla en pausa, con O).
   - **En vivo:** el juego sigue y se ve moverse todo (la capa de marcas, a cada fotograma; el minimapa, 10 veces por segundo; la consola, cada medio segundo). **Espacio** o **PAUSA** lo paran («EN PAUSA» arriba, en el centro; el botón dice REANUDAR); en pausa la cámara se sigue moviendo. Los avisos (§13.2) siguen visibles, encima.
   - **MISIÓN** (o abrirla con O): un panel a la derecha, entre la barra y la consola (400 px como mucho; en pantallas estrechas, de lado a lado), con la ficha de la misión con el estado real (§13.4: objetivos por fases, apoyo, leyenda; se rehace cada segundo y conserva el desplazamiento) y los ajustes de vuelo: ARMA, CÁMARA, ZOOM, MIRA (blindados), FLIR, NVG y LUCES. Otra vez MISIÓN lo cierra.
-  - **AYUDA** (o **H**): una ventana centrada que pausa el juego (al cerrarla vuelve como estaba) con cada acción explicada, por apartados: la vista, elegir unidades, órdenes rápidas (clic derecho), los botones de órdenes, el objetivo primero, trabajar en conjunto (ejemplos: asalto blindado con escolta de Apache, abrir el cielo con un A-10 contra SAM y radares, cobertura aérea con el F-14, defender la base con un M1A1 y un M2 en cada esquina, relevos con AL TERMINAR) y la misión. Abajo, **TUTORIAL GUIADO: CINCO LECCIONES**: empieza el entrenamiento de mando (§10.1) en el mismo escenario; desde una misión, el primer toque avisa «SE SALE DE LA MISIÓN: TOCA OTRA VEZ». No aparece en el propio entrenamiento de mando. CERRAR, Esc, H o tocar fuera la cierran.
+  - **AYUDA** (o **H**): una ventana centrada que pausa el juego (al cerrarla vuelve como estaba) con cada acción explicada, por apartados: la vista, elegir unidades, órdenes rápidas (clic derecho), los botones de órdenes, el objetivo primero, trabajar en conjunto (ejemplos: asalto blindado con escolta de Apache, abrir el cielo con un A-10 contra SAM y radares, cobertura aérea con el F-14, defender la base con un M1A1 y un M2 en cada esquina, relevos con AL TERMINAR) y la misión. Abajo, **TUTORIAL GUIADO PASO A PASO**: empieza el entrenamiento de mando (§10.1) en el mismo escenario; desde una misión, el primer toque avisa «SE SALE DE LA MISIÓN: TOCA OTRA VEZ». No aparece en el propio entrenamiento de mando. CERRAR, Esc, H o tocar fuera la cierran.
   - Al abrirla sin ninguna unidad fuera de la base: «TU FUERZA ESTÁ EN LA BASE: ELIGE UNIDADES Y DALES UNA ORDEN PARA DESPLEGARLAS».
   - **Cámara de mando:** mira a un punto del suelo desde 45–1 700 m (empieza a 420 sobre tu unidad o, si está en la base, 220 m al norte de ella), inclinada 0,95 rad sobre la horizontal y con el norte arriba; el centro de la imagen sube la mitad del alto de la consola, para quedar en el centro de lo que se ve. **WASD o flechas** la desplazan (a 1,3 veces la distancia por segundo; con Mayús, 2,5 veces más); **arrastrar con el botón derecho o el central** (en táctil, con un dedo) arrastra el suelo; la **rueda** (en táctil, **pellizcar**) acerca y aleja hacia el punto señalado (un paso de rueda, ×1,18); **Q y E** la giran; **F** o **CENTRAR** la llevan a las elegidas (sin ninguna, a tu unidad); tocar o arrastrar en el **minimapa** la lleva allí. Se queda dentro del mapa y nunca a menos de 15 m del suelo. El plano lejano se aleja con la distancia (4 veces más 800 m), la niebla de la tormenta de arena se aparta (empieza al 0,9 de la distancia; vuelve como estaba al salir) y la sombra del sol sigue al punto que se mira.
   - **Tu unidad también la lleva la IA** mientras mandas: al abrir la vista pasa a la fuerza donde está, con su blindaje, su combustible y la fracción de munición que le queda (si estaba posada en la base, o en tierra con un avión o el Apache, queda en la base; si estaba derribada, en reparación). Para el enemigo no estás en el campo (`S.away`): no te ve ni te dispara, no reapareces y las oleadas de cazas siguen.
@@ -1227,24 +1227,53 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 10.1 Entrenamiento de mando
 
-> Código: `js/freeflight.js` (`CMD_LESSONS`), `js/missions.js` (`cmdTrainMission`)
+> Código: `js/freeflight.js` (`touchUI`), `js/missions.js` (`cmdTrainMission`)
 
 - Menú › MODO MANDO › ENTRENAMIENTO DE MANDO › escenario; id `mando-<escenario>`. Es como una misión libre (sin fases, eventos ni final; el objetivo, «Blancos destruidos»; se sale desde la pausa) con la fuerza del **modo Mando** (§8.6). Tu unidad es el Apache y empieza en la base, con la **vista de mando abierta** (también tras empezar de nuevo, no tras un relevo). La pareja, según la ficha (§8.4); sin opciones de entrenamiento (tecla I).
-- Los enemigos aparecen en el frente: cada grupo, un complejo, en un punto al azar en tierra, fuera de los pueblos, entre 120 y 720 m al norte de la línea enemiga más al sur (§9) y, si puede, a más de 300 m de los demás grupos; las unidades de un grupo, en fila a 18 m, mirando al sur. Al destruir todo lo de la lección o la oleada: «LECCIÓN SUPERADA» (u «OLEADA SUPERADA») y, a los 4 s, la siguiente, anunciada en el aviso (5 s, en azul) y escrita en la vista de mando, arriba, en el centro.
-- Tamaño por la dificultad: cada parte de un grupo, una unidad menos en fácil y una más en difícil (la infantería, dos), nunca menos de una.
-- **Lecciones:**
+- **Tutorial guiado** (`TUT`): 29 pasos cortos. Cada uno dice qué hacer y por qué, y **espera a que lo hagas y lo comprueba** (no basta con destruir lo que aparece). Va en tiempo real (cada 0,25 s, también en pausa: hay pasos que se hacen en ella; no con un menú abierto).
+  - **El cartel** (fijo, arriba, centrado, hasta 900 px; también pilotando): «PASO 7/29», el texto del paso y **SALTAR**. Borde azul; al cumplirlo, verde con «✓», un pitido agudo y, 1,2 s después, el siguiente (con un pitido). Fuera de la vista de mando, en los pasos que se hacen en ella, añade «(Y: VUELVE A LA VISTA DE MANDO)». En pantalla táctil, cada paso que lo necesita tiene su texto (tocar, pellizcar, el nombre del tipo…). En inglés, todo traducido.
+  - **Lo que toca, resaltado:** el botón, la ficha, el nombre del tipo o el minimapa del paso, con un borde amarillo que late (se vuelve a poner cada vez que se rehace la consola).
+  - **Adónde ir:** en los pasos de ir a un sitio, un aro amarillo que late sobre el suelo con «AQUÍ» (cerca de la fuerza: en tierra y fuera de los pueblos).
+  - **Con enemigos:** los pasos de atacar hacen aparecer su grupo al entrar, al norte de la fuerza, 120 m pasada la línea del frente (varios, a 320 m entre sí); al cumplirlos, el cartel dice qué pasa («BIEN: VAN A POR ELLOS…») hasta que el grupo queda destruido. SALTAR quita los grupos del paso (salvo que el siguiente siga con ellos) sin contarlos.
+  - **Los pasos** (las unidades, las primeras de su tipo que no son la tuya):
 
-| | Qué aparece | Qué se pide |
+| Paso | Qué se pide | Se cumple cuando |
 |---|---|---|
-| 1 · BLINDADOS | 3 tanques | Elegir los M1A1 (tecla 4 o su nombre) y clic derecho en un tanque |
-| 2 · OBJETIVO PRIMERO | 2 lanzaderas SAM y un antiaéreo | Clic en la lanzadera (objetivo), dejar el A-10 propuesto y ENVIAR |
-| 3 · FUERZA MIXTA | 8 soldados y 2 camiones | Clic en la infantería, 2 M2 y 1 Apache con + y −, ENVIAR |
-| 4 · ESPACIO AÉREO | 2 helicópteros | Elegir los F-14 (tecla 1) y activar las tareas CAZAS y HELICÓPTEROS |
-| 5 · TODO A LA VEZ | 3 grupos: 2 tanques; una lanzadera SAM y un antiaéreo; un helicóptero | Repartir la fuerza entre los tres (o TAREAS POR TIPO a todas) |
+| 1 · Mover la vista | WASD o arrastrar | La vista se ha movido 120 m |
+| 2 · Acercar | Rueda (pellizcar) | La distancia ha cambiado un 50 % |
+| 3 · Girar | Q y E | Ha girado 0,5 rad (en táctil, se da por hecho) |
+| 4 · Minimapa | Tocarlo | La vista ha ido a otro sitio desde él |
+| 5 · Pausa | Espacio o PAUSA, y otra vez | Se ha pausado y reanudado |
+| 6 · Misión | Abrir y cerrar MISIÓN | Se ha abierto y cerrado |
+| 7 · Ayuda | Abrir y cerrar AYUDA (H) | Se ha abierto y cerrado |
+| 8 · Elegir | Clic en una ficha (un M1A1, resaltado) | Una elegida |
+| 9 · Añadir | Mayús + clic en un M2 | Dos o más |
+| 10 · Por tipo | Tecla 5 o el nombre «M2» | Todos los M2 en pie elegidos |
+| 11 · Ir | Un M1A1, clic derecho en la marca (230 m al norte) | Un M1A1 con IR a menos de 45 m de ella |
+| 12 · En formación | Otro M1A1 y otro M2, clic derecho en la esquina de la base | Un M1A1 y un M2 con IR a menos de 60 m |
+| 13 · Zona | Un Apache, ZONA y clic en la marca (400 m al norte) | Un Apache con ZONA a menos de 90 m |
+| 14 · Mantener | El primer M1A1, MANTENER | Su orden IR, donde está |
+| 15 · Base | El mismo, BASE | Su orden, BASE |
+| 16 · Atacar | 2 tanques: los M1A1 y clic derecho en uno | Alguna ataca el grupo; luego, destruido |
+| 17 · El objetivo primero | Una lanzadera SAM y un antiaéreo: clic en la lanzadera | Ese complejo es el objetivo elegido |
+| 18 · Al terminar | AL TERMINAR hasta BASE | AL TERMINAR está en BASE |
+| 19 · Enviar | ENVIAR o Intro | Alguna lo ataca; luego, destruido |
+| 20 · Fuerza mixta | 6 soldados y 2 camiones: clic, 2 M2 y 1 Apache con − y +, ENVIAR | 2 M2 y un Apache lo atacan; luego, destruido |
+| 21 · Escoltar | Un Apache, clic derecho en un M2 | Un Apache escolta a un M2 |
+| 22 · Cubrir | Un F-14, clic derecho en el Apache | Un F-14 con CUBRIR |
+| 23 · Tareas | 2 helicópteros: los F-14 con CAZAS y HELICÓPTEROS | Un F-14 con esas dos tareas; luego, derribados |
+| 24 · Tareas por tipo | Los A-10 y TAREAS POR TIPO | Un A-10 con la tarea SAM |
+| 25 · Libre | Los M2 y LIBRE | Un M2 con LIBRE |
+| 26 · Tomar el mando | Otra unidad de tu tipo y TOMAR EL MANDO (o doble clic en su marca) | Fuera de la vista de mando, pilotando otra (con un relevo a otro tipo, se da por hecho) |
+| 27 · Volver | Y (en táctil, el minimapa) | La vista de mando abierta |
+| 28 · El mapa | VOLVER A MI UNIDAD y, pilotando, O | Abierta con O (en pausa, con MISIÓN) |
+| 29 · Examen final | 2 tanques; una lanzadera SAM y un antiaéreo; 2 helicópteros | Los tres destruidos |
 
-- Lo que se pide es una guía: la lección se supera al destruir lo que aparece, se haga como se haga.
+  - Al acabar: «TUTORIAL COMPLETADO · AHORA, OLEADAS SIN FIN» y, a los 4 s, la primera oleada.
+- Los enemigos de las oleadas aparecen en el frente: cada grupo, un complejo, en un punto al azar en tierra, fuera de los pueblos, entre 120 y 720 m al norte de la línea enemiga más al sur (§9) y, si puede, a más de 300 m de los demás grupos; las unidades de un grupo, en fila a 18 m, mirando al sur. Al destruir todo lo de la oleada: «OLEADA SUPERADA» y, a los 4 s, la siguiente, anunciada en el aviso (5 s, en azul) y en el cartel.
+- Tamaño por la dificultad: cada parte de un grupo, una unidad menos en fácil y una más en difícil (la infantería, dos), nunca menos de una.
 - **Oleadas** («OLEADA 1 · TRES GRUPOS: REPARTE TU FUERZA»…): sin fin, cada una de 3 grupos al azar entre: 3 tanques; un tanque y 2 camiones; 2 lanzaderas SAM y un antiaéreo; 2 antiaéreos; 8 soldados; 2 helicópteros.
-- La lección u oleada en curso y sus grupos viajan en el relevo (T).
+- El paso u oleada en curso y sus grupos viajan en el relevo (T); el paso de tomar el mando, si el relevo es a otro tipo, se da por hecho.
 
 ---
 
@@ -1606,7 +1635,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - A pantalla completa, en todos los dispositivos: el mapa del despliegue lo más grande que cabe a la izquierda (clic para el objetivo preferente) y, a la derecha, la ficha (nombre, escenario y aeronaves, descripción, misión conjunta, objetivos por fases y leyenda) con los botones debajo. En vertical, el mapa arriba, la ficha y los botones debajo.
     - Botones, en rejilla (de 150 px como mínimo; en táctil, de dos en dos): «DESPEGAR · <aeronave>» por cada aeronave y «EN MARCHA · <blindado>» por cada blindado (M1A1, M2), PAREJA (cicla entre los tres modos) y VOLVER. El primero (el recomendado) va destacado en amarillo.
     - La ayuda de teclas, abajo a la derecha (no en táctil).
-- **MODO MANDO:** una línea que lo explica; ENTRENAMIENTO DE MANDO («CINCO LECCIONES Y OLEADAS SIN FIN») → escenario (§10.1); luego las 8 misiones (nombre, récord, tipo y escenario): cada una empieza directamente, sin ficha, con la primera aeronave de la misión como tu unidad y con la vista de mando abierta (§8.6). VOLVER o Esc en el escenario vuelven a esta página.
+- **MODO MANDO:** una línea que lo explica; ENTRENAMIENTO DE MANDO («TUTORIAL GUIADO Y OLEADAS SIN FIN») → escenario (§10.1); luego las 8 misiones (nombre, récord, tipo y escenario): cada una empieza directamente, sin ficha, con la primera aeronave de la misión como tu unidad y con la vista de mando abierta (§8.6). VOLVER o Esc en el escenario vuelven a esta página.
 - **ENTRENAMIENTO:** aeronave (aire-aire F-14, ataque A-10, apoyo Apache, combate terrestre M1A1 y M2) → escenario.
 - **VUELO LIBRE:** en dos niveles. Primero el escenario (los 4); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…) y los 2 blindados («… · EN MARCHA»). VOLVER o Esc vuelven al nivel anterior, con el escenario elegido marcado (igual que Esc en el escenario del entrenamiento vuelve a su aeronave).
 - **PAUSA** (Esc en vuelo): CONTINUAR, OBJETIVOS (la ventana del mapa, §13.4), OPCIONES DEL ENTRENAMIENTO (solo en el entrenamiento), OPCIONES, AYUDA, TECLADO, REINICIAR MISIÓN y MENÚ PRINCIPAL.

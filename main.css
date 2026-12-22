@@ -1681,3 +1681,75 @@ body.cmd-open {
     bottom: calc(44vh + 10px);
   }
 }
+
+/* entrenamiento de mando: el cartel del tutorial (también pilotando) y lo que toca, resaltado */
+#tutBar {
+  position: fixed;
+  left: 50%;
+  top: 100px;
+  transform: translateX(-50%);
+  z-index: 19;
+  width: min(900px, 94vw);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(11, 15, 10, 0.92);
+  border: 2px solid #7fd8ff;
+  color: #e8f6ff;
+  font:
+    bold 13px/1.35 ui-monospace,
+    monospace;
+  letter-spacing: 0.5px;
+}
+#tutBar[hidden] {
+  display: none;
+}
+#tutBar.ok {
+  border-color: #7ee07e;
+}
+#tutBar b {
+  flex: 0 0 auto;
+  color: #7fd8ff;
+  white-space: nowrap;
+}
+#tutBar.ok b {
+  color: #7ee07e;
+}
+#tutBar span {
+  flex: 1 1 auto;
+}
+#tutBar button {
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 11px;
+  color: #ffd76a;
+  background: rgba(255, 215, 106, 0.08);
+  border: 1px solid rgba(255, 215, 106, 0.45);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+body.in-menu #tutBar,
+body.at-title #tutBar {
+  display: none;
+}
+@media (max-width: 760px) {
+  #tutBar {
+    top: 54px;
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+}
+.tut-hl {
+  outline: 3px solid #ffd76a !important;
+  outline-offset: 1px;
+  animation: tutPulse 0.9s ease-in-out infinite;
+}
+@keyframes tutPulse {
+  50% {
+    outline-color: rgba(255, 215, 106, 0.25);
+  }
+}

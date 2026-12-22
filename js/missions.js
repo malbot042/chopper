@@ -211,7 +211,7 @@ const cmdTrainMission = scenario => ({
   free: true,
   cmdTrain: true,
   name: 'Entrenamiento de mando',
-  desc: 'Cinco lecciones para aprender a mandar tu fuerza (elegir unidades, elegir el objetivo primero, fuerzas mixtas, el espacio aéreo y todo a la vez) y, después, oleadas sin fin.',
+  desc: 'Un tutorial guiado paso a paso: la vista, elegir unidades, mandarlas a un sitio, atacar, el objetivo primero, fuerzas mixtas, escoltar y cubrir, las tareas, tomar el mando y el mapa; cada paso espera a que lo hagas. Después, oleadas sin fin.',
   aircraft: ['apache', 'a10', 'f14', 'm1a1', 'm2'],
   groups: [],
   objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
