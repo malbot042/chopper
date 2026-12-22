@@ -374,16 +374,7 @@ function sqMatch(vs, u) {
 }
 // ¿línea libre de a (a la altura ha) a b (a hb sobre el suelo)? muestras cada 2 m
 function losTo(a, ha, b, hb) {
-  const dx = b.x - a.x,
-    dz = b.z - a.z,
-    d = Math.hypot(dx, dz),
-    by = b.y + hb;
-  for (let s = 3; s < d - 3; s += 2) {
-    const k = s / d,
-      top = obstacleAt(a.x + dx * k, a.z + dz * k, 0)?.h ?? 0;
-    if (top > ha + (by - ha) * k) return false;
-  }
-  return true;
+  return !sightBlocked(a.x, a.z, ha, b.x, b.z, b.y + hb, 2, 3, 3);
 }
 // envoltorio para enemyShoot (enemies.js): las balas dirigidas a la unidad le hacen daño
 const sqWrap = u =>

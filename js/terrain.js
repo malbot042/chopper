@@ -381,7 +381,8 @@ const VEG = {
     ],
   },
 }[SC.veg];
-const vegLists = Array.from({ length: NT * NT }, () => []);
+const vegLists = Array.from({ length: NT * NT }, () => []),
+  trees = []; // los obstáculos de los árboles, en orden (su índice los identifica en el relevo)
 let nVeg = 0;
 for (let i = 0; i < SC.vegN * 3 && nVeg < SC.vegN * 1.5; i++) {
   const [x, z] = scatter(nVeg < SC.vegN),
@@ -392,9 +393,12 @@ for (let i = 0; i < SC.vegN * 3 && nVeg < SC.vegN * 1.5; i++) {
   _o.rotation.set(0, ry, 0);
   _o.scale.setScalar(s);
   _o.updateMatrix();
-  vegLists[tileOf(x, z)].push(_o.matrix.clone());
+  const tile = tileOf(x, z);
+  vegLists[tile].push(_o.matrix.clone());
   nVeg++;
-  obstacles.push({ x, z, hw: VEG.hw * s, hd: VEG.hw * s, h: VEG.h * s, tree: true });
+  const o = { x, z, hw: VEG.hw * s, hd: VEG.hw * s, h: VEG.h * s, tree: true, tile, idx: vegLists[tile].length - 1, s };
+  obstacles.push(o);
+  trees.push(o);
 }
 // Las piezas de cada árbol (tronco y copas) se funden en una sola geometría con el color en los
 // vértices: una malla repetida por casilla en vez de una por pieza (hasta 7 en la palmera). Menos
@@ -427,3 +431,69 @@ function mergeParts(parts) {
   };
 }
 const vegMeshes = instancedTiles([mergeParts(VEG.parts)], vegLists);
+
+// ---- Árboles que caen ----
+// → requirements.md §3.2 Escenarios
+// Los árboles no son objetivo, pero se pueden tumbar: los blindados (los tuyos, los de la IA y los
+// enemigos) los derriban a su paso y las explosiones los derriban quemados (más oscuros). Caído, el
+// árbol queda tendido en el suelo, alejándose de lo que lo tumbó, y deja de ser obstáculo: ya no oculta
+// ni frena. Los caídos viajan en el relevo (fallenTrees, objectives.js).
+const vegTileMesh = new Map(); // casilla → su InstancedMesh (una por casilla con árboles)
+{
+  let k = 0;
+  vegLists.forEach((l, t) => l.length && vegTileMesh.set(t, vegMeshes[k++]));
+}
+const fallenTrees = []; // [índice del árbol, rumbo de la caída, quemado (0/1)]
+const _fo = new THREE.Object3D(),
+  BURNT = new THREE.Color(0.22, 0.19, 0.16);
+// tumba el árbol o hacia el rumbo yaw (quemado: burnt)
+function fellTree(o, yaw, burnt = false) {
+  if (o.down) return;
+  o.down = true;
+  o.h = 0; // ya no es obstáculo (la rejilla de obstacleAt lo descarta por su altura)
+  const m = vegTileMesh.get(o.tile);
+  if (m) {
+    _fo.position.set(o.x, 0.15, o.z);
+    _fo.rotation.set(-1.45, yaw, 0, 'YXZ');
+    _fo.scale.set(o.s, o.s * (burnt ? 0.8 : 1), o.s);
+    _fo.updateMatrix();
+    m.setMatrixAt(o.idx, _fo.matrix);
+    m.instanceMatrix.needsUpdate = true;
+    if (burnt) {
+      m.setColorAt(o.idx, BURNT);
+      m.instanceColor.needsUpdate = true;
+    }
+    m.computeBoundingSphere();
+  }
+  fallenTrees.push([trees.indexOf(o), +yaw.toFixed(2), burnt ? 1 : 0]);
+}
+// tumba los árboles a menos de r m de (x, z), cayendo hacia fuera (burnt: por una explosión)
+function fellTreesAt(x, z, r, burnt) {
+  for (const o of trees)
+    if (
+      !o.down &&
+      Math.abs(o.x - x) < r + o.hw &&
+      Math.abs(o.z - z) < r + o.hw &&
+      Math.hypot(o.x - x, o.z - z) < r + o.hw
+    )
+      fellTree(o, Math.atan2(-(o.x - x), -(o.z - z)) + Math.PI, burnt);
+}
+// los vehículos que pasan por encima (cada 0,2 s): los enemigos (tanques, camiones, antiaéreos y SAM en
+// marcha), los tanques propios del avance y los blindados de la pareja, el apoyo y el modo Mando
+const VEH_TREE = new Set(['tanque', 'camión', 'antiaéreo', 'sam']);
+let treesT = 0;
+function treesStep(dt) {
+  if ((treesT -= dt) > 0) return;
+  treesT = 0.2;
+  const crush = (x, z, r) => {
+    const o = obstacleAt(x, z, r);
+    if (o?.tree) fellTreesAt(x, z, r, false);
+  };
+  for (const t of targets)
+    if (t.alive && VEH_TREE.has(t.kind) && t.speed) crush(t.group.position.x, t.group.position.z, 1.6);
+  for (const u of allies.units) if (u.alive && u.type === 'tank') crush(u.pos.x, u.pos.z, 1.8);
+  for (const u of [wing, ...supports, ...(CMD ? squad : [])])
+    if (u?.ground && u.on && u.pos) crush(u.pos.x, u.pos.z, 1.8);
+  if (GROUND && !S.dead && Math.abs(S.speed) > 2)
+    crush(S.pos.x - Math.sin(S.yaw) * 3, S.pos.z - Math.cos(S.yaw) * 3, 1.6);
+}

@@ -97,7 +97,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 3.2 Escenarios
 
-> Código: `js/missions.js` (`ISLAND`), `js/terrain.js` (`nearBase`)
+> Código: `js/flight.js` (`hardHeightAt`), `js/missions.js` (`ISLAND`), `js/terrain.js` (`nearBase`, `vegTileMesh`), `js/weapons.js`
 | Escenario | Suelo | Vegetación | Agua | Otros |
 |---|---|---|---|---|
 | Desierto | arena `#c9b07a` | 800 palmeras | — | — |
@@ -122,7 +122,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - No cae ninguna a menos de 9 m de la carretera, a menos de 8 m de un pueblo, a menos de 70 m del parque de blindados ni a menos de 14 m más su radio de una posición enemiga del despliegue.
     - Las de más de 1,2 m de alto (cima a 0,3 + 0,9 × su altura) son **obstáculos** de 0,75 × su radio de lado: paran el blindado (§5.6), los proyectiles y la línea de tiro de los enemigos (§7.1), los enemigos las usan para cubrirse y se ven en el minimapa con el color de las rocas del escenario.
   - Las piezas de cada árbol se funden en una sola geometría con color por vértice.
-  - Cada árbol es un **obstáculo** con colisión.
+  - Cada árbol es un **obstáculo** con colisión. No es objetivo (no se fija, no cuenta), pero **se puede tumbar**:
+    - **Blindados:** el tuyo (con más de 2 m/s), los tanques, camiones, antiaéreos y SAM enemigos en marcha, los tanques propios del avance y los blindados de la pareja, el apoyo y el modo Mando tumban los árboles por los que pasan (cada 0,2 s, los que tocan a menos de 1,6–1,8 m de su centro; el tuyo, 3 m por delante).
+    - **Explosiones** (de potencia 0,5 o más, a menos de 12 m sobre el suelo o lo duro): tumban, quemados (más oscuros), los árboles a menos de 2 + 3 × potencia m (más su radio).
+    - Caído, queda **tendido** en el suelo (inclinado 1,45 rad, cayendo lejos de lo que lo tumbó) y deja de ser obstáculo: ni choca, ni frena, ni oculta. Los árboles caídos viajan en el relevo (T).
+  - **Cobertura dura y blanda:** lo duro (rocas, edificios, muros, barcos…) para los disparos y corta la línea de visión. Los árboles son **cobertura blanda**: no paran las balas (las que no llevan metralla los atraviesan; los proyectiles explosivos, cohetes, misiles y bombas revientan en ellos) y **ocultan** solo en grupo: un árbol suelto no corta la vista; dos o más distintos en la línea (un bosque), sí. Así se calcula la vista del enemigo (§7.1, §7.4) y la de las unidades propias del modo Mando (§8.6).
   - No hay vegetación en los pueblos, la base, la carretera ni el agua.
 - **Colisiones:**
   - Cajas alineadas `{x, z, hw, hd, h}` indexadas en una rejilla de 16 m.
@@ -461,7 +465,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Dirección de tiro:** la de la torreta. La usan las armas, el fijado, la cámara del blanco y la persecución.
 - **Choques** (se mira el punto 2,6 m por delante, o por detrás en marcha atrás):
   - Lo paran edificios, muros, cajas, rocas (§3.2) y cualquier obstáculo de más de 0,9 m que no sea vegetación, los vehículos enemigos (tanques, camiones, antiaéreos, SAM y radar), el mar y el río (salvo por el puente). Los lagos helados de la tundra se cruzan. Chocar a más de 4 m/s sacude la cámara con un golpe.
-  - Los **árboles** los derriba a su paso: frena hasta un 45 % de su velocidad máxima, con un crujido y hojas.
+  - Los **árboles** los derriba a su paso: frena hasta un 45 % de su velocidad máxima, con un crujido y hojas, y el árbol queda tendido (§3.2).
   - No sale del mapa.
 - **Postura:** el morro sube al acelerar y baja al frenar, se ladea en los giros y vibra un poco en marcha.
 - **Sin derribo en vuelo:** no hay autorrotación ni colisiones que lo destruyan; sin blindaje queda **DESTRUIDO** (cuenta como derribo, §5.4).
@@ -634,7 +638,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Rehén | 4 | Civil con las manos en alto que agita los brazos; aro verde. |
 
 - **Contra los blindados** (§4.7; las misiones son las mismas):
-  - **Tanques:** te ven a 450 m y disparan a menos de **380 m** si tienen línea de tiro libre (sin obstáculos, rocas incluidas, entre su cañón, a 2,2 m, y tu torreta, a 0,5 m sobre el punto de impacto; muestras cada 2 m, se mira cada 0,3 s): proyectil de 30 de daño a 220 m/s, dispersión 0,006, cada 4,5–6,5 s. Alertados, solo buscan cobertura más allá de ese alcance.
+  - **Tanques:** te ven a 450 m y disparan a menos de **380 m** si tienen línea de tiro libre (sin obstáculos duros, rocas incluidas, ni bosque —dos árboles o más, §3.2— entre su cañón, a 2,2 m, y tu torreta, a 0,5 m sobre el punto de impacto; muestras cada 2 m, se mira cada 0,3 s): proyectil de 30 de daño a 220 m/s, dispersión 0,006, cada 4,5–6,5 s. Alertados, solo buscan cobertura más allá de ese alcance.
   - **Soldados:** te ven a 160 m. Uno de cada tres (al azar, 35 %) lleva **lanzacohetes (RPG)**: a menos de 110 m y con línea de tiro libre (desde 1,5 m), cada 7–11 s, un cohete que sale a 70 m/s (hasta 75), corrige poco (giro 0,5), dura 3 s y hace 18 de daño.
   - **Helicópteros:** además de las ráfagas, un **misil contracarro** cada 10–14 s si estás a menos de 450 m y te ve (si estás a cubierto, lo vuelve a intentar al cabo de 1 s): sale a 40 m/s y acelera hasta 85, giro 2,2, vida 9 s, daño 30.
   - Antiaéreos y helicópteros disparan como siempre (armas ligeras: apenas les hacen daño). Las lanzaderas SAM y el radar no los ven (van pegados al suelo) y los cazas no los atacan.
@@ -671,7 +675,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Cada misil a menos de 900 m se desvía con la probabilidad de la dificultad (95 %, 85 % o 55 %).
 - **En táctil las bengalas salen solas:** una tanda con el misil a 480 m y otra a 220 m.
 - **Vuelo bajo** (cuenta la altura sobre el suelo o el obstáculo que tengas debajo):
-  - **Ocultación:** un obstáculo (edificio, árbol, barco…) más alto que la línea entre el raíl de la lanzadera (3 m sobre ella) y la aeronave le corta la vista: ni te sigue ni dispara. Se comprueba cada 0,25 s, con muestras cada 6 m, a menos de 480 m.
+  - **Ocultación:** un obstáculo duro (edificio, roca, barco…) o un bosque (dos árboles o más, §3.2) más alto que la línea entre el raíl de la lanzadera (3 m sobre ella) y la aeronave le corta la vista: ni te sigue ni dispara. Se comprueba cada 0,25 s, con muestras cada 6 m, a menos de 480 m.
   - **Ecos del suelo:** por debajo de 20 m el radar ve peor, en proporción hasta 5 m: el alcance baja hasta la mitad (240 m) y el fijado (§7.5) tarda hasta 2,5 s más. A 5 m o menos no te ve.
   - **Misiles que te persiguen** (de las lanzaderas y de los cazas): por debajo de 20 m pueden perder el blanco, con una probabilidad de hasta el 20 % por segundo pegado al suelo (en proporción entre 20 y 5 m). Se suma a las bengalas y al tonel. No afecta a los que van a por el Black Hawk.
 
@@ -986,7 +990,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Al cambiar de blanco (salvo en LIBRE) lo dice en el aviso, sin radio: «M2: ATACO SOLDADO».
   - **TAREAS POR TIPO** (a las elegidas): A-10 SAM y RADAR, Apache BLINDADOS, F-14 CAZAS y HELICÓPTEROS (todo el espacio aéreo), M1A1 y M2 INFANTERÍA y BLINDADOS.
   - Tu unidad también tiene orden: la que seguirá al dejarla (al abrir la vista de mando, si no tenía, MANTENER donde está).
-- **El enemigo también les dispara** (además de a ti), a la más cercana de las que puede, con línea de tiro libre donde se indica (las rocas y los edificios cubren, §3.2):
+- **El enemigo también les dispara** (además de a ti), a la más cercana de las que puede, con línea de tiro libre donde se indica (las rocas y los edificios cubren; los árboles, solo en grupo, §3.2):
 
 | Enemigo | Contra | Alcance | Cada | Daño |
 |---|---|---|---|---|

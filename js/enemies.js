@@ -290,21 +290,15 @@ const SAM_R = 480,
 const playerAgl = () => S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0);
 // 0 a LOW_AGL o más, 1 pegado al suelo (a 5 m)
 const lowK = () => THREE.MathUtils.clamp((LOW_AGL - playerAgl()) / (LOW_AGL - 5), 0, 1);
-// ¿hay algún obstáculo más alto que la línea entre p (a la altura h) y la aeronave? Muestras cada 6 m,
-// sin contar los primeros 8 m (la propia lanzadera) ni los últimos 4. Contra un blindado, hasta su
-// torreta (GP.hitY + 0,5 m), cada 2 m (para no saltarse las rocas) y sin contar los primeros 3 m
+// ¿ve desde p (a la altura h) la aeronave? La corta un obstáculo duro más alto que la línea o un bosque
+// (dos árboles o más; uno suelto no oculta: sightBlocked, flight.js). Muestras cada 6 m, sin contar los
+// primeros 8 m (la propia lanzadera) ni los últimos 4. Contra un blindado, hasta su torreta
+// (GP.hitY + 0,5 m), cada 2 m (para no saltarse las rocas) y sin contar los primeros 3 m
 function lineOfSight(p, h) {
-  const dx = S.pos.x - p.x,
-    dz = S.pos.z - p.z,
-    d = Math.hypot(dx, dz),
-    ty = S.pos.y + (GROUND ? GP.hitY + 0.5 : 0),
-    st = GROUND ? 2 : 6;
-  for (let s = GROUND ? 3 : 8; s < d - (GROUND ? 3 : 4); s += st) {
-    const k = s / d,
-      top = obstacleAt(p.x + dx * k, p.z + dz * k, 0)?.h ?? 0;
-    if (top > h + (ty - h) * k) return false;
-  }
-  return true;
+  const ty = S.pos.y + (GROUND ? GP.hitY + 0.5 : 0);
+  return GROUND
+    ? !sightBlocked(p.x, p.z, h, S.pos.x, S.pos.z, ty, 2, 3, 3)
+    : !sightBlocked(p.x, p.z, h, S.pos.x, S.pos.z, ty, 6, 8, 4);
 }
 
 // ---- Misiles SAM y bengalas ----
@@ -734,7 +728,7 @@ function enemiesStep(dt) {
       hitPlayer(b.dmg, p);
       if (b.shell) explode(p, 0.6, false);
       b.life = 0;
-    } else if (p.y <= groundHeightAt(p.x, p.z, 0)) {
+    } else if (p.y <= (b.shell ? groundHeightAt(p.x, p.z, 0) : hardHeightAt(p.x, p.z))) {
       if (b.shell) explode(p, 0.7, false);
       else emit(smoke, p, _v.set(rv(1), 1.5, rv(1)), 0.5, 0.4, 1.4, 0.4, [0.78, 0.68, 0.5]);
       b.life = 0;

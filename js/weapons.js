@@ -193,7 +193,7 @@ function predictGun(out) {
   for (let t = 0; t < BULLET_LIFE; t += SIM_DT) {
     v.y -= BULLET_DROP * SIM_DT;
     p.addScaledVector(v, SIM_DT);
-    const gh = groundHeightAt(p.x, p.z, 0);
+    const gh = GUN.splash ? groundHeightAt(p.x, p.z, 0) : hardHeightAt(p.x, p.z);
     if (p.y <= gh) return out.set(p.x, gh, p.z);
   }
   return null;
@@ -540,6 +540,9 @@ function fireRocket() {
 
 function explode(p, power, doDamage = true) {
   if (doDamage) checkCollateral(p); // nuestras armas: ¿dentro de un pueblo?
+  // → requirements.md §3.2 Escenarios
+  // cerca del suelo (o en las copas), tumba quemados los árboles de alrededor (terrain.js)
+  if (power >= 0.5 && p.y - hardHeightAt(p.x, p.z) < 12) fellTreesAt(p.x, p.z, 2 + 3 * power, true);
   const n = Math.round(30 * power);
   for (let i = 0; i < n; i++) {
     randomDir(_v).multiplyScalar((4 + Math.random() * 8) * power);
@@ -707,7 +710,8 @@ function weaponsStep(dt) {
     p.addScaledVector(b.vel, dt);
     b.m.lookAt(p.x + b.vel.x, p.y + b.vel.y, p.z + b.vel.z);
     const t = hitTarget(p, B.hitR);
-    const gh = groundHeightAt(p.x, p.z, 0);
+    // las balas atraviesan el follaje; las explosivas (con metralla) revientan en él
+    const gh = B.splash ? groundHeightAt(p.x, p.z, 0) : hardHeightAt(p.x, p.z);
     if (t || p.y <= gh) {
       if (t) {
         trainHit(b);

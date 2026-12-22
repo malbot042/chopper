@@ -35,6 +35,7 @@ renderer.setAnimationLoop(() => {
   checkMission(dt);
   freeStep(dt);
   wavesStep(dt);
+  treesStep(dt); // los blindados tumban los árboles a su paso (terrain.js)
   autoQualityStep(dt);
   acc += dt;
   while (acc >= STEP) {

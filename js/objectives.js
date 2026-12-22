@@ -785,6 +785,8 @@ function handOver() {
     air: { i: waves.i, down: airDown, alive: targets.filter(t => t.fighter && t.alive).map(t => t.kind) },
     // desembarco: lanchas y tropas propias (landing.js)
     allies: LANDING ? alliesState() : null,
+    // árboles caídos (terrain.js): índice, rumbo de la caída y si están quemados
+    trees: fallenTrees,
     // entrenamiento de mando (freeflight.js): la lección o la oleada en curso
     ctrI: MISSION.cmdTrain ? ctr.i : null,
   };
@@ -846,6 +848,7 @@ function handOver() {
     }
     ({ missionTime, kills, rescued, losses } = st);
     if (st.ctrI != null) ctr.i = st.ctrI;
+    for (const [i, yaw, burnt] of st.trees ?? []) if (trees[i]) fellTree(trees[i], yaw, !!burnt);
     dmgTaken = st.dmgTaken ?? 0;
     collateral = st.collateral ?? 0;
     handedOver = true;

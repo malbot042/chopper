@@ -74,7 +74,7 @@ let zoomIdx = 1,
   zoom = ZOOMS[zoomIdx]; // empieza lejos; Z o la rueda del ratón lo cambian
 
 // obstáculo más alto bajo un punto (o null): sus campos h (altura) y tree (vegetación)
-function obstacleAt(x, z, radius = 2.5) {
+function obstacleAt(x, z, radius = 2.5, noTrees = false) {
   if (gridN !== obstacles.length) {
     // reindexar si hay obstáculos nuevos
     grid.clear();
@@ -94,13 +94,43 @@ function obstacleAt(x, z, radius = 2.5) {
       const a = grid.get(cellKey(i, j));
       if (a)
         for (const o of a)
-          if (o.h > (best?.h ?? 0) && Math.abs(x - o.x) < o.hw + radius && Math.abs(z - o.z) < o.hd + radius) best = o;
+          if (
+            o.h > (best?.h ?? 0) &&
+            !(noTrees && o.tree) &&
+            Math.abs(x - o.x) < o.hw + radius &&
+            Math.abs(z - o.z) < o.hd + radius
+          )
+            best = o;
     }
   return best;
 }
 // altura del obstáculo más alto bajo un punto (0 si no hay)
 function groundHeightAt(x, z, radius = 2.5) {
   return obstacleAt(x, z, radius)?.h ?? 0;
+}
+// → requirements.md §3.2 Escenarios
+// lo mismo sin contar los árboles: las balas atraviesan el follaje (solo las paran el suelo, las rocas,
+// los edificios y demás cobertura dura)
+function hardHeightAt(x, z) {
+  return obstacleAt(x, z, 0, true)?.h ?? 0;
+}
+// cobertura blanda: ¿la línea de (ax, az) a (bx, bz), que va de la altura ha a la hb, la corta algo? Lo
+// duro (rocas, edificios, barcos…) la corta siempre; los árboles solo ocultan: un árbol suelto no basta,
+// dos o más distintos (un bosque) sí. Muestras cada st m, sin contar los primeros s0 ni los últimos s1
+function sightBlocked(ax, az, ha, bx, bz, hb, st = 4, s0 = 3, s1 = 3) {
+  const dx = bx - ax,
+    dz = bz - az,
+    d = Math.hypot(dx, dz);
+  let tree = null;
+  for (let s = s0; s < d - s1; s += st) {
+    const k = s / d,
+      o = obstacleAt(ax + dx * k, az + dz * k, 0);
+    if (!o || o.h <= ha + (hb - ha) * k) continue;
+    if (!o.tree) return true;
+    if (tree && tree !== o) return true; // un segundo árbol: espeso
+    tree = o;
+  }
+  return false;
 }
 // choque contra un árbol, un edificio o cualquier obstáculo: la aeronave queda destruida
 function collide() {
