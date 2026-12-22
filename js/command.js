@@ -130,7 +130,7 @@ function cmdPick(u, cx, cz, r, list = targets) {
     if (!cmdCan(u, t)) continue;
     const d = dc(t);
     if (d > r && !(u.wp.air && t.fighter && r > 2000)) continue;
-    const s = d * (1 + 0.35 * cmdRank(u, t)) * (squad.some(o => o !== u && o.tgt === t) ? 1.6 : 1);
+    const s = d * (1 + 0.35 * cmdRank(u, t)) * (claimed(t, u) ? 1.6 : 1);
     if (s < bs) ((bs = s), (best = t));
   }
   return best;

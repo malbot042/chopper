@@ -1044,6 +1044,18 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - **Órdenes** (botones): ATACAR, ESCOLTAR, CUBRIR, ZONA e IR fijan qué hace el siguiente clic (resaltados; con ATACAR, si no hay un enemigo debajo: «TOCA UN ENEMIGO PARA ATACARLO»); MANTENER (donde está; no a las de la base), LIBRE, TAREAS POR TIPO y BASE se dan al momento a las elegidas; CENTRAR; TOMAR EL MANDO. Sin ninguna elegida, solo CENTRAR.
   - En la barra de arriba, qué hacer ahora o lo que se acaba de ordenar («2 M1A1, M2·3, APACHE·1: ATACAR BASE SAM»), con un pitido (grave si ninguna puede).
 
+
+### 8.7 Coordinación del bando propio
+
+> Código: `js/landing.js` (`cover`), `js/support.js` (`own`)
+
+- **Blancos repartidos:** el apoyo (§8.5) y la pareja no eligen un blanco que ya lleve otra de ellas o una unidad del modo Mando (salvo el objetivo preferente, al que van todas las que pueden); las del modo Mando lo cuentan como un 60 % más lejos (§8.6).
+- **Prioridad común** del apoyo: al elegir, cada blanco cuenta como si estuviera más cerca (factores que se multiplican): ×0,3 si tiene una petición de apoyo; ×0,5 si está a menos de 300 m del centro de las tropas propias o, si no, ×0,7 si está alertado y a menos de 600 m de ti; ×0,85 si es de un tipo del objetivo de la fase en curso (se mira cada 2 s).
+- **Peticiones de apoyo** (en las misiones, mirado cada segundo):
+  - Si te han dado desde la última vez (el blindaje ha bajado), el enemigo alertado y armado más cercano a menos de 700 m de ti queda marcado: «LO QUE TE DISPARA». Si no, con las tropas bajo fuego, el de tierra más cercano a menos de 500 m de su centro: «LO QUE DISPARA A LAS TROPAS».
+  - La marca dura 20 s (o hasta que cae). La primera aeronave del apoyo que puede atacarlo (y está en su zona) y que no ve que otra ya vaya, va a por él antes que a por nada salvo el objetivo preferente; la pareja que te acompaña también, si está a menos del doble de su alcance de ti. Lo dice por radio: «APOYO A-10: VOY A POR LO QUE TE DISPARA» («PAREJA: …»), como mucho uno cada 12 s.
+- **Las tropas bajo fuego avanzan por turnos:** en el avance, mientras están bajo fuego (2 s desde el último impacto), cada 6 s la mitad de los carriles se para a cubrir (disparando a lo que tengan a tiro) y la otra avanza; luego al revés.
+
 ---
 
 ## 9. Misiones

@@ -79,22 +79,93 @@ const supNear = (u, t, zones, k = 1) => !u.air || !!t.fighter || zones.some(p =>
 // puesto en su lista: los cazas, todos igual
 const supRank = (u, t) => (t.fighter ? 0 : SUP_KINDS[u.type].indexOf(t.kind));
 function supportTarget(u, zones) {
-  // tu objetivo preferente, esté donde esté; si no, sigue con el que tenga hasta destruirlo
+  // tu objetivo preferente, esté donde esté; si no, la petición de apoyo (si nadie va ya); si no, sigue
+  // con el que tenga hasta destruirlo
   const pref = prefUnits().filter(t => supCan(u, t));
   if (pref.length)
     return pref.includes(u.tgt) ? u.tgt : pref.reduce((a, b) => (distTo(b, u.pos) < distTo(a, u.pos) ? b : a));
+  const call = ownCall(u, t => supCan(u, t) && supNear(u, t, zones, 1.4));
+  if (call) return call;
   if (u.tgt && supCan(u, u.tgt) && supNear(u, u.tgt, zones, 1.4)) return u.tgt;
-  // el más cercano a ella según lo que mejor se le da; antes, lo que amenaza a las tropas, y no el de otra
-  const troops = troopsCenter();
+  // el más cercano a ella según lo que mejor se le da y la prioridad común, y no el de otra
   let best = null,
     bs = Infinity;
   for (const t of targets) {
-    if (!supCan(u, t) || !supNear(u, t, zones) || supports.some(o => o !== u && o.on && o.tgt === t)) continue;
-    const score =
-      distTo(t, u.pos) * (1 + 0.35 * supRank(u, t)) * (!u.air && troops && distTo(t, troops) < SUP_TROOPS ? 0.5 : 1);
+    if (!supCan(u, t) || !supNear(u, t, zones) || claimed(t, u)) continue;
+    const score = distTo(t, u.pos) * (1 + 0.35 * supRank(u, t)) * ownPriority(t);
     if (score < bs) ((bs = score), (best = t));
   }
   return best;
+}
+
+// ================================================================ COORDINACIÓN DEL BANDO PROPIO
+// → requirements.md §8.7 Coordinación del bando propio
+// El apoyo, la pareja y las unidades del modo Mando comparten:
+//  · Blancos repartidos (claimed): ninguna elige el blanco que ya lleva otra (salvo lo preferente).
+//  · Una prioridad común (ownPriority): primero lo que tiene una petición de apoyo, luego lo que amenaza a
+//    las tropas, luego lo que te tiene localizado cerca de ti, y algo antes lo del objetivo de la fase.
+//  · Peticiones de apoyo (ownCallStep): si te dan o las tropas están bajo fuego, el enemigo que dispara
+//    (el más cercano, alertado y armado) queda marcado y la aeronave libre más cercana que puede atacarlo va
+//    a por él, con un aviso por radio.
+const own = { call: null, lastArmor: null, t: 0, msgCd: 0, kinds: [], kindsT: 0 };
+// ¿va otra de las nuestras ya a por t?
+const claimed = (t, u) => [wing, ...supports, ...(CMD ? squad : [])].some(o => o && o !== u && o.on && o.tgt === t);
+// los tipos del objetivo de la fase en curso (se miran cada 2 s)
+function phaseKinds() {
+  if (!MISSION?.phases) return own.kinds;
+  if (missionTime >= own.kindsT) {
+    own.kindsT = missionTime + 2;
+    const n = phaseNow() + 1;
+    own.kinds = objectivesOf(MISSION)
+      .filter(o => o.primary && o.phase === n)
+      .flatMap(o => o.kinds ?? []);
+  }
+  return own.kinds;
+}
+// factor de distancia de la prioridad común (menos: antes)
+function ownPriority(t) {
+  let k = 1;
+  if (own.call?.t === t) k *= 0.3;
+  const tc = troopsCenter();
+  if (tc && distTo(t, tc) < SUP_TROOPS) k *= 0.5;
+  else if (!S.dead && !S.away && t.alert > 0 && distTo(t, S.pos) < 600) k *= 0.7;
+  if (phaseKinds().includes(t.kind)) k *= 0.85;
+  return k;
+}
+// la petición de apoyo para u, si puede (can) y nadie de las nuestras va ya a por ella; con aviso
+function ownCall(u, can) {
+  const t = own.call?.t;
+  if (!t?.alive || !can(t) || (claimed(t, u) && u.tgt !== t)) return null;
+  if (u.tgt !== t && own.msgCd <= 0) {
+    own.msgCd = 12;
+    flashMsg(`${u === wing ? 'PAREJA' : `APOYO ${AC_SHORT[u.type]}`}: VOY A POR ${own.call.why}`, SUP_COL, 2.5);
+  }
+  return t;
+}
+// cada segundo: ¿te han dado o están las tropas bajo fuego? → el que dispara, marcado 20 s
+function ownCallStep(dt) {
+  own.msgCd -= dt;
+  if ((own.t -= dt) > 0) return;
+  own.t = 1;
+  if (own.call && (!own.call.t.alive || missionTime > own.call.until)) own.call = null;
+  const shooter = (p, r, ground) => {
+    let best = null,
+      bd = r;
+    for (const t of targets) {
+      if (!t.alive || !(t.alert > 0) || !ARMED.has(t.kind) || (ground && t.air)) continue;
+      const d = distTo(t, p);
+      if (d < bd) ((bd = d), (best = t));
+    }
+    return best;
+  };
+  const hit = own.lastArmor != null && S.armor < own.lastArmor - 0.5 && !S.dead && !S.away;
+  own.lastArmor = S.dead ? null : S.armor;
+  let t = null,
+    why = '';
+  if (hit) ((t = shooter(S.pos, 700, false)), (why = 'LO QUE TE DISPARA'));
+  const tc = !t && allies.fireT > 0 && troopsCenter();
+  if (tc) ((t = shooter(tc, 500, true)), (why = 'LO QUE DISPARA A LAS TROPAS'));
+  if (t && own.call?.t !== t) own.call = { t, why, until: missionTime + 20 };
 }
 
 // un modelo libre (los que vuelven a la base los lleva ferries), o uno nuevo
@@ -164,6 +235,7 @@ function supportReturn(u) {
 }
 
 function supportStep(dt) {
+  if (MISSION && !MISSION.free && !missionDone) ownCallStep(dt);
   for (const u of supports) supportUnitStep(u, dt);
 }
 function supportUnitStep(u, dt) {

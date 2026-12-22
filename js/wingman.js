@@ -207,7 +207,15 @@ function wingStep(dt) {
       const r = MISSION.training ? WPA.range * 0.5 : WPA.range;
       const keep =
         prev?.alive && Math.hypot(prev.group.position.x - S.pos.x, prev.group.position.z - S.pos.z) < r * 1.3;
-      wing.tgt = keep ? prev : S.dead ? null : wingNearest(S.pos.x, S.pos.z, r);
+      // con una petición de apoyo a menos del doble de su alcance de ti, va a por ella (support.js)
+      const call =
+        !S.dead && !MISSION.training
+          ? ownCall(
+              wing,
+              t => wingCan(t) && Math.hypot(t.group.position.x - S.pos.x, t.group.position.z - S.pos.z) < r * 2,
+            )
+          : null;
+      wing.tgt = call ?? (keep ? prev : S.dead ? null : wingNearest(S.pos.x, S.pos.z, r));
     }
     if (wing.tgt && !wingCan(wing.tgt)) wing.tgt = null;
     if (wing.tgt !== prev && wing.tgt) {

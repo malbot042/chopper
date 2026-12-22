@@ -496,7 +496,11 @@ function unitStep(u, dt, goal) {
     const dx = gx - u.pos.x,
       dz = gz - u.pos.z,
       d = Math.hypot(dx, dz);
-    if (d > 3) {
+    // → requirements.md §8.7 Coordinación del bando propio
+    // bajo fuego, en el avance, por turnos de 6 s: los carriles pares avanzan mientras los impares se paran
+    // a cubrirlos, y al revés
+    const cover = goal && allies.fireT > 0 && (Math.floor(missionTime / 6) + u.lane) % 2 === 1;
+    if (d > 3 && !cover) {
       // rodea edificios y no se mete en el agua (los árboles los atraviesa)
       const base = Math.atan2(-dx, -dz);
       for (const k of BLOCKED) {

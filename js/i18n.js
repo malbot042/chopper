@@ -745,6 +745,10 @@ const EN = {
 const EN_UP = Object.fromEntries(Object.entries(EN).map(([k, v]) => [k.toUpperCase(), v.toUpperCase()]));
 const DIR_EN = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SO: 'SW', O: 'W', NO: 'NW' };
 const EN_PATTERNS = [
+  [/^PAREJA: VOY A POR LO QUE TE DISPARA$/, "WINGMAN: GOING FOR WHAT'S SHOOTING YOU"],
+  [/^PAREJA: VOY A POR LO QUE DISPARA A LAS TROPAS$/, "WINGMAN: GOING FOR WHAT'S SHOOTING THE TROOPS"],
+  [/^APOYO (\S+): VOY A POR LO QUE TE DISPARA$/, "$1 SUPPORT: GOING FOR WHAT'S SHOOTING YOU"],
+  [/^APOYO (\S+): VOY A POR LO QUE DISPARA A LAS TROPAS$/, "$1 SUPPORT: GOING FOR WHAT'S SHOOTING THE TROOPS"],
   [/^LECCIÓN (\d+)$/, 'LESSON $1'],
   [/^OLEADA (\d+)$/, 'WAVE $1'],
   [/^ROMPE O TONEL \((.+)\)$/, 'BREAK OR ROLL ($1)'],
