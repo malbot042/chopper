@@ -23,8 +23,8 @@ renderer.setAnimationLoop(() => {
       camera.position.set(BASE.x + Math.cos(titleT * 0.07) * 75, BASE_Y + 34, BASE.z + Math.sin(titleT * 0.07) * 75);
       camera.lookAt(BASE.x, BASE_Y + 2, BASE.z);
       if (titleFrame++ % 2) return; // el fondo del menú, a 30 fps
-    } else if (cmdOpen && !menuMode)
-      updateCamera(dt); // vista de mando en pausa: la cámara se sigue moviendo (command.js)
+    } else if ((cmdOpen || mapOpen) && !menuMode)
+      updateCamera(dt); // vista de mando o ventana del mapa: la cámara se sigue moviendo (command.js)
     else if (!needsRender) return; // en pausa la imagen no cambia: no se redibuja
     needsRender = false;
     renderer.render(scene, camera);

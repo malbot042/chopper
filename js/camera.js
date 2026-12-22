@@ -43,13 +43,13 @@ function updateCamera(dt) {
   // (vista del tirador de los blindados: el campo se divide por el aumento, armor.js)
   const fov =
     (touch ? (innerHeight > innerWidth ? TOUCH_FOV_PORTRAIT : TOUCH_FOV) : 50) /
-    (GROUND && gunner.on ? GUNNER_MAGS[gunner.mag] : 1);
+    (GROUND && gunner.on && !mapOpen ? GUNNER_MAGS[gunner.mag] : 1);
   if (camera.fov !== fov) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
-  if (cmdOpen) return cmdCamera(dt); // vista de mando: cámara libre sobre el campo (command.js)
+  if (cmdOpen || mapOpen) return cmdCamera(dt); // vista de mando o ventana del mapa: cámara libre sobre el campo (command.js)
   if (GROUND && gunner.on) return gunnerCamera();
   // (blindados: la persecución sigue a la torreta, no al casco)
   camYaw +=

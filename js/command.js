@@ -178,10 +178,17 @@ function cmdThink(u) {
   } else if (o.k === 'atacar') {
     const list = siteUnits(o.site);
     if (!list.some(t => cmdCan(u, t))) {
-      // destruido (o ya no le queda nada que pueda atacar): se queda defendiendo la zona
-      const p = { x: o.x, z: o.z };
-      cmdOrder(u, { k: 'zona', x: p.x, z: p.z });
-      if (msgT <= 0) flashMsg(`${u.name}: OBJETIVO CUMPLIDO · DEFIENDO LA ZONA`, CMD_COL, 2.5);
+      // destruido (o ya no le queda nada que pueda atacar): lo que se le dijo al enviarla desde la
+      // ventana del mapa (after: esperar órdenes allí o volver a la base) o, si no, defender la zona
+      if (o.after === 'base') {
+        cmdOrder(u, { k: 'base' });
+        if (msgT <= 0) flashMsg(`${u.name}: OBJETIVO CUMPLIDO · VUELVO A LA BASE`, CMD_COL, 2.5);
+        return;
+      }
+      if (o.after === 'wait') cmdOrder(u, { k: 'ir', x: u.pos.x, z: u.pos.z, wait: true });
+      else cmdOrder(u, { k: 'zona', x: o.x, z: o.z });
+      if (msgT <= 0)
+        flashMsg(`${u.name}: OBJETIVO CUMPLIDO · ${o.after ? 'ESPERO ÓRDENES' : 'DEFIENDO LA ZONA'}`, CMD_COL, 2.5);
       return cmdThink(u);
     }
     const sc = siteCenterOf(o.site);
@@ -629,7 +636,7 @@ function cmdOrderTxt(u) {
     case 'zona':
       return tr(u.wp.air ? 'PATRULLA AÉREA' : 'DEFIENDE LA ZONA');
     case 'ir':
-      return tr('MANTIENE POSICIÓN');
+      return tr(o.wait ? 'ESPERA ÓRDENES' : 'MANTIENE POSICIÓN');
     case 'base':
       return tr('A LA BASE');
     default:
@@ -689,7 +696,6 @@ function updateCmdMarks() {
 const cmdWin = document.getElementById('cmdWin'),
   cwCanvas = cmdWin.querySelector('canvas.mmap'), // el minimapa
   cwView = cmdWin.querySelector('canvas.cw-view'), // la capa sobre la vista 3D
-  cwG = cwView.getContext('2d'),
   cwUnits = cmdWin.querySelector('.cw-units'),
   cwSel = cmdWin.querySelector('.cw-sel'),
   cwHint = cmdWin.querySelector('.cw-hint');
@@ -700,7 +706,18 @@ const CMD_DIST = [45, 1700],
   CMD_PITCH = 0.95; // inclinación (rad sobre la horizontal)
 const cmdCam = { x: 0, z: 0, dist: 420, yaw: 0, tx: 0, tz: 0, tdist: 420 };
 const cwKeys = new Set(); // teclas mantenidas (desplazar y girar la cámara)
-addEventListener('keydown', e => cmdOpen && !menuMode && cwKeys.add(e.code));
+// la vista 3D del campo (cámara, capa de marcas, minimapa y gestos) la comparten la vista de mando y la
+// ventana del mapa (mapwin.js): en esta, solo para mirar y marcar el objetivo preferente
+// → requirements.md §13.4 Otros elementos
+const view3d = () => cmdOpen || mapOpen;
+// la cámara empieza en p, a la distancia de siempre; la niebla se aparta (cmdFogBack la devuelve)
+function cmdCamStart(p) {
+  Object.assign(cmdCam, { x: p.x, z: p.z, tx: p.x, tz: p.z, yaw: 0 });
+  cmdCam.dist = cmdCam.tdist = 420;
+  cw.fog = scene.fog ? { f: scene.fog, near: scene.fog.near, far: scene.fog.far } : null;
+  cwKeys.clear();
+}
+addEventListener('keydown', e => view3d() && !menuMode && cwKeys.add(e.code));
 addEventListener('keyup', e => cwKeys.delete(e.code));
 addEventListener('blur', () => cwKeys.clear());
 
@@ -781,10 +798,7 @@ function openCmd() {
   document.body.classList.add('cmd-open');
   // la cámara empieza sobre tu unidad (en la base, algo al norte: hacia el frente)
   const p = cmdWhere(cmdById(cmdMine)) ?? { x: BASE.x, z: BASE.z - 220 };
-  Object.assign(cmdCam, { x: p.x, z: p.z, tx: p.x, tz: p.z, yaw: 0 });
-  cmdCam.dist = cmdCam.tdist = 420;
-  cw.fog = scene.fog ? { f: scene.fog, near: scene.fog.near, far: scene.fog.far } : null;
-  cwKeys.clear();
+  cmdCamStart(p);
   if (!squad.some(u => u.state === 'out' || u.state === 'rtb'))
     cw.msg = tr('TU FUERZA ESTÁ EN LA BASE: ELIGE UNIDADES Y DALES UNA ORDEN PARA DESPLEGARLAS');
   drawCmdWin(true);
@@ -918,11 +932,11 @@ function cmdTask(cat) {
 const objName = grp => tr(GROUP_INFO[grp] ?? 'OBJETIVO').toUpperCase();
 const cmdCanSite = (u, site) => siteUnits(site).some(t => cmdCan(u, t));
 // la orden ATACAR a las elegidas (las que no pueden atacar nada de él: NO PUEDE)
-function cmdAttack(site, grp) {
+function cmdAttack(site, grp, after) {
   const c = siteCenterOf(site);
   if (!c) return;
   cmdGive(
-    u => (cmdCanSite(u, site) ? { k: 'atacar', site, grp, x: c.x, z: c.z } : null),
+    u => (cmdCanSite(u, site) ? { k: 'atacar', site, grp, x: c.x, z: c.z, after } : null),
     `${tr('ATACAR')} ${objName(grp)}`,
   );
 }
@@ -972,12 +986,12 @@ function cmdObjAdd(type, d) {
   beep(d > 0 ? 1100 : 800, 0.03, 'square', 0.025);
   drawCmdWin(true);
 }
-// ENVIAR: las elegidas, al objetivo elegido
-function cmdObjSend() {
+// ENVIAR: las elegidas, al objetivo elegido (after: al acabar, desde la ventana del mapa)
+function cmdObjSend(after) {
   const o = cmdObjOk();
   if (!o) return;
   cw.obj = null;
-  cmdAttack(o.site, o.grp);
+  cmdAttack(o.site, o.grp, after);
 }
 const cmdNear = (list, x, y, r) => {
   let best = null,
@@ -1034,22 +1048,27 @@ function cmdWhere(u) {
   if (u.state === 'out' || u.state === 'rtb') return u.pos;
   return null;
 }
-const cwK = () => cwCanvas.width / (2 * HALF);
+const cwK = (cv = cwCanvas) => cv.width / (2 * HALF);
 const unitCol = u => (u.id === cmdMine ? '#ffd76a' : u.state === 'rtb' ? 'rgba(127,216,255,.5)' : CMD_COL);
 // el minimapa, con tus unidades, las aeronaves enemigas y lo que abarca la vista; cards: rehacer
 // también la consola (no a cada fotograma: se perderían toques)
 function drawCmdWin(cards = false) {
   if (!cmdOpen) return;
-  const r = cwCanvas.getBoundingClientRect(),
+  drawCmdMini(cwCanvas);
+  if (cards) drawCmdCards();
+}
+// el minimapa en el lienzo cv (el de la consola o el de la ventana del mapa), a su tamaño en pantalla
+function drawCmdMini(cv) {
+  const r = cv.getBoundingClientRect(),
     sz = Math.round(Math.min(r.width, r.height) * Math.min(devicePixelRatio, 1.5));
-  if (sz > 0 && cwCanvas.width !== sz) cwCanvas.width = cwCanvas.height = sz;
+  if (sz > 0 && cv.width !== sz) cv.width = cv.height = sz;
   if (sz > 0) {
-    drawMissionMap(cwCanvas, MISSION, AIRCRAFT, true);
-    const g = cwCanvas.getContext('2d'),
-      k = cwK(),
+    drawMissionMap(cv, MISSION, AIRCRAFT, true);
+    const g = cv.getContext('2d'),
+      k = cwK(cv),
       px = x => (x + HALF) * k,
       pz = z => (z + HALF) * k,
-      big = Math.max(1, cwCanvas.width / 500);
+      big = Math.max(1, cv.width / 500);
     // aeronaves enemigas en vuelo, en rojo
     g.fillStyle = '#ff5a4a';
     for (const t of targets) {
@@ -1094,7 +1113,6 @@ function drawCmdWin(cards = false) {
       g.stroke();
     }
   }
-  if (cards) drawCmdCards();
 }
 // la consola: la fuerza, lo elegido y los botones
 function drawCmdCards() {
@@ -1231,22 +1249,26 @@ cwSel.addEventListener('pointerdown', e => {
   }
 });
 // minimapa: tocar o arrastrar lleva la cámara allí
-function cwMini(e) {
-  const r = cwCanvas.getBoundingClientRect(),
-    k = cwK(),
-    x = ((e.clientX - r.left) * cwCanvas.width) / r.width / k - HALF,
-    z = ((e.clientY - r.top) * cwCanvas.height) / r.height / k - HALF;
+// tocar o arrastrar en el minimapa lleva la vista allí
+function cwMini(e, cv) {
+  const r = cv.getBoundingClientRect(),
+    k = cwK(cv),
+    x = ((e.clientX - r.left) * cv.width) / r.width / k - HALF,
+    z = ((e.clientY - r.top) * cv.height) / r.height / k - HALF;
   cmdCam.tx = cmdCam.x = THREE.MathUtils.clamp(x, -HALF, HALF);
   cmdCam.tz = cmdCam.z = THREE.MathUtils.clamp(z, -HALF, HALF);
-  drawCmdWin();
+  drawCmdMini(cv);
 }
-cwCanvas.addEventListener('pointerdown', e => {
-  cwCanvas.setPointerCapture(e.pointerId);
-  cw.mini = true;
-  cwMini(e);
-});
-cwCanvas.addEventListener('pointermove', e => cw.mini && cwMini(e));
-cwCanvas.addEventListener('pointerup', () => (cw.mini = false));
+function cwMiniBind(cv) {
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    cw.mini = true;
+    cwMini(e, cv);
+  });
+  cv.addEventListener('pointermove', e => cw.mini && cwMini(e, cv));
+  cv.addEventListener('pointerup', () => (cw.mini = false));
+}
+cwMiniBind(cwCanvas);
 
 // ---- la vista 3D ----
 const _cmdV = new THREE.Vector3(),
@@ -1302,9 +1324,19 @@ function cmdCamera(dt) {
   camera.position.set(c.x - fx * back, gy + h, c.z - fz * back);
   camera.position.y = Math.max(camera.position.y, groundHeightAt(camera.position.x, camera.position.z, 0) + 15);
   camera.lookAt(c.x, gy, c.z);
-  // la consola tapa la parte de abajo: el centro de la imagen sube a lo que queda a la vista
-  const bar = Math.min(cwBarH(), innerHeight * 0.6);
-  camera.setViewOffset(innerWidth, innerHeight, 0, bar / 2, innerWidth, innerHeight);
+  // la consola (o, en la ventana del mapa, la ficha) tapa parte de la pantalla: el centro de la imagen
+  // va al centro de lo que queda a la vista
+  const vis = mapOpen
+    ? mwArea.getBoundingClientRect()
+    : { left: 0, top: 0, width: innerWidth, height: innerHeight - Math.min(cwBarH(), innerHeight * 0.6) };
+  camera.setViewOffset(
+    innerWidth,
+    innerHeight,
+    innerWidth / 2 - (vis.left + vis.width / 2),
+    innerHeight / 2 - (vis.top + vis.height / 2),
+    innerWidth,
+    innerHeight,
+  );
   const far = Math.round(c.dist * 4 + 800);
   camera.far = far;
   camera.updateProjectionMatrix();
@@ -1352,17 +1384,56 @@ function cmdCenter3d() {
   drawCmdWin(true);
 }
 const foeAir = t => t.fighter || t.kind === 'helicóptero';
+// un rótulo con borde oscuro
+function cwLabel(g, txt, x, y, col) {
+  g.lineWidth = 3.5;
+  g.strokeStyle = 'rgba(0,0,0,.85)';
+  g.strokeText(txt, x, y);
+  g.fillStyle = col;
+  g.fillText(txt, x, y);
+}
+// las marcas propias de la ventana del mapa: tu aeronave, en amarillo, y el objetivo preferente, con un
+// aro azul en cada unidad suya y su nombre
+function drawMapMarks(g) {
+  if (!S.dead && !squad.some(u => u.state === 'you')) {
+    const gy = groundHeightAt(S.pos.x, S.pos.z, 0),
+      top = cwScreen(S.pos.x, Math.max(S.pos.y, gy) + 2, S.pos.z),
+      R = Math.max(9, Math.min(22, 2600 / cmdCam.dist));
+    if (top) {
+      g.beginPath();
+      g.ellipse(top.x, top.y, R, R * 0.6, 0, 0, 7);
+      g.strokeStyle = '#ffd76a';
+      g.lineWidth = 2.5;
+      g.stroke();
+      cwLabel(g, AC_SHORT[AIRCRAFT], top.x, top.y - R * 0.6 - 8, '#ffd76a');
+    }
+  }
+  const pu = prefUnits();
+  if (!pu.length) return;
+  g.strokeStyle = PREF_COL;
+  g.lineWidth = 2;
+  for (const f of cw.foes)
+    if (f.t.site === prefSite) {
+      g.beginPath();
+      g.arc(f.x, f.y, 9, 0, 7);
+      g.stroke();
+    }
+  const c = siteCenterOf(prefSite),
+    cs = c && cwScreen(c.x, groundHeightAt(c.x, c.z, 0) + 1, c.z);
+  if (cs) cwLabel(g, `◆ ${objName(pu[0].grp)}`, cs.x, cs.y - 22, PREF_COL);
+}
 // la capa sobre la vista 3D, a cada fotograma (loop.js): marcas, órdenes, recuadro y rótulos
 function drawCmdView() {
-  if (!cmdOpen) return;
+  if (!view3d()) return;
   const dpr = Math.min(devicePixelRatio || 1, 1.5),
     W = innerWidth,
-    H = innerHeight;
-  if (cwView.width !== Math.round(W * dpr) || cwView.height !== Math.round(H * dpr)) {
-    cwView.width = Math.round(W * dpr);
-    cwView.height = Math.round(H * dpr);
+    H = innerHeight,
+    cv = cmdOpen ? cwView : mwView;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
   }
-  const g = cwG;
+  const g = cv.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, W, H);
   g.font = 'bold 12px ui-monospace, monospace';
@@ -1518,6 +1589,8 @@ function drawCmdView() {
       g.fillText(u.name, top.x, ty - 5);
     }
   }
+  // en la ventana del mapa: tu aeronave (si no va con la fuerza del modo Mando) y el objetivo preferente
+  if (!cmdOpen) drawMapMarks(g);
   // el enemigo bajo el ratón: su complejo y su tipo
   if (hover) {
     const txt = `${tr(GROUP_INFO[hover.t.grp] ?? 'OBJETIVO').toUpperCase()} · ${tr(hover.t.kind).toUpperCase()}`;
@@ -1546,7 +1619,7 @@ function drawCmdView() {
     g.strokeRect(x, y, w, h);
   }
   // en el entrenamiento de mando, la lección en curso (freeflight.js)
-  if (MISSION.cmdTrain) {
+  if (MISSION.cmdTrain && cmdOpen) {
     const txt = trMsg(cmdTrainText());
     g.font = `bold ${W < 760 ? 11 : 14}px ui-monospace, monospace`;
     g.lineWidth = 4;
@@ -1556,7 +1629,7 @@ function drawCmdView() {
     g.fillText(txt, W / 2, 66, W - 20);
   }
   // en pausa, un rótulo
-  if (paused) {
+  if (paused && cmdOpen) {
     const txt = tr('EN PAUSA'),
       y = MISSION.cmdTrain ? 92 : 80;
     g.font = 'bold 18px ui-monospace, monospace';
@@ -1571,98 +1644,103 @@ function drawCmdView() {
 // ratón y dedos sobre la vista: izquierdo, elegir (arrastrar: recuadro); derecho, ordenar (arrastrar:
 // desplazar); central, desplazar; rueda, acercar. Táctil: un dedo toca o desplaza; dos, pellizcar.
 const cwPtrs = new Map();
-cwView.addEventListener('contextmenu', e => e.preventDefault());
-cwView.addEventListener('pointerdown', e => {
-  cwView.setPointerCapture(e.pointerId);
-  cwPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (cwPtrs.size === 2) {
-    // pellizco: se olvida el toque de un dedo
-    const [a, b] = [...cwPtrs.values()];
+// (en la ventana del mapa, cualquier arrastre desplaza y un toque en un enemigo lo marca como preferente)
+function cwBind(cv) {
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    cwPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (cwPtrs.size === 2) {
+      // pellizco: se olvida el toque de un dedo
+      const [a, b] = [...cwPtrs.values()];
+      cw.drag = null;
+      cw.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      return;
+    }
+    const touch = e.pointerType === 'touch';
+    cw.drag = {
+      x0: e.clientX,
+      y0: e.clientY,
+      x1: e.clientX,
+      y1: e.clientY,
+      lx: e.clientX,
+      ly: e.clientY,
+      touch,
+      pan: touch || e.button !== 0 || !cmdOpen, // con el dedo, los botones derecho y central (en el mapa, todos), desplazar
+      how: touch ? 'tap' : e.button === 2 ? 'ord' : 'sel',
+      shift: e.shiftKey,
+      moved: false,
+      box: false,
+    };
+  });
+  cv.addEventListener('pointermove', e => {
+    cw.mouse = { x: e.clientX, y: e.clientY };
+    const p = cwPtrs.get(e.pointerId);
+    if (p) Object.assign(p, { x: e.clientX, y: e.clientY });
+    if (cw.pinch && cwPtrs.size === 2) {
+      const [a, b] = [...cwPtrs.values()],
+        d = Math.hypot(a.x - b.x, a.y - b.y),
+        mx = (a.x + b.x) / 2,
+        my = (a.y + b.y) / 2;
+      if (d > 10) cmdZoom(cw.pinch.d / d, mx, my);
+      cmdPan(mx - cw.pinch.x, my - cw.pinch.y);
+      Object.assign(cw.pinch, { d, x: mx, y: my });
+      return;
+    }
+    const dr = cw.drag;
+    if (!dr) return;
+    dr.x1 = e.clientX;
+    dr.y1 = e.clientY;
+    if (Math.hypot(dr.x1 - dr.x0, dr.y1 - dr.y0) > 10) dr.moved = true;
+    if (!dr.moved) return;
+    if (dr.pan) cmdPan(e.clientX - dr.lx, e.clientY - dr.ly);
+    else dr.box = true;
+    dr.lx = e.clientX;
+    dr.ly = e.clientY;
+  });
+  function cwUp(e) {
+    cwPtrs.delete(e.pointerId);
+    if (cw.pinch) {
+      if (!cwPtrs.size) cw.pinch = null;
+      return;
+    }
+    const d = cw.drag;
     cw.drag = null;
-    cw.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-    return;
+    if (!d || e.type === 'pointercancel') return;
+    if (d.box) {
+      // las que quedan dentro del recuadro (con Mayús, se añaden)
+      const [xa, xb] = [Math.min(d.x0, d.x1), Math.max(d.x0, d.x1)],
+        [ya, yb] = [Math.min(d.y0, d.y1), Math.max(d.y0, d.y1)],
+        ids = cw.hits.filter(h => h.x >= xa && h.x <= xb && h.y >= ya && h.y <= yb).map(h => h.id);
+      if (!d.shift) cw.sel = new Set();
+      ids.forEach(id => cw.sel.add(id));
+      cw.msg = '';
+      beep(1100, 0.03, 'square', 0.025);
+      return drawCmdWin(true);
+    }
+    if (d.moved) return; // se desplazó la vista
+    if (!cmdOpen) return mapTap(d.x0, d.y0);
+    // doble clic (o toque) en una marca: tomar el mando
+    const own = cmdNear(cw.hits, d.x0, d.y0, 26),
+      now = performance.now();
+    if (own && d.how !== 'ord' && cw.lastIcon === own.id && now - cw.lastIconT < 350) return closeCmd(own.id);
+    cw.lastIcon = own?.id;
+    cw.lastIconT = now;
+    cmdTap(d.x0, d.y0, d.how, d.shift);
   }
-  const touch = e.pointerType === 'touch';
-  cw.drag = {
-    x0: e.clientX,
-    y0: e.clientY,
-    x1: e.clientX,
-    y1: e.clientY,
-    lx: e.clientX,
-    ly: e.clientY,
-    touch,
-    pan: touch || e.button !== 0, // con el dedo o los botones derecho y central, desplazar
-    how: touch ? 'tap' : e.button === 2 ? 'ord' : 'sel',
-    shift: e.shiftKey,
-    moved: false,
-    box: false,
-  };
-});
-cwView.addEventListener('pointermove', e => {
-  cw.mouse = { x: e.clientX, y: e.clientY };
-  const p = cwPtrs.get(e.pointerId);
-  if (p) Object.assign(p, { x: e.clientX, y: e.clientY });
-  if (cw.pinch && cwPtrs.size === 2) {
-    const [a, b] = [...cwPtrs.values()],
-      d = Math.hypot(a.x - b.x, a.y - b.y),
-      mx = (a.x + b.x) / 2,
-      my = (a.y + b.y) / 2;
-    if (d > 10) cmdZoom(cw.pinch.d / d, mx, my);
-    cmdPan(mx - cw.pinch.x, my - cw.pinch.y);
-    Object.assign(cw.pinch, { d, x: mx, y: my });
-    return;
-  }
-  const dr = cw.drag;
-  if (!dr) return;
-  dr.x1 = e.clientX;
-  dr.y1 = e.clientY;
-  if (Math.hypot(dr.x1 - dr.x0, dr.y1 - dr.y0) > 10) dr.moved = true;
-  if (!dr.moved) return;
-  if (dr.pan) cmdPan(e.clientX - dr.lx, e.clientY - dr.ly);
-  else dr.box = true;
-  dr.lx = e.clientX;
-  dr.ly = e.clientY;
-});
-function cwUp(e) {
-  cwPtrs.delete(e.pointerId);
-  if (cw.pinch) {
-    if (!cwPtrs.size) cw.pinch = null;
-    return;
-  }
-  const d = cw.drag;
-  cw.drag = null;
-  if (!d || e.type === 'pointercancel') return;
-  if (d.box) {
-    // las que quedan dentro del recuadro (con Mayús, se añaden)
-    const [xa, xb] = [Math.min(d.x0, d.x1), Math.max(d.x0, d.x1)],
-      [ya, yb] = [Math.min(d.y0, d.y1), Math.max(d.y0, d.y1)],
-      ids = cw.hits.filter(h => h.x >= xa && h.x <= xb && h.y >= ya && h.y <= yb).map(h => h.id);
-    if (!d.shift) cw.sel = new Set();
-    ids.forEach(id => cw.sel.add(id));
-    cw.msg = '';
-    beep(1100, 0.03, 'square', 0.025);
-    return drawCmdWin(true);
-  }
-  if (d.moved) return; // se desplazó la vista
-  // doble clic (o toque) en una marca: tomar el mando
-  const own = cmdNear(cw.hits, d.x0, d.y0, 26),
-    now = performance.now();
-  if (own && d.how !== 'ord' && cw.lastIcon === own.id && now - cw.lastIconT < 350) return closeCmd(own.id);
-  cw.lastIcon = own?.id;
-  cw.lastIconT = now;
-  cmdTap(d.x0, d.y0, d.how, d.shift);
+  cv.addEventListener('pointerup', cwUp);
+  cv.addEventListener('pointercancel', cwUp);
+  cv.addEventListener('pointerleave', () => (cw.mouse = null));
+  cv.addEventListener(
+    'wheel',
+    e => {
+      e.preventDefault();
+      cmdZoom(e.deltaY > 0 ? 1.18 : 1 / 1.18, e.clientX, e.clientY);
+    },
+    { passive: false },
+  );
 }
-cwView.addEventListener('pointerup', cwUp);
-cwView.addEventListener('pointercancel', cwUp);
-cwView.addEventListener('pointerleave', () => (cw.mouse = null));
-cwView.addEventListener(
-  'wheel',
-  e => {
-    e.preventDefault();
-    cmdZoom(e.deltaY > 0 ? 1.18 : 1 / 1.18, e.clientX, e.clientY);
-  },
-  { passive: false },
-);
+cwBind(cwView);
 for (const b of cmdWin.querySelectorAll('[data-cw]'))
   b.addEventListener('click', () => {
     const id = b.dataset.cw;
@@ -1688,6 +1766,7 @@ for (const b of cmdWin.querySelectorAll('[data-cw]'))
 addEventListener('resize', () => drawCmdWin(true));
 // en vivo: el minimapa 10 veces por segundo y la consola cada medio segundo
 setInterval(() => {
+  if (mapOpen && !menuMode) return drawCmdMini(mwCanvas);
   if (!cmdOpen || menuMode) return;
   const cards = (cw.cardsT = (cw.cardsT + 1) % 5) === 0;
   drawCmdWin(cards);

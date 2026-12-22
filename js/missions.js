@@ -342,10 +342,10 @@ const PLANE = AIRCRAFT === 'a10' || AIRCRAFT === 'f14'; // avión (A-10 o F-14):
 const F14 = AIRCRAFT === 'f14'; // caza: combate aéreo (ver fighters.js)
 const MISSION = MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
 // → requirements.md §8.6 Modo Mando
-// modo Mando (command.js): en todas las misiones y en su entrenamiento (no en los demás entrenamientos ni
-// en el vuelo libre); la fuerza espera en la base hasta que le das órdenes en la vista de mando (Y)
+// modo Mando (command.js): en todas las misiones y los entrenamientos (no en el vuelo libre); la fuerza
+// espera en la base hasta que le das órdenes en la vista de mando (Y) o en la ventana del mapa (O)
 delete settings.cmd; // (antes se elegía en la ficha de la misión)
-const CMD = !!MISSION && (!!MISSION.cmdTrain || (!MISSION.training && !MISSION.free));
+const CMD = !!MISSION && (!!MISSION.cmdTrain || !!MISSION.training || !MISSION.free);
 const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
   MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste
 // objetivos que cuentan para una aeronave (hoy, todos: el rescate lo hace el Black Hawk aliado)

@@ -972,7 +972,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > **Estado: experimental.** Funciona como se describe aquí, pero todavía no es el modo de estrategia en tiempo real que se busca; se deja así de momento. Lo pendiente: que se maneje con la soltura de un juego de estrategia (elegir y ordenar grupos grandes con fluidez), lecciones del entrenamiento (§10.1) que comprueben cómo se hace cada cosa y cazas enemigos en el entrenamiento. No se ha probado a fondo en el navegador.
 
-- **Cuándo:** en todas las misiones de la lista, siempre (no hay opción), y en su entrenamiento (§10.1); nunca en los demás entrenamientos ni en el vuelo libre. Desde el menú principal, MODO MANDO (§16) empieza una misión o el entrenamiento con la vista de mando ya abierta (medio segundo después de cargar). Convive con la pareja (§8.4) y el apoyo conjunto (§8.5). Se manda desde la **vista de mando**: tecla **Y**, o **MANDO** en la ventana del mapa (§13.4: el primer botón, destacado y a todo el ancho).
+- **Cuándo:** en todas las misiones de la lista, siempre (no hay opción), en su entrenamiento (§10.1) y en los demás entrenamientos (§10: como apoyo que mandas tú); nunca en el vuelo libre. Desde el menú principal, MODO MANDO (§16) empieza una misión o el entrenamiento con la vista de mando ya abierta (medio segundo después de cargar). Convive con la pareja (§8.4) y el apoyo conjunto (§8.5). Se manda desde la **vista de mando**: tecla **Y**, o **MANDO** en la ventana del mapa (§13.4: el primer botón, destacado y a todo el ancho).
 - **La fuerza:** 3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14; una de las de tu tipo es la tuya. Cada una se llama por su tipo y su número («M2·2»; la única de un tipo, solo por el tipo). Las demás empiezan **en la base, en reserva** (orden BASE) y salen al recibir cualquier otra orden; la IA las lleva (vuelo, conducción y armas de la pareja de su tipo, §8.4), cada una con su **orden**. Sin ninguna en el campo, se juega como siempre.
 - **Relevo (T, §8.3):** tomas una del tipo elegido: la elegida en la vista de mando o, si no, una que esté en el campo, una que vuelva o una de la base (no una destruida), donde esté, con su blindaje, su combustible y su munición (la de tu aeronave, en la misma fracción que le quedaba de misiles). La que dejas **sigue con su orden** donde estaba (si estabas posado en la base, queda en la base): «… · EL M1A1 SIGUE CON SU ORDEN»; si no tenía (BASE), vuelve a la base por sí misma («… · EL M1A1 VUELVE A LA BASE»). En el menú de T, un tipo con unidades en el campo o en reparación lo dice («2 EN EL CAMPO · 1 EN LA BASE · 1 EN REPARACIÓN»); si no, lo de siempre. No se puede tomar un tipo con todas destruidas («M2 EN REPARACIÓN»). El estado de todas, con sus órdenes, viaja con el relevo.
 - **Salidas:** al recibir una orden, escalonadas (1,2 s entre una y la siguiente de las que la reciben juntas). Los blindados salen de su parque, cada uno de su sitio: en filas de 6, a 7 m uno de otro delante del recuadro (9 m entre filas), y esperan si hay alguien encima; el Apache, del helipuerto, de uno en uno y sin nadie a menos de 8 m; los aviones, de uno en uno desde la cabecera de la pista, y no mientras estés en tierra con tu avión.
@@ -999,7 +999,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | LIBRE | Como el apoyo: el blanco más cercano a ella por todo el frente (a menos de 2500 m; el F-14, los cazas estén donde estén), con su lista de preferencias; sin blanco, con las tropas propias (el F-14, contigo). |
 | ESCOLTAR a X | Ataca lo que esté a menos de 0,7 × su radio de X y va a su lado: los blindados, a 12 m a un lado y 14 m (más 6 por cada otro que escolte lo mismo) detrás; el Apache, a 25 m y 35 m detrás; los aviones, en círculo sobre X (para ellos es CUBRIR). |
 | CUBRIR a X (o a varias) | Ataca lo que esté a menos de su radio del centro de las cubiertas, desde más lejos: blindados a 22 m y 45 m detrás, Apache a 40 m y 140 m detrás, aviones en círculo de 600 m. |
-| ATACAR un complejo | Va a por las unidades de ese complejo que puede atacar, la más cercana primero. Al no quedar ninguna: «M1A1: OBJETIVO CUMPLIDO · DEFIENDO LA ZONA» y pasa a DEFENDER esa zona. |
+| ATACAR un complejo | Va a por las unidades de ese complejo que puede atacar, la más cercana primero. Al no quedar ninguna: «M1A1: OBJETIVO CUMPLIDO · DEFIENDO LA ZONA» y pasa a DEFENDER esa zona. Enviada desde la ventana del mapa (§13.4), hace lo que se eligió en AL TERMINAR: ESPERAR («… · ESPERO ÓRDENES»: se queda donde está, defendiéndose, con la orden ESPERA ÓRDENES) o BASE («… · VUELVO A LA BASE»: vuelve y queda en reserva). |
 | DEFENDER LA ZONA (el F-14, PATRULLA AÉREA) | Va a ese punto y ataca lo que esté a menos de su radio. |
 | IR / MANTENER | Va a ese punto (MANTENER: donde está) y se queda; solo se defiende. |
 | BASE | Vuelve a la base y se queda allí, en reserva. |
@@ -1177,7 +1177,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 9.7 Objetivo preferente
 
 > Código: `js/objectives.js` (`PREF_COL`)
-- **Cómo se elige:** clic en un grupo enemigo en el mapa de la ficha (antes de despegar) o en la ventana del mapa (tecla O). Otro clic lo quita.
+- **Cómo se elige:** clic en un grupo enemigo en el mapa de la ficha (antes de despegar) o, en la ventana del mapa (tecla O), en su grupo del minimapa, en un enemigo de la vista 3D (en el vuelo libre) o con PREFERENTE en el bloque de apoyo (con la fuerza del modo Mando). Otro clic lo quita.
 - **Efectos:**
   - Aros azules en el suelo.
   - Cuadrado rojo con su distancia en el HUD (triángulo en el borde si está fuera de la vista).
@@ -1202,6 +1202,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - **Apoyo (Apache):** helicópteros (peso 3, 1/1/2), infantería (peso 3, 3/5/7), camiones (peso 2, 1/2/3) y tanque (peso 1, 1/1/2).
     - **Combate terrestre (M1A1 y M2, «Entrenamiento de carros»):** tanques (peso 4, 1/2/3), camiones (peso 2, 2/3/4), antiaéreo (peso 1, 1/1/2), infantería con lanzacohetes (peso 2, 3/5/7) y helicóptero (peso 1, 1/1/1).
   - Los enemigos disparan según la dificultad.
+  - **Apoyo:** tienes la fuerza entera del modo Mando (§8.6), en la base y en reserva. Solo sale cuando tú la mandas: desde la ventana del mapa (O; §13.4: tocas un enemigo y le envías las unidades que quieras) o desde la vista de mando (Y). Lo que destruye no cuenta en tu precisión; el grupo, sí, en el marcador.
   - **Opciones del entrenamiento** (tecla **I** en vuelo, o PAUSA › OPCIONES DEL ENTRENAMIENTO). Se aplican al momento y se guardan (`settings.train`); ← → o Intro cambian cada fila y Esc vuelve al vuelo:
     - **Dificultad:** la general (la misma de Opciones).
     - **Bandidos** (solo F-14): UNO o DOS a la vez; el segundo es del mismo nivel que el primero.
@@ -1461,17 +1462,22 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ### 13.4 Otros elementos
 
-> Código: `js/mapwin.js`, `js/objectives.js`
+> Código: `js/command.js` (`view3d`), `js/mapwin.js`, `js/objectives.js`
 - **Ventana del mapa** (tecla **O**, OBJETIVOS en la pausa, o al tocar el minimapa o, en el móvil, la línea de datos; pausa el juego; Esc, O o SEGUIR la cierran y vuelven al juego):
-  - La **misma vista que la ficha de la misión** (§16), en todos los dispositivos: fondo oscuro con un degradado radial, el mapa de la misión lo más grande que cabe a la izquierda (hasta el 64 % del ancho, con marco y sombra; dibujado a su tamaño real en pantalla, con letra legible) y, a la derecha (de 340 a 560 px; en táctil, más estrecha), la ficha y debajo los botones.
+  - El **mismo mapa que la vista de mando** (§8.6), en todos los dispositivos: el **campo de batalla real, en 3D**, a pantalla completa, con la misma cámara libre (empieza sobre tu aeronave, a 420 m; sin ella, 220 m al norte de la base; WASD o arrastrar con cualquier botón desplazan, Mayús más rápido; la rueda o pellizcar acercan, de 45 a 1700 m; Q y E giran; la niebla se aparta) y la misma capa de marcas (enemigos en rojo, con su nombre bajo el ratón; las unidades del modo Mando con sus órdenes). Además, tu aeronave con un aro amarillo y su nombre (si no está ya entre las del modo Mando) y el objetivo preferente con un aro azul en cada unidad y «◆ <grupo>». Arriba, centrada, una línea con los gestos y lo que hace tocar un enemigo (ENVIAR APOYO o, en el vuelo libre, PREFERENTE). El HUD de puntería (§13.1) no se ve. El centro de la imagen va al centro de lo que deja a la vista el panel.
+  - A la derecha, un **panel** oscuro casi opaco (de 340 a 560 px; en táctil, más estrecho): el **minimapa** de la misión (el de la vista de mando, con el trapecio de lo que se ve; tocarlo o arrastrar lleva la vista allí), el **apoyo** (con la fuerza del modo Mando: en las misiones y los entrenamientos), la ficha y debajo los botones.
+  - El **apoyo**: la fuerza del modo Mando (§8.6) se manda desde aquí sin abrir la vista de mando. La ventana se abre sin objetivo ni unidades elegidas.
+    - Sin objetivo: «APOYO · TOCA UN ENEMIGO PARA ENVIARLE UNIDADES» y una línea por cada unidad fuera de la reserva (nombre · orden · estado), o «TODA LA FUERZA ESTÁ EN LA BASE». Si alguna espera órdenes, el botón LAS QUE ESPERAN, A LA BASE.
+    - Tocar un enemigo en la vista 3D elige su complejo como **objetivo** (aro rojo en cada unidad suya y su nombre; línea amarilla desde cada elegida) y propone quién va, como en la vista de mando: una de cada tipo cuyas tareas por tipo cubren algo de él. El bloque muestra «◆ <grupo> · lo que tiene», quién va ya, y por tipo «M1A1 − n/total +» para ajustar cuántas van.
+    - **AL TERMINAR · ESPERAR / BASE** (se recuerda mientras dura la partida; empieza en ESPERAR): qué hacen al destruirlo (§8.6, ATACAR). **PREFERENTE**: lo marca además como objetivo preferente (azul si ya lo es). **ENVIAR n**: les da la orden (las de la base salen escalonadas al volver al juego) y el mensaje queda en amarillo. **CANCELAR**.
   - La ficha, con el estado real (se rehace al abrirla y con cada toque; conserva el desplazamiento):
     - Nombre de la misión (grande, en mayúsculas), escenario, aeronave y tiempo de misión.
     - Descripción y, en las misiones conjuntas, qué hace el apoyo («APOYO A-10: ATACANDO: Tanque», «EN ZONA», «DESPEGANDO», «VOLVIENDO A LA BASE» o «EN LA BASE»).
     - Objetivos agrupados por fases (la actual resaltada, las cumplidas en verde), con la cuenta y un icono por cada unidad, viva o muerta; los secundarios; la leyenda.
     - Va en un recuadro con el borde izquierdo amarillo; cada fase, separada por una línea fina.
-  - El mapa: todo el frente, cada grupo con su icono, su nombre y las unidades que quedan; tropas propias en verde; el apoyo conjunto y las unidades del modo Mando en azul; línea del frente; rumbo de las lanchas. Tocar un grupo lo marca como objetivo preferente.
+  - El minimapa: todo el frente, cada grupo con su icono, su nombre y las unidades que quedan; tropas propias en verde; el apoyo conjunto y las unidades del modo Mando en azul; aeronaves enemigas en rojo; línea del frente; rumbo de las lanchas. Tocar un grupo, además, lo marca como objetivo preferente.
   - Botones: MANDO (en las misiones: la vista de mando, §8.6; el primero, destacado y a todo el ancho), ARMA (con la elegida; pasa a la siguiente), T, CÁMARA, ZOOM (en la vista del tirador, el aumento), MIRA (solo blindados: la vista del tirador), FLIR, NVG, LUCES, PAUSA y SEGUIR (o Esc).
-  - En vertical, el mapa va encima.
+  - En vertical, el panel va abajo (hasta el 58 % del alto, con el minimapa más pequeño) y la vista 3D encima.
 - **Etiquetas en la esquina superior izquierda:** cámara térmica o visión nocturna y la meteorología.
 
 ---
@@ -1598,7 +1604,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 - **MISIONES:**
   - Lista numerada con el nombre, el récord, «RESCATE · » o «ASALTO · », el escenario y las aeronaves.
   - **Ficha de la misión:**
-    - A pantalla completa, en todos los dispositivos, con la misma disposición que la ventana del mapa en partida (§13.4): el mapa del despliegue lo más grande que cabe a la izquierda (clic para el objetivo preferente) y, a la derecha, la ficha (nombre, escenario y aeronaves, descripción, misión conjunta, objetivos por fases y leyenda) con los botones debajo. En vertical, el mapa arriba, la ficha y los botones debajo.
+    - A pantalla completa, en todos los dispositivos: el mapa del despliegue lo más grande que cabe a la izquierda (clic para el objetivo preferente) y, a la derecha, la ficha (nombre, escenario y aeronaves, descripción, misión conjunta, objetivos por fases y leyenda) con los botones debajo. En vertical, el mapa arriba, la ficha y los botones debajo.
     - Botones, en rejilla (de 150 px como mínimo; en táctil, de dos en dos): «DESPEGAR · <aeronave>» por cada aeronave y «EN MARCHA · <blindado>» por cada blindado (M1A1, M2), PAREJA (cicla entre los tres modos) y VOLVER. El primero (el recomendado) va destacado en amarillo.
     - La ayuda de teclas, abajo a la derecha (no en táctil).
 - **MODO MANDO:** una línea que lo explica; ENTRENAMIENTO DE MANDO («CINCO LECCIONES Y OLEADAS SIN FIN») → escenario (§10.1); luego las 8 misiones (nombre, récord, tipo y escenario): cada una empieza directamente, sin ficha, con la primera aeronave de la misión como tu unidad y con la vista de mando abierta (§8.6). VOLVER o Esc en el escenario vuelven a esta página.
