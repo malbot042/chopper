@@ -201,6 +201,21 @@ const trainingMission = (scenario, a) => ({
   groups: [],
   objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
 });
+// → requirements.md §10.1 Entrenamiento de mando
+// entrenamiento de mando: uno por escenario; la fuerza del modo Mando contra grupos que aparecen en el
+// frente, primero en lecciones y luego en oleadas (freeflight.js). Empiezas con la vista de mando abierta
+// y con el Apache como tu unidad.
+const cmdTrainMission = scenario => ({
+  id: `mando-${scenario}`,
+  scenario,
+  free: true,
+  cmdTrain: true,
+  name: 'Entrenamiento de mando',
+  desc: 'Cinco lecciones para aprender a mandar tu fuerza (elegir unidades, elegir el objetivo primero, fuerzas mixtas, el espacio aéreo y todo a la vez) y, después, oleadas sin fin.',
+  aircraft: ['apache', 'a10', 'f14', 'm1a1', 'm2'],
+  groups: [],
+  objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
+});
 // Las misiones de la lista: dos por escenario, una de rescate y otra de captura, todas con las mismas
 // tres fases (coord):
 //  1. F-14: derriba los cazas Sukhoi (las oleadas de su escenario).
@@ -315,6 +330,7 @@ const MISSIONS = [
   // lista de misiones, sino en sus propios menús
   ...SCENARIO_IDS.map(freeMission),
   ...SCENARIO_IDS.flatMap(sc => TRAINING_AIRCRAFT.map(a => trainingMission(sc, a))),
+  ...SCENARIO_IDS.map(cmdTrainMission),
 ];
 const PARAMS = new URLSearchParams(location.hash.slice(1));
 // → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
@@ -326,10 +342,10 @@ const PLANE = AIRCRAFT === 'a10' || AIRCRAFT === 'f14'; // avión (A-10 o F-14):
 const F14 = AIRCRAFT === 'f14'; // caza: combate aéreo (ver fighters.js)
 const MISSION = MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
 // → requirements.md §8.6 Modo Mando
-// modo Mando (command.js): en todas las misiones (no en el entrenamiento ni en el vuelo libre); la fuerza
-// espera en la base hasta que le das órdenes en la vista de mando (Y)
+// modo Mando (command.js): en todas las misiones y en su entrenamiento (no en los demás entrenamientos ni
+// en el vuelo libre); la fuerza espera en la base hasta que le das órdenes en la vista de mando (Y)
 delete settings.cmd; // (antes se elegía en la ficha de la misión)
-const CMD = !!MISSION && !MISSION.training && !MISSION.free;
+const CMD = !!MISSION && (!!MISSION.cmdTrain || (!MISSION.training && !MISSION.free));
 const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
   MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste
 // objetivos que cuentan para una aeronave (hoy, todos: el rescate lo hace el Black Hawk aliado)

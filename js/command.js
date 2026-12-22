@@ -703,7 +703,7 @@ const cmdWin = document.getElementById('cmdWin'),
   cwSel = cmdWin.querySelector('.cw-sel'),
   cwHint = cmdWin.querySelector('.cw-hint');
 let cmdOpen = false;
-const cw = { sel: new Set(), tool: null, msg: '', hits: [], foes: [], drag: null, cardsT: 0, mouse: null };
+const cw = { sel: new Set(), tool: null, obj: null, msg: '', hits: [], foes: [], drag: null, cardsT: 0, mouse: null };
 // la cámara de mando: el punto del suelo al que mira, la distancia, el rumbo (0: mirando al norte)
 const CMD_DIST = [45, 1700],
   CMD_PITCH = 0.95; // inclinación (rad sobre la horizontal)
@@ -838,8 +838,15 @@ function cmdPause(on = !paused) {
 }
 // teclas con la vista de mando abierta
 function cmdKey(code, shift = false) {
+  if (code === 'Escape' && (cw.obj || cw.tool)) {
+    // primero se olvida el objetivo elegido o la orden a medias
+    cw.obj = cw.tool = null;
+    cw.msg = '';
+    return drawCmdWin(true);
+  }
   if (code === 'Escape' || code === 'KeyY') return closeCmd();
   if (code === 'Space') return cmdPause();
+  if ((code === 'Enter' || code === 'NumpadEnter') && cmdObjOk()) return cmdObjSend();
   if ((code === 'Enter' || code === 'NumpadEnter') && cw.sel.size === 1) return closeCmd([...cw.sel][0]);
   if (code === 'KeyF') return cmdCenter3d();
   const n = /^(Digit|Numpad)([1-5])$/.exec(code);
@@ -894,6 +901,7 @@ function cmdGive(o, label) {
     .filter(Boolean)
     .join(' · ');
   cw.tool = null;
+  if (ok.length) cw.obj = null;
   beep(ok.length ? 700 : 300, 0.06, 'triangle', 0.04, ok.length ? 950 : 250);
   drawCmdWin(true);
 }
@@ -915,6 +923,71 @@ function cmdTask(cat) {
   beep(700, 0.05, 'triangle', 0.04, 950);
   drawCmdWin(true);
 }
+// ---- atacar un objetivo: elegir unidades y marcarles el objetivo, o elegir el objetivo y luego quién va ----
+const objName = grp => tr(GROUP_INFO[grp] ?? 'OBJETIVO').toUpperCase();
+const cmdCanSite = (u, site) => siteUnits(site).some(t => cmdCan(u, t));
+// la orden ATACAR a las elegidas (las que no pueden atacar nada de él: NO PUEDE)
+function cmdAttack(site, grp) {
+  const c = siteCenterOf(site);
+  if (!c) return;
+  cmdGive(
+    u => (cmdCanSite(u, site) ? { k: 'atacar', site, grp, x: c.x, z: c.z } : null),
+    `${tr('ATACAR')} ${objName(grp)}`,
+  );
+}
+// el objetivo elegido (cw.obj: su complejo), mientras le quede algo
+const cmdObjOk = () => (cw.obj && siteUnits(cw.obj.site).length ? cw.obj : (cw.obj = null));
+// las de un tipo que pueden ir, la mejor primero: las que ya van a por él, luego las libres y cercanas
+// (las de la base cuentan desde su salida); las que atacan otro objetivo o vuelven a la base, al final
+function cmdCandidates(type, site) {
+  const c = siteCenterOf(site),
+    cost = u => {
+      const p = cmdWhere(u) ?? cmdHome(u);
+      let s = Math.hypot(p.x - c.x, p.z - c.z);
+      if (u.order.k === 'atacar') s += u.order.site === site ? -1e6 : 4000;
+      if (u.state === 'rtb') s += 6000;
+      return s;
+    };
+  return squad
+    .filter(u => u.type === type && u.state !== 'down' && u.state !== 'you' && cmdCanSite(u, site))
+    .sort((a, b) => cost(a) - cost(b));
+}
+// elegir un objetivo (clic izquierdo o toque en un enemigo): lo elegido se queda; sin nada elegido, se
+// propone quién va: una de cada tipo cuyas TAREAS POR TIPO cubren algo de él
+function cmdObjSet(t) {
+  cw.obj = { site: t.site, grp: t.grp };
+  cw.tool = null;
+  cw.msg = '';
+  if (!cw.sel.size) {
+    const cats = new Set(siteUnits(t.site).map(catKind));
+    for (const type of SWAP_ORDER) {
+      const kinds = CMD_CATS.filter(c => CMD_TASKS[type].includes(c.id)).flatMap(c => c.kinds);
+      const u = kinds.some(k => cats.has(k)) && cmdCandidates(type, t.site)[0];
+      if (u) cw.sel.add(u.id);
+    }
+  }
+  beep(900, 0.05, 'square', 0.03, 600);
+  drawCmdWin(true);
+}
+// + y − de un tipo: añade la mejor de las que no van o quita la peor de las que van
+function cmdObjAdd(type, d) {
+  const o = cmdObjOk();
+  if (!o) return;
+  const of = cmdCandidates(type, o.site),
+    u = d > 0 ? of.find(u => !cw.sel.has(u.id)) : of.findLast(u => cw.sel.has(u.id));
+  if (!u) return beep(300, 0.05, 'square', 0.03);
+  if (d > 0) cw.sel.add(u.id);
+  else cw.sel.delete(u.id);
+  beep(d > 0 ? 1100 : 800, 0.03, 'square', 0.025);
+  drawCmdWin(true);
+}
+// ENVIAR: las elegidas, al objetivo elegido
+function cmdObjSend() {
+  const o = cmdObjOk();
+  if (!o) return;
+  cw.obj = null;
+  cmdAttack(o.site, o.grp);
+}
 const cmdNear = (list, x, y, r) => {
   let best = null,
     bd = r;
@@ -931,15 +1004,20 @@ function cmdTap(x, y, how, shift = false) {
     foe = cw.tool === 'ir' || cw.tool === 'zona' ? null : cmdNear(cw.foes, x, y, 22);
   if (how === 'sel' && !cw.tool) {
     if (own) return cmdSelect(own.id, shift);
-    if (!shift && cw.sel.size) {
+    if (foe) return cmdObjSet(foe.t);
+    if (!shift && (cw.sel.size || cw.obj)) {
       cw.sel.clear();
+      cw.obj = null;
       cw.msg = '';
       drawCmdWin(true);
     }
     return;
   }
   if (how === 'tap' && own && (!cw.sel.size || cw.sel.has(own.id))) return cmdSelect(own.id, true);
+  // en táctil, tocar un enemigo lo elige como objetivo (salvo con ATACAR, que lo ordena al momento)
+  if (how === 'tap' && foe && !cw.tool) return cmdObjSet(foe.t);
   if (!cw.sel.size) return own ? cmdSelect(own.id) : cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
+  if (cw.tool === 'atacar' && !foe) return cmdSay(tr('TOCA UN ENEMIGO PARA ATACARLO'));
   if (own && !(cw.sel.size === 1 && cw.sel.has(own.id))) {
     const cover = cw.tool === 'cubrir' || (!cw.tool && cmdSelected().some(u => u.plane));
     const k = cw.tool === 'escolta' ? 'escolta' : cover ? 'cubrir' : 'escolta',
@@ -950,13 +1028,8 @@ function cmdTap(x, y, how, shift = false) {
     );
   }
   if (foe) {
-    const site = foe.t.site,
-      grp = foe.t.grp,
-      c = siteCenterOf(site) ?? foe.t.group.position;
-    return cmdGive(
-      u => (siteUnits(site).some(t => cmdCan(u, t)) ? { k: 'atacar', site, grp, x: c.x, z: c.z } : null),
-      `${tr('ATACAR')} ${tr(GROUP_INFO[grp] ?? 'OBJETIVO').toUpperCase()}`,
-    );
+    cw.obj = null;
+    return cmdAttack(foe.t.site, foe.t.grp);
   }
   const w = cwPick(x, y);
   if (!w) return;
@@ -992,6 +1065,15 @@ function drawCmdWin(cards = false) {
       if (!t.alive || !(t.fighter || t.kind === 'helicóptero')) continue;
       const p = t.group.position;
       g.fillRect(px(p.x) - 2 * big, pz(p.z) - 2 * big, 4 * big, 4 * big);
+    }
+    // el objetivo elegido: un aro rojo
+    const oc = cmdObjOk() && siteCenterOf(cw.obj.site);
+    if (oc) {
+      g.beginPath();
+      g.arc(px(oc.x), pz(oc.z), 9 * big, 0, 7);
+      g.strokeStyle = '#ff5a4a';
+      g.lineWidth = 2.5 * big;
+      g.stroke();
     }
     // tus unidades: un punto (las elegidas, con aro blanco)
     for (const u of squad) {
@@ -1038,9 +1120,28 @@ function drawCmdCards() {
     return `<div class="cw-row"><button class="cw-tn" data-type="${type}">${i + 1} ${AC_SHORT[type]}</button>${chips}</div>`;
   }).join('');
   // lo elegido
-  const sel = cmdSelected();
+  const sel = cmdSelected(),
+    obj = cmdObjOk();
   let html;
-  if (sel.length) {
+  if (obj) {
+    // el objetivo elegido: qué tiene, quién va ya y, por tipo, cuántas van (+ y −) y ENVIAR
+    const units = siteUnits(obj.site),
+      kinds = {};
+    for (const t of units) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
+    const going = squad.filter(u => u.order.k === 'atacar' && u.order.site === obj.site && !cw.sel.has(u.id)),
+      rows = SWAP_ORDER.map(type => {
+        const of = cmdCandidates(type, obj.site);
+        if (!of.length) return '';
+        const n = of.filter(u => cw.sel.has(u.id)).length;
+        return `<span class="cw-n"><em>${AC_SHORT[type]}</em><button data-n="${type}:-1">−</button><b>${n}</b>/${of.length}<button data-n="${type}:1">+</button></span>`;
+      }).join(''),
+      send = sel.filter(u => cmdCanSite(u, obj.site)).length;
+    html = `<div><b class="foe">◆ ${objName(obj.grp)}</b> · ${Object.entries(kinds)
+      .map(([k, n]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${n > 1 ? ` ×${n}` : ''}`)
+      .join(', ')}</div>${going.length ? `<div class="cw-num">${tr('YA VAN')}: ${cmdNames(going)}</div>` : ''}
+      <div class="cw-send">${rows || tr('NINGUNA PUEDE ATACARLO')}</div>
+      <div class="cw-tasks"><button data-send class="go"${send ? '' : ' disabled'}>${tr('ENVIAR')} ${send || ''}</button><button data-obj>${tr('CANCELAR')}</button></div>`;
+  } else if (sel.length) {
     const u = sel[0],
       you = u.state === 'you';
     if (sel.length === 1) {
@@ -1063,8 +1164,8 @@ function drawCmdCards() {
   } else
     html = `<div class="cw-none">${tr(
       document.body.classList.contains('touch')
-        ? 'TOCA UNA FICHA O UNA MARCA PARA ELEGIR (EL TIPO: TODAS LAS DE ESE TIPO) · UN DEDO MUEVE LA VISTA, DOS ACERCAN'
-        : 'CLIC EN UNA FICHA O UNA MARCA, O ARRASTRA UN RECUADRO (MAYÚS: AÑADIR) · 1–5: TODAS LAS DE UN TIPO · WASD Y BOTÓN DERECHO MUEVEN LA VISTA, RUEDA ACERCA, Q E GIRAN',
+        ? 'TOCA UNA FICHA O UNA MARCA PARA ELEGIR (EL TIPO: TODAS LAS DE ESE TIPO), O UN ENEMIGO PARA ELEGIR OBJETIVO · UN DEDO MUEVE LA VISTA, DOS ACERCAN'
+        : 'CLIC EN UNA FICHA O UNA MARCA, O ARRASTRA UN RECUADRO (MAYÚS: AÑADIR) · 1–5: TODAS LAS DE UN TIPO · CLIC EN UN ENEMIGO: ELEGIR OBJETIVO · WASD Y BOTÓN DERECHO MUEVEN LA VISTA, RUEDA ACERCA, Q E GIRAN',
     )}</div>`;
   cwSel.innerHTML = html;
   const touch = document.body.classList.contains('touch');
@@ -1073,19 +1174,26 @@ function drawCmdCards() {
     (cw.tool
       ? tr(
           {
+            atacar: 'TOCA UN ENEMIGO PARA ATACARLO',
             escolta: 'TOCA UNA UNIDAD PROPIA PARA ESCOLTARLA',
             cubrir: 'TOCA UNA UNIDAD PROPIA PARA CUBRIRLA',
             zona: 'TOCA EL TERRENO: ZONA A DEFENDER',
             ir: 'TOCA EL TERRENO: ADÓNDE IR',
           }[cw.tool],
         )
-      : cw.sel.size
+      : obj
         ? tr(
             touch
-              ? 'TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (DEFENDER)'
-              : 'CLIC DERECHO: EN UN ENEMIGO, ATACAR · EN UNA UNIDAD PROPIA, ESCOLTAR · EN EL TERRENO, DEFENDER · F: CENTRAR',
+              ? 'ELIGE QUIÉN VA (+ Y −, O TOCA SUS FICHAS) Y PULSA ENVIAR'
+              : 'ELIGE QUIÉN VA: + Y − POR TIPO, FICHAS O RECUADRO · ENVIAR, INTRO O CLIC DERECHO EN EL OBJETIVO · ESC: CANCELAR',
           )
-        : '');
+        : cw.sel.size
+          ? tr(
+              touch
+                ? 'TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (DEFENDER)'
+                : 'CLIC DERECHO: EN UN ENEMIGO, ATACAR · EN UNA UNIDAD PROPIA, ESCOLTAR · EN EL TERRENO, DEFENDER · F: CENTRAR',
+            )
+          : '');
   cmdWin.querySelector('.mw-title').textContent = `${tr('MANDO')} · ${fmtTime(missionTime)}`;
   for (const b of cmdWin.querySelectorAll('[data-cw]')) {
     const id = b.dataset.cw;
@@ -1104,7 +1212,7 @@ cwUnits.addEventListener('pointerdown', e => {
     tn = e.target.closest('[data-type]');
   if (!chip && !tn) return;
   e.preventDefault();
-  const add = e.shiftKey || e.pointerType === 'touch';
+  const add = e.shiftKey || e.pointerType === 'touch' || !!cw.obj; // con un objetivo elegido, añadir o quitar
   if (tn) return cmdPickType(tn.dataset.type, e.shiftKey);
   const id = chip.dataset.id,
     now = performance.now();
@@ -1117,10 +1225,19 @@ cwUnits.addEventListener('pointerdown', e => {
   cmdSelect(id, add);
 });
 cwSel.addEventListener('pointerdown', e => {
-  const b = e.target.closest('[data-task]');
-  if (!b) return;
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
   e.preventDefault();
-  cmdTask(b.dataset.task);
+  if (b.dataset.task) return cmdTask(b.dataset.task);
+  if (b.dataset.n) {
+    const [type, d] = b.dataset.n.split(':');
+    return cmdObjAdd(type, +d);
+  }
+  if ('send' in b.dataset) return cmdObjSend();
+  if ('obj' in b.dataset) {
+    cw.obj = null;
+    drawCmdWin(true);
+  }
 });
 // minimapa: tocar o arrastrar lleva la cámara allí
 function cwMini(e) {
@@ -1287,6 +1404,42 @@ function drawCmdView() {
     g.stroke();
   }
   const hover = cw.mouse && cmdNear(cw.foes, cw.mouse.x, cw.mouse.y, 22);
+  // el objetivo elegido: un aro rojo en cada unidad suya, su nombre y una línea amarilla desde cada
+  // elegida que puede ir (las de la base, desde su salida)
+  const obj = cmdObjOk();
+  if (obj) {
+    const c = siteCenterOf(obj.site),
+      cs = cwScreen(c.x, groundHeightAt(c.x, c.z, 0) + 1, c.z);
+    g.strokeStyle = '#ff5a4a';
+    g.lineWidth = 2;
+    for (const f of cw.foes)
+      if (f.t.site === obj.site) {
+        g.beginPath();
+        g.arc(f.x, f.y, 9, 0, 7);
+        g.stroke();
+      }
+    if (cs) {
+      g.setLineDash([4, 5]);
+      g.strokeStyle = 'rgba(255,215,106,.8)';
+      for (const u of cmdSelected()) {
+        if (!cmdCanSite(u, obj.site)) continue;
+        const p = cmdWhere(u) ?? cmdHome(u),
+          a = cwScreen(p.x, groundHeightAt(p.x, p.z, 0) + 1, p.z);
+        if (!a) continue;
+        g.beginPath();
+        g.moveTo(a.x, a.y);
+        g.lineTo(cs.x, cs.y);
+        g.stroke();
+      }
+      g.setLineDash([]);
+      const txt = `◆ ${objName(obj.grp)}`;
+      g.lineWidth = 3.5;
+      g.strokeStyle = 'rgba(0,0,0,.85)';
+      g.strokeText(txt, cs.x, cs.y - 22);
+      g.fillStyle = '#ff9a8a';
+      g.fillText(txt, cs.x, cs.y - 22);
+    }
+  }
   // órdenes: línea discontinua a su blanco, su zona (con su radio) o lo que escolta (de todas; las de
   // las elegidas, más gruesas)
   for (const u of squad) {
@@ -1401,15 +1554,26 @@ function drawCmdView() {
     g.fillRect(x, y, w, h);
     g.strokeRect(x, y, w, h);
   }
+  // en el entrenamiento de mando, la lección en curso (freeflight.js)
+  if (MISSION.cmdTrain) {
+    const txt = trMsg(cmdTrainText());
+    g.font = `bold ${W < 760 ? 11 : 14}px ui-monospace, monospace`;
+    g.lineWidth = 4;
+    g.strokeStyle = 'rgba(0,0,0,.85)';
+    g.strokeText(txt, W / 2, 66, W - 20);
+    g.fillStyle = CMD_COL;
+    g.fillText(txt, W / 2, 66, W - 20);
+  }
   // en pausa, un rótulo
   if (paused) {
-    const txt = tr('EN PAUSA');
+    const txt = tr('EN PAUSA'),
+      y = MISSION.cmdTrain ? 92 : 80;
     g.font = 'bold 18px ui-monospace, monospace';
     g.lineWidth = 4;
     g.strokeStyle = 'rgba(0,0,0,.85)';
-    g.strokeText(txt, W / 2, 80);
+    g.strokeText(txt, W / 2, y);
     g.fillStyle = '#ffd76a';
-    g.fillText(txt, W / 2, 80);
+    g.fillText(txt, W / 2, y);
   }
 }
 
@@ -1515,7 +1679,7 @@ for (const b of cmdWin.querySelectorAll('[data-cw]'))
     if (id === 'pause') return cmdPause();
     if (id === 'menu') return openMenu('pause');
     if (id === 'ver') return cmdCenter3d();
-    if (['escolta', 'cubrir', 'zona', 'ir'].includes(id)) {
+    if (['atacar', 'escolta', 'cubrir', 'zona', 'ir'].includes(id)) {
       cw.tool = cw.tool === id ? null : id;
       cw.msg = '';
       return drawCmdWin(true);
@@ -1537,3 +1701,15 @@ setInterval(() => {
   const cards = (cw.cardsT = (cw.cardsT + 1) % 5) === 0;
   drawCmdWin(cards);
 }, 100);
+
+// ---- empezar mandando ----
+// desde el menú MODO MANDO (cmdStartNext: la marca que deja en sessionStorage) y en el entrenamiento de
+// mando, la vista se abre al empezar; tras un relevo, no
+const CMD_START_KEY = 'apache-a10:cmd-start';
+const cmdStartNext = () => sessionStorage.setItem(CMD_START_KEY, '1');
+{
+  const start = sessionStorage.getItem(CMD_START_KEY);
+  sessionStorage.removeItem(CMD_START_KEY);
+  if (CMD && (start || MISSION.cmdTrain))
+    addEventListener('load', () => setTimeout(() => !handedOver && openCmd(), 500));
+}

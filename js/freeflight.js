@@ -183,6 +183,7 @@ function spawnFree() {
   beep(660, 0.12, 'triangle', 0.04, 880);
 }
 function freeStep(dt) {
+  if (MISSION?.cmdTrain && !missionDone) return cmdTrainStep(dt); // (también mientras mandas: S.dead)
   if (!MISSION?.training || S.dead) return;
   if (settings.train.infAmmo) Object.assign(ammo, AMMO_MAX);
   if (settings.train.infArmor) S.armor = 100;
@@ -203,4 +204,147 @@ function freeStep(dt) {
     free.t = FREE_DELAY;
   }
   if ((free.t -= dt) <= 0) spawnFree();
+}
+
+// ================================================================ ENTRENAMIENTO DE MANDO
+// → requirements.md §10.1 Entrenamiento de mando
+// Misión «mando-<escenario>» (cmdTrain): la fuerza del modo Mando (command.js) contra grupos enemigos que
+// aparecen en el frente, al norte de la base. Primero cinco lecciones, cada una con lo que hay que hacer
+// (en la vista de mando, arriba); al destruir lo de una, la siguiente. Después, oleadas sin fin de tres
+// grupos al azar. Cada grupo es un complejo (site) con su spec, así sobrevive al cambio de aeronave; la
+// lección o la oleada en curso viajan en el relevo (objectives.js).
+const CMD_LESSONS = [
+  {
+    text: 'LECCIÓN 1 · BLINDADOS: ELIGE LOS M1A1 (TECLA 4 O SU NOMBRE) Y HAZ CLIC DERECHO EN UN TANQUE',
+    groups: [{ grp: 'tanksN', parts: [{ make: 'tank', n: 3 }] }],
+  },
+  {
+    text: 'LECCIÓN 2 · OBJETIVO PRIMERO: CLIC EN LA LANZADERA SAM, DEJA EL A-10 PROPUESTO Y PULSA ENVIAR',
+    groups: [
+      {
+        grp: 'sam',
+        parts: [
+          { make: 'sam', n: 2 },
+          { make: 'aa', n: 1 },
+        ],
+      },
+    ],
+  },
+  {
+    text: 'LECCIÓN 3 · FUERZA MIXTA: CLIC EN LA INFANTERÍA, PON 2 M2 Y 1 APACHE CON + Y − Y PULSA ENVIAR',
+    groups: [
+      {
+        grp: 'squads',
+        parts: [
+          { make: 'squad', n: 8 },
+          { make: 'truck', n: 2 },
+        ],
+      },
+    ],
+  },
+  {
+    text: 'LECCIÓN 4 · ESPACIO AÉREO: ELIGE LOS F-14 (TECLA 1) Y ACTIVA LAS TAREAS CAZAS Y HELICÓPTEROS',
+    groups: [{ grp: 'helis', parts: [{ make: 'heli', n: 2 }] }],
+  },
+  {
+    text: 'LECCIÓN 5 · TODO A LA VEZ: REPARTE TU FUERZA ENTRE LOS TRES OBJETIVOS (O TAREAS POR TIPO A TODAS)',
+    groups: [
+      { grp: 'tanksN', parts: [{ make: 'tank', n: 2 }] },
+      {
+        grp: 'sam',
+        parts: [
+          { make: 'sam', n: 1 },
+          { make: 'aa', n: 1 },
+        ],
+      },
+      { grp: 'helis', parts: [{ make: 'heli', n: 1 }] },
+    ],
+  },
+];
+// los grupos de las oleadas, después de las lecciones
+const CMD_TRAIN_POOL = [
+  { grp: 'tanksN', parts: [{ make: 'tank', n: 3 }] },
+  {
+    grp: 'tanksW',
+    parts: [
+      { make: 'tank', n: 1 },
+      { make: 'truck', n: 2 },
+    ],
+  },
+  {
+    grp: 'sam',
+    parts: [
+      { make: 'sam', n: 2 },
+      { make: 'aa', n: 1 },
+    ],
+  },
+  { grp: 'aa', parts: [{ make: 'aa', n: 2 }] },
+  { grp: 'squads', parts: [{ make: 'squad', n: 8 }] },
+  { grp: 'helis', parts: [{ make: 'heli', n: 2 }] },
+];
+// i: lección (0–4) u oleada (5 en adelante); sites: los complejos en curso; t: espera hasta el siguiente
+const ctr = { i: 0, sites: null, t: 3 };
+const cmdTrainText = () =>
+  ctr.i < CMD_LESSONS.length
+    ? CMD_LESSONS[ctr.i].text
+    : `OLEADA ${ctr.i - CMD_LESSONS.length + 1} · TRES GRUPOS: REPARTE TU FUERZA`;
+// un punto del frente para un grupo: al norte de la base, en tierra, lejos de los pueblos y de los otros
+function cmdTrainPoint(used) {
+  const lim = HALF - 160;
+  let p = null;
+  for (let i = 0; i < 60; i++) {
+    const x = (Math.random() * 2 - 1) * lim * 0.8,
+      z = THREE.MathUtils.clamp(ENEMY_MAX_Z - 120 - Math.random() * 600, -lim, lim);
+    if (inWater(x, z, 12) || inTown(x * MX, z, 30)) continue;
+    p = { x, z };
+    if (used.every(u => Math.hypot(u.x - x, u.z - z) > 300)) break;
+  }
+  return p ?? { x: 0, z: ENEMY_MAX_Z - 300 };
+}
+function cmdTrainSpawn() {
+  const groups =
+    ctr.i < CMD_LESSONS.length
+      ? CMD_LESSONS[ctr.i].groups
+      : Array.from({ length: 3 }, () => CMD_TRAIN_POOL[Math.floor(Math.random() * CMD_TRAIN_POOL.length)]);
+  const used = [];
+  ctr.sites = groups.map(g => {
+    const p = cmdTrainPoint(used),
+      site = nextSite++;
+    used.push(p);
+    let k = 0;
+    for (const part of g.parts) {
+      // la dificultad cambia algo el tamaño (fácil, uno menos; difícil, uno más), nunca menos de uno
+      const n = Math.max(1, part.n + (settings.diff - 1) * (part.make === 'squad' ? 2 : 1));
+      if (part.make === 'squad') spawnSpec({ make: 'squad', n, x: p.x, z: p.z + 30, grp: g.grp, site });
+      else
+        for (let i = 0; i < n; i++, k++)
+          spawnSpec({
+            make: part.make,
+            x: p.x + (k - 1) * 18,
+            z: p.z + rv(8),
+            rot: Math.PI + rv(0.6),
+            grp: g.grp,
+            site,
+          });
+    }
+    return site;
+  });
+  flashMsg(cmdTrainText(), CMD_COL, 5);
+  beep(660, 0.12, 'triangle', 0.04, 880);
+}
+function cmdTrainStep(dt) {
+  // tras un relevo, los grupos en curso se han recreado desde sus specs: se retoman
+  if (!ctr.sites) {
+    const s = [...new Set(targets.filter(t => t.alive && t.spec).map(t => t.site))];
+    if (s.length) ctr.sites = s;
+  }
+  if (ctr.sites?.some(site => targets.some(t => t.site === site && t.alive))) return;
+  if (ctr.sites) {
+    // todo destruido: la siguiente lección u oleada
+    ctr.sites = null;
+    ctr.t = FREE_DELAY + 1.5;
+    ctr.i++;
+    flashMsg(ctr.i <= CMD_LESSONS.length ? 'LECCIÓN SUPERADA' : 'OLEADA SUPERADA', C.grn, 2.5);
+  }
+  if ((ctr.t -= dt) <= 0) cmdTrainSpawn();
 }

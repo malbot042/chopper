@@ -945,7 +945,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `index.html`, `js/command.js` (`cmdWin`), `js/missions.js`
 
-- **Cuándo:** en todas las misiones de la lista, siempre (no hay opción); nunca en el entrenamiento ni en el vuelo libre. Convive con la pareja (§8.4) y el apoyo conjunto (§8.5). Se manda desde la **vista de mando**: tecla **Y**, o **MANDO** en la ventana del mapa (§13.4: el primer botón, destacado y a todo el ancho).
+> **Estado: experimental.** Funciona como se describe aquí, pero todavía no es el modo de estrategia en tiempo real que se busca; se deja así de momento. Lo pendiente: que se maneje con la soltura de un juego de estrategia (elegir y ordenar grupos grandes con fluidez), lecciones del entrenamiento (§10.1) que comprueben cómo se hace cada cosa y cazas enemigos en el entrenamiento. No se ha probado a fondo en el navegador.
+
+- **Cuándo:** en todas las misiones de la lista, siempre (no hay opción), y en su entrenamiento (§10.1); nunca en los demás entrenamientos ni en el vuelo libre. Desde el menú principal, MODO MANDO (§16) empieza una misión o el entrenamiento con la vista de mando ya abierta (medio segundo después de cargar). Convive con la pareja (§8.4) y el apoyo conjunto (§8.5). Se manda desde la **vista de mando**: tecla **Y**, o **MANDO** en la ventana del mapa (§13.4: el primer botón, destacado y a todo el ancho).
 - **La fuerza:** 3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14; una de las de tu tipo es la tuya. Cada una se llama por su tipo y su número («M2·2»; la única de un tipo, solo por el tipo). Las demás empiezan **en la base, en reserva** (orden BASE) y salen al recibir cualquier otra orden; la IA las lleva (vuelo, conducción y armas de la pareja de su tipo, §8.4), cada una con su **orden**. Sin ninguna en el campo, se juega como siempre.
 - **Relevo (T, §8.3):** tomas una del tipo elegido: la elegida en la vista de mando o, si no, una que esté en el campo, una que vuelva o una de la base (no una destruida), donde esté, con su blindaje, su combustible y su munición (la de tu aeronave, en la misma fracción que le quedaba de misiles). La que dejas **sigue con su orden** donde estaba (si estabas posado en la base, queda en la base): «… · EL M1A1 SIGUE CON SU ORDEN»; si no tenía (BASE), vuelve a la base por sí misma («… · EL M1A1 VUELVE A LA BASE»). En el menú de T, un tipo con unidades en el campo o en reparación lo dice («2 EN EL CAMPO · 1 EN LA BASE · 1 EN REPARACIÓN»); si no, lo de siempre. No se puede tomar un tipo con todas destruidas («M2 EN REPARACIÓN»). El estado de todas, con sus órdenes, viaja con el relevo.
 - **Salidas:** al recibir una orden, escalonadas (1,2 s entre una y la siguiente de las que la reciben juntas). Los blindados salen de su parque, cada uno de su sitio: en filas de 6, a 7 m uno de otro delante del recuadro (9 m entre filas), y esperan si hay alguien encima; el Apache, del helipuerto, de uno en uno y sin nadie a menos de 8 m; los aviones, de uno en uno desde la cabecera de la pista, y no mientras estés en tierra con tu avión.
@@ -1013,10 +1015,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - **El minimapa** (a la izquierda de la consola; no aparece en pantallas de menos de 760 px de ancho o 420 de alto): el de la misión (§13.4) con tus unidades (puntos; las elegidas, con aro blanco), los cazas y helicópteros enemigos (cuadraditos rojos) y, en blanco, el trapecio de suelo que abarca la vista.
   - **La fuerza:** una fila por tipo, con su nombre («3 M2», en el orden de T) y una ficha pequeña por unidad: su número, una barrita de blindaje y el color de su estado (en el campo, azul; saliendo, rayada; volviendo, azul claro; en reserva o rearmándose, oscura; destruida, roja y apagada); la tuya, con borde amarillo; las elegidas, con borde verde. Con el ratón encima, su nombre y su estado.
   - **Lo elegido:** con una, su nombre y estado (EN MISIÓN, ATACANDO TANQUE, DESPEGANDO, VOLVIENDO A LA BASE, SALIENDO, REARMANDO, EN RESERVA, DESTRUIDO · 34 s), su orden y su blindaje, misiles y combustible; con varias, cuántas y cuáles («5 UNIDADES · 2 M1A1, 3 M2») y su orden (o «ÓRDENES DISTINTAS»). Debajo, las **tareas** que puede hacer alguna (resaltadas las que tienen todas las que pueden). Sin ninguna elegida, cómo elegir.
-  - **Elegir:** clic en su ficha o su marca la elige sola (con Mayús, la añade o la quita; en táctil, cada toque añade o quita); clic en el nombre del tipo o **1–5**, todas las de ese tipo (no las destruidas; con Mayús, se añaden); **arrastrar con el botón izquierdo** en la vista, las que quedan dentro del recuadro (verde; con Mayús, se añaden); clic izquierdo en el terreno, ninguna. Doble clic en una ficha centra la vista en ella.
-  - **Ordenar** con unidades elegidas: **clic derecho** (en táctil, tocar; con ESCOLTAR, CUBRIR, ZONA o IR, también el clic izquierdo) según lo que hay debajo: un enemigo → ATACAR su complejo (las que no pueden atacar nada de él: «NO PUEDE»); una unidad propia → ESCOLTAR (si hay un avión entre las elegidas, CUBRIR); el terreno (el punto del suelo bajo el puntero) → DEFENDER LA ZONA. En táctil, tocar una elegida (o cualquiera sin ninguna elegida) la añade o la quita.
+  - **Elegir:** clic en su ficha o su marca la elige sola (con Mayús, la añade o la quita; en táctil, cada toque añade o quita); clic en el nombre del tipo o **1–5**, todas las de ese tipo (no las destruidas; con Mayús, se añaden); **arrastrar con el botón izquierdo** en la vista, las que quedan dentro del recuadro (verde; con Mayús, se añaden); clic izquierdo en el terreno, ninguna (y olvida el objetivo elegido). Doble clic en una ficha centra la vista en ella.
+  - **Ordenar** con unidades elegidas: **clic derecho** (en táctil, tocar, salvo un enemigo, que se elige como objetivo; con ATACAR, ESCOLTAR, CUBRIR, ZONA o IR, también el clic izquierdo) según lo que hay debajo: un enemigo → ATACAR su complejo (las que no pueden atacar nada de él: «NO PUEDE»); una unidad propia → ESCOLTAR (si hay un avión entre las elegidas, CUBRIR); el terreno (el punto del suelo bajo el puntero) → DEFENDER LA ZONA. En táctil, tocar una elegida (o cualquiera sin ninguna elegida) la añade o la quita.
+  - **Elegir el objetivo primero:** clic izquierdo (en táctil, tocar) en un enemigo lo elige como **objetivo** (su complejo): aro rojo en cada unidad suya, su nombre en el suelo y un aro rojo en el minimapa. Lo elegido se queda; sin ninguna elegida, propone quién va: la mejor de cada tipo cuyas TAREAS POR TIPO cubren algo de él (un complejo SAM: un A-10; blindados: un Apache, un M1A1 y un M2). En **lo elegido**, en lugar de lo de siempre: el objetivo y lo que tiene («◆ BASE SAM · LANZADERA SAM ×3, RADAR»), las que ya van a por él («YA VAN: 2 M2») y, por cada tipo que puede atacarlo, **− n/total +** (cuántas de ese tipo van de las que pueden). **+** añade la mejor de las que no van: primero las que ya lo atacan, luego las más cercanas (las de la base, desde su salida); las que atacan otro objetivo (4 000 m más) o vuelven a la base (6 000 m más), al final; **−** quita la peor de las que van. Las fichas y el recuadro también cambian quién va (con un objetivo elegido, un clic en una ficha la añade o la quita). Una línea discontinua amarilla une cada elegida que puede ir (las de la base, desde su salida) con el objetivo. **ENVIAR n** (o Intro, o clic derecho en el objetivo) les da ATACAR ese complejo; **CANCELAR** o Esc lo olvidan (Esc, luego, cierra la vista). Al darse cualquier orden, se olvida. Si el complejo queda destruido, también.
   - **Tareas:** tocar una tarea la añade a las elegidas que pueden hacerla (orden TAREAS) o, si ya la tienen todas, la quita; sin ninguna, LIBRE.
-  - **Órdenes** (botones): ESCOLTAR, CUBRIR, ZONA e IR fijan qué hace el siguiente clic (resaltados); MANTENER (donde está; no a las de la base), LIBRE, TAREAS POR TIPO y BASE se dan al momento a las elegidas; CENTRAR; TOMAR EL MANDO. Sin ninguna elegida, solo CENTRAR.
+  - **Órdenes** (botones): ATACAR, ESCOLTAR, CUBRIR, ZONA e IR fijan qué hace el siguiente clic (resaltados; con ATACAR, si no hay un enemigo debajo: «TOCA UN ENEMIGO PARA ATACARLO»); MANTENER (donde está; no a las de la base), LIBRE, TAREAS POR TIPO y BASE se dan al momento a las elegidas; CENTRAR; TOMAR EL MANDO. Sin ninguna elegida, solo CENTRAR.
   - En la barra de arriba, qué hacer ahora o lo que se acaba de ordenar («2 M1A1, M2·3, APACHE·1: ATACAR BASE SAM»), con un pitido (grave si ninguna puede).
 
 ---
@@ -1182,6 +1185,27 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Los 4 escenarios × las 3 aeronaves y los 2 blindados.
   - Sin objetivos ni enemigos.
 - En los dos modos no hay eventos dinámicos ni fases. En el vuelo libre no hay pareja; en el entrenamiento, según sus opciones.
+
+### 10.1 Entrenamiento de mando
+
+> Código: `js/freeflight.js` (`CMD_LESSONS`), `js/missions.js` (`cmdTrainMission`)
+
+- Menú › MODO MANDO › ENTRENAMIENTO DE MANDO › escenario; id `mando-<escenario>`. Es como una misión libre (sin fases, eventos ni final; el objetivo, «Blancos destruidos»; se sale desde la pausa) con la fuerza del **modo Mando** (§8.6). Tu unidad es el Apache y empieza en la base, con la **vista de mando abierta** (también tras empezar de nuevo, no tras un relevo). La pareja, según la ficha (§8.4); sin opciones de entrenamiento (tecla I).
+- Los enemigos aparecen en el frente: cada grupo, un complejo, en un punto al azar en tierra, fuera de los pueblos, entre 120 y 720 m al norte de la línea enemiga más al sur (§9) y, si puede, a más de 300 m de los demás grupos; las unidades de un grupo, en fila a 18 m, mirando al sur. Al destruir todo lo de la lección o la oleada: «LECCIÓN SUPERADA» (u «OLEADA SUPERADA») y, a los 4 s, la siguiente, anunciada en el aviso (5 s, en azul) y escrita en la vista de mando, arriba, en el centro.
+- Tamaño por la dificultad: cada parte de un grupo, una unidad menos en fácil y una más en difícil (la infantería, dos), nunca menos de una.
+- **Lecciones:**
+
+| | Qué aparece | Qué se pide |
+|---|---|---|
+| 1 · BLINDADOS | 3 tanques | Elegir los M1A1 (tecla 4 o su nombre) y clic derecho en un tanque |
+| 2 · OBJETIVO PRIMERO | 2 lanzaderas SAM y un antiaéreo | Clic en la lanzadera (objetivo), dejar el A-10 propuesto y ENVIAR |
+| 3 · FUERZA MIXTA | 8 soldados y 2 camiones | Clic en la infantería, 2 M2 y 1 Apache con + y −, ENVIAR |
+| 4 · ESPACIO AÉREO | 2 helicópteros | Elegir los F-14 (tecla 1) y activar las tareas CAZAS y HELICÓPTEROS |
+| 5 · TODO A LA VEZ | 3 grupos: 2 tanques; una lanzadera SAM y un antiaéreo; un helicóptero | Repartir la fuerza entre los tres (o TAREAS POR TIPO a todas) |
+
+- Lo que se pide es una guía: la lección se supera al destruir lo que aparece, se haga como se haga.
+- **Oleadas** («OLEADA 1 · TRES GRUPOS: REPARTE TU FUERZA»…): sin fin, cada una de 3 grupos al azar entre: 3 tanques; un tanque y 2 camiones; 2 lanzaderas SAM y un antiaéreo; 2 antiaéreos; 8 soldados; 2 helicópteros.
+- La lección u oleada en curso y sus grupos viajan en el relevo (T).
 
 ---
 
@@ -1534,7 +1558,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 > Código: `index.html`, `js/core.js` (`DIFFS`), `js/daylight.js` (`renderDpr`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `setRes`, `bar`)
 
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
-  - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil).
+  - Entradas: MISIONES, MODO MANDO, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil).
 - **Navegación:** ↑ ↓ eligen, ← → ajustan o cambian de columna, Intro acepta y Esc vuelve. También se usa con el ratón y con el mando.
 - **MISIONES:**
   - Lista numerada con el nombre, el récord, «RESCATE · » o «ASALTO · », el escenario y las aeronaves.
@@ -1542,6 +1566,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - A pantalla completa, en todos los dispositivos, con la misma disposición que la ventana del mapa en partida (§13.4): el mapa del despliegue lo más grande que cabe a la izquierda (clic para el objetivo preferente) y, a la derecha, la ficha (nombre, escenario y aeronaves, descripción, misión conjunta, objetivos por fases y leyenda) con los botones debajo. En vertical, el mapa arriba, la ficha y los botones debajo.
     - Botones, en rejilla (de 150 px como mínimo; en táctil, de dos en dos): «DESPEGAR · <aeronave>» por cada aeronave y «EN MARCHA · <blindado>» por cada blindado (M1A1, M2), PAREJA (cicla entre los tres modos) y VOLVER. El primero (el recomendado) va destacado en amarillo.
     - La ayuda de teclas, abajo a la derecha (no en táctil).
+- **MODO MANDO:** una línea que lo explica; ENTRENAMIENTO DE MANDO («CINCO LECCIONES Y OLEADAS SIN FIN») → escenario (§10.1); luego las 8 misiones (nombre, récord, tipo y escenario): cada una empieza directamente, sin ficha, con la primera aeronave de la misión como tu unidad y con la vista de mando abierta (§8.6). VOLVER o Esc en el escenario vuelven a esta página.
 - **ENTRENAMIENTO:** aeronave (aire-aire F-14, ataque A-10, apoyo Apache, combate terrestre M1A1 y M2) → escenario.
 - **VUELO LIBRE:** en dos niveles. Primero el escenario (los 4); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…) y los 2 blindados («… · EN MARCHA»). VOLVER o Esc vuelven al nivel anterior, con el escenario elegido marcado (igual que Esc en el escenario del entrenamiento vuelve a su aeronave).
 - **PAUSA** (Esc en vuelo): CONTINUAR, OBJETIVOS (la ventana del mapa, §13.4), OPCIONES DEL ENTRENAMIENTO (solo en el entrenamiento), OPCIONES, AYUDA, TECLADO, REINICIAR MISIÓN y MENÚ PRINCIPAL.

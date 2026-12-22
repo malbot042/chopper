@@ -1441,6 +1441,41 @@ body.cmd-open {
   border-color: rgba(127, 216, 255, 0.35);
   background: transparent;
 }
+/* el objetivo elegido: cuántas van de cada tipo */
+#cmdWin .cw-sel b.foe {
+  color: #ff9a8a;
+}
+#cmdWin .cw-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+}
+#cmdWin .cw-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+#cmdWin .cw-n em {
+  font-style: normal;
+  color: #7fd8ff;
+  min-width: 46px;
+}
+#cmdWin .cw-n button {
+  min-height: 22px;
+  width: 22px;
+  padding: 0;
+  color: #cfe9f5;
+  border-color: rgba(127, 216, 255, 0.35);
+  background: transparent;
+}
+#cmdWin .cw-n b {
+  min-width: 12px;
+  text-align: center;
+}
+#cmdWin .cw-tasks button.go {
+  color: #0b0f0a;
+  background: #ffd76a;
+}
 #cmdWin .cw-tasks button.on {
   color: #0b0f0a;
   background: #7fd8ff;

@@ -94,7 +94,6 @@ let phaseReached = MISSION?.phases ? phaseNow() : -1;
 const phaseOf = () => MISSION?.phases?.[Math.min(phaseReached, MISSION.phases.length - 1)];
 // aeronave recomendada para la fase actual (null: cualquiera); es una recomendación, no obligatoria
 const phaseAircraft = () => (phaseReached < MISSION.phases.length ? phaseOf().aircraft : null);
-const AC_SHORT = { apache: 'APACHE', a10: 'A-10', f14: 'F-14', m1a1: 'M1A1', m2: 'M2' };
 function phaseMsg() {
   const p = phaseOf(),
     n = Math.min(phaseReached, MISSION.phases.length - 1) + 1;
@@ -787,6 +786,8 @@ function handOver() {
     air: { i: waves.i, down: airDown, alive: targets.filter(t => t.fighter && t.alive).map(t => t.kind) },
     // desembarco: lanchas y tropas propias (landing.js)
     allies: LANDING ? alliesState() : null,
+    // entrenamiento de mando (freeflight.js): la lección o la oleada en curso
+    ctrI: MISSION.cmdTrain ? ctr.i : null,
   };
   sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
   startMission(MISSION.id, swapTo, LAYOUT_SEED);
@@ -845,6 +846,7 @@ function handOver() {
       if (b.state === 'down') bh.body.rotation.z = 1.3;
     }
     ({ missionTime, kills, rescued, losses } = st);
+    if (st.ctrI != null) ctr.i = st.ctrI;
     dmgTaken = st.dmgTaken ?? 0;
     civHits = st.civHits ?? 0;
     collateral = st.collateral ?? 0;

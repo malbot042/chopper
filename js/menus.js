@@ -127,8 +127,8 @@ const HELP = () =>
         [
           'Modo Mando',
           'Command mode',
-          `En todas las misiones tienes a tu mando una fuerza: 3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14 (una de ellas es la tuya). Esperan en la base hasta que les das una orden en la <b>vista de mando</b>: <b>${keyLabel('cmd')}</b> o <b>MANDO</b> en la ventana del mapa. Es el campo de batalla en 3D, en vivo y desde arriba, como en un juego de estrategia: <b>WASD</b> o el botón derecho mueven la vista (en táctil, un dedo), la rueda acerca (pellizcar), <b>Q</b> y <b>E</b> la giran, <b>F</b> la centra y el minimapa la lleva a otro sitio; Espacio pausa. Elige unidades con clic en su ficha o su marca (Mayús: añadir), arrastrando un recuadro o con el nombre del tipo (1–5: todas las de ese tipo). Luego, clic derecho (en táctil, toca): en un enemigo, <b>ATACAR</b> su complejo; en una unidad propia, <b>ESCOLTAR</b> (los aviones, <b>CUBRIR</b>); en el terreno, <b>DEFENDER</b> la zona. Las <b>tareas</b> (SAM, RADAR, BLINDADOS, CAZAS…) les encargan todos los blancos de esos tipos: por ejemplo, el F-14 con CAZAS y HELICÓPTEROS cubre todo el espacio aéreo. Así puedes mandar 2 M1A1 y 3 M2 con un Apache a un objetivo, un A-10 y un Apache juntos al rescate, o el F-14 a cubrir a una unidad. Un <b>doble clic</b> en una marca (o TOMAR EL MANDO) te pone a sus mandos y la que dejas sigue con su orden. Cada unidad tiene blindaje, misiles y, las aeronaves, combustible: si le faltan o la dañan mucho, vuelve sola a rearmarse y luego sigue con su orden. Derribadas o destruidas, están de nuevo en la base al cabo de 60 s.`,
-          `In every mission you command a force: 3 M1A1, 3 M2, 2 Apache, 2 A-10 and 2 F-14 (one of them is yours). They wait at base until you give them an order in the <b>command view</b>: <b>${keyLabel('cmd')}</b> or <b>COMMAND</b> in the map window. It is the live 3D battlefield seen from above, like a strategy game: <b>WASD</b> or the right button move the view (touch: one finger), the wheel zooms (pinch), <b>Q</b> and <b>E</b> rotate it, <b>F</b> centers it and the minimap jumps elsewhere; Space pauses. Pick units by clicking their card or marker (Shift: add), dragging a box or with the type name (1–5: every unit of that type). Then right-click (touch: tap): an enemy, <b>ATTACK</b> its site; a friendly unit, <b>ESCORT</b> (jets: <b>COVER</b>); the ground, <b>DEFEND</b> the area. <b>Tasks</b> (SAM, RADAR, ARMOR, FIGHTERS…) give them every target of those types: e.g. the F-14 with FIGHTERS and HELICOPTERS covers the whole airspace. So you can send 2 M1A1 and 3 M2 with an Apache to an objective, an A-10 and an Apache together to a rescue, or the F-14 to cover a unit. <b>Double-click</b> a marker (or TAKE CONTROL) to take its controls; the one you leave keeps its order. Each unit has armor, missiles and, aircraft, fuel: when short or badly damaged it goes back to rearm and then resumes its order. Shot down or destroyed, they are back at base after 60 s.`,
+          `En todas las misiones tienes a tu mando una fuerza: 3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14 (una de ellas es la tuya). Esperan en la base hasta que les das una orden en la <b>vista de mando</b>: <b>${keyLabel('cmd')}</b> o <b>MANDO</b> en la ventana del mapa. Es el campo de batalla en 3D, en vivo y desde arriba, como en un juego de estrategia: <b>WASD</b> o el botón derecho mueven la vista (en táctil, un dedo), la rueda acerca (pellizcar), <b>Q</b> y <b>E</b> la giran, <b>F</b> la centra y el minimapa la lleva a otro sitio; Espacio pausa. Elige unidades con clic en su ficha o su marca (Mayús: añadir), arrastrando un recuadro o con el nombre del tipo (1–5: todas las de ese tipo). Luego, clic derecho (en táctil, toca): en un enemigo, <b>ATACAR</b> su complejo; en una unidad propia, <b>ESCOLTAR</b> (los aviones, <b>CUBRIR</b>); en el terreno, <b>DEFENDER</b> la zona (o <b>ATACAR</b> y toca el enemigo). Al revés también: <b>clic en un enemigo</b> lo elige como <b>objetivo</b> y propone quién va (una de cada tipo que sirve para él); ajusta cuántas de cada tipo con <b>+</b> y <b>−</b> (o con sus fichas) y pulsa <b>ENVIAR</b> (Intro). Las <b>tareas</b> (SAM, RADAR, BLINDADOS, CAZAS…) les encargan todos los blancos de esos tipos: por ejemplo, el F-14 con CAZAS y HELICÓPTEROS cubre todo el espacio aéreo. Así puedes mandar 2 M1A1 y 3 M2 con un Apache a un objetivo, un A-10 y un Apache juntos al rescate, o el F-14 a cubrir a una unidad. Un <b>doble clic</b> en una marca (o TOMAR EL MANDO) te pone a sus mandos y la que dejas sigue con su orden. Cada unidad tiene blindaje, misiles y, las aeronaves, combustible: si le faltan o la dañan mucho, vuelve sola a rearmarse y luego sigue con su orden. Derribadas o destruidas, están de nuevo en la base al cabo de 60 s. En el menú principal, <b>MODO MANDO</b> empieza cualquier misión ya en la vista de mando y tiene un <b>entrenamiento de mando</b>: cinco lecciones guiadas (blindados, objetivo primero, fuerza mixta, espacio aéreo y todo a la vez) y luego oleadas sin fin.`,
+          `In every mission you command a force: 3 M1A1, 3 M2, 2 Apache, 2 A-10 and 2 F-14 (one of them is yours). They wait at base until you give them an order in the <b>command view</b>: <b>${keyLabel('cmd')}</b> or <b>COMMAND</b> in the map window. It is the live 3D battlefield seen from above, like a strategy game: <b>WASD</b> or the right button move the view (touch: one finger), the wheel zooms (pinch), <b>Q</b> and <b>E</b> rotate it, <b>F</b> centers it and the minimap jumps elsewhere; Space pauses. Pick units by clicking their card or marker (Shift: add), dragging a box or with the type name (1–5: every unit of that type). Then right-click (touch: tap): an enemy, <b>ATTACK</b> its site; a friendly unit, <b>ESCORT</b> (jets: <b>COVER</b>); the ground, <b>DEFEND</b> the area (or <b>ATTACK</b> and tap the enemy). It works the other way round too: <b>click an enemy</b> to pick it as the <b>target</b> and get a suggested group (one of each type suited to it); set how many of each type go with <b>+</b> and <b>−</b> (or with their cards) and press <b>SEND</b> (Enter). <b>Tasks</b> (SAM, RADAR, ARMOR, FIGHTERS…) give them every target of those types: e.g. the F-14 with FIGHTERS and HELICOPTERS covers the whole airspace. So you can send 2 M1A1 and 3 M2 with an Apache to an objective, an A-10 and an Apache together to a rescue, or the F-14 to cover a unit. <b>Double-click</b> a marker (or TAKE CONTROL) to take its controls; the one you leave keeps its order. Each unit has armor, missiles and, aircraft, fuel: when short or badly damaged it goes back to rearm and then resumes its order. Shot down or destroyed, they are back at base after 60 s. On the main menu, <b>COMMAND MODE</b> starts any mission already in the command view and has a <b>command training</b>: five guided lessons (armor, target first, mixed force, airspace and everything at once), then endless waves.`,
           false,
         ],
         [
@@ -426,6 +426,7 @@ function pages() {
       : {
           items: [
             [tr('MISIONES'), () => go('missions')],
+            [tr('MODO MANDO'), () => go('cmd')],
             [tr('ENTRENAMIENTO'), () => go('training')],
             [tr('VUELO LIBRE'), () => go('free')],
             [tr('OPCIONES'), () => go('options')],
@@ -457,7 +458,34 @@ function pages() {
           trainIndex = i;
           go('trainsc');
         },
-      ]).concat([[tr('VOLVER'), () => go('main', 1)]]),
+      ]).concat([[tr('VOLVER'), () => go('main', 2)]]),
+    },
+    // → requirements.md §16 Menús y opciones
+    // modo Mando: su entrenamiento o una misión, empezando en la vista de mando (command.js)
+    cmd: {
+      title: tr('MODO MANDO'),
+      html: `<p class="bdesc">${tr('Manda tu fuerza (3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14) desde la vista de mando, sobre el campo de batalla, como en un juego de estrategia; cuando quieras, toma los mandos de cualquiera. La misión empieza en la vista de mando (en el juego, tecla {k}).', { k: keyLabel('cmd') })}</p>`,
+      items: [
+        [
+          `<b>${tr('ENTRENAMIENTO DE MANDO')}</b><span class="scn">${tr('CINCO LECCIONES Y OLEADAS SIN FIN')}</span>`,
+          () => go('cmdtrain'),
+        ],
+        ...groundMissions().map(m => [
+          `<b>${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${tr(m.rescue ? 'RESCATE · ' : 'ASALTO · ')}${tr(SCENARIOS[m.scenario].name)}</span>`,
+          () => {
+            cmdStartNext();
+            startMission(m.id, aircraftOf(m)[0]);
+          },
+        ]),
+        [tr('VOLVER'), () => go('main', 1)],
+      ],
+    },
+    cmdtrain: {
+      title: tr('ENTRENAMIENTO DE MANDO'),
+      html: `<p class="bdesc">${tr('Cinco lecciones para aprender a mandar tu fuerza (elegir unidades, elegir el objetivo primero, fuerzas mixtas, el espacio aéreo y todo a la vez) y, después, oleadas sin fin.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })}</p>`,
+      items: SCENARIO_IDS.map(sc => [tr(SCENARIOS[sc].name), () => startMission(`mando-${sc}`, 'apache')]).concat([
+        [tr('VOLVER'), () => go('cmd', 0)],
+      ]),
     },
     trainsc: {
       title: `${tr('ENTRENAMIENTO')} · ${AIRCRAFT_INFO[trainAircraft].short}`,
@@ -506,7 +534,7 @@ function pages() {
           freeScenario = sc;
           go('freeac');
         },
-      ]).concat([[tr('VOLVER'), () => go('main', 2)]]),
+      ]).concat([[tr('VOLVER'), () => go('main', 3)]]),
     },
     freeac: {
       title: `${tr('VUELO LIBRE')} · ${tr(SCENARIOS[freeScenario].name)}`,
@@ -589,7 +617,7 @@ function pages() {
                 },
               ],
             ]),
-        [tr('VOLVER'), () => go('main', 3)],
+        [tr('VOLVER'), () => go('main', 4)],
       ],
     },
     // opciones del entrenamiento (tecla I en vuelo; también desde la pausa). ← → cambian el valor
@@ -710,7 +738,7 @@ function pages() {
             go('keys', ACTIONS.length);
           },
         ],
-        [tr('VOLVER'), () => go('main', 5)],
+        [tr('VOLVER'), () => go('main', 6)],
       ],
     },
     end: {
@@ -870,6 +898,7 @@ function menuKey(e) {
     else if (menuPage === 'helpSec') go('help', helpIndex());
     else if (menuPage === 'freeac') go('free', SCENARIO_IDS.indexOf(freeScenario));
     else if (menuPage === 'trainsc') go('training', trainIndex);
+    else if (menuPage === 'cmdtrain') go('cmd', 0);
     else if (!['main', 'end'].includes(menuPage)) go('main');
     else if (menuMode === 'pause') closeMenu();
   }

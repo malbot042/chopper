@@ -13,6 +13,8 @@
 // fleet: estado de cada aeronave entre recargas: { where: 'base' | 'rtb', pos, yaw, speed, vy, phase,
 // armor, ammo }. La que vuelas no está en ferries (la llevan S y ammo).
 const FLEET = ['apache', 'a10', 'f14', ...GROUND_TYPES];
+// nombre corto de cada vehículo (mensajes, marcas y nombres de las unidades del modo Mando)
+const AC_SHORT = { apache: 'APACHE', a10: 'A-10', f14: 'F-14', m1a1: 'M1A1', m2: 'M2' };
 const fleet = Object.fromEntries(FLEET.map(a => [a, { where: 'base' }]));
 const ferries = [];
 const FERRY = {
