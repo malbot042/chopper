@@ -40,10 +40,9 @@
   <div class="mw-side">
     <div class="mw-title"></div>
     <canvas class="mmap"></canvas>
-    <div class="mw-cmd" hidden></div>
     <div class="mw-obj"></div>
     <div class="mw-btns">
-      <button data-mw="KeyY" class="go" hidden>MANDO</button><button data-mw="Tab">ARMA</button><button data-mw="KeyT">T</button><button data-mw="KeyC">CÁMARA</button><button data-mw="KeyZ">ZOOM</button><button data-mw="KeyB" hidden>MIRA</button>
+      <button data-mw="Tab">ARMA</button><button data-mw="KeyT">T</button><button data-mw="KeyC">CÁMARA</button><button data-mw="KeyZ">ZOOM</button><button data-mw="KeyB" hidden>MIRA</button>
       <button data-mw="KeyV">FLIR</button><button data-mw="KeyN">NVG</button><button data-mw="KeyH">LUCES</button><button data-mw="Escape">PAUSA</button>
       <button data-mw="close" class="go">SEGUIR</button>
     </div>
@@ -54,8 +53,25 @@
   <canvas class="cw-view"></canvas>
   <div class="cw-top">
     <b class="mw-title">MANDO</b><span class="cw-hint"></span>
+    <button data-cw="mis">MISIÓN</button><button data-cw="help">AYUDA</button>
     <button data-cw="pause">PAUSA</button><button data-cw="menu">MENÚ</button>
     <button data-cw="close" class="go">VOLVER A MI UNIDAD</button>
+  </div>
+  <!-- la misión: la ficha con el estado real y los ajustes de vuelo (lo que antes estaba en la ventana del mapa) -->
+  <div class="cw-mis" hidden>
+    <div class="cw-mis-obj"></div>
+    <div class="cw-mis-btns">
+      <button data-mis="Tab">ARMA</button><button data-mis="KeyC">CÁMARA</button><button data-mis="KeyZ">ZOOM</button><button data-mis="KeyB" hidden>MIRA</button>
+      <button data-mis="KeyV">FLIR</button><button data-mis="KeyN">NVG</button><button data-mis="KeyH">LUCES</button>
+    </div>
+  </div>
+  <!-- la ayuda: cada acción explicada y el tutorial guiado (el entrenamiento de mando) -->
+  <div class="cw-help" hidden>
+    <div class="cw-help-box">
+      <div class="cw-help-head"><b class="cw-help-title"></b><button data-help="close" class="go">CERRAR</button></div>
+      <div class="cw-help-body"></div>
+      <div class="cw-help-foot"><button data-help="tut" class="go"></button></div>
+    </div>
   </div>
   <div class="cw-bar">
     <div class="mw-map"><canvas class="mmap"></canvas></div>

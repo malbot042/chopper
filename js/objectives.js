@@ -204,7 +204,10 @@ function briefLayout(m) {
 }
 // Mapa de la misión (ficha del menú y tecla O): todo el frente, con cada grupo enemigo rotulado con su
 // icono, su nombre y cuántas unidades quedan. live = en partida, con las posiciones y el estado reales.
-function drawMissionMap(cv, m, a, live) {
+// mini = el minimapa de la vista de mando y de la ventana del mapa (command.js): sin cuadrícula ni rótulos
+// (en tan poco sitio se pisaban), cada grupo con sus puntos y un aro, y las unidades propias las pone quien
+// lo llama
+function drawMissionMap(cv, m, a, live, mini = false) {
   const sc = SCENARIOS[m.scenario],
     mx = sc.mx,
     g = cv.getContext('2d'),
@@ -216,7 +219,7 @@ function drawMissionMap(cv, m, a, live) {
   if (sc.island) drawIsland(g, px, pz, sc);
   g.strokeStyle = 'rgba(255,255,255,.07)';
   g.lineWidth = 1;
-  for (let v = -HALF; v <= HALF; v += 200) {
+  for (let v = -HALF; v <= (mini ? -HALF - 1 : HALF); v += 200) {
     g.beginPath();
     g.moveTo(0, pz(v));
     g.lineTo(cv.width, pz(v));
@@ -266,7 +269,7 @@ function drawMissionMap(cv, m, a, live) {
     g.lineWidth = 2;
     g.strokeRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
   }
-  g.font = 'bold 13px ui-monospace, monospace';
+  g.font = `bold ${mini ? 10 : 13}px ui-monospace, monospace`;
   g.textAlign = 'center';
   g.lineJoin = 'round';
   const label = (txt, x, y, col) => {
@@ -286,7 +289,7 @@ function drawMissionMap(cv, m, a, live) {
     g.strokeStyle = '#8fe07a';
     g.lineWidth = 2;
     g.strokeRect(px(d.x - 24), pz(d.z - 17), 48 * k, 34 * k);
-    if (sc.carrier) label(tr('BLINDADOS'), px(d.x), pz(d.z - 17) - 6, '#8fe07a');
+    if (sc.carrier && !mini) label(tr('BLINDADOS'), px(d.x), pz(d.z - 17) - 6, '#8fe07a');
   }
   // desembarco: rumbo de las lanchas a la playa y, en partida, las fuerzas propias en verde
   if (objectivesOf(m).some(o => o.landing) && sc.carrier) {
@@ -365,13 +368,25 @@ function drawMissionMap(cv, m, a, live) {
     const isPri = prim.has(main.kind) || units.some(u => !u.host && prim.has(u.kind)),
       hasHost = alive.some(u => u.host);
     const col = !units.some(u => u.alive && u.kind === main.kind) ? MAPCOL.dead : isPri ? MAPCOL.pri : MAPCOL.sec;
+    const dot = mini ? 2.5 : 1.5;
     for (const u of units) {
       g.fillStyle = u.alive ? (u.host ? MAPCOL.host : col) : 'rgba(0,0,0,.45)';
-      g.fillRect(px(u.x) - 1.5, pz(u.z) - 1.5, 3, 3);
+      g.fillRect(px(u.x) - dot, pz(u.z) - dot, dot * 2, dot * 2);
     }
     const src = alive.length ? alive : units;
     const cx = px(src.reduce((s, u) => s + u.x, 0) / src.length),
       cy = pz(src.reduce((s, u) => s + u.z, 0) / src.length);
+    if (mini) {
+      // un aro por grupo (azul y más grueso, el preferente; tachado, el destruido)
+      const pref = site === selSite;
+      g.beginPath();
+      g.arc(cx, cy, pref ? 9 : 7, 0, 7);
+      g.lineWidth = pref ? 3 : 1.5;
+      g.strokeStyle = pref ? PREF_COL : hasHost ? MAPCOL.host : col;
+      g.stroke();
+      if (alive.some(u => !u.host)) mapHits.push({ site, x: cx, y: cy });
+      continue;
+    }
     // disco con el icono del grupo (aro cian si retiene rehenes) y su nombre con las unidades que quedan
     g.beginPath();
     g.arc(cx, cy, 15, 0, 7);
@@ -417,7 +432,7 @@ function drawMissionMap(cv, m, a, live) {
       cv._retry = false;
     }, 120);
   }
-  if (live && bh.alive && targets.some(t => t.kind === 'rehén')) {
+  if (live && !mini && bh.alive && targets.some(t => t.kind === 'rehén')) {
     // Black Hawk aliado: punto blanco y, si va a por rehenes, línea hasta la zona de aterrizaje
     if (bh.site !== null) {
       g.setLineDash([3, 5]);
@@ -442,7 +457,7 @@ function drawMissionMap(cv, m, a, live) {
     g.fillText('UH-60', px(bh.pos.x), pz(bh.pos.z) - 10);
   }
   if (live)
-    for (const f of [...ferries, ...supportsUp(), ...cmdUp()]) {
+    for (const f of [...ferries, ...supportsUp(), ...(mini ? [] : cmdUp())]) {
       // aeronaves que vuelven solas a la base (ferry.js) y, en azul, el apoyo (support.js) y las unidades
       // del modo Mando (command.js)
       g.fillStyle = supports.includes(f) || squad.includes(f) ? SUP_COL : '#ffd76a';
@@ -452,6 +467,7 @@ function drawMissionMap(cv, m, a, live) {
       g.arc(px(f.pos.x), pz(f.pos.z), 5, 0, 7);
       g.fill();
       g.stroke();
+      if (mini) continue;
       g.font = 'bold 10px ui-monospace, monospace';
       g.textAlign = 'center';
       g.fillText(AC_SHORT[f.type], px(f.pos.x), pz(f.pos.z) - 9);
@@ -461,6 +477,7 @@ function drawMissionMap(cv, m, a, live) {
     g.save();
     g.translate(px(S.pos.x), pz(S.pos.z));
     g.rotate(-S.yaw);
+    if (mini) g.scale(0.7, 0.7);
     g.fillStyle = '#ffd76a';
     g.strokeStyle = '#000';
     g.lineWidth = 2;
@@ -475,9 +492,10 @@ function drawMissionMap(cv, m, a, live) {
     g.restore();
   }
   g.fillStyle = 'rgba(255,255,255,.8)';
-  g.font = 'bold 20px ui-monospace, monospace';
+  g.font = `bold ${mini ? 12 : 20}px ui-monospace, monospace`;
   g.textAlign = 'center';
-  g.fillText('N', cv.width / 2, 24);
+  g.fillText('N', cv.width / 2, mini ? 14 : 24);
+  if (mini) return;
   g.font = '11px ui-monospace, monospace';
   g.textAlign = 'left';
   g.fillStyle = 'rgba(255,255,255,.6)';
