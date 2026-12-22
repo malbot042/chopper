@@ -732,7 +732,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 7.4 Coordinación y tácticas
 
-> Código: `js/enemies.js` (`SAM_R`), `js/tactics.js`
+> Código: `js/enemies.js` (`SAM_R`), `js/tactics.js` (`AMB_R`)
 
 - **Red de alerta:**
   - Una unidad armada (lanzadera SAM, antiaéreo, tanque, soldado, helicóptero o camión) que te ve se alerta y avisa por radio a las que tiene a menos de **150 / 300 / 500 m** (fácil / normal / difícil), como mucho cada 3 s.
@@ -754,6 +754,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Alertados y con la aeronave a más de 75 m: cada 4 s buscan cubrirse tras el obstáculo (edificio o árbol de al menos 2,5 m) más cercano a menos de 60 m, del lado contrario a donde te vieron y a menos de 70 m de su posición inicial; van a 4 m/s.
   - Al fijarlos con un Hellfire o un Maverick, lanzan humo con la probabilidad de la dificultad (**30 / 50 / 80 %**; un intento cada 20 s): una nube que dura 7 s. Un misil guiado que va a por un tanque en el humo pierde el blanco la mitad de las veces y sigue recto.
 - **Infantería:** alertada, corre (3,5 m/s) a cubrirse tras el obstáculo de al menos 1,5 m más cercano a menos de 25 m, del lado contrario a donde te vieron; si no hay, se dispersa a 8–15 m alejándose de ti. Allí se queda, mirando hacia ti y disparando si estás a tiro, hasta que pasa la alerta.
+- **Fuego y movimiento** (contra una amenaza de tierra: tu blindado, si te tiene localizado, las tropas propias o los blindados de la pareja, el apoyo y el modo Mando, la más cercana a menos de 700 m):
+  - **Tanques:** con dos o más libres en su complejo y la amenaza a más de 120 m, se turnan cada 6 s: la mitad avanza (a 4 m/s) hasta 50 m hacia ella, a la cobertura más cercana a ese punto (a menos de 35 m; si no hay, a un punto libre), sin alejarse más de 220 m de su posición; la otra mitad se queda quieta cubriéndola y disparando. Mira cada 2 s; mientras, no busca la cobertura de siempre.
+  - **Infantería a cubierto:** cada 6 s, con la amenaza a 60–400 m, la mitad (fija por soldado) salta a la cobertura más cercana a un punto 25 m más cerca de ella (o a un punto libre), sin alejarse más de 120 m de su posición.
+- **Emboscadas** (misiones con tropas propias; las aposta el mando enemigo, §7.6, en su primer paso): nivel de dificultad + 1 puestos. Cada uno, en el punto con más árboles a menos de 18 m de 30 tomados al azar entre el 30 y el 75 % del camino de la base al objetivo de las tropas y a 50–110 m a un lado (en suelo libre y a más de 250 m de otro puesto). Van allí los tanques libres más cercanos (2; 1 en fácil) y 4 soldados, a menos de 2000 m. Apostados, esperan **quietos y sin disparar** (ni a ti, ni a las tropas, ni a las unidades del modo Mando) hasta que una fuerza propia pasa a menos de **180 m** de alguno o le dan; entonces se alertan todos a la vez hacia ella y abren fuego: «¡EMBOSCADA!» (en rojo). Los emboscados no cuentan como reservas del mando enemigo. Las emboscadas, y a cuál pertenece cada unidad, viajan en el relevo.
 - **Helicópteros:**
   - Alertados, van a buscarte donde te vieron (en círculo de 70 m), si está a menos de 900 m de su zona.
   - Con dos o más atacándote a la vez: el más cercano se pone delante de tu rumbo y el siguiente detrás (a 110 m, oscilando ±0,7 rad), en vez de rodearte.

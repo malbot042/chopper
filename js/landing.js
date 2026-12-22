@@ -540,7 +540,7 @@ function alliesThreats(dt) {
   for (const t of targets) {
     if (!t.alive || t.fighter) continue;
     const f = ALLY_FIRE[t.kind];
-    if (!f || (t.alCd = (t.alCd ?? Math.random() * f.cd) - dt) > 0) continue;
+    if (!f || holdFire(t) || (t.alCd = (t.alCd ?? Math.random() * f.cd) - dt) > 0) continue;
     const gp = t.group.position;
     let best = null,
       bestD = f.range;

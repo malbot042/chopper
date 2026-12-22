@@ -778,6 +778,8 @@ function handOver() {
         alert: t.alert > 0 ? [t.alert, t.alertPos.x, t.alertPos.z] : null,
         // apoyo mutuo (tactics.js): adónde iba a apoyar
         sup: t.sup ? [t.sup.x, t.sup.z] : null,
+        // emboscada (tactics.js): a cuál pertenece
+        amb: t.amb ?? null,
       })),
     // tácticas enemigas (tactics.js): bajas recientes y refuerzos pedidos
     intel: { ...intel },
@@ -813,6 +815,7 @@ function handOver() {
         t.group.position.z = s.z;
         if (t.air && s.y != null) t.group.position.y = s.y;
         if (s.sup) t.sup = { x: s.sup[0], z: s.sup[1] };
+        if (s.amb != null) t.amb = s.amb;
       }
       if (t.kind === 'rehén' && s.state === 'rescued') {
         t.state = 'rescued';

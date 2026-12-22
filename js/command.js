@@ -411,7 +411,7 @@ function squadThreats(dt) {
   for (const t of targets) {
     if (!t.alive || !t.group.visible) continue;
     const prof = SQ_FIRE[t.fighter ? 'caza' : t.kind];
-    if (!prof) continue;
+    if (!prof || holdFire(t)) continue;
     const cds = (t.sqCd ??= prof.map(() => 1 + Math.random() * 3)),
       gp = t.group.position;
     for (let i = 0; i < prof.length; i++) {

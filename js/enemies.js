@@ -594,6 +594,10 @@ function enemiesStep(dt) {
         noise(0.06, 0.06 * THREE.MathUtils.clamp(1.4 - dist3 / 120, 0.3, 1), 2600, 700);
       }
     } else if (t.kind === 'tanque') {
+      if (holdFire(t)) {
+        supportMove(t, dt); // emboscada: a su puesto y, allí, quieto y callado (tactics.js)
+        continue;
+      }
       if (!S.dead && dist3 < TANK_SEE * sightR()) spotted(t);
       tankStep(t, dt, dist); // a cubierto y con humo (tactics.js)
       if (t.alert > 0 && dist3 >= TANK_GUN_R)
@@ -623,6 +627,11 @@ function enemiesStep(dt) {
         }
       }
     } else if (t.kind === 'soldado') {
+      if (holdFire(t)) {
+        if (supportMove(t, dt)) continue;
+        for (const leg of t.legs) leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, 0, 10, dt);
+        continue;
+      }
       if (!S.dead && !safe && dist3 < SOLDIER_SEE * sightR()) spotted(t);
       if (supportMove(t, dt)) continue; // corre a apoyar otra zona (tactics.js)
       const engaged = !S.dead && !safe && dist3 < 48 * sightR();
