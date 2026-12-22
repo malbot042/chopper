@@ -274,7 +274,7 @@ function drawSpikeCue(ctx) {
 }
 
 function drawAirHud() {
-  const show = !S.dead && !menuMode && !mapOpen;
+  const show = !S.dead && !menuMode && !mapOpen && !cmdOpen; // (en la vista de mando, tampoco)
   airHud.style.display = show ? 'block' : 'none';
   if (!show) return onTargetCue(false);
   // tamaño del lienzo al de la ventana, nítido en HiDPI

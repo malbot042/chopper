@@ -611,6 +611,7 @@ body.map-open .wingMark {
 }
 body.cmd-open #touch,
 body.cmd-open #panel,
+body.cmd-open #airHud,
 body.cmd-open .wingMark {
   display: none !important;
 }
