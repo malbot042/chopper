@@ -593,7 +593,7 @@ const livesLeft = () => (D().lives && MISSION && !MISSION.free ? D().lives - los
 function missionRating() {
   const sec = objectivesOf(MISSION).filter(o => !o.primary && objectiveStatus(o).total);
   const lostH = targets.filter(t => t.kind === 'rehén' && !t.alive && t.state !== 'rescued').length;
-  const clean = losses === 0 && lostH === 0 && dmgTaken < CLEAN_DMG && civHits + collateral === 0;
+  const clean = losses === 0 && lostH === 0 && dmgTaken < CLEAN_DMG && collateral === 0;
   const complete = sec.every(o => objectiveStatus(o).done);
   return { stars: 1 + clean + complete, clean, complete, lostH };
 }
@@ -755,7 +755,6 @@ function handOver() {
     rescued,
     losses,
     dmgTaken,
-    civHits,
     collateral,
     // refuerzos aparecidos: se recrean en la otra aeronave, con su posición actual
     events: {
@@ -848,7 +847,6 @@ function handOver() {
     ({ missionTime, kills, rescued, losses } = st);
     if (st.ctrI != null) ctr.i = st.ctrI;
     dmgTaken = st.dmgTaken ?? 0;
-    civHits = st.civHits ?? 0;
     collateral = st.collateral ?? 0;
     handedOver = true;
     if (st.air) {

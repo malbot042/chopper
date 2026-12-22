@@ -666,8 +666,7 @@ const TGP_RANGE = F14 ? 2600 : PLANE ? 1600 : GROUND ? 1400 : 1000;
 const tgp = { t: null, pickT: 0, acqT: 0, look: new THREE.Vector3(), pt: new THREE.Vector3(), fov: 30 };
 const tgpTrack = { pos: new THREE.Vector3(), time: 0, spd: 0, crs: 0 };
 const TGP_COL = '#cfeec0';
-const tgpSees = t =>
-  t.alive && t.group.visible !== false && t.kind !== 'civil' && t.kind !== 'rehén' && (!F14 || t.air);
+const tgpSees = t => t.alive && t.group.visible !== false && t.kind !== 'rehén' && (!F14 || t.air);
 function tgpPick() {
   if (lockTarget?.alive) return lockTarget;
   const pref = new Set(prefUnits());

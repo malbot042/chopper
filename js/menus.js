@@ -141,8 +141,8 @@ const HELP = () =>
         [
           'Civiles',
           'Civilians',
-          `Los coches de los pueblos y los propios pueblos no son objetivo: dañarlos te quita la estrella de misión limpia.`,
-          `Town cars and the towns themselves are not targets: damaging them costs you the clean-mission star.`,
+          `Los pueblos están evacuados y no son objetivo: hacer estallar munición dentro de uno te quita la estrella de misión limpia.`,
+          `Towns are evacuated and are not targets: setting off ordnance inside one costs you the clean-mission star.`,
           false,
         ],
         [
@@ -359,7 +359,7 @@ function statsHtml() {
   <tr><td>${tr('Secundarios')}</td><td>${sec.filter(o => objectiveStatus(o).done).length} / ${sec.length}</td></tr>
   ${hs.length ? `<tr><td>${tr('Rehenes a salvo')}</td><td>${rescued} / ${hs.length}</td></tr>` : ''}
   <tr><td>${tr('Derribos')}</td><td>${losses}</td></tr>
-  <tr><td>${tr('Daños civiles')}</td><td>${tr('{v} vehículos · {c} ataques en pueblos', { v: civHits, c: collateral })}</td></tr></table>`;
+  <tr><td>${tr('Daños civiles')}</td><td>${tr('{c} ataques en pueblos', { c: collateral })}</td></tr></table>`;
 }
 // marca de misión cumplida en la lista: ✓, mejor tiempo y dificultad superada
 function recordTag(id) {

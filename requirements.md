@@ -518,7 +518,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Fijado de guiados de tierra (Hellfire / Maverick):**
   - El blanco más cercano y centrado dentro de 150 m (Apache) o 280 m (A-10) y de 0,55 rad.
   - El objetivo preferente se fija antes, más lejos (×1,3) y más de lado (0,8 rad).
-  - Nunca fijan soldados, rehenes ni coches civiles.
+  - Nunca fijan soldados ni rehenes.
   - Pitido al fijar.
 - **Explosiones:**
   - Partículas de fuego y humo, más un fogonazo de luz puntual.
@@ -588,7 +588,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 - **Línea de mira y cañón:** el jugador mueve la **línea de mira** (rumbo de la torreta `S.tyaw` y elevación `S.losEl`). El cañón (`S.gunEl`) se eleva sobre ella lo que pide la distancia (la **computadora de tiro**), para que el arma elegida dé justo en el punto de la mira a esa distancia, con la caída de su proyectil. Cambiar de arma vuelve a calcularlo. El cañón se mueve a 0,5 rad/s y siempre dentro de sus límites (§4.7).
 - **Distancia:** la medida con el **láser**; sin medir, la de la **mira de combate**, 500 m.
-- **Láser (G; en el mando, pulsar el stick derecho):** recorre la línea de mira, desde el visor, metro a metro hasta 4000 m, y se queda con lo primero que encuentra: un blanco (también civiles o rehenes), un obstáculo (edificio, árbol…) o el suelo.
+- **Láser (G; en el mando, pulsar el stick derecho):** recorre la línea de mira, desde el visor, metro a metro hasta 4000 m, y se queda con lo primero que encuentra: un blanco (también rehenes), un obstáculo (edificio, árbol…) o el suelo.
   - Con retorno: pitido agudo y «LÁSER · 1240 m»; la distancia se queda hasta volver a medir (no sigue al blanco).
   - Sin retorno: pitido grave, «LÁSER · SIN RETORNO» y vuelve la mira de combate.
 - **Ajuste fino:**
@@ -1116,9 +1116,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 9.5 Civiles y reglas de enfrentamiento
 
 > Código: `js/civilians.js`
-- **Coches civiles:** dos por pueblo, dando vueltas a la calle que lo rodea, en cinco colores. Puntos blancos en el minimapa y sin aro rojo.
-- **Daño civil:** destruir un coche, o hacer estallar munición propia dentro de un pueblo, avisa y quita la estrella de misión limpia.
-- Los misiles guiados no fijan coches civiles.
+- **Sin tráfico civil:** los pueblos están evacuados; no hay vehículos civiles.
+- **Daño civil:** hacer estallar munición propia dentro de un pueblo (a menos de 2 m de su recuadro; una ráfaga o un racimo, dentro de 3 s, cuentan como uno) avisa («¡DAÑOS EN UN PUEBLO! · NO ES UN OBJETIVO») y quita la estrella de misión limpia.
 
 ### 9.6 Valoración y progreso
 
@@ -1131,7 +1130,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Cada derribo avisa «DERRIBADO · QUEDAN n AERONAVES» («QUEDA 1 AERONAVE»). Un aterrizaje de emergencia no cuenta.
   - Al perder la última: «MISIÓN FALLIDA · SIN AERONAVES», no se reaparece y a los 4,5 s se abre la pantalla final.
 - **Pantalla final:**
-  - Datos: estrellas y criterios, tiempo («¡RÉCORD!» si lo es), dificultad, destruidos, secundarios, rehenes a salvo, derribos y daños civiles.
+  - Datos: estrellas y criterios, tiempo («¡RÉCORD!» si lo es), dificultad, destruidos, secundarios, rehenes a salvo, derribos y daños civiles (ataques en pueblos).
   - Botones: SEGUIR VOLANDO, REPETIR MISIÓN y MENÚ PRINCIPAL.
   - Si ha fracasado: título «MISIÓN FALLIDA», «Sin aeronaves: n derribadas» en vez de las estrellas, sin SEGUIR VOLANDO y sin guardar récord.
 - **Progreso guardado:**
@@ -1334,7 +1333,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - Al tocar una ficha o una estación se elige el arma; la de bengalas las lanza.
   - **Blindados:** el vehículo en planta con sus zonas (§5.4); M1A1: coaxial M240 junto al cañón, APFSDS y HEAT en el tubo, M2 en la cúpula; M2: M242 y APDS en el tubo, TOW al costado izquierdo de la torreta, coaxial M240C; HUMO en los lanzafumígenos (ficha X).
 - **Cámara del blanco** (200 × 96 px, entre el armamento y el minimapa), como un pod de designación:
-  - **Blanco:** el fijado por el guiado; si no hay, el que elige el radar: el más cercano y centrado por delante (hasta 1,25 rad del rumbo) dentro de 1000 m (Apache), 1600 m (A-10), 1400 m (blindados, por delante de la torreta) o 2600 m (F-14), con el objetivo preferente antes y los soldados después. El F-14 solo ve blancos aéreos; nunca civiles ni rehenes. Se revisa cada 0,25 s y no cambia de blanco sin motivo.
+  - **Blanco:** el fijado por el guiado; si no hay, el que elige el radar: el más cercano y centrado por delante (hasta 1,25 rad del rumbo) dentro de 1000 m (Apache), 1600 m (A-10), 1400 m (blindados, por delante de la torreta) o 2600 m (F-14), con el objetivo preferente antes y los soldados después. El F-14 solo ve blancos aéreos; nunca rehenes. Se revisa cada 0,25 s y no cambia de blanco sin motivo.
   - **Imagen:** la misma escena, renderizada en un hueco del fondo del panel (tijera del `WebGLRenderer`, tras el fotograma), desde bajo el morro y sin la propia aeronave. Las sombras no se recalculan y la niebla se aparta la distancia del blanco.
     - Gira y amplía con suavidad hacia el blanco (el campo de visión deja el blanco a un 80 % de la altura, entre 0,4° y 40°); al cambiar de blanco barre desde el morro y dice «ADQUIRIENDO».
     - Con FLIR o visión nocturna, la imagen pasa por el mismo filtro.
@@ -1363,7 +1362,6 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - Fondo pre-renderizado: suelo, agua, pueblos y pista (en el portaaviones, sobre la cubierta).
   - Iconos de los objetivos:
     - rojos los principales, naranjas los secundarios, cian los rehenes;
-    - coches civiles blancos;
     - Black Hawk: rombo blanco;
     - tropas y lanchas propias en verde;
     - aeronaves en regreso en amarillo;

@@ -181,7 +181,6 @@ function groundHit(p, extra) {
     t =>
       t.alive &&
       !t.air &&
-      t.kind !== 'civil' &&
       t.kind !== 'rehén' &&
       Math.hypot(t.group.position.x - p.x, t.group.position.z - p.z) < (t.r ?? 2) + extra,
   );

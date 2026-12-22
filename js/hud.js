@@ -446,11 +446,6 @@ function drawMinimap() {
       ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
       continue;
     }
-    if (t.kind === 'civil') {
-      ctx.fillStyle = '#f2f2f2';
-      ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
-      continue;
-    }
     const col =
       t.kind === 'rehén' ? (blink ? '#ffffff' : MAPCOL.host) : PRIMARY_KINDS.has(t.kind) ? MAPCOL.pri : MAPCOL.sec;
     if (t.kind === 'soldado' || t.kind === 'rehén') {

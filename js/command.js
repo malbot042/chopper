@@ -1379,7 +1379,7 @@ function drawCmdView() {
   // enemigos: rombo rojo sobre cada uno (los que vuelan, triángulo); bajo el ratón, su nombre
   cw.foes = [];
   for (const t of targets) {
-    if (!t.alive || t.site == null || t.host || t.kind === 'civil' || t.kind === 'rehén') continue;
+    if (!t.alive || t.site == null || t.host || t.kind === 'rehén') continue;
     const p = t.group.position,
       sp = cwScreen(p.x, p.y + (foeAir(t) ? 3 : 5), p.z);
     if (!sp || sp.x < -20 || sp.y < -20 || sp.x > W + 20 || sp.y > H + 20) continue;

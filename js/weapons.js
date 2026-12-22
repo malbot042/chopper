@@ -624,7 +624,7 @@ function findLock() {
   let best = null,
     bestScore = Infinity;
   for (const t of targets) {
-    if (!t.alive || t.kind === 'soldado' || t.kind === 'rehén' || t.kind === 'civil') continue;
+    if (!t.alive || t.kind === 'soldado' || t.kind === 'rehén') continue;
     const dx = t.group.position.x - S.pos.x,
       dz = t.group.position.z - S.pos.z,
       d = Math.hypot(dx, dz);

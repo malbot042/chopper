@@ -141,7 +141,7 @@ const EN = {
   'Rehenes a salvo': 'Hostages rescued',
   Derribos: 'Times shot down',
   'Daños civiles': 'Civilian damage',
-  '{v} vehículos · {c} ataques en pueblos': '{v} vehicles · {c} strikes on towns',
+  '{c} ataques en pueblos': '{c} strikes on towns',
   // ficha de misión
   PRINCIPALES: 'PRIMARY',
   SECUNDARIOS: 'SECONDARY',
@@ -440,7 +440,6 @@ const EN = {
   'SIN OBJETIVO PREFERENTE': 'NO PRIORITY TARGET',
   'OBJETIVO PREFERENTE DESTRUIDO': 'PRIORITY TARGET DESTROYED',
   'REHÉN ABATIDO': 'HOSTAGE KILLED',
-  '¡VEHÍCULO CIVIL DESTRUIDO!': 'CIVILIAN VEHICLE DESTROYED!',
   'RADAR DESTRUIDO': 'RADAR DESTROYED',
   'ANTIAÉREOS SIN GUÍA': 'AA GUNS LOST GUIDANCE',
   'MANDO CONECTADO': 'GAMEPAD CONNECTED',
