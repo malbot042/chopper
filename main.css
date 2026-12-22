@@ -1753,3 +1753,17 @@ body.at-title #tutBar {
     outline-color: rgba(255, 215, 106, 0.25);
   }
 }
+
+/* prototipo mech: el botón de transformarse (táctil), encima del de fuego */
+#touch button.mech {
+  position: absolute;
+  left: calc(max(var(--panelL, 18px), env(safe-area-inset-left)) + 11px);
+  bottom: calc(var(--panelH, 120px) + 96px);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 11px;
+  color: #ffd76a;
+  background: rgba(10, 14, 9, 0.45);
+  border: 2px solid rgba(255, 215, 106, 0.6);
+}

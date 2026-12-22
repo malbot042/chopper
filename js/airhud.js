@@ -187,7 +187,7 @@ function groundHit(p, extra) {
 }
 // línea fina del avión a la mira: por dónde pasa la ráfaga o cae la bomba
 function aimLine(ctx, s, c) {
-  if (GROUND && gunner.on) return; // en la vista del tirador, la mira ya es la línea de tiro
+  if (gunner.on) return; // en la vista del tirador, la mira ya es la línea de tiro
   const a = toScreen(S.pos);
   const dx = s.x - a.x,
     dy = s.y - a.y,
@@ -292,7 +292,7 @@ function drawAirHud() {
 
   ctx.font = 'bold 12px ui-monospace, monospace';
 
-  if (GROUND && gunner.on) drawGunnerSight(ctx, AH.w, AH.h); // vista del tirador (armor.js)
+  if (gunner.on) drawGunnerSight(ctx, AH.w, AH.h); // vista del tirador (armor.js; el Apache, tads.js)
   drawSpikeCue(ctx);
   // blancos: los aéreos y, en ataque a tierra, el objetivo preferente y el fijado por el guiado
   for (const t of targets) if (t.alive && t.air) drawTargetBox(ctx, targetCenter(t), t === lockTarget);

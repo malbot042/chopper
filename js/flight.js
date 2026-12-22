@@ -142,7 +142,7 @@ const fwd = new THREE.Vector3(),
   right = new THREE.Vector3();
 function step(dt) {
   if (S.dead) return;
-  if (PLANE) return stepPlane(dt);
+  if (PLANE && !(MECH && mech.on)) return stepPlane(dt); // (transformado en mech, como el Apache: mech.js)
   if (GROUND) return stepGround(dt); // blindados (armor.js)
   let thr = axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
   let turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
@@ -164,6 +164,11 @@ function step(dt) {
   }
   manualOn = man;
   if (man) ({ thr, turn, lift } = heliHold(dt));
+  // con la mira del TADS (B), W/S/A/D mueven la mira y el helicóptero se queda en estacionario (tads.js)
+  if (tadsOn()) {
+    tadsAim(dt);
+    thr = turn = 0;
+  }
   throttleIn = thr; // la palanca del panel (POT): el avance pedido
 
   // giro con inercia

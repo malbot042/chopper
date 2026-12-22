@@ -1855,8 +1855,8 @@ function drawCmdMission() {
   const lb = (code, txt) => (cwMis.querySelector(`[data-mis="${code}"]`).textContent = txt);
   lb('Tab', `${tr('ARMA')} · ${weaponShort()}`);
   lb('KeyC', `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN'][camMode])}`);
-  lb('KeyZ', `ZOOM · ×${GROUND && gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`);
-  cwMis.querySelector('[data-mis="KeyB"]').hidden = !GROUND;
+  lb('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`);
+  cwMis.querySelector('[data-mis="KeyB"]').hidden = !GROUND && !TADS;
   lb('KeyB', `${tr('MIRA')} · ${tr(gunner.on ? 'SÍ' : 'NO')}`);
   lb('KeyV', `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`);
   lb('KeyN', `NVG · ${tr(flir.nvg ? 'SÍ' : 'NO')}`);

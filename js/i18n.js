@@ -274,7 +274,6 @@ const EN = {
   // cuadro de mandos (cockpit.js)
   DAÑOS: 'DAMAGE',
   INTEGRIDAD: 'INTEGRITY',
-  'SIN BLANCO': 'NO TARGET',
   'SIN SEÑAL': 'NO SIGNAL',
   ADQUIRIENDO: 'ACQUIRING',
   POT: 'THR',
@@ -294,7 +293,10 @@ const EN = {
   'TREN ABAJO': 'GEAR DOWN',
   'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro)':
     'Jets: lower or raise the landing gear · armor: laser rangefinder',
-  'Blindados: vista del tirador (mira)': "Armor: gunner's sight view",
+  'Apache y blindados: vista del tirador (mira)': "Apache and armor: gunner's sight view",
+  'LÁSER AUTOMÁTICO': 'AUTO LASER',
+  FIJADO: 'LOCKED',
+  'SIN BLANCO': 'NO TARGET',
   'MUNICIÓN DE CAÑÓN': 'CANNON AMMO',
   // teclado
   VUELO: 'FLIGHT',
@@ -362,6 +364,16 @@ const EN = {
   'AYUDA DE MANDO': 'COMMAND HELP',
   CERRAR: 'CLOSE',
   'TUTORIAL GUIADO PASO A PASO': 'STEP-BY-STEP GUIDED TUTORIAL',
+  'PROTOTIPO MECH': 'MECH PROTOTYPE',
+  'Prototipo mech': 'Mech prototype',
+  'TRANSFÓRMATE CON T': 'TRANSFORM WITH T',
+  'Prototipo: pulsa T para transformarte en mech y otra vez para volver. Los blindados se levantan sobre dos patas; las aeronaves bajan patas y brazos, paran en el aire y se posan en cualquier sitio. Con enemigos, como el entrenamiento.':
+    'Prototype: press T to transform into a mech and again to change back. Armor rises on two legs; aircraft lower legs and arms, hover and land anywhere. With enemies, like training.',
+  TRANSFORMACIÓN: 'TRANSFORMATION',
+  'MODO MECH': 'MECH MODE',
+  'MODO BLINDADO': 'ARMOR MODE',
+  'MODO AERONAVE': 'AIRCRAFT MODE',
+  'GANA ALTURA PARA VOLVER A AVIÓN': 'GAIN HEIGHT TO TURN BACK INTO A PLANE',
   PASO: 'STEP',
   SALTAR: 'SKIP',
   AQUÍ: 'HERE',

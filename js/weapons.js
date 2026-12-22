@@ -162,6 +162,7 @@ function aimDir(from, gun, out) {
     const c = Math.cos(S.gunEl);
     return out.set(fwd.x * c, Math.sin(S.gunEl), fwd.z * c);
   }
+  if (tadsOn()) return tadsAimDir(from, gun, out); // Apache con la mira del TADS (tads.js)
   if (F14)
     return out
       .copy(fwd)
@@ -261,7 +262,7 @@ function predictShot(B, out) {
     v.y -= B.drop * dt;
     p.addScaledVector(v, dt);
     if (hitTarget(p, 0.2)) return out.copy(p);
-    const gh = groundHeightAt(p.x, p.z, 0);
+    const gh = hardHeightAt(p.x, p.z); // (atraviesa el follaje, como el disparo)
     if (p.y <= gh) return out.set(p.x, gh, p.z);
   }
   return null;
@@ -323,9 +324,18 @@ function fireArmor() {
     wpnCd[key] = 0.3;
     return;
   }
+  // en mech (mech.js): la salva de los lanzamisiles de hombro del M1A1, en lugar del HEAT
+  if (mechFire(w)) {
+    ammo[w.id]--;
+    trainShot();
+    wpnCd[key] = w.cooldown;
+    return;
+  }
   const muzzle = muzzleWorld(new THREE.Vector3());
   if (w.mg) {
-    if (w.id === 'm2hb') {
+    if (mechMuzzle(w.id, muzzle)) {
+      // en mech, la ametralladora va en el brazo izquierdo (mech.js)
+    } else if (w.id === 'm2hb') {
       // la M2 va en la cúpula del jefe
       heli.updateMatrixWorld(true);
       AV.userData.turret.localToWorld(muzzle.set(0.6, 0.94, -1.0));
@@ -334,7 +344,8 @@ function fireArmor() {
   } else if (w.id === 'tow') {
     // el TOW: con el vehículo parado y el lanzador arriba; dos listos y luego hay que recargar
     const now = performance.now();
-    if (Math.abs(S.speed) > 0.5 || S.towUp < 0.95 || S.towMag <= 0) {
+    // (en mech, en el hombro: se lanza también andando, mech.js)
+    if ((Math.abs(S.speed) > 0.5 && !mechOn()) || S.towUp < 0.95 || S.towMag <= 0) {
       if (now - towSaid > 1500) {
         towSaid = now;
         flashMsg(S.towMag <= 0 ? 'RECARGANDO EL TOW' : 'DETENTE PARA LANZAR EL TOW', C.yel, 1.2, false);
@@ -439,9 +450,10 @@ function fireGun() {
       .sub(muzzle)
       .normalize();
   }
-  _v.x += rv(0.018);
-  _v.y += rv(0.012);
-  _v.z += rv(0.018);
+  const sp = tadsOn() ? TADS_SPREAD : 1; // (con el TADS, más agrupada)
+  _v.x += rv(0.018 * sp);
+  _v.y += rv(0.012 * sp);
+  _v.z += rv(0.018 * sp);
   b.m.position.copy(muzzle);
   b.vel.copy(_v.normalize()).multiplyScalar(BULLET_SPEED).add(S.vel);
   b.life = BULLET_LIFE;
@@ -499,15 +511,18 @@ function fireRocket() {
   }
   heli.updateMatrixWorld();
   podSide = -podSide;
-  const pod = body.localToWorld(
-    F14
-      ? new THREE.Vector3(podSide * (type === 'aim9' ? 1.9 : 0.55), -0.45, -0.4)
-      : PLANE
-        ? new THREE.Vector3(podSide * { hydra: 4.6, hellfire: 3.6, bomb: 2.6 }[type], -0.8, -0.25)
-        : type === 'hellfire'
-          ? new THREE.Vector3(podSide * 1.05, -0.42, -0.4)
-          : new THREE.Vector3(podSide * 1.6, -0.38, -0.35),
-  );
+  // (en mech, del lanzador del brazo izquierdo: mech.js)
+  const pod =
+    mechPod() ??
+    body.localToWorld(
+      F14
+        ? new THREE.Vector3(podSide * (type === 'aim9' ? 1.9 : 0.55), -0.45, -0.4)
+        : PLANE
+          ? new THREE.Vector3(podSide * { hydra: 4.6, hellfire: 3.6, bomb: 2.6 }[type], -0.8, -0.25)
+          : type === 'hellfire'
+            ? new THREE.Vector3(podSide * 1.05, -0.42, -0.4)
+            : new THREE.Vector3(podSide * 1.6, -0.38, -0.35),
+    );
   if (type === 'bomb') {
     // la bomba cae con la inercia del avión
     const b = launch('bomb', pod, fwd, S.speed);
@@ -624,6 +639,7 @@ function findAirLock(type) {
 }
 function findLock() {
   if (F14) return gunSel ? null : findAirLock(ROCKETS[rocketSel].id);
+  if (tadsOn()) return tadsLock(); // el del centro de la mira del TADS (tads.js)
   let best = null,
     bestScore = Infinity;
   for (const t of targets) {
@@ -676,12 +692,12 @@ function weaponsStep(dt) {
   gunCd -= dt;
   rocketCd -= dt;
   for (const k in wpnCd) wpnCd[k] -= dt;
-  if (!S.dead && gunSel && held('Space') && gunCd <= 0 && ammo.gun > 0) {
+  if (!S.dead && !mechBusy() && gunSel && held('Space') && gunCd <= 0 && ammo.gun > 0) {
     fireGun();
     gunCd = 1 / GUN.rate;
   }
-  if (!S.dead && !gunSel && held('Space') && GROUND) fireArmor();
-  else if (!S.dead && !gunSel && held('Space') && rocketCd <= 0) fireRocket();
+  if (!S.dead && !mechBusy() && !gunSel && held('Space') && GROUND) fireArmor();
+  else if (!S.dead && !mechBusy() && !gunSel && held('Space') && rocketCd <= 0) fireRocket();
 
   // camiones que circulan por la carretera
   simTick++;
@@ -710,8 +726,9 @@ function weaponsStep(dt) {
     p.addScaledVector(b.vel, dt);
     b.m.lookAt(p.x + b.vel.x, p.y + b.vel.y, p.z + b.vel.z);
     const t = hitTarget(p, B.hitR);
-    // las balas atraviesan el follaje; las explosivas (con metralla) revientan en él
-    const gh = B.splash ? groundHeightAt(p.x, p.z, 0) : hardHeightAt(p.x, p.z);
+    // las balas atraviesan el follaje; las explosivas (con metralla) de las aeronaves revientan en él. Las
+    // de los blindados (b.spec), en tiro tenso entre los árboles, lo atraviesan todas
+    const gh = B.splash && !b.spec ? groundHeightAt(p.x, p.z, 0) : hardHeightAt(p.x, p.z);
     if (t || p.y <= gh) {
       if (t) {
         trainHit(b);

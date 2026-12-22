@@ -40,6 +40,7 @@ renderer.setAnimationLoop(() => {
   acc += dt;
   while (acc >= STEP) {
     step(STEP);
+    mechStep(STEP);
     gearStep(STEP);
     fuelStep(STEP);
     weaponsStep(STEP);
@@ -61,6 +62,7 @@ renderer.setAnimationLoop(() => {
   heli.rotation.y = S.yaw;
   body.rotation.set(S.pitch, 0, S.roll);
   body.position.y = PLANE || GROUND ? 0 : Math.sin(performance.now() / 400) * 0.06; // ligero balanceo en vuelo estacionario
+  mechVisual(dt); // patas y brazos del prototipo mech (mech.js)
   S.rotorSpin += dt * 28;
   rotor.rotation.y = S.rotorSpin;
   tailRotor.rotation.x = S.rotorSpin * 1.6;

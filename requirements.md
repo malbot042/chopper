@@ -37,7 +37,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Debe funcionar abriendo `index.html` con `file://`.
   - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
   - Los estilos de la página (panel, avisos, menús, mapa y controles táctiles) están en `main.css`, enlazado desde `index.html`; el HTML no lleva `<style>`.
-- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `armor`, `input`, `flight`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `tactics`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `support`, `command`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
+- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `armor`, `tads`, `input`, `flight`, `mech`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `tactics`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `support`, `command`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
 - **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → requirements.md §N Título` con la sección de este documento que describe lo que hace.
 - **Referencias a la implementación:** bajo cada sección, una línea `> Código:` indica los ficheros (y, entre paréntesis, las funciones o constantes) donde está implementada. Esas líneas las genera `npm run refs` (§20): no se editan a mano.
 - **Arranque (`boot.js`):**
@@ -129,7 +129,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - **Blindados:** el tuyo (con más de 2 m/s), los tanques, camiones, antiaéreos y SAM enemigos en marcha, los tanques propios del avance y los blindados de la pareja, el apoyo y el modo Mando tumban los árboles por los que pasan (cada 0,2 s, los que tocan a menos de 1,6–1,8 m de su centro; el tuyo, 3 m por delante).
     - **Explosiones** (de potencia 0,5 o más, a menos de 12 m sobre el suelo o lo duro): tumban, quemados (más oscuros), los árboles a menos de 2 + 3 × potencia m (más su radio).
     - Caído, queda **tendido** en el suelo (inclinado 1,45 rad, cayendo lejos de lo que lo tumbó) y deja de ser obstáculo: ni choca, ni frena, ni oculta. Los árboles caídos viajan en el relevo (T).
-  - **Cobertura dura y blanda:** lo duro (rocas, edificios, muros, barcos…) para los disparos y corta la línea de visión. Los árboles son **cobertura blanda**: no paran las balas (las que no llevan metralla los atraviesan; los proyectiles explosivos, cohetes, misiles y bombas revientan en ellos) y **ocultan** solo en grupo: un árbol suelto no corta la vista; dos o más distintos en la línea (un bosque), sí. Así se calcula la vista del enemigo (§7.1, §7.4) y la de las unidades propias del modo Mando (§8.6).
+  - **Cobertura dura y blanda:** lo duro (rocas, edificios, muros, barcos…) para los disparos y corta la línea de visión. Los árboles son **cobertura blanda**: no paran las balas (las que no llevan metralla los atraviesan, y también todos los disparos de los blindados, con la mira marcando el impacto tras ellos; los proyectiles explosivos de las aeronaves, cohetes, misiles y bombas revientan en ellos) y **ocultan** solo en grupo: un árbol suelto no corta la vista; dos o más distintos en la línea (un bosque), sí. Así se calcula la vista del enemigo (§7.1, §7.4) y la de las unidades propias del modo Mando (§8.6).
   - No hay vegetación en los pueblos, la base, la carretera, las pistas ni el agua.
 - **Colisiones:**
   - Cajas alineadas `{x, z, hw, hd, h}` indexadas en una rejilla de 16 m.
@@ -473,6 +473,31 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Postura:** el morro sube al acelerar y baja al frenar, se ladea en los giros y vibra un poco en marcha.
 - **Sin derribo en vuelo:** no hay autorrotación ni colisiones que lo destruyan; sin blindaje queda **DESTRUIDO** (cuenta como derribo, §5.4).
 
+### 5.7 Transformación en mech (prototipo)
+
+> Código: `js/mech.js`, `js/menus.js`, `js/missions.js` (`MECH_DESC`)
+
+**Estado: prototipo.** Solo en el entrenamiento PROTOTIPO MECH (§10), para probarlo antes de llevarlo al resto del juego.
+
+- **T** (en táctil, el botón **MECH**, encima del de fuego; en el mando, B) cambia la unidad de vehículo a mech y al revés. En esta misión T no abre el cambio de aeronave.
+- **La transformación** dura 2,4 s, en tres fases que se solapan: piernas (0–50 %), torso, brazos y armas (30–75 %) y cabina y hombros (60–100 %); al volver, al revés. Cada fase empieza con un golpe de servos (ruido, pitido y un temblor), y mientras dura saltan chispas y humo de las juntas; al empezar, un zumbido que sube (o baja) y el aviso «TRANSFORMACIÓN · MODO MECH» (o «MODO BLINDADO», «MODO AERONAVE»). Mientras tanto no se dispara; en los blindados, tampoco se mueve.
+- **Blindados → mech con las piezas del propio vehículo:**
+  - **Piernas:** cada tren de rodaje (cadena, ruedas y lo que va en ese costado: faldones, placas, faros) gira hasta quedar casi vertical y se acorta (M1A1, al 60 %; M2, al 65 %): es la espinilla, con su extremo trasero en la rodilla. Bajo el casco salen el muslo (1,7 m; M2, 1,6), un pistón, las rótulas y, en el extremo delantero de la cadena, el pie con espolón. De pie, la cadera queda al 92 % del largo de la pierna: el casco sube 4,2 m (M2, 4,0) y es la cintura.
+  - **Torso:** la torreta sube 0,5 m sobre una columna y es el torso; girar la torreta (Q/E) es girar el torso, sin mover las piernas.
+  - **Brazos y armas:** salen dos hombreras. El cañón (con un forro de antebrazo) se desplaza al brazo derecho; un brazo izquierdo lleva dos cañones: la M2 de 12,7 mm del M1A1 o la coaxial del M2 disparan desde ahí. Los dos antebrazos apuntan con la elevación del cañón. El M2 sube el lanzador del TOW al hombro izquierdo: se lanza también andando.
+  - **Cabina:** la cabeza (bloque, cristal, visor rojo que brilla, cúpula y antenas) sale de la torreta.
+  - **M1A1, lanzamisiles de hombro (LRM):** dos cajas de 2×3 tubos se abren detrás, sobre la cesta, algo inclinadas hacia arriba. En mech, el HEAT pasa a ser **«LRM ×6»**: cada disparo es una salva de 6 cohetes, alternando las dos cajas, uno cada 0,1 s, hacia la mira (con algo de dispersión), con su propia recarga de 3 s (independiente del cañón). Gasta munición de HEAT.
+  - **Marcha:** cinemática inversa de dos tramos: cada tobillo va al suelo y, al andar, adelante y atrás (0,9 m) y se levanta (0,55 m) al pasar; el casco sube y baja un poco. Con la velocidad (hacia atrás, al revés) y también al girar parado; cada pisada suena y tiembla la cámara. No levanta polvo de cadenas ni giran las ruedas. El casco no se inclina como un carro.
+  - **Física:** M1A1, 9 m/s (marcha atrás, 5), aceleración 5, giro 1,5 rad/s y torreta 1,4 rad/s; M2, 11 m/s (6), 6, 1,7 y 1,6. La mira baja hasta −0,35 rad (M2: sube hasta 1,0). Pasa por encima de lo que mida hasta 1,6 m (sacos, cajas, muros bajos) y se sube a ello; vadea el río (el mar no).
+  - **Se le ve y se le da antes:** el centro del blanco sube lo mismo que el casco más 0,5 m. El blindaje se iguala: M1A1, frente 0,45, costado 0,55, trasera 0,8 y armas ligeras 0,15; M2, 0,75, 0,85, 1,1 y 0,35. La cámara de persecución sube con él.
+- **Aeronaves → mech con el aparato a la espalda:**
+  - **Mochila:** el aparato entero gira hacia arriba (1,35–1,4 rad), se encoge (Apache, al 50 %; A-10, 42 %; F-14, 38 %) y queda detrás y encima de la cadera; el rotor del Apache se pliega (45 %).
+  - **Cuerpo** (A-10, ×1,15; F-14, ×1,25): cadera, torso con placa de pecho y toberas en la espalda, cabeza con la cabina (como la de los blindados) y brazos: el derecho lleva el cañón (la ráfaga sale de su mano) y el izquierdo, un lanzador con 4 tubos (cohetes, misiles y bombas salen de él). Los brazos apuntan adonde va el arma (con la mira del TADS, §6.5, también de lado; el TADS va en la cabina). Plegados, cuelgan.
+  - **Piernas:** muslo y espinilla con rótulas y pie, con la misma cinemática inversa: en el suelo, el tobillo pisa y anda; en el aire, cuelgan casi rectas con una llama bajo cada pie.
+  - **Vuelo:** como el Apache (§5.1): para en el aire, se desplaza de lado y sube y baja. Hasta 20 m/s, aceleración 28, giro 1,5 rad/s, subida 8 m/s; techo 120 m (aviones, 150). Se posa en cualquier sitio, de pie, y camina.
+  - Los aviones, al transformarse en vuelo, frenan poco a poco (18 m/s²) hasta la velocidad del mech. Para volver a avión hace falta estar a 12 m del suelo («GANA ALTURA PARA VOLVER A AVIÓN»): sale con su velocidad, nunca menos de la mínima + 4; parado sobre la pista, vuelve a rodar en ella.
+- Tras un relevo (tomar el mando de otra unidad, §8.6) se empieza en forma de vehículo.
+
 ---
 
 ## 6. Armas del jugador
@@ -614,6 +639,17 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - A la derecha: la distancia medida (o «MIRA DE COMBATE 500 m», en ámbar), la elevación de la mira («EL +1,2°»), el rumbo de la torreta respecto al casco («AZ 35°», positivo a la derecha) y la tecla del láser.
   - Siguen las miras de impacto de §13.3 (sin la línea hasta el vehículo) y los cuadros de los blancos.
 - **Miras del HUD** (§13.3): se colocan donde de verdad impacta cada arma, simulando su trayectoria hasta el primer blanco o el suelo (`predictShot`).
+
+### 6.5 Mira del Apache (TADS)
+
+> Código: `js/tads.js`
+
+- **B** en el Apache (como la vista del tirador de los blindados, §6.4) pone la cámara en la torreta del morro (5,2 m por delante y 0,6 m por debajo del centro), sin el propio helicóptero a la vista, con aumento ×3, ×6 o ×12 (Z, + −, la rueda; empieza en ×6) y la misma retícula y ocular. B otra vez, o abrir la vista de mando, sale.
+- **Estacionario:** mientras está abierta, W/S suben y bajan la mira y A/D la giran (en el mando, el stick izquierdo); el helicóptero no avanza ni gira, pero Q/E lo desplazan y R/F lo suben o bajan.
+- **La mira:** estabilizada (mantiene su rumbo aunque el helicóptero se mueva), hasta 1,9 rad a cada lado del morro, entre −1,05 y +0,3 rad de elevación; al abrirla, donde mira el morro y 0,15 rad hacia abajo. Velocidad, 0,6 rad/s a fondo a ×3 (a ×6 la mitad, a ×12 la cuarta parte; la elevación, al 70 %), con el arranque fino y Mayús al 20 % de §6.4.
+- **Telémetro automático:** cada fotograma mide, cada 2 m y hasta 2500 m, lo primero que toca la línea de mira: un blanco o lo duro y el suelo (el follaje no). Arriba a la derecha, la distancia («--- m» si no hay nada), la elevación, el rumbo respecto al morro y «LÁSER AUTOMÁTICO».
+- **Armas:** el cañón, esclavo de la mira, apunta al punto medido (sin medir, a 600 m) con la caída de la bala y la velocidad del helicóptero compensadas, y su dispersión baja al 35 %. Los cohetes van al mismo punto. El Hellfire fija el blanco del centro (o el más cercano a él, a menos de 0,05 rad y 1500 m), con «FIJADO» o «SIN BLANCO» a la izquierda.
+- El A-10 y el F-14 no tienen esta mira.
 
 ---
 
@@ -1195,6 +1231,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `js/fighters.js` (`trainingFighter`), `js/freeflight.js`, `js/missions.js`
 
 - **Entrenamiento** (menú › ENTRENAMIENTO › aeronave › escenario; id `entreno-<aeronave>-<escenario>`):
+  - **PROTOTIPO MECH** (al final de la lista; luego vehículo y escenario; id `mech-<vehículo>-<escenario>`): el mismo entrenamiento, con la transformación en mech (§5.7).
   - Funcionamiento: aparece un blanco o grupo y, al destruirlo, otro (a los 2,5 s, entre 380 y 850 m de la aeronave; con un blindado, entre 300 y 600 m), marcado como objetivo preferente.
   - No se acaba: se sale desde la pausa.
   - El único objetivo es «Blancos destruidos».
@@ -1557,7 +1594,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Zoom del minimapa (Mayús: alejar) | M (Mayús + M aleja) | Vista |
 | Objetivos y mapa | O | Misión |
 | Modo Mando: vista de mando | Y | Misión |
-| Elegir otra aeronave o blindado | T | Misión |
+| Elegir otra aeronave o blindado (en el prototipo mech, transformarse, §5.7) | T | Misión |
 | Opciones del entrenamiento | I | Misión |
 
 - **Teclas fijas (no se reasignan):**

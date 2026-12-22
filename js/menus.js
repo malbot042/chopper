@@ -159,6 +159,13 @@ const HELP = () =>
           `Menu › TRAINING: a target appears and, once destroyed, another; it never ends (leave from the pause menu). In flight, <b>I</b> opens its options, applied at once: <b>difficulty</b>, <b>bandits</b> at a time with the F-14 (one or two), enemy <b>attitude</b> (aggressive, or passive: it does not fire), <b>base defense</b> (on or off) and <b>wingman</b> (off; defensive: only attacks what comes near you; active: goes after the priority target), <b>fighter</b> type (with the F-14, also the <b>start</b>: head-on, on its tail or on your tail, and the fighter <b>maneuver callouts</b>) or <b>target</b> type, group <b>size</b>, spawn <b>distance</b> and infinite <b>ammo</b> or <b>armor</b>. The <b>scoreboard</b> (targets, accuracy and average time per target) is shown in that menu and reset there.`,
           false,
         ],
+        [
+          'Prototipo mech',
+          'Mech prototype',
+          `Menú › ENTRENAMIENTO › <b>PROTOTIPO MECH</b>: el mismo entrenamiento, pero <b>T</b> (en táctil, el botón MECH) transforma tu unidad en 2,4 s (entretanto no se dispara). En los blindados, las cadenas giran y son las piernas, la torreta sube y es el torso (Q/E lo giran) con la cabina encima, el cañón pasa al brazo derecho y la ametralladora al izquierdo; el M1A1 abre lanzamisiles en los hombros (el HEAT pasa a ser una salva LRM ×6) y el M2 lleva el TOW al hombro (se lanza andando). Más lentos, giran parados, pasan por encima de obstáculos bajos y vadean el río, pero se les ve y se les da antes. En las aeronaves, el aparato se pliega a la espalda y sale un cuerpo con cabina: el cañón dispara desde la mano derecha y los cohetes y misiles, desde el brazo izquierdo; paran en el aire como el Apache, se posan y caminan. Para volver a avión, gana altura (12 m).`,
+          `Menu › TRAINING › <b>MECH PROTOTYPE</b>: the same training, but <b>T</b> (on touch, the MECH button) transforms your unit in 2.4 s (no firing meanwhile). On armor, the tracks swing round into legs, the turret rises as the torso (Q/E twist it) with the cockpit on top, the gun moves to the right arm and the machine gun to the left; the M1A1 opens shoulder launchers (HEAT becomes an LRM ×6 salvo) and the M2 carries the TOW on its shoulder (it fires on the move). Slower, they turn on the spot, step over low obstacles and wade the river, but are seen and hit sooner. On aircraft, the airframe folds onto the back and a body with a cockpit unfolds: the gun fires from the right hand and rockets and missiles from the left arm; they hover like the Apache, land and walk. To turn back into a plane, gain height (12 m).`,
+          false,
+        ],
       ],
     ],
     [
@@ -227,6 +234,13 @@ const HELP = () =>
       'COMBATE',
       'COMBAT',
       [
+        [
+          'Mira del Apache (TADS)',
+          'Apache sight (TADS)',
+          `En el Apache, <b>${keyLabel('sight')}</b> abre la mira del tirador: la cámara del morro con aumento ×3, ×6 o ×12 (${keyLabel('zoom')}, + − o la rueda). El helicóptero se queda en estacionario: ${keyLabel('fwd')}/${keyLabel('back')} suben o bajan la mira y ${keyLabel('left')}/${keyLabel('right')} la giran (Mayús, más fino); ${keyLabel('strafeL')}/${keyLabel('strafeR')} y ${keyLabel('up')}/${keyLabel('down')} siguen moviéndolo. El láser mide solo la distancia y el cañón apunta al centro con la caída compensada y la ráfaga más agrupada; el Hellfire fija el blanco del centro. ${keyLabel('sight')} otra vez para salir.`,
+          `On the Apache, <b>${keyLabel('sight')}</b> opens the gunner's sight: the nose camera with ×3, ×6 or ×12 magnification (${keyLabel('zoom')}, + − or the wheel). The helicopter holds a hover: ${keyLabel('fwd')}/${keyLabel('back')} raise or lower the sight and ${keyLabel('left')}/${keyLabel('right')} turn it (Shift, finer); ${keyLabel('strafeL')}/${keyLabel('strafeR')} and ${keyLabel('up')}/${keyLabel('down')} still move it. The laser ranges by itself and the gun aims at the center with drop compensated and a tighter burst; the Hellfire locks the target in the center. ${keyLabel('sight')} again to leave.`,
+          false,
+        ],
         [
           'Puntería de los blindados',
           'Armor gunnery',
@@ -375,7 +389,8 @@ const groundMissions = () => MISSIONS.filter(m => !m.free);
 const backFromBrief = () => go('missions', groundMissions().indexOf(briefMission));
 // entrenamiento: la aeronave elegida en su menú (luego, el escenario)
 let trainAircraft = 'f14',
-  trainIndex = 0;
+  trainIndex = 0,
+  trainMech = false; // el prototipo mech (mech.js)
 // vuelo libre: el escenario elegido en su menú (luego, el vehículo)
 let freeScenario = SCENARIO_IDS[0];
 const TRAINING_MENU = {
@@ -456,9 +471,28 @@ function pages() {
         () => {
           trainAircraft = a;
           trainIndex = i;
+          trainMech = false;
           go('trainsc');
         },
-      ]).concat([[tr('VOLVER'), () => go('main', 2)]]),
+      ]).concat([
+        [`<b>${tr('PROTOTIPO MECH')}</b><span class="scn">${tr('TRANSFÓRMATE CON T')}</span>`, () => go('mechtrain')],
+        [tr('VOLVER'), () => go('main', 2)],
+      ]),
+    },
+    // → requirements.md §5.7 Transformación en mech (prototipo)
+    // prototipo mech: el entrenamiento, con la transformación (mech.js)
+    mechtrain: {
+      title: tr('PROTOTIPO MECH'),
+      html: `<p class="bdesc">${tr(MECH_DESC)}</p>`,
+      items: TRAINING_AIRCRAFT.map((a, i) => [
+        `${tr(TRAINING_MENU[a])} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
+        () => {
+          trainAircraft = a;
+          trainIndex = i;
+          trainMech = true;
+          go('trainsc');
+        },
+      ]).concat([[tr('VOLVER'), () => go('training', TRAINING_AIRCRAFT.length)]]),
     },
     // → requirements.md §16 Menús y opciones
     // modo Mando: su entrenamiento o una misión, empezando en la vista de mando (command.js)
@@ -488,12 +522,12 @@ function pages() {
       ]),
     },
     trainsc: {
-      title: `${tr('ENTRENAMIENTO')} · ${AIRCRAFT_INFO[trainAircraft].short}`,
-      html: `<p class="bdesc">${tr(TRAINING_INFO[trainAircraft].desc)}</p>`,
+      title: `${tr(trainMech ? 'PROTOTIPO MECH' : 'ENTRENAMIENTO')} · ${AIRCRAFT_INFO[trainAircraft].short}`,
+      html: `<p class="bdesc">${tr(trainMech ? MECH_DESC : TRAINING_INFO[trainAircraft].desc)}</p>`,
       items: SCENARIO_IDS.map(sc => [
         tr(SCENARIOS[sc].name),
-        () => startMission(`entreno-${trainAircraft}-${sc}`, trainAircraft),
-      ]).concat([[tr('VOLVER'), () => go('training', trainIndex)]]),
+        () => startMission(`${trainMech ? 'mech' : 'entreno'}-${trainAircraft}-${sc}`, trainAircraft),
+      ]).concat([[tr('VOLVER'), () => go(trainMech ? 'mechtrain' : 'training', trainIndex)]]),
     },
     brief: briefMission && {
       html: briefHtml(briefMission, menuAircraft, false),
@@ -897,7 +931,8 @@ function menuKey(e) {
     else if (menuPage === 'train' || menuPage === 'swap') closeMenu();
     else if (menuPage === 'helpSec') go('help', helpIndex());
     else if (menuPage === 'freeac') go('free', SCENARIO_IDS.indexOf(freeScenario));
-    else if (menuPage === 'trainsc') go('training', trainIndex);
+    else if (menuPage === 'trainsc') go(trainMech ? 'mechtrain' : 'training', trainIndex);
+    else if (menuPage === 'mechtrain') go('training', TRAINING_AIRCRAFT.length);
     else if (menuPage === 'cmdtrain') go('cmd', 0);
     else if (!['main', 'end'].includes(menuPage)) go('main');
     else if (menuMode === 'pause') closeMenu();

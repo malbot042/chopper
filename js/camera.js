@@ -43,14 +43,15 @@ function updateCamera(dt) {
   // (vista del tirador de los blindados: el campo se divide por el aumento, armor.js)
   const fov =
     (touch ? (innerHeight > innerWidth ? TOUCH_FOV_PORTRAIT : TOUCH_FOV) : 50) /
-    (GROUND && gunner.on && !mapOpen ? GUNNER_MAGS[gunner.mag] : 1);
+    (gunner.on && !mapOpen ? GUNNER_MAGS[gunner.mag] : 1);
   if (camera.fov !== fov) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
+  if (TADS) body.visible = !gunner.on || cmdOpen || mapOpen; // (desde el TADS no se ve el propio helicóptero)
   if (cmdOpen || mapOpen) return cmdCamera(dt); // vista de mando o ventana del mapa: cámara libre sobre el campo (command.js)
-  if (GROUND && gunner.on) return gunnerCamera();
+  if (gunner.on) return GROUND ? gunnerCamera() : tadsCamera(); // la mira del tirador (armor.js, tads.js)
   // (blindados: la persecución sigue a la torreta, no al casco)
   camYaw +=
     shortTurn(camYaw, camMode ? (GROUND && camMode === 2 ? S.tyaw : S.yaw) : 0) *
@@ -70,12 +71,12 @@ function updateCamera(dt) {
       dirZ = -Math.cos(camYaw + lookOff),
       dist = (PLANE ? 26 : GROUND ? 14 : 16) * zoom,
       up = (PLANE ? 8 : GROUND ? 4.5 : 6) * zoom;
-    desired = new THREE.Vector3(S.pos.x - dirX * dist, S.pos.y + up, S.pos.z - dirZ * dist);
+    desired = new THREE.Vector3(S.pos.x - dirX * dist, S.pos.y + up + mechLift(), S.pos.z - dirZ * dist); // (el caminante, más alto: mech.js)
     desired.y = Math.max(desired.y, groundHeightAt(desired.x, desired.z, 1) + 3);
     // F-14: mira casi al horizonte (el combate es en el aire); los blindados, por encima de la torreta
     target = new THREE.Vector3(
       S.pos.x + dirX * 45,
-      S.pos.y - (F14 ? (touch ? 8 : 3) : GROUND ? (touch ? 1 : -2) : touch ? 20 : 9),
+      S.pos.y + mechLift() - (F14 ? (touch ? 8 : 3) : GROUND ? (touch ? 1 : -2) : touch ? 20 : 9),
       S.pos.z + dirZ * 45,
     ); // en táctil, más suelo y menos cielo
     viewFar = 3000; // se ve hasta el horizonte

@@ -46,7 +46,7 @@ const ACTIONS = [
   ['flares', 'KeyX', 'armas', 'Bengalas (blindados: humo)'],
   ['cam', 'KeyC', 'vista', 'Cambiar de cámara'],
   ['zoom', 'KeyZ', 'vista', 'Zoom de la cámara'],
-  ['sight', 'KeyB', 'vista', 'Blindados: vista del tirador (mira)'],
+  ['sight', 'KeyB', 'vista', 'Apache y blindados: vista del tirador (mira)'],
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
   ['nvg', 'KeyN', 'vista', 'Visión nocturna'],
   ['lights', 'KeyH', 'vuelo', 'Foco y luces de navegación (de noche te delatan)'],
@@ -216,20 +216,21 @@ function act(code, shift = false) {
     flashMsg(CAM_NAMES[camMode], C.yel, 1.2);
   }
   // (en la vista del tirador de los blindados, el aumento de la mira: armor.js)
-  const sight = GROUND && gunner.on;
+  const sight = gunner.on;
   if (e.code === 'KeyZ')
     if (sight) gunner.mag = (gunner.mag + 1) % GUNNER_MAGS.length;
     else zoomIdx = (zoomIdx + 1) % ZOOMS.length;
   if (e.code === 'Equal' || e.code === 'NumpadAdd') sight ? gunnerZoom(1) : (zoomIdx = Math.max(0, zoomIdx - 1));
   if (e.code === 'Minus' || e.code === 'NumpadSubtract')
     sight ? gunnerZoom(-1) : (zoomIdx = Math.min(ZOOMS.length - 1, zoomIdx + 1));
-  if (e.code === 'KeyB') toggleGunner(); // blindados: vista del tirador
+  if (e.code === 'KeyB') toggleGunner(); // blindados y Apache: vista del tirador
   // 0 cañón · 1 2 3 armas del soporte · Tab las recorre todas (cañón incluido)
   if (e.code === 'Digit0' || e.code === 'Numpad0') selectWeapon(0);
   if (/^Digit[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
   if (e.code === 'Tab')
     selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
-  if (e.code === 'KeyT') openSwapMenu(); // menú para elegir aeronave (objectives.js)
+  // menú para elegir aeronave (objectives.js); en el prototipo mech, transformarse (mech.js)
+  if (e.code === 'KeyT') MECH ? toggleMech() : openSwapMenu();
   if (e.code === 'KeyI' && MISSION?.training && !S.dead) openMenu('pause', 'train'); // freeflight.js
   if (e.code === 'KeyX') dropFlares();
   if (e.code === 'KeyG') GROUND ? lase() : toggleGear(); // aviones: tren de aterrizaje (flight.js); blindados: láser (armor.js)
@@ -246,7 +247,7 @@ addEventListener(
   'wheel',
   e => {
     if (paused || cmdOpen) return; // (la vista de mando tiene su rueda, command.js)
-    if (GROUND && gunner.on)
+    if (gunner.on)
       gunnerZoom(-Math.sign(e.deltaY)); // aumento de la mira (armor.js)
     else zoomIdx = THREE.MathUtils.clamp(zoomIdx + Math.sign(e.deltaY), 0, ZOOMS.length - 1);
   },

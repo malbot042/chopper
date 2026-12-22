@@ -451,13 +451,16 @@ let groundSlow = 0, // frenado al atravesar vegetación (0–1)
 // agua que el blindado no cruza: el mar alrededor de la isla y el río (salvo por el puente)
 const groundWater = (x, z) =>
   (SC.island && !onIsland(x, z, -2)) ||
-  (SC.river && Math.abs(z - riverZ(x)) < 15 && !(Math.abs(x - ROAD_X) < 4 && Math.abs(z - riverZ(ROAD_X)) < 18));
+  (SC.river &&
+    !mechOn() && // (el caminante vadea el río: mech.js)
+    Math.abs(z - riverZ(x)) < 15 &&
+    !(Math.abs(x - ROAD_X) < 4 && Math.abs(z - riverZ(ROAD_X)) < 18));
 // ¿qué hay en (x, z) para un vehículo de radio r? 'block', 'tree' o null
 const VEHICLE_KINDS = new Set(['tanque', 'camión', 'antiaéreo', 'sam', 'radar']);
 function groundCell(x, z, r = 1.7, self = null) {
   if (groundWater(x, z)) return 'block';
   const o = obstacleAt(x, z, r);
-  if (o && !o.tree && o.h > 0.9) return 'block';
+  if (o && !o.tree && o.h > (mechOn() ? MECH_STEP : 0.9)) return 'block'; // (el caminante pasa por encima: mech.js)
   for (const t of targets)
     if (
       t.alive &&
@@ -473,8 +476,11 @@ function groundCell(x, z, r = 1.7, self = null) {
 // rumbo de la torreta respecto al casco (−π…π; positivo, a la izquierda)
 const turretRel = () => THREE.MathUtils.euclideanModulo(S.tyaw - S.yaw + Math.PI, Math.PI * 2) - Math.PI;
 function stepGround(dt) {
-  let thr = axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
-  const turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
+  // (transformándose en mech, quieto: mech.js)
+  let thr = mechBusy() ? 0 : axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
+  const turn = mechBusy()
+    ? 0
+    : axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
   // puntería (§6.4): arranque fino de las teclas, curva del mando, Mayús y la mira ampliada
   const aimK = (held('ShiftLeft', 'ShiftRight') ? AIM_FINE : 1) * (gunner.on ? 2 / GUNNER_MAGS[gunner.mag] : 1),
     trav = aimAxis('trav', (held('KeyQ') ? 1 : 0) - (held('KeyE') ? 1 : 0), -analog.side, dt) * aimK,
@@ -551,7 +557,8 @@ function stepGround(dt) {
         [0.3, 0.42, 0.2],
       );
   }
-  S.pos.y = 0;
+  // (el caminante sube a lo que pisa: mech.js)
+  S.pos.y = mechOn() ? THREE.MathUtils.damp(S.pos.y, mechFloor(S.pos.x, S.pos.z), 6, dt) : 0;
   S.vel.set(hx * S.speed, 0, hz * S.speed);
   S.vy = 0;
 
@@ -580,7 +587,7 @@ function stepGround(dt) {
 
   // M2: el lanzador del TOW se levanta con el TOW elegido y el vehículo parado
   if (AIRCRAFT === 'm2') {
-    const up = !gunSel && ROCKETS[rocketSel].id === 'tow' && Math.abs(S.speed) < 0.5;
+    const up = !gunSel && ROCKETS[rocketSel].id === 'tow' && (Math.abs(S.speed) < 0.5 || mechOn()); // (mech.js)
     S.towUp = THREE.MathUtils.clamp(S.towUp + (up ? 1 : -1.5) * dt * 0.8, 0, 1);
     if (S.towReload > 0 && (S.towReload -= dt) <= 0 && ammo.tow > 0) {
       S.towMag = Math.min(2, ammo.tow);
@@ -680,8 +687,9 @@ function touchAim(t, dt) {
 const GUNNER_MAGS = [3, 6, 12];
 const gunner = { on: false, mag: 1 };
 function toggleGunner() {
-  if (!GROUND || S.dead || !MISSION) return;
+  if (!(GROUND || TADS) || S.dead || !MISSION) return; // (también el Apache: su TADS, tads.js)
   gunner.on = !gunner.on;
+  if (gunner.on && TADS) tadsStart();
   flashMsg(gunner.on ? 'MIRA DEL TIRADOR' : CAM_NAMES[camMode], C.yel, 1, false);
 }
 const gunnerZoom = k => (gunner.mag = THREE.MathUtils.clamp(gunner.mag + k, 0, GUNNER_MAGS.length - 1));
@@ -756,10 +764,10 @@ function armorVisualStep(dt) {
   u.turret.rotation.y = turretRel();
   u.gun.rotation.x = S.gunEl;
   u.barrel.position.z = S.recoil * 0.45; // retroceso del cañón
-  for (const w of u.wheels) w.rotation.x -= (S.speed * dt) / (u.wheelR * 1.5);
+  if (!mech.k) for (const w of u.wheels) w.rotation.x -= (S.speed * dt) / (u.wheelR * 1.5); // (no de caminante)
   if (u.tow) u.tow.rotation.x = S.towUp * 0.55;
   // polvo detrás de las cadenas
-  if (!S.dead && Math.abs(S.speed) > 2) {
+  if (!S.dead && Math.abs(S.speed) > 2 && !mech.k) {
     const k = Math.min(1, Math.abs(S.speed) / P.maxSpeed),
       c = SC.veg === 'pine' ? [0.92, 0.94, 0.96] : SC.veg === 'jungle' ? [0.42, 0.38, 0.28] : [0.8, 0.7, 0.52];
     if (Math.random() < 0.6 * k)
@@ -991,8 +999,11 @@ function drawGunnerSight(ctx, w, h) {
     m2 = AIRCRAFT === 'm2',
     cd = m2 ? Math.max(0, S.towReload) : Math.max(0, wpnCd.main ?? 0),
     mainSel = !gunSel && (sel.id === 'tow' || sel.cd === 'main'),
-    rd =
-      sel.id === 'tow'
+    rd = TADS
+      ? !gunSel && sel.id === 'hellfire'
+        ? tr(lockTarget ? 'FIJADO' : 'SIN BLANCO')
+        : ''
+      : sel.id === 'tow'
         ? S.towMag <= 0
           ? `${tr('RECARGANDO')} ${cd.toFixed(1)} s`
           : S.towUp < 0.95
@@ -1014,15 +1025,25 @@ function drawGunnerSight(ctx, w, h) {
   if (held('ShiftLeft', 'ShiftRight')) hudText(ctx, tr('FINA'), L, top + 60, '#ffd76a');
   ctx.textAlign = 'right';
   const Rx = Math.min(w - 12, cx + R + 4 + 230);
+  // (el Apache: lo que mide su telémetro, la elevación y el rumbo de su mira, tads.js)
+  const range = TADS ? tads.range : fcs.range,
+    el = TADS ? tads.el : S.losEl,
+    az = TADS ? tadsRel() : turretRel();
   hudText(
     ctx,
-    fcs.range ? `${Math.round(fcs.range)} m` : `${tr('MIRA DE COMBATE')} ${BATTLESIGHT} m`,
+    range ? `${Math.round(range)} m` : TADS ? '--- m' : `${tr('MIRA DE COMBATE')} ${BATTLESIGHT} m`,
     Rx,
     top,
-    fcs.range ? SIGHT_COL : '#ffb84a',
+    range ? SIGHT_COL : '#ffb84a',
   );
-  hudText(ctx, `EL ${deg(S.losEl) >= 0 ? '+' : ''}${deg(S.losEl).toFixed(1)}°`, Rx, top + 20, SIGHT_COL);
-  hudText(ctx, `AZ ${Math.round(-deg(turretRel()))}°`, Rx, top + 40, SIGHT_COL);
-  hudText(ctx, `${keyLabel('gear')} ${tr('LÁSER')}`, Rx, top + 60, 'rgba(125,255,106,.6)');
+  hudText(ctx, `EL ${deg(el) >= 0 ? '+' : ''}${deg(el).toFixed(1)}°`, Rx, top + 20, SIGHT_COL);
+  hudText(ctx, `AZ ${Math.round(-deg(az))}°`, Rx, top + 40, SIGHT_COL);
+  hudText(
+    ctx,
+    TADS ? tr('LÁSER AUTOMÁTICO') : `${keyLabel('gear')} ${tr('LÁSER')}`,
+    Rx,
+    top + 60,
+    'rgba(125,255,106,.6)',
+  );
   ctx.restore();
 }
