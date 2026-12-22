@@ -783,6 +783,20 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - **HUD (§13.3):** un arco en un círculo alrededor del centro de la pantalla en la dirección de la amenaza, como en el detector (arriba, delante; abajo, detrás): ámbar y fino, que se alarga según avanza el fijado, con su letra (F o S); fijado, rojo, grueso y parpadeando con **LOCK**.
   - **Toast (§13.2):** fijado, «¡CAZA TE FIJA! · ROMPE O TONEL (teclas)» o «¡SAM TE FIJA! · VUELA BAJO O CÚBRETE», en rojo; mientras te sigue, «RADAR · UN CAZA TE SIGUE» o «UN SAM TE SIGUE», en amarillo.
 
+
+### 7.6 Mando enemigo
+
+> Código: `js/tactics.js` (`CMDR_T`)
+
+- Por encima de cada unidad (§7.4), un **mando enemigo** mira el frente entero cada 3 s (no en el vuelo libre ni en los entrenamientos, ni con el enemigo pasivo).
+- **Zonas:** cada complejo es una zona, con su centro (la media de las posiciones de casa de sus unidades de tierra), su **fuerza** (tanque 3, antiaéreo 2, SAM 2, camión 1, soldado 0,5) y la fuerza más alta que ha tenido. Su **amenaza**: el peso de las fuerzas propias a menos de 500 m de su centro (tú, si no estás en la base, 3; tanques del avance 3; soldados propios 0,6; blindados de la pareja, el apoyo o el modo Mando 3; aeronaves 2) más sus bajas de los últimos 30 s. Su **presión**: amenaza / fuerza (al menos 1). Zona tranquila: sin amenaza.
+- **Reservas:** a la zona con más presión (0,8 o más, con fuerza, una vez cada 30 s × el factor de cadencia de la dificultad por zona) acuden unidades libres (en pie, sin alerta, quietas, fuera de los convoyes y sin otra misión) de las zonas tranquilas a menos de 1500 m, las más cercanas primero: tanques (tantos como el nivel de dificultad: 0, 1 o 2), un antiaéreo (no en fácil) y 2 + 2 × nivel soldados. Van a un punto libre a 15–50 m del centro y se quedan a defenderla. «EL ENEMIGO REFUERZA LA ZONA ATACADA».
+- **Contraataque:** si las tropas propias ya avanzan, cada 150 s × el factor de cadencia y como mucho nivel + 1 veces por misión, los tanques libres de zonas tranquilas a menos de 1800 m de las tropas (nivel + 1; hacen falta 2, o 1 en fácil) van a cortarles el paso: a un punto 220 m al norte del centro de las tropas y 120 m a un lado (al azar), junto a la cobertura más cercana si la hay (como al cubrirse, §7.4), en fila cada 14 m. «EL ENEMIGO CONTRAATACA · BLINDADOS HACIA LAS TROPAS» (en rojo).
+- **Repliegue:** un tanque, antiaéreo o soldado que se queda con menos del 35 % de vida y sin ninguna compañera de su zona a menos de 100 m, o todas las de una zona amenazada con menos del 25 % de la fuerza que tuvo, se retiran a la zona tranquila más fuerte (fuerza 3 o más) a menos de 1500 m, a 15–50 m de su centro, y se quedan a defenderla (una sola vez). «EL ENEMIGO SE REPLIEGA».
+- **Defensa por capas:** cuando una zona que tenía antiaéreos o SAM se queda sin ninguno (y le queda algo en pie), el helicóptero enemigo libre (sin atacar) más cercano pasa a patrullar sobre ella (una vez por zona). «HELICÓPTEROS ENEMIGOS CUBREN SUS DEFENSAS CAÍDAS».
+- Se mueven como las del apoyo mutuo (§7.4): a su velocidad, sin dejar de disparar los antiaéreos, y al llegar esa pasa a ser su posición. Los avisos, uno cada 30 s como mucho (el del contraataque siempre) y no si estás derribado.
+- El estado del mando (fuerzas que tuvo cada zona, contraataques, esperas) viaja en el relevo con el resto de la coordinación (§7.4).
+
 ## 8. Aliados
 
 ### 8.1 Black Hawk (UH-60), en las misiones de rescate

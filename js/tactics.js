@@ -356,4 +356,161 @@ function tacticsStep(dt) {
   heliOn.sort((a, b) => a.group.position.distanceTo(S.pos) - b.group.position.distanceTo(S.pos));
   heliOn.forEach((h, i) => (h.role = heliOn.length > 1 ? (i % 2 ? 'back' : 'front') : null));
   for (const t of targets) if (t.kind === 'helicóptero' && !t.engaged) t.role = null;
+  commanderStep(dt);
+}
+
+// ================================================================ MANDO ENEMIGO
+// → requirements.md §7.6 Mando enemigo
+// Por encima de cada unidad, un mando que mira el frente entero cada CMDR_T s (no en el vuelo libre ni el
+// entrenamiento): cada complejo (site) es una zona, con su fuerza (sus unidades de tierra en pie, por
+// peso) y su amenaza (las fuerzas propias cerca: tú, las tropas, la pareja, el apoyo y las del modo
+// Mando, por peso, más sus bajas recientes). Con eso:
+//  · Refuerza la zona con más presión (amenaza / fuerza) con reservas de zonas tranquilas.
+//  · Contraataca: si las tropas propias avanzan, manda una columna de tanques a cortarles el paso.
+//  · Se repliega: la unidad muy dañada y sola, o la de una zona casi perdida, vuelve a otra zona fuerte.
+//  · Defensa por capas: si una zona se queda sin antiaéreos ni SAM, un helicóptero pasa a cubrirla.
+// Todos los movimientos usan el de apoyo mutuo (t.sup, supportMove): al llegar, se quedan a defender allí.
+const CMDR_T = 3,
+  ZONE_R = 500, // m alrededor del centro de una zona en que cuenta la amenaza
+  RES_R = 1500, // m a los que acude una reserva
+  ZONE_W = { tanque: 3, antiaéreo: 2, sam: 2, camión: 1, soldado: 0.5 },
+  RESERVE = new Set(['tanque', 'antiaéreo', 'soldado']);
+Object.assign(intel, { cmdrT: 1, zone0: {}, ad0: {}, zoneCd: {}, gap: {}, caCd: 60, ca: 0, cmdrMsg: 0 });
+// las fuerzas propias que ve el mando enemigo: posición y peso
+function friendlyForces() {
+  const f = [];
+  if (!S.dead && !atBase) f.push({ x: S.pos.x, z: S.pos.z, w: 3 });
+  for (const u of allies.units) if (u.alive) f.push({ x: u.pos.x, z: u.pos.z, w: u.type === 'tank' ? 3 : 0.6 });
+  for (const u of [wing, ...supports, ...(CMD ? squad : [])])
+    if (u?.on && u.pos) f.push({ x: u.pos.x, z: u.pos.z, w: u.ground ? 3 : 2 });
+  return f;
+}
+// las zonas: por complejo, su centro (el de las casas de sus unidades), su fuerza y sus unidades
+function enemyZones() {
+  const zones = new Map();
+  for (const t of targets) {
+    if (!t.alive || t.air || t.fighter || t.site == null || !(t.kind in ZONE_W)) continue;
+    let z = zones.get(t.site);
+    if (!z) zones.set(t.site, (z = { site: t.site, x: 0, z: 0, n: 0, str: 0, ad: 0, units: [] }));
+    const h = t.home ?? t.group.position;
+    z.x += h.x;
+    z.z += h.z;
+    z.n++;
+    z.str += ZONE_W[t.kind];
+    if (AIR_DEF.has(t.kind)) z.ad++;
+    z.units.push(t);
+  }
+  for (const z of zones.values()) {
+    z.x /= z.n;
+    z.z /= z.n;
+    z.str0 = intel.zone0[z.site] = Math.max(intel.zone0[z.site] ?? 0, z.str);
+    intel.ad0[z.site] = Math.max(intel.ad0[z.site] ?? 0, z.ad);
+  }
+  return [...zones.values()];
+}
+const cmdrSay = (txt, col = C.yel) => {
+  if (intel.cmdrMsg > 0 || S.dead) return;
+  intel.cmdrMsg = 30;
+  flashMsg(txt, col, 2.8);
+};
+// libre para otra misión: en pie, sin alerta, sin ir a ningún sitio y fuera de los convoyes
+const idle = u =>
+  u.alive && RESERVE.has(u.kind) && !u.sup && !u.mover && !u.speed && !u.convoy && !u.retreat && !(u.alert > 0);
+function commanderStep(dt) {
+  intel.caCd -= dt;
+  intel.cmdrMsg -= dt;
+  if (!MISSION || MISSION.free || missionDone || trainPassive() || (intel.cmdrT -= dt) > 0) return;
+  intel.cmdrT = CMDR_T;
+  const zones = enemyZones(),
+    own = friendlyForces(),
+    dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  for (const z of zones) {
+    z.threat =
+      own.filter(f => dist(f, z) < ZONE_R).reduce((a, f) => a + f.w, 0) +
+      intel.losses.filter(l => intel.clock - l.t < 30 && dist(l, z) < ZONE_R).length;
+    z.press = z.threat / Math.max(1, z.str);
+  }
+  const calm = zones.filter(z => !z.threat);
+  // 1 · reservas a la zona con más presión
+  const hot = zones
+    .filter(z => z.press >= 0.8 && z.str > 0 && intel.clock - (intel.zoneCd[z.site] ?? -1e9) > 30 * D().rate)
+    .sort((a, b) => b.press - a.press)[0];
+  if (hot) {
+    const quota = { tanque: settings.diff, antiaéreo: settings.diff ? 1 : 0, soldado: 2 + settings.diff * 2 };
+    const cand = calm
+      .flatMap(z => z.units)
+      .filter(u => idle(u) && dist(u.group.position, hot) < RES_R)
+      .sort((a, b) => dist(a.group.position, hot) - dist(b.group.position, hot));
+    let sent = 0;
+    for (const u of cand) {
+      if (!(quota[u.kind] > 0)) continue;
+      const spot = freeSpot(hot.x, hot.z, 15, 50, hot, 70);
+      if (!spot) continue;
+      quota[u.kind]--;
+      u.sup = spot;
+      sent++;
+    }
+    if (sent) {
+      intel.zoneCd[hot.site] = intel.clock;
+      cmdrSay('EL ENEMIGO REFUERZA LA ZONA ATACADA');
+    }
+  }
+  // 2 · contraataque contra el avance de las tropas: una columna de tanques a cortarles el paso, 220 m por
+  // delante (al norte) y a un lado, a cubierto si puede
+  const tc = troopsCenter();
+  if (tc && allies.adv && intel.caCd <= 0 && intel.ca < settings.diff + 1) {
+    const tanks = calm
+      .flatMap(z => z.units)
+      .filter(u => idle(u) && u.kind === 'tanque' && dist(u.group.position, tc) < RES_R + 300)
+      .sort((a, b) => dist(a.group.position, tc) - dist(b.group.position, tc))
+      .slice(0, settings.diff + 1);
+    if (tanks.length >= (settings.diff ? 2 : 1)) {
+      const side = Math.random() < 0.5 ? -1 : 1,
+        px = tc.x + side * 120,
+        pz = tc.z - 220,
+        at = coverPoint(px, pz, 60, 2.5, tc, 5) ?? freeSpot(px, pz, 0, 40, { x: px, z: pz }, 80);
+      if (at) {
+        tanks.forEach((u, i) => (u.sup = { x: at.x + (i - (tanks.length - 1) / 2) * 14, z: at.z + rv(4) }));
+        intel.ca++;
+        intel.caCd = 150 * D().rate;
+        intel.cmdrMsg = 0;
+        cmdrSay('EL ENEMIGO CONTRAATACA · BLINDADOS HACIA LAS TROPAS', C.red);
+      }
+    }
+  }
+  // 3 · repliegue: la unidad muy dañada y sola, o las de una zona casi perdida, a la zona tranquila más
+  // fuerte a menos de RES_R m
+  let back = 0;
+  for (const z of zones) {
+    const lost = z.threat > 0 && z.str < 0.25 * z.str0;
+    for (const u of z.units) {
+      if (!RESERVE.has(u.kind) || u.sup || u.retreat || u.mover) continue;
+      const hurt =
+        u.hp < 0.35 * u.maxHp && !z.units.some(o => o !== u && dist(o.group.position, u.group.position) < 100);
+      if (!lost && !hurt) continue;
+      const to = calm
+        .filter(o => o !== z && o.str >= 3 && dist(o, u.group.position) < RES_R)
+        .sort((a, b) => b.str - a.str)[0];
+      const spot = to && freeSpot(to.x, to.z, 15, 50, to, 70);
+      if (!spot) continue;
+      u.sup = spot;
+      u.retreat = true;
+      back++;
+    }
+  }
+  if (back) cmdrSay('EL ENEMIGO SE REPLIEGA');
+  // 4 · defensa por capas: zona que tenía antiaéreos o SAM y se ha quedado sin ellos → un helicóptero la
+  // cubre (patrulla sobre ella)
+  for (const z of zones) {
+    if (z.ad || !intel.ad0[z.site] || intel.gap[z.site]) continue;
+    const h = targets
+      .filter(t => t.alive && t.kind === 'helicóptero' && !t.fighter && !t.engaged && !t.gapCover)
+      .sort((a, b) => dist(a.group.position, z) - dist(b.group.position, z))[0];
+    intel.gap[z.site] = true;
+    if (!h) continue;
+    h.gapCover = true;
+    h.home.x = z.x;
+    h.home.z = z.z;
+    cmdrSay('HELICÓPTEROS ENEMIGOS CUBREN SUS DEFENSAS CAÍDAS');
+  }
 }
