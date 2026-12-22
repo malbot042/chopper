@@ -97,7 +97,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 3.2 Escenarios
 
-> Código: `js/flight.js` (`hardHeightAt`), `js/missions.js` (`ISLAND`), `js/terrain.js` (`nearBase`, `vegTileMesh`), `js/weapons.js`
+> Código: `js/flight.js` (`hardHeightAt`), `js/missions.js` (`ISLAND`), `js/secondary.js` (`FORT_GRPS`), `js/terrain.js` (`nearBase`, `TRACK_W`, `vegTileMesh`), `js/weapons.js`
 | Escenario | Suelo | Vegetación | Agua | Otros |
 |---|---|---|---|---|
 | Desierto | arena `#c9b07a` | 800 palmeras | — | — |
@@ -114,6 +114,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Tres capas planas: aguas someras (+14 m), arena y tierra (−34 m).
   - Cada capa lleva `polygonOffset` creciente para evitar el z-fighting al ganar altura.
 - **Textura del suelo:** generada en un lienzo de 1024 px con motas y manchas, repetida sin costuras y con anisotropía ×8. El mar tiene su propia textura de rizos.
+- **Pistas de tierra:** de la carretera a cada complejo enemigo del despliegue, en dos tramos rectos de 5 m de ancho: de la carretera (a la altura del complejo, 40 m al sur) a un punto intermedio desplazado hasta 40 m en cada eje y de allí al complejo; del color del suelo mezclado al 45 % con `#5a4630`. No se trazan si pasarían por el agua o por un pueblo, ni para complejos a menos de 60 m de la carretera. Dependen de la semilla del despliegue. Sin árboles encima.
+- **Bosques:** de los árboles del frente, el 65 % se agrupa en bosques (uno por cada 90 árboles del escenario, al menos 3; de 45 a 120 m de radio, más densos hacia el centro; no a menos de 120 m de la base, 30 m de un pueblo ni 20 m del agua); el resto, sueltos. Ningún árbol a menos de 9 m (más su radio) de una posición enemiga del despliegue ni sobre una pista. Los bosques ocultan (cobertura blanda, abajo) y en ellos se apostan las emboscadas (§7.4).
+- **Fortificaciones** (`js/secondary.js`): en los complejos de SAM, antiaéreos, radar, tanques, infantería, la playa, la base enemiga, los rehenes y el puesto de mando, muros de sacos terreros (7 × 1,6 × 1,2 m; tres, o cuatro en los complejos grandes) en arco por el sur a 16–24 m del centro (los de los lados, de norte a sur); y en la base enemiga, los complejos de los rehenes y el puesto de mando, un búnker de hormigón (7 × 2,6 × 5 m, con tronera al sur) a 26–36 m. No se ponen donde no caben (agua, obstáculos, pueblos o a menos de 5 m de una unidad). Son obstáculos duros (paran disparos y vista, se ven en el minimapa) y no son objetivo; la infantería se cubre tras los sacos (de al menos 1,5 m) y los tanques tras el búnker (de al menos 2,5 m). Dependen de la semilla.
 - **Rocas y vegetación:**
   - Se dibujan con `InstancedMesh`, repartidas en casillas de 400 m (descarte por cámara).
   - Rocas: 1650 dodecaedros (unos 1100 en el frente, el resto alrededor), de 1 a 4 m de radio y 0,5–1 de alto relativo.
@@ -127,7 +130,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - **Explosiones** (de potencia 0,5 o más, a menos de 12 m sobre el suelo o lo duro): tumban, quemados (más oscuros), los árboles a menos de 2 + 3 × potencia m (más su radio).
     - Caído, queda **tendido** en el suelo (inclinado 1,45 rad, cayendo lejos de lo que lo tumbó) y deja de ser obstáculo: ni choca, ni frena, ni oculta. Los árboles caídos viajan en el relevo (T).
   - **Cobertura dura y blanda:** lo duro (rocas, edificios, muros, barcos…) para los disparos y corta la línea de visión. Los árboles son **cobertura blanda**: no paran las balas (las que no llevan metralla los atraviesan; los proyectiles explosivos, cohetes, misiles y bombas revientan en ellos) y **ocultan** solo en grupo: un árbol suelto no corta la vista; dos o más distintos en la línea (un bosque), sí. Así se calcula la vista del enemigo (§7.1, §7.4) y la de las unidades propias del modo Mando (§8.6).
-  - No hay vegetación en los pueblos, la base, la carretera ni el agua.
+  - No hay vegetación en los pueblos, la base, la carretera, las pistas ni el agua.
 - **Colisiones:**
   - Cajas alineadas `{x, z, hw, hd, h}` indexadas en una rejilla de 16 m.
   - `groundHeightAt(x, z)` devuelve la altura del obstáculo más alto bajo un punto.
@@ -526,7 +529,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Pitido al fijar.
 - **Explosiones:**
   - Partículas de fuego y humo, más un fogonazo de luz puntual.
-  - Cráter oscuro en el suelo (hasta 80).
+  - Cráter oscuro en el suelo (hasta 160; luego se reutiliza el más antiguo).
   - Daño de área: radio 2,5 + 2,2 × potencia, daño 60 × potencia, decreciente con la distancia.
 - **Puntería (dirección de disparo):**
   - En la cámara de persecución, picado suave de 5–9° en los aviones y 6–11° en el Apache, según la altura.

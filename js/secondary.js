@@ -294,6 +294,76 @@ for (const e of LAYOUT.entries) {
   }
 }
 
+// ---- fortificaciones ----
+// → requirements.md §3.2 Escenarios
+// Los complejos enemigos tienen forma: sacos terreros (muros de 7 × 1,6 × 1,2 m) del lado de la base
+// propia (el sur) y, en la base enemiga, los complejos de los rehenes y el puesto de mando, un búnker de
+// hormigón. Son cobertura dura (paran los disparos y cortan la vista) y no son objetivo; la infantería
+// se cubre tras los sacos y los tanques tras el búnker (tactics.js). Siempre los mismos con la misma
+// semilla (sobreviven al relevo).
+const FORT_GRPS = new Set([
+    'sam',
+    'aa',
+    'radar',
+    'tanksN',
+    'tanksW',
+    'squads',
+    'fortress',
+    'compoundA',
+    'compoundB',
+    'hq',
+    'beach',
+  ]),
+  BUNKER_GRPS = new Set(['fortress', 'compoundA', 'compoundB', 'hq']),
+  sandMat = new THREE.MeshStandardMaterial({ color: '#a8946a', roughness: 1, flatShading: true }),
+  fortConcreteMat = new THREE.MeshStandardMaterial({ color: '#8b8a82', roughness: 0.95 }),
+  slitMat = new THREE.MeshStandardMaterial({ color: '#1d1d1b', roughness: 1 });
+{
+  const R = mulberry32((MISSION ? LAYOUT_SEED : 7) ^ 0xf047);
+  // ¿cabe una caja de medio ancho hw y medio fondo hd en (x, z)? (sin agua, obstáculos ni unidades)
+  const fits = (x, z, hw, hd) =>
+    !inWater(x, z, Math.max(hw, hd)) &&
+    !obstacleAt(x, z, Math.max(hw, hd) + 1) &&
+    !inTown(x * MX, z, 4) &&
+    !LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < hw + 5 && Math.abs(e.z - z) < hd + 5);
+  const g = new THREE.Group();
+  for (const site of LAYOUT.sites) {
+    if (!FORT_GRPS.has(site.grp)) continue;
+    const cx = site.x * MX,
+      cz = site.z;
+    // tres muros (cuatro en los complejos grandes) en arco por el sur, a 16–24 m del centro
+    const n = BUNKER_GRPS.has(site.grp) ? 4 : 3;
+    for (let i = 0; i < n; i++) {
+      const a = (i - (n - 1) / 2) * 0.55 + (R() - 0.5) * 0.25,
+        d = 16 + R() * 8,
+        x = cx + Math.sin(a) * d,
+        z = cz + Math.cos(a) * d,
+        along = Math.abs(Math.sin(a)) > 0.6, // a los lados, el muro va de norte a sur
+        hw = along ? 0.6 : 3.5,
+        hd = along ? 3.5 : 0.6;
+      if (!fits(x, z, hw, hd)) continue;
+      box(hw * 2, 1.6, hd * 2, sandMat, x, 0.8, z, g);
+      obstacles.push({ x, z, hw, hd, h: 1.6, fort: true });
+    }
+    if (BUNKER_GRPS.has(site.grp)) {
+      for (let k = 0; k < 6; k++) {
+        const a = (R() - 0.5) * 1.6,
+          d = 26 + R() * 10,
+          x = cx + Math.sin(a) * d,
+          z = cz + Math.cos(a) * d;
+        if (!fits(x, z, 3.5, 2.5)) continue;
+        box(7, 2.6, 5, fortConcreteMat, x, 1.3, z, g);
+        box(5, 0.35, 0.1, slitMat, x, 1.9, z + 2.52, g); // la tronera, hacia el sur
+        obstacles.push({ x, z, hw: 3.5, hd: 2.5, h: 2.6, fort: true });
+        break;
+      }
+    }
+  }
+  mergeStatic(g, new Set());
+  g.traverse(o => o.isMesh && (o.castShadow = o.receiveShadow = true));
+  scene.add(g);
+}
+
 // ---- rescate ----
 // → requirements.md §8.1 Black Hawk (UH-60), en las misiones de rescate
 // Los rehenes los recoge el Black Hawk aliado (js/blackhawk.js): cuando aterriza junto a ellos,

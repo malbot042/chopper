@@ -381,14 +381,101 @@ const VEG = {
     ],
   },
 }[SC.veg];
+// → requirements.md §3.2 Escenarios
+// Pistas de tierra: de la carretera a cada complejo enemigo del despliegue (sin cruzar el agua), un
+// tramo de 5 m de ancho que se quiebra a mitad de camino; sin árboles encima. Son decorado (marcan
+// los accesos a cada complejo); nadie está obligado a seguirlas.
+const TRACK_W = 5,
+  trackSegs = []; // [[x0, z0, x1, z1], …] tramos (coordenadas de mundo)
+{
+  const R = mulberry32((MISSION ? LAYOUT_SEED : 7) ^ 0x5eed),
+    pos = [],
+    idx = [],
+    col = new THREE.Color(SC.ground).lerp(new THREE.Color('#5a4630'), 0.45);
+  for (const s of LAYOUT.sites) {
+    const ex = s.x * MX,
+      ez = s.z,
+      sz = THREE.MathUtils.clamp(ez + 40, ROAD_START + 20, ROAD_END - 20),
+      mx0 = (ROAD_X + ex) / 2 + (R() - 0.5) * 80,
+      mz0 = (sz + ez) / 2 + (R() - 0.5) * 80,
+      pts = [
+        [ROAD_X, sz],
+        [mx0, mz0],
+        [ex, ez],
+      ];
+    if (Math.hypot(ex - ROAD_X, ez - sz) < 60) continue;
+    // sin cruzar el agua ni los pueblos
+    let ok = true;
+    for (let k = 0; k < 2 && ok; k++)
+      for (let f = 0; f <= 1; f += 0.05) {
+        const x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f,
+          z = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f;
+        if (inWater(x, z, 4) || inTown(x * MX, z, 2)) ok = false;
+      }
+    if (!ok) continue;
+    for (let k = 0; k < 2; k++) {
+      const [x0, z0] = pts[k],
+        [x1, z1] = pts[k + 1],
+        L = Math.hypot(x1 - x0, z1 - z0) || 1,
+        nx = (-(z1 - z0) / L) * (TRACK_W / 2),
+        nz = ((x1 - x0) / L) * (TRACK_W / 2),
+        b = pos.length / 3;
+      pos.push(x0 + nx, 0.04, z0 + nz, x0 - nx, 0.04, z0 - nz, x1 + nx, 0.04, z1 + nz, x1 - nx, 0.04, z1 - nz);
+      idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+      trackSegs.push([x0, z0, x1, z1]);
+    }
+  }
+  if (pos.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(
+      geo,
+      layer(new THREE.MeshStandardMaterial({ color: col, roughness: 1, side: THREE.DoubleSide }), 4),
+    );
+    m.receiveShadow = true;
+    scene.add(m);
+  }
+}
+// distancia de (x, z) a la pista más cercana
+function trackDist(x, z) {
+  let best = Infinity;
+  for (const [x0, z0, x1, z1] of trackSegs) {
+    const dx = x1 - x0,
+      dz = z1 - z0,
+      k = THREE.MathUtils.clamp(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    best = Math.min(best, Math.hypot(x - x0 - dx * k, z - z0 - dz * k));
+  }
+  return best;
+}
+// Bosques: de los árboles del frente, el 65 % se agrupa en bosques (uno por cada 90 árboles, de 45 a
+// 120 m de radio, más densos en el centro); el resto, sueltos. Ninguno sobre una pista ni sobre una
+// posición enemiga del despliegue.
+const woods = Array.from({ length: Math.max(3, Math.round(SC.vegN / 90)) }, () => {
+  for (;;) {
+    const [x, z] = scatter(true);
+    if (!nearBase(x, z, 120) && !inTown(x * MX, z, 30) && !inWater(x, z, 20)) return { x, z, r: 45 + rnd() * 75 };
+  }
+});
 const vegLists = Array.from({ length: NT * NT }, () => []),
   trees = []; // los obstáculos de los árboles, en orden (su índice los identifica en el relevo)
 let nVeg = 0;
 for (let i = 0; i < SC.vegN * 3 && nVeg < SC.vegN * 1.5; i++) {
-  const [x, z] = scatter(nVeg < SC.vegN),
-    s = (0.8 + rnd() * 0.45) * (SC.vegScale ?? 1),
+  const inner = nVeg < SC.vegN;
+  let [x, z] = scatter(inner);
+  if (inner && rnd() < 0.65) {
+    const w = woods[Math.floor(rnd() * woods.length)],
+      a = rnd() * Math.PI * 2,
+      d = w.r * Math.sqrt(rnd()) * (0.4 + 0.6 * rnd());
+    x = w.x + Math.sin(a) * d;
+    z = w.z + Math.cos(a) * d;
+  }
+  const s = (0.8 + rnd() * 0.45) * (SC.vegScale ?? 1),
     ry = rnd() * 6;
   if (inTown(x * MX, z, 6) || nearBase(x, z) || Math.abs(x - ROAD_X) < 7 || inWater(x, z, 3)) continue;
+  if (trackDist(x, z) < TRACK_W / 2 + 2 + VEG.hw * s) continue;
+  if (LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < 9 + VEG.hw * s && Math.abs(e.z - z) < 9 + VEG.hw * s)) continue;
   _o.position.set(x, 0, z);
   _o.rotation.set(0, ry, 0);
   _o.scale.setScalar(s);

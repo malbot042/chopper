@@ -137,7 +137,7 @@ const flash = new THREE.PointLight('#ffb060', 0, 0, 1.6);
 scene.add(flash);
 // cráteres
 const craterMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.45, depthWrite: false });
-const craters = Array.from({ length: 80 }, () => {
+const craters = Array.from({ length: 160 }, () => {
   const m = new THREE.Mesh(new THREE.CircleGeometry(1, 14), craterMat);
   m.rotation.x = -Math.PI / 2;
   m.visible = false;
