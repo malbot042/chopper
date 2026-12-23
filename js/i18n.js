@@ -847,6 +847,7 @@ const EN_PATTERNS = [
   [/^(\d+) EN REPARACIÓN$/, '$1 UNDER REPAIR'],
   [/^(\d+) UNIDADES$/, '$1 UNITS'],
   [/^(\S+): SIN BLANCOS DE MIS TAREAS$/, '$1: NO TARGETS LEFT FOR MY TASKS'],
+  [/^(\S+): ESPERO A QUE CAIGAN LAS DEFENSAS$/, '$1: WAITING FOR THE AIR DEFENSES TO FALL'],
   [/^(\S+) (DERRIBADO|DESTRUIDO)$/, (m, a, b) => `${a} ${b === 'DERRIBADO' ? 'SHOT DOWN' : 'DESTROYED'}`],
   [/^EN LA BASE EN (\d+) s$/, 'AT BASE IN $1 s'],
   [/^(\S+) REPARADO EN LA BASE$/, '$1 REPAIRED AT BASE'],

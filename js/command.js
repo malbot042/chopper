@@ -146,6 +146,16 @@ function cmdPick(u, cx, cz, r, list = targets) {
   }
   return best;
 }
+// → requirements.md §8.6 Modo Mando
+// las defensas antiaéreas y su alcance (el de SQ_FIRE: el SAM, contra lo que vuela alto)
+const CMD_AD = new Set(['sam', 'antiaéreo']),
+  CMD_AD_R = { sam: 1800, antiaéreo: 550 };
+const cmdSameSite = (x, site) => x.order.k === 'atacar' && x.order.site === site;
+// ¿otra unidad (un blindado o un avión, no u) va a por ese complejo y puede con alguna de sus defensas?
+const cmdAdKillers = (site, ad, u) =>
+  squad.some(
+    x => x !== u && x.state !== 'down' && (x.ground || x.plane) && cmdSameSite(x, site) && ad.some(t => cmdCan(x, t)),
+  );
 // unidades vivas de un complejo (sin rehenes)
 const siteUnits = site => targets.filter(t => t.site === site && t.alive && t.kind !== 'rehén');
 function siteCenterOf(site) {
@@ -243,13 +253,29 @@ function cmdThink(u) {
     }
     const sc = siteCenterOf(o.site);
     if (sc) ((o.x = sc.x), (o.z = sc.z));
-    u.tgt = cmdPick(
-      u,
-      u.pos.x,
-      u.pos.z,
-      1e5,
-      list.filter(t => cmdCan(u, t)),
-    );
+    const can = list.filter(t => cmdCan(u, t)),
+      ad = list.filter(t => CMD_AD.has(t.kind));
+    // primero las defensas antiaéreas, si van aeronaves a por él: los blindados y los aviones, a por ellas;
+    // los helicópteros, si otra (blindado o avión) puede con ellas, esperan fuera de su alcance
+    const air = squad.some(x => x.state !== 'down' && !x.ground && !x.wp.air && cmdSameSite(x, o.site));
+    if (air && ad.length && !u.ground && !u.plane && cmdAdKillers(o.site, ad, u)) {
+      u.tgt = self();
+      const R =
+          ad.reduce(
+            (m, t) => Math.max(m, Math.hypot(t.group.position.x - o.x, t.group.position.z - o.z) + CMD_AD_R[t.kind]),
+            0,
+          ) + 200,
+        dx = u.pos.x - o.x,
+        dz = u.pos.z - o.z,
+        d = Math.hypot(dx, dz) || 1;
+      u.station = cmdStation(u, o.x + (dx / d) * R, o.z + (dz / d) * R);
+      if (!u.adWait && msgT <= 0) flashMsg(`${u.name}: ESPERO A QUE CAIGAN LAS DEFENSAS`, CMD_COL, 2.5);
+      u.adWait = true;
+      return cmdFormation(u);
+    }
+    u.adWait = false;
+    const first = air ? can.filter(t => CMD_AD.has(t.kind)) : [];
+    u.tgt = cmdPick(u, u.pos.x, u.pos.z, 1e5, first.length ? first : can);
     u.station = cmdStation(u, o.x, o.z);
   } else if (o.k === 'zona') {
     u.tgt = cmdPick(u, o.x, o.z, cmdZoneR(u)) ?? self();
