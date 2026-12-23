@@ -51,7 +51,10 @@ function updateCamera(dt) {
   }
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
   // (desde el TADS o la cabina no se ve el propio vehículo)
-  body.visible = view3d() || (!(TADS && gunner.on) && !(camMode === 3 && !gunner.on && !S.dead));
+  // (en cabina el modelo se ve por fuera, salvo el caminante, cuyo cuerpo taparía la vista)
+  body.visible =
+    view3d() || (!(TADS && gunner.on) && !(camMode === 3 && !gunner.on && !S.dead && (mechOn() || mechAiming())));
+  for (const m of camDecals()) m.visible = camMode !== 3 || gunner.on || view3d() || S.dead;
   if (pitG) pitG.visible = false; // (el marco de la cabina, solo en ella: cockpitCamera)
   if (cmdOpen || mapOpen) return cmdCamera(dt); // vista de mando o ventana del mapa: cámara libre sobre el campo (command.js)
   if (gunner.on) return GROUND ? gunnerCamera() : tadsCamera(); // la mira del tirador (armor.js, tads.js)
@@ -130,9 +133,10 @@ function updateCamera(dt) {
 // CABINA: la cámara en el puesto de quien conduce, con la actitud del vehículo (cabeceo y alabeo incluidos)
 // y el teclado numérico para mirar a los lados o hacia abajo. Aeronaves: el piloto (el Apache, el puesto
 // delantero, el del artillero, que ve más); blindados: la cúpula del jefe, sobre la torreta, mirando por
-// la línea de mira; el caminante, su cabina, hacia su mira. El propio modelo no se dibuja (solo el HUD)
+// la línea de mira; el caminante, su cabina, hacia su mira. El modelo se ve por fuera (desde dentro sus
+// caras no se dibujan): el morro, las alas, el rotor, la torreta; el del caminante, no
 const COCKPIT_EYE = {
-  apache: new THREE.Vector3(0, 0.95, -2.2),
+  apache: new THREE.Vector3(0, 0.62, -2.2), // (dentro de la cabina delantera, bajo su techo)
   a10: new THREE.Vector3(0, 0.78, -2.75),
   f14: new THREE.Vector3(0, 0.78, -4.35),
 };
@@ -187,10 +191,18 @@ function cockpitCamera(look) {
 const _cw = new THREE.Vector3();
 
 // → requirements.md §11 Cámara
+// en cabina, las calcomanías del modelo (de doble cara) se verían desde dentro: se ocultan
+let _decals = null;
+const camDecals = () => {
+  if (_decals) return _decals;
+  _decals = [];
+  body.traverse(o => o.isMesh && o.material?.side === THREE.DoubleSide && o.material.transparent && _decals.push(o));
+  return _decals;
+};
 // El marco de la cabina: unas pocas piezas oscuras en los bordes de la vista que dan la sensación de ir
 // dentro sin tapar el centro (panel de instrumentos abajo, montantes del parabrisas a los lados, el cristal
-// del HUD en los aviones; en los blindados, el techo de la torreta y la ametralladora del jefe o el TOW; en
-// el caminante, el marco de su ventana). Se dibujan encima de todo (sin mirar la profundidad) y sin luz ni
+// del HUD en los aviones, las consolas y el borde de la cabina a los lados y el respaldo detrás; en el
+// caminante, el marco de su ventana). Los blindados, ninguno: desde la cúpula se ve su propio modelo. Se dibujan encima de todo (sin mirar la profundidad) y sin luz ni
 // niebla.
 // Coordenadas desde el ojo: x a la derecha, y arriba, -z al frente
 let pitG = null,
@@ -237,61 +249,62 @@ function cockpitFrame(kind) {
     n.geometry.translate(0, r * 0.4, 0);
   };
   const air = kind === 'a10' || kind === 'f14';
-  if (kind === 'ground') {
-    const olive = mat('#2c3324'),
-      dark = mat('#1a1d16'),
-      steel = mat('#3a3d38');
-    // el techo de la torreta por delante, abajo, con su borde y un periscopio a cada lado
-    box(4.2, 0.4, 1.6, olive, 0, -0.68, -1.6);
-    box(4.2, 0.05, 0.08, dark, 0, -0.47, -0.82, 1);
-    box(0.32, 0.22, 0.26, dark, -1.15, -0.4, -1.0, 2);
-    box(0.32, 0.22, 0.26, dark, 1.15, -0.4, -1.0, 2);
-    if (AIRCRAFT === 'm1a1') {
-      // la M2 del jefe: cajón y cañón hacia delante, abajo a la derecha
-      box(0.16, 0.16, 0.45, steel, 0.42, -0.4, -0.95, 3);
-      add(new THREE.CylinderGeometry(0.025, 0.03, 1.5, 8).rotateX(Math.PI / 2), steel, 0.42, -0.37, -1.9, 3);
-      box(0.06, 0.12, 0.05, dark, 0.42, -0.5, -0.72, 4); // empuñaduras
-    } else {
-      // el lanzador del TOW, a la izquierda
-      box(0.42, 0.38, 1.6, olive, -1.05, -0.38, -1.5, 3);
-      box(0.3, 0.26, 0.02, dark, -1.05, -0.38, -0.69, 4);
-    }
-  } else if (kind === 'mech') {
+  if (kind === 'mech') {
     const frame = mat('#2b2f33'),
       dark = mat('#15181a'),
       glow = mat('#7fd8ff', 0.5);
-    // el marco de la ventana: abajo el panel, arriba el techo, montantes a los lados
-    box(4, 0.5, 0.4, frame, 0, -0.68, -1.25);
-    box(4, 0.08, 0.06, dark, 0, -0.43, -1.06, 1);
-    box(4, 0.18, 0.2, frame, 0, 0.62, -1.2);
-    bar([-1.05, -0.45, -1.1], [-0.95, 0.6, -1.1], 0.09, frame);
-    bar([1.05, -0.45, -1.1], [0.95, 0.6, -1.1], 0.09, frame);
+    // el marco de la ventana: abajo el panel, arriba el techo, montantes a los lados y los costados
+    box(1.8, 0.5, 0.4, frame, 0, -0.68, -1.25);
+    box(1.8, 0.06, 0.06, dark, 0, -0.43, -1.06, 1);
+    box(1.8, 0.14, 0.2, frame, 0, 0.62, -1.2);
+    bar([-0.9, -0.45, -1.1], [-0.85, 0.6, -1.1], 0.07, frame);
+    bar([0.9, -0.45, -1.1], [0.85, 0.6, -1.1], 0.07, frame);
+    for (const x of [-1, 1]) box(0.3, 0.5, 2.2, frame, x * 1.05, -0.7, -0.1); // los costados
+    box(0.6, 0.9, 0.15, dark, 0, -0.1, 0.55); // el respaldo
     for (const x of [-0.5, -0.3, 0.3, 0.5]) box(0.1, 0.03, 0.005, glow, x, -0.48, -1.04, 2); // pantallas
-  } else {
+  } else if (kind !== 'ground') {
+    // aeronaves: lo de dentro (el modelo se ve por fuera: morro, alas, rotor…)
     const panel = mat(air ? '#22282d' : '#262b27'),
       lip = mat('#121517'),
-      post = mat(air ? '#2a3035' : '#2d322c'),
+      post = mat(air ? '#353c42' : '#383e37'),
+      seat = mat('#1b1e20'),
       m = { face: mat('#0b0e10'), rim: mat('#59636a'), needle: mat('#d8e2dc') };
-    // el panel de instrumentos, abajo, con el borde del cubre-reflejos y unos relojes en su cara
-    box(3.2, 0.5, 0.6, panel, 0, -0.68, -1.45);
-    box(3.2, 0.045, 0.14, lip, 0, -0.42, -1.18, 1);
-    for (const x of [-0.62, -0.42, 0.42, 0.62]) dial(x, -0.5, -1.149, 0.045, m);
+    // el panel de instrumentos, solo delante (1,2 m), con el cubre-reflejos y cuatro relojes en su cara
+    box(1.2, 0.5, 0.4, panel, 0, -0.67, -1.35);
+    box(1.26, 0.045, 0.14, lip, 0, -0.42, -1.18, 1);
+    for (const x of [-0.42, -0.24, 0.24, 0.42]) dial(x, -0.5, -1.149, 0.045, m);
+    // a cada lado, la consola y el borde de la cabina, de delante hasta detrás del asiento: lo que se ve
+    // abajo al mirar a los lados
+    for (const x of [-1, 1]) {
+      box(0.22, 0.14, 2.1, panel, x * 0.6, -0.52, -0.25);
+      bar([x * 0.64, -0.42, -1.2], [x * 0.64, -0.42, 0.85], 0.03, post, 2);
+    }
+    // el respaldo del asiento, detrás (al mirar atrás)
+    box(0.46, 0.62, 0.12, seat, 0, -0.08, 0.42);
+    box(0.3, 0.2, 0.1, seat, 0, 0.3, 0.4);
     if (air) {
       // el HUD: un cristal casi transparente sobre el panel, con su marco
       const hud = add(new THREE.PlaneGeometry(0.24, 0.2), mat('#9fe8c0', 0.07), 0, -0.29, -1.32, 2);
       hud.rotation.x = -0.25;
       bar([-0.13, -0.41, -1.28], [-0.13, -0.18, -1.34], 0.012, lip, 3);
       bar([0.13, -0.41, -1.28], [0.13, -0.18, -1.34], 0.012, lip, 3);
-      // montantes del parabrisas: abiertos hacia arriba y afuera
-      bar([-0.52, -0.42, -1.15], [-1.0, 0.62, -0.85], 0.05, post);
-      bar([0.52, -0.42, -1.15], [1.0, 0.62, -0.85], 0.05, post);
-      if (kind === 'f14') box(0.16, 0.05, 0.02, post, 0, 0.5, -0.9, 2); // el retrovisor del arco
+      // el parabrisas: dos montantes finos que suben hacia atrás hasta el arco de la cúpula, que queda
+      // por encima de la vista al frente
+      bar([-0.5, -0.42, -1.15], [-0.6, 0.42, -0.62], 0.03, post);
+      bar([0.5, -0.42, -1.15], [0.6, 0.42, -0.62], 0.03, post);
+      bar([-0.6, 0.42, -0.62], [0, 0.56, -0.6], 0.035, post);
+      bar([0, 0.56, -0.6], [0.6, 0.42, -0.62], 0.035, post);
+      if (kind === 'f14') box(0.16, 0.05, 0.02, post, 0, 0.5, -0.62, 2); // el retrovisor del arco
     } else {
-      // Apache (puesto delantero): paneles planos, montantes rectos y el marco de arriba; en medio, la
-      // visera de la mira del TADS
-      bar([-0.62, -0.42, -1.15], [-0.7, 0.62, -1.1], 0.05, post);
-      bar([0.62, -0.42, -1.15], [0.7, 0.62, -1.1], 0.05, post);
-      box(1.6, 0.04, 0.04, post, 0, 0.5, -1.1, 1);
+      // Apache (puesto delantero): paneles planos, montantes rectos, el marco de arriba y el de la
+      // puerta a cada lado; en medio, la visera de la mira del TADS
+      bar([-0.62, -0.42, -1.15], [-0.66, 0.5, -1.1], 0.035, post);
+      bar([0.62, -0.42, -1.15], [0.66, 0.5, -1.1], 0.035, post);
+      box(1.36, 0.035, 0.035, post, 0, 0.5, -1.1, 1);
+      for (const x of [-1, 1]) {
+        bar([x * 0.66, 0.5, -1.1], [x * 0.66, 0.5, 0.5], 0.035, post);
+        bar([x * 0.66, -0.42, 0.3], [x * 0.66, 0.5, 0.3], 0.035, post);
+      }
       box(0.3, 0.16, 0.3, panel, 0, -0.38, -1.3, 2);
       box(0.22, 0.1, 0.01, mat('#0e2a1a'), 0, -0.36, -1.149, 3);
     }
