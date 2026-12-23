@@ -743,7 +743,7 @@ const cmdWin = document.getElementById('cmdWin'),
 let cmdOpen = false;
 const cw = { sel: new Set(), tool: null, obj: null, msg: '', hits: [], foes: [], drag: null, cardsT: 0, mouse: null };
 // al acabar con un objetivo (ATACAR): esperar órdenes allí o volver a la base (AL TERMINAR); el panel MISIÓN
-Object.assign(cw, { after: 'wait', panel: null, panelLast: 'mision', layer: true });
+Object.assign(cw, { after: 'wait', panel: null, panelLast: 'mision', layer: true, alert: null, warned: new Set() });
 // la cámara de mando: el punto del suelo al que mira, la distancia, el rumbo (0: mirando al norte)
 // inclinación (rad sobre la horizontal): de cerca, 0,95; al alejarse se va poniendo cenital (hasta 1,3) para
 // abarcar más suelo y menos horizonte; R y V la suben o bajan (tilt) dentro de CMD_PITCH_LIM
@@ -954,6 +954,7 @@ function cmdKey(code, shift = false) {
   }
   if (shift && cw.panel === 'mision' && CMD_MIS_KEYS.includes(code)) return cmdMisAct(code);
   if (code === 'KeyH') return cmdHelpOpen();
+  if (code === 'Backspace' && cw.alert) return cmdAlertBase();
   if (code === 'Backquote') return shift ? cmdButton('layer') : cmdButton('tab');
   if (code === 'KeyO') return cmdButton('panel');
   if (code === 'KeyX') return cmdButton('menu');
@@ -1403,6 +1404,7 @@ function drawCmdCards() {
         : 'CLIC EN UNA FICHA O UNA MARCA (O UN RECUADRO) PARA ELEGIR · CLIC DERECHO EN EL TERRENO: IR AHÍ · EN UN ENEMIGO: ATACAR',
     )}</div>`;
   cwSel.innerHTML = html;
+  cmdAlertStep();
   drawCmdKeys(sel, obj);
   const touch = document.body.classList.contains('touch');
   const kbHint = touch
@@ -1517,10 +1519,41 @@ function drawCmdKeys(sel, obj) {
             ['Mayús 6–0', 'GUARDAR GRUPO'],
           ]
         : [];
+  // el aviso pendiente, lo primero
+  const al = cw.alert && cmdById(cw.alert);
+  if (al) panel.unshift(['⌫', `${al.name} ${tr('A LA BASE')}`]);
   const seen = new Set(panel.map(x => x[0]));
   cwKeysBox.innerHTML =
     `<div><em>${tr('CÁMARA')}</em>${cmdKeysHtml(CMD_KEYS_CAM)}</div>` +
     `<div><em>${tr('AHORA')}</em>${cmdKeysHtml([...panel, ...now.filter(x => !seen.has(x[0]))])}</div>`;
+}
+// → requirements.md §8.6 Modo Mando
+// aviso con acción: cuando una unidad en el campo pasa a tener el blindaje bajo o poco combustible (antes
+// de que vuelva sola, sin nada), se avisa una vez con lo que se puede hacer: ⌫ (Retroceso) la manda a la
+// base sin tocar lo elegido. El aviso sigue en la leyenda mientras siga en el campo con ese problema
+function cmdAlertStep() {
+  const a = cw.alert && cmdById(cw.alert);
+  if (a && (a.state !== 'out' || a.order.k === 'base' || !cmdWarn(a).length)) cw.alert = null;
+  for (const u of squad) {
+    if (u.state !== 'out' || u.order.k === 'base') continue;
+    const w = cmdWarn(u).filter(x => x !== 'SIN MUNICIÓN'); // (sin munición ya vuelve sola)
+    if (!w.length) continue;
+    const key = `${u.id}:${w.join()}`;
+    if (cw.warned.has(key)) continue;
+    cw.warned.add(key);
+    cw.alert = u.id;
+    cw.msg = `${u.name}: ${w.map(x => tr(x)).join(' · ')} · ⌫ ${tr('A LA BASE')}`;
+    beep(520, 0.12, 'square', 0.035, 400);
+  }
+}
+function cmdAlertBase() {
+  const u = cw.alert && cmdById(cw.alert);
+  cw.alert = null;
+  if (!u || u.state !== 'out') return;
+  cmdOrder(u, { k: 'base' });
+  cw.msg = `${u.name}: ${tr('A LA BASE')}`;
+  beep(700, 0.06, 'triangle', 0.04, 950);
+  drawCmdWin(true);
 }
 // [[teclas separadas por espacios, qué hacen] …] → cada tecla dibujada como tecla (en inglés, sus nombres)
 const CMD_KEY_EN = { RePág: 'PgUp', AvPág: 'PgDn', Mayús: 'Shift', Intro: 'Enter' };
@@ -2876,6 +2909,14 @@ const CMD_HELP = [
         [
           'Los complejos enemigos a la vista, del más cercano a la base al más lejano: qué tienen, su amenaza (BAJA, MEDIA, ALTA; ANTIAÉREA si tiene SAM o antiaéreos), quién va ya y la distancia. Un clic lo elige como objetivo (en la consola, + y − por tipo y ENVIAR); ATACAR envía ya a las elegidas o, sin ninguna, a las que se proponen. Con el teclado: N y Mayús N recorren la lista e Intro ataca el elegido.',
           'The enemy sites in sight, nearest to base first: what they have, their threat (LOW, MEDIUM, HIGH; ANTI-AIR with SAMs or AAA), who is already going and the distance. A click picks it as the target (in the console, + and − per type and SEND); ATTACK sends your selection right away or, with none, the proposed units. With the keyboard: N and Shift N go through the list and Enter attacks the chosen one.',
+        ],
+      ],
+      [
+        ['Avisos', 'Alerts'],
+        ['⌫ (Retroceso)', '⌫ (Backspace)'],
+        [
+          'Cuando una unidad en el campo se queda con el blindaje bajo o poco combustible, se avisa una vez arriba («A-10·2: COMBUSTIBLE BAJO · ⌫ A LA BASE») y en la leyenda; ⌫ la manda a la base sin cambiar lo que tengas elegido. Sin munición ya vuelve sola.',
+          'When a unit in the field gets low armor or low fuel, you are told once at the top («A-10·2: LOW FUEL · ⌫ TO BASE») and in the legend; ⌫ sends it to base without changing your selection. Out of ammo, it already returns by itself.',
         ],
       ],
       [
