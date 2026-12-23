@@ -984,7 +984,7 @@ function cmdTakeBack(u) {
   return true;
 }
 
-// abre la vista de mando (fromMap: desde la tecla O, el minimapa u OBJETIVOS: en pausa y con el panel
+// abre la vista de mando (fromMap: desde la tecla O, el minimapa u OBJETIVOS: con el panel
 // MISIÓN abierto, como era la ventana del mapa); true si se ha abierto
 function openCmd(fromMap = false) {
   if (!CMD || !MISSION || menuMode || mapOpen || cmdOpen || missionDone) return false;
@@ -1001,8 +1001,11 @@ function openCmd(fromMap = false) {
     cw.msg = tr('TU FUERZA ESTÁ EN LA BASE: ELIGE UNIDADES Y DALES UNA ORDEN PARA DESPLEGARLAS');
   cw.fromMap = fromMap;
   if (fromMap) {
-    paused = true;
-    radioStop();
+    // en pausa solo si así está en Opciones («PAUSA EN EL MAPA»; por defecto, no)
+    if (settings.mapPause) {
+      paused = true;
+      radioStop();
+    }
     cw.panel = 'mision';
   }
   drawCmdSide();
@@ -2038,8 +2041,9 @@ function cwLabel(g, txt, x, y, col) {
 }
 // las marcas propias de la ventana del mapa: tu aeronave, en amarillo, y el objetivo preferente, con un
 // aro azul en cada unidad suya y su nombre
+// también en la vista de mando: tu objetivo preferente, con su aro y su nombre en azul
 function drawMapMarks(g) {
-  if (!S.dead && !squad.some(u => u.state === 'you')) {
+  if (!cmdOpen && !S.dead && !squad.some(u => u.state === 'you')) {
     const gy = groundHeightAt(S.pos.x, S.pos.z, 0),
       top = cwScreen(S.pos.x, Math.max(S.pos.y, gy) + 2, S.pos.z),
       R = Math.max(9, Math.min(22, 2600 / cmdCam.dist));
@@ -2064,7 +2068,7 @@ function drawMapMarks(g) {
     }
   const c = siteCenterOf(prefSite),
     cs = c && cwScreen(c.x, groundHeightAt(c.x, c.z, 0) + 1, c.z);
-  if (cs) cwLabel(g, `◆ ${objName(pu[0].grp)}`, cs.x, cs.y - 22, PREF_COL);
+  if (cs) cwLabel(g, `◆ ${tr('PREFERENTE')}: ${objName(pu[0].grp)}`, cs.x, cs.y - 22, PREF_COL);
 }
 // la capa sobre la vista 3D, a cada fotograma (loop.js): marcas, órdenes, recuadro y rótulos
 function drawCmdView() {
@@ -2341,7 +2345,7 @@ function drawCmdView() {
     }
   }
   // en la ventana del mapa: tu aeronave (si no va con la fuerza del modo Mando) y el objetivo preferente
-  if (!cmdOpen) drawMapMarks(g);
+  drawMapMarks(g);
   // el enemigo bajo el ratón: su complejo y su tipo
   if (hover) {
     const txt = `${tr(GROUP_INFO[hover.t.grp] ?? 'OBJETIVO').toUpperCase()} · ${tr(hover.t.kind).toUpperCase()}`;
@@ -3315,8 +3319,8 @@ const CMD_HELP = [
         ['Misión', 'Mission'],
         ['MISIÓN · O', 'MISSION · O'],
         [
-          'La ficha con los objetivos y su estado, y los ajustes de vuelo; Mayús + su tecla (Tab, C, Z, B, V, N, H) los cambia. Desde el juego, O abre esta vista en pausa con esta pestaña abierta.',
-          'The briefing with the objectives and their state, and the flight settings; Shift + their key (Tab, C, Z, B, V, N, H) changes them. From the game, O opens this view paused with this tab open.',
+          'La ficha con los objetivos y su estado, y los ajustes de vuelo; Mayús + su tecla (Tab, C, Z, B, V, N, H) los cambia. Desde el juego, O abre esta vista con esta pestaña abierta (en pausa, si así está en Opciones).',
+          'The briefing with the objectives and their state, and the flight settings; Shift + their key (Tab, C, Z, B, V, N, H) changes them. From the game, O opens this view with this tab open (paused, if set so in Options).',
         ],
       ],
       [
