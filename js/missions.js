@@ -303,6 +303,19 @@ const MISSIONS = [
   ...SCENARIO_IDS.flatMap(sc => TRAINING_AIRCRAFT.map(a => trainingMission(sc, a))),
   ...SCENARIO_IDS.map(cmdTrainMission),
 ];
+// los récords de misiones que ya no existen (las 8 fijas y las de la tundra, de antes de las aleatorias)
+// se borran al cargar: la lista ya no los enseña
+{
+  const ids = new Set([...MISSIONS.map(m => m.id), ...SCENARIO_IDS.map(sc => `op-${sc}`)]),
+    old = Object.keys(progress).filter(id => !ids.has(id));
+  for (const id of old) delete progress[id];
+  if (old.length)
+    try {
+      localStorage.setItem('apache-a10:progress', JSON.stringify(progress));
+    } catch {
+      // (sin almacenamiento: se queda en memoria)
+    }
+}
 const PARAMS = new URLSearchParams(location.hash.slice(1));
 // → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
 // el vehículo del jugador: las tres aeronaves y los dos blindados (GROUND_TYPES), que van por tierra

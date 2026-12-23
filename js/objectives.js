@@ -72,43 +72,20 @@ function objectiveStatus(o) {
   const dead = list.filter(t => !t.alive).length;
   return { list, total: list.length, count: dead, done: list.length > 0 && dead === list.length };
 }
-// misión conjunta (support.js): en la ficha, quién apoya a quién; en partida, qué hace tu apoyo
-function jointHtml(m, live) {
-  if (!m.joint || (live && !supportsNow().length)) return '';
-  const txt = live
-    ? supportsNow()
-        .map(u => `${tr('APOYO')} ${AC_SHORT[u.type]}: ${supportStatus(u)}`)
-        .join('<br>')
-    : tr(
-        '<b>Misión conjunta:</b> si vuelas el Apache te apoya un A-10 (blindados y defensas); si vuelas el A-10, un Apache (helicópteros e infantería). Si aparecen cazas o helicópteros enemigos, sale además un F-14. En difícil, las tres están siempre en el aire.',
-      );
-  return `<p class="bdesc">${txt}</p>`;
+// misión conjunta (support.js): qué hace tu apoyo
+function jointHtml(m) {
+  if (!m.joint || !supportsNow().length) return '';
+  return `<p class="bdesc">${supportsNow()
+    .map(u => `${tr('APOYO')} ${AC_SHORT[u.type]}: ${supportStatus(u)}`)
+    .join('<br>')}</p>`;
 }
-// ficha de misión (menú) y ventana del mapa en partida (tecla O, mapwin.js): la misma vista, el mapa y
-// la ficha (texto y objetivos). live = en partida, con el estado real
-function briefHtml(m, a, live) {
-  return `<div class="brief"><div class="btext">${briefText(m, a, live)}</div><canvas class="mmap" width="640" height="640"></canvas></div>`;
-}
-function briefText(m, a, live) {
+// la ficha de la misión en partida, con el estado real: el panel MISIÓN de la vista de mando y la ventana
+// del mapa (tecla O, mapwin.js)
+function briefText(m, a) {
   const sc = SCENARIOS[m.scenario],
     objs = objectivesOf(m, a);
   const row = o => {
-    let st;
-    if (live) st = objectiveStatus(o);
-    else {
-      const es = briefLayout(m).entries.filter(e => o.kinds.includes(e.kind) && (!o.grps || o.grps.includes(e.grp)));
-      // los cazas no están en el despliegue: llegan por oleadas (fighters.js)
-      const n = o.air
-        ? airTotal(m)
-        : o.landing
-          ? BOATS_PER_WAVE
-          : o.capture
-            ? 1
-            : o.lz
-              ? new Set(es.map(e => e.site)).size
-              : es.reduce((a, e) => a + e.n, 0);
-      st = { total: n, count: 0, list: [], done: false };
-    }
+    const st = objectiveStatus(o);
     if (!st.total) return '';
     // una marca por unidad (rehenes según su estado) o, en la zona de recogida, por grupo de rehenes
     const pips = st.sites
@@ -120,22 +97,17 @@ function briefText(m, a, live) {
           )
           .join('');
     return `<div class="obj ${st.done ? 'done' : ''} ${o.primary ? '' : 'sec'}"><svg viewBox="0 0 26 16">${OBJ_ICON[o.icon ?? o.kinds[0]]}</svg>
-    <span>${tr(o.label)}</span><b>${st.done ? '✓' : live ? `${st.count}/${st.total}` : `×${st.total}`}</b>${live ? `<div class="icons">${pips}</div>` : ''}</div>`;
+    <span>${tr(o.label)}</span><b>${st.done ? '✓' : `${st.count}/${st.total}`}</b><div class="icons">${pips}</div></div>`;
   };
   const primaries = `<div class="objhead">${tr('PRINCIPALES')}</div>${objs
     .filter(o => o.primary)
     .map(row)
     .join('')}`;
-  // en partida, la aeronave que vuela; en la ficha, las que pueden despegar
-  const ac = live
-    ? AIRCRAFT_INFO[a].name
-    : aircraftOf(m)
-        .map(x => AIRCRAFT_INFO[x].short)
-        .join(' / ');
+  const ac = AIRCRAFT_INFO[a].name; // (la que vuelas)
   const who = m.type ? `${tr(MISSION_TYPE_NAME[m.type])} · ${ac}` : ac;
-  return `<div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)} · ${who}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
+  return `<div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)} · ${who} · ${fmtTime(missionTime)}</div>
   <p class="bdesc">${tr(m.desc)}</p>
-  ${jointHtml(m, live)}
+  ${jointHtml(m)}
   ${primaries}
   <div class="objhead">${tr('SECUNDARIOS')}</div>${objs
     .filter(o => !o.primary)
@@ -143,21 +115,11 @@ function briefText(m, a, live) {
     .join('')}
   <div class="legend"><i style="background:#ff5a4a"></i>${tr('principal')} <i style="background:#ffb84a"></i>${tr('secundario')} ${objectivesOf(m).some(o => o.rescue) ? `<i style="background:#6fe3ff"></i>${tr('rehenes')} <i style="background:#e8f4ff"></i>UH-60 ` : ''}<i style="background:#8fe07a"></i>${tr(objectivesOf(m).some(o => o.landing) ? 'propios' : 'base')}</div>`;
 }
-// despliegue que enseña la ficha del menú: el de la semilla con la que se despegará
-let briefSeed = 1,
-  briefPref = null; // objetivo preferente elegido en la ficha, antes de despegar
-const briefCache = { key: '', layout: null };
-function briefLayout(m) {
-  const key = m.id + ':' + briefSeed;
-  if (briefCache.key !== key) Object.assign(briefCache, { key, layout: layoutMission(m, briefSeed) });
-  return briefCache.layout;
-}
-// Mapa de la misión (ficha del menú y tecla O): todo el frente, con cada grupo enemigo rotulado con su
-// icono, su nombre y cuántas unidades quedan. live = en partida, con las posiciones y el estado reales.
-// mini = el minimapa de la vista de mando y de la ventana del mapa (command.js): sin cuadrícula ni rótulos
-// (en tan poco sitio se pisaban), cada grupo con sus puntos y un aro, y las unidades propias las pone quien
-// lo llama
-function drawMissionMap(cv, m, a, live, mini = false) {
+// El minimapa de la vista de mando y de la ventana del mapa (command.js): todo el frente con el agua, los
+// pueblos, la base y la línea del frente; cada grupo enemigo con sus puntos y un aro (azul y más grueso,
+// el preferente; apagado, el destruido); las tropas propias, el apoyo y tu aeronave. Las unidades del modo
+// Mando las pone quien lo llama
+function drawMissionMap(cv, m) {
   const sc = SCENARIOS[m.scenario],
     mx = sc.mx,
     g = cv.getContext('2d'),
@@ -167,30 +129,12 @@ function drawMissionMap(cv, m, a, live, mini = false) {
   g.fillStyle = sc.mm;
   g.fillRect(0, 0, cv.width, cv.height);
   if (sc.island) drawIsland(g, px, pz, sc);
-  g.strokeStyle = 'rgba(255,255,255,.07)';
-  g.lineWidth = 1;
-  for (let v = -HALF; v <= (mini ? -HALF - 1 : HALF); v += 200) {
-    g.beginPath();
-    g.moveTo(0, pz(v));
-    g.lineTo(cv.width, pz(v));
-    g.stroke();
-    g.beginPath();
-    g.moveTo(px(v), 0);
-    g.lineTo(px(v), cv.height);
-    g.stroke();
-  }
   if (sc.river) {
     g.strokeStyle = '#4f8a96';
     g.lineWidth = Math.max(3, 26 * k);
     g.beginPath();
     for (let x = -HALF; x <= HALF; x += 8) g[x > -HALF ? 'lineTo' : 'moveTo'](px(x), pz(riverZ(x)));
     g.stroke();
-  }
-  g.fillStyle = '#d6e6ee';
-  for (const [x, z, rx, rz] of sc.lakes ?? []) {
-    g.beginPath();
-    g.ellipse(px(x), pz(z), rx * k, rz * k, 0, 0, 7);
-    g.fill();
   }
   g.fillStyle = 'rgba(0,0,0,.22)';
   for (const t of TOWNS) g.fillRect(px(t.x * mx - t.hw), pz(t.z - t.hd), t.hw * 2 * k, t.hd * 2 * k); // pueblos
@@ -209,7 +153,7 @@ function drawMissionMap(cv, m, a, live, mini = false) {
     g.strokeRect(px(CARRIER.x - CARRIER.beam / 2), pz(CARRIER.z - CARRIER.len / 2), CARRIER.beam * k, CARRIER.len * k);
   } else {
     g.fillRect(px(bx) - 1.5, 0, 3, pz(bz - 40));
-    if (live ? PLANE : aircraftOf(m).some(x => x !== 'apache')) {
+    if (PLANE) {
       g.fillStyle = '#2f2e2b';
       g.fillRect(px(bx + mx * 100) - 2, pz(bz - 10 - RW.len / 2), 4, RW.len * k);
     }
@@ -219,7 +163,7 @@ function drawMissionMap(cv, m, a, live, mini = false) {
     g.lineWidth = 2;
     g.strokeRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
   }
-  g.font = `bold ${mini ? 10 : 13}px ui-monospace, monospace`;
+  g.font = 'bold 10px ui-monospace, monospace';
   g.textAlign = 'center';
   g.lineJoin = 'round';
   const label = (txt, x, y, col) => {
@@ -232,16 +176,15 @@ function drawMissionMap(cv, m, a, live, mini = false) {
   if (sc.carrier) label(tr('PORTAAVIONES'), px(CARRIER.x), pz(CARRIER.z + CARRIER.len / 2) + 15, '#8fe07a');
   else label(tr('BASE'), px(bx), pz(bz + 40) + 15, '#8fe07a');
   // parque de blindados (armor.js), si se juega con uno
-  if (live ? GROUND : aircraftOf(m).some(x => GROUND_TYPES.includes(x))) {
+  if (GROUND) {
     const d = depotOf(sc);
     g.fillStyle = '#9a978c';
     g.fillRect(px(d.x - 24), pz(d.z - 17), 48 * k, 34 * k);
     g.strokeStyle = '#8fe07a';
     g.lineWidth = 2;
     g.strokeRect(px(d.x - 24), pz(d.z - 17), 48 * k, 34 * k);
-    if (sc.carrier && !mini) label(tr('BLINDADOS'), px(d.x), pz(d.z - 17) - 6, '#8fe07a');
   }
-  // desembarco: rumbo de las lanchas a la playa y, en partida, las fuerzas propias en verde
+  // desembarco: rumbo de las lanchas a la playa
   if (objectivesOf(m).some(o => o.landing) && sc.carrier) {
     g.setLineDash([4, 5]);
     g.strokeStyle = 'rgba(143,224,122,.7)';
@@ -254,8 +197,8 @@ function drawMissionMap(cv, m, a, live, mini = false) {
     }
     g.setLineDash([]);
   }
-  // en partida, las tropas propias en verde
-  if (m.troops && live && LANDING)
+  // las tropas propias, en verde
+  if (m.troops && LANDING)
     for (const a of allyMarks()) {
       const r = a.boat ? 4 : a.tank ? 3.5 : 2;
       g.fillStyle = '#8fe07a';
@@ -274,33 +217,27 @@ function drawMissionMap(cv, m, a, live, mini = false) {
   g.stroke();
   g.setLineDash([]);
   const prim = new Set(
-    objectivesOf(m, a)
+    objectivesOf(m)
       .filter(o => o.primary)
       .flatMap(o => o.kinds),
   );
-  // unidades por sitio: [{kind, x, z, alive, host}] desde la partida (live) o desde el despliegue previsto
+  // unidades enemigas por sitio: [{kind, x, z, alive, host}]
   const bySite = new Map();
-  const put = (site, grp, u) => {
-    if (!bySite.has(site)) bySite.set(site, { grp, units: [] });
-    bySite.get(site).units.push(u);
-  };
-  if (live)
-    for (const t of targets) {
-      if (t.site === undefined) continue;
-      const host = t.kind === 'rehén';
-      if (host && t.state === 'aboard') continue;
-      const alive = host ? t.state === 'waiting' || t.state === 'running' : t.alive;
-      put(t.site, t.grp, { kind: t.kind, x: t.group.position.x, z: t.group.position.z, alive, host });
-    }
-  else
-    for (const e of briefLayout(m).entries) {
-      for (let i = 0; i < e.n; i++)
-        put(e.site, e.grp, { kind: e.kind, x: e.x * mx, z: e.z, alive: true, host: e.kind === 'rehén' });
-    }
-  let pending = false;
+  for (const t of targets) {
+    if (t.site === undefined) continue;
+    const host = t.kind === 'rehén';
+    if (host && t.state === 'aboard') continue;
+    if (!bySite.has(t.site)) bySite.set(t.site, []);
+    bySite.get(t.site).push({
+      kind: t.kind,
+      x: t.group.position.x,
+      z: t.group.position.z,
+      alive: host ? t.state === 'waiting' || t.state === 'running' : t.alive,
+      host,
+    });
+  }
   mapHits = [];
-  const selSite = live ? prefSite : briefPref;
-  const pp = live ? prefPoint() : null;
+  const pp = prefPoint();
   if (pp && !S.dead) {
     // rumbo hacia el objetivo preferente
     g.setLineDash([8, 6]);
@@ -312,122 +249,43 @@ function drawMissionMap(cv, m, a, live, mini = false) {
     g.stroke();
     g.setLineDash([]);
   }
-  for (const [site, { grp, units }] of bySite) {
+  for (const [site, units] of bySite) {
     const alive = units.filter(u => u.alive),
       main = units.find(u => !u.host) ?? units[0];
     const isPri = prim.has(main.kind) || units.some(u => !u.host && prim.has(u.kind)),
       hasHost = alive.some(u => u.host);
     const col = !units.some(u => u.alive && u.kind === main.kind) ? MAPCOL.dead : isPri ? MAPCOL.pri : MAPCOL.sec;
-    const dot = mini ? 2.5 : 1.5;
     for (const u of units) {
       g.fillStyle = u.alive ? (u.host ? MAPCOL.host : col) : 'rgba(0,0,0,.45)';
-      g.fillRect(px(u.x) - dot, pz(u.z) - dot, dot * 2, dot * 2);
+      g.fillRect(px(u.x) - 2.5, pz(u.z) - 2.5, 5, 5);
     }
     const src = alive.length ? alive : units;
     const cx = px(src.reduce((s, u) => s + u.x, 0) / src.length),
       cy = pz(src.reduce((s, u) => s + u.z, 0) / src.length);
-    if (mini) {
-      // un aro por grupo (azul y más grueso, el preferente; tachado, el destruido)
-      const pref = site === selSite;
-      g.beginPath();
-      g.arc(cx, cy, pref ? 9 : 7, 0, 7);
-      g.lineWidth = pref ? 3 : 1.5;
-      g.strokeStyle = pref ? PREF_COL : hasHost ? MAPCOL.host : col;
-      g.stroke();
-      if (alive.some(u => !u.host)) mapHits.push({ site, x: cx, y: cy });
-      continue;
-    }
-    // disco con el icono del grupo (aro cian si retiene rehenes) y su nombre con las unidades que quedan
+    const pref = site === prefSite;
     g.beginPath();
-    g.arc(cx, cy, 15, 0, 7);
-    g.fillStyle = 'rgba(0,0,0,.55)';
-    g.fill();
-    const pref = site === selSite;
-    if (pref && !live) {
-      // en la ficha: rumbo desde la base
-      g.setLineDash([8, 6]);
-      g.strokeStyle = PREF_COL;
-      g.lineWidth = 2.5;
-      g.beginPath();
-      g.moveTo(px(bx), pz(bz));
-      g.lineTo(cx, cy);
-      g.stroke();
-      g.setLineDash([]);
-    }
-    g.lineWidth = pref ? 4 : 2.5;
+    g.arc(cx, cy, pref ? 9 : 7, 0, 7);
+    g.lineWidth = pref ? 3 : 1.5;
     g.strokeStyle = pref ? PREF_COL : hasHost ? MAPCOL.host : col;
     g.stroke();
-    if (pref) {
-      g.beginPath();
-      g.arc(cx, cy, 21, 0, 7);
-      g.lineWidth = 2;
-      g.stroke();
-    }
     if (alive.some(u => !u.host)) mapHits.push({ site, x: cx, y: cy });
-    if (!drawIcon(g, main.kind, col, cx, cy, 24)) pending = true;
-    // cuenta solo las unidades del tipo principal del grupo (los cuarteles no cuentan a sus guardias)
-    const mains = units.filter(u => u.kind === main.kind),
-      n = mains.length,
-      left = mains.filter(u => u.alive).length;
-    const name = tr(n === 1 ? (SINGULAR[main.kind] ?? GROUP_INFO[grp]) : GROUP_INFO[grp]);
-    const txt = !left ? `${name} ✓` : `${name}${n > 1 ? ` ×${live ? left : n}` : ''}`;
-    const tx = Math.min(cv.width - g.measureText(txt).width / 2 - 4, Math.max(g.measureText(txt).width / 2 + 4, cx));
-    label(txt, tx, cy + (pref ? 35 : 29), pref ? PREF_COL : !left ? 'rgba(255,255,255,.5)' : col);
-    if (hasHost) label(tr('{n} rehenes', { n: alive.filter(u => u.host).length }), tx, cy + 43, MAPCOL.host);
   }
-  if (pending && !cv._retry) {
-    cv._retry = true;
-    setTimeout(() => {
-      drawMissionMap(cv, m, a, live);
-      cv._retry = false;
-    }, 120);
-  }
-  if (live && !mini && bh.alive && targets.some(t => t.kind === 'rehén')) {
-    // Black Hawk aliado: punto blanco y, si va a por rehenes, línea hasta la zona de aterrizaje
-    if (bh.site !== null) {
-      g.setLineDash([3, 5]);
-      g.strokeStyle = 'rgba(232,244,255,.7)';
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(px(bh.pos.x), pz(bh.pos.z));
-      const dest = bh.state === 'return' ? BH_PAD : bh.lz;
-      g.lineTo(px(dest.x), pz(dest.z));
-      g.stroke();
-      g.setLineDash([]);
-    }
-    g.fillStyle = '#e8f4ff';
+  // aeronaves que vuelven solas a la base (ferry.js) y, en azul, el apoyo (support.js)
+  for (const f of [...ferries, ...supportsUp()]) {
+    g.fillStyle = supports.includes(f) ? SUP_COL : '#ffd76a';
     g.strokeStyle = '#000';
     g.lineWidth = 2;
     g.beginPath();
-    g.arc(px(bh.pos.x), pz(bh.pos.z), 6, 0, 7);
+    g.arc(px(f.pos.x), pz(f.pos.z), 5, 0, 7);
     g.fill();
     g.stroke();
-    g.font = 'bold 10px ui-monospace, monospace';
-    g.textAlign = 'center';
-    g.fillText('UH-60', px(bh.pos.x), pz(bh.pos.z) - 10);
   }
-  if (live)
-    for (const f of [...ferries, ...supportsUp(), ...(mini ? [] : cmdUp())]) {
-      // aeronaves que vuelven solas a la base (ferry.js) y, en azul, el apoyo (support.js) y las unidades
-      // del modo Mando (command.js)
-      g.fillStyle = supports.includes(f) || squad.includes(f) ? SUP_COL : '#ffd76a';
-      g.strokeStyle = '#000';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.arc(px(f.pos.x), pz(f.pos.z), 5, 0, 7);
-      g.fill();
-      g.stroke();
-      if (mini) continue;
-      g.font = 'bold 10px ui-monospace, monospace';
-      g.textAlign = 'center';
-      g.fillText(AC_SHORT[f.type], px(f.pos.x), pz(f.pos.z) - 9);
-    }
-  if (live && !S.dead) {
+  if (!S.dead) {
     // nuestra aeronave
     g.save();
     g.translate(px(S.pos.x), pz(S.pos.z));
     g.rotate(-S.yaw);
-    if (mini) g.scale(0.7, 0.7);
+    g.scale(0.7, 0.7);
     g.fillStyle = '#ffd76a';
     g.strokeStyle = '#000';
     g.lineWidth = 2;
@@ -442,24 +300,9 @@ function drawMissionMap(cv, m, a, live, mini = false) {
     g.restore();
   }
   g.fillStyle = 'rgba(255,255,255,.8)';
-  g.font = `bold ${mini ? 12 : 20}px ui-monospace, monospace`;
+  g.font = 'bold 12px ui-monospace, monospace';
   g.textAlign = 'center';
-  g.fillText('N', cv.width / 2, mini ? 14 : 24);
-  if (mini) return;
-  g.font = '11px ui-monospace, monospace';
-  g.textAlign = 'left';
-  g.fillStyle = 'rgba(255,255,255,.6)';
-  g.fillRect(10, cv.height - 14, 200 * k, 2);
-  g.fillText('200 m', 14 + 200 * k, cv.height - 10);
-  {
-    g.textAlign = 'right';
-    g.fillStyle = PREF_COL;
-    g.fillText(
-      tr(selSite === null ? 'clic en un objetivo: preferente' : 'clic de nuevo: quitar preferente'),
-      cv.width - 10,
-      cv.height - 10,
-    );
-  }
+  g.fillText('N', cv.width / 2, 14);
 }
 // ---- Objetivo preferente ----
 // → requirements.md §9.7 Objetivo preferente
@@ -849,9 +692,6 @@ function handOver() {
     if (CMD && st.cmd) cmdRestore(st.cmd); // modo Mando: cada unidad como estaba, con su orden
   }
 }
-// objetivo preferente elegido en la ficha antes de despegar (#p=)
-if (!handedOver && MISSION && PARAMS.has('p') && targets.some(t => t.site === +PARAMS.get('p')))
-  setPref(+PARAMS.get('p'));
 
 // Solo la aeronave proyecta sombra: el escenario y los objetivos la reciben pero no la arrojan
 // (más limpio de ver y el mapa de sombras apenas cuesta).

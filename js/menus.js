@@ -35,9 +35,8 @@ const AIRCRAFT_INFO = {
 // Primero la que recomienda (aircraft), si la hay
 const aircraftOf = m => [...new Set([...(m.aircraft ?? []), 'apache', 'a10', 'f14', ...GROUND_TYPES])];
 // cada partida trae una semilla nueva: misión aleatoria, despliegue y mapa (salvo que se dé una, seed)
-// pref: sitio del objetivo preferente (opcional)
-const startMission = (id, a = AIRCRAFT, seed = (Math.random() * 2 ** 31) | 0, pref = null) => {
-  location.hash = `m=${id}&a=${a}&s=${seed}${pref !== null ? `&p=${pref}` : ''}`;
+const startMission = (id, a = AIRCRAFT, seed = (Math.random() * 2 ** 31) | 0) => {
+  location.hash = `m=${id}&a=${a}&s=${seed}`;
   location.reload();
 };
 const toTitle = () => {

@@ -1273,7 +1273,7 @@ function drawCmdMini(cv) {
     sz = Math.round(Math.min(r.width, r.height) * Math.min(devicePixelRatio, 1.5));
   if (sz > 0 && cv.width !== sz) cv.width = cv.height = sz;
   if (sz > 0) {
-    drawMissionMap(cv, MISSION, AIRCRAFT, true, true);
+    drawMissionMap(cv, MISSION);
     const g = cv.getContext('2d'),
       k = cwK(cv),
       px = x => (x + HALF) * k,

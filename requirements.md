@@ -63,8 +63,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Parámetros de URL (hash):**
   - `#m=<misión>`: sin él se muestra el menú principal.
   - `&a=<apache|a10|f14|m1a1|m2>`: la aeronave o el blindado.
-  - `&s=<semilla>`: semilla del despliegue.
-  - `&p=<sitio>`: objetivo preferente elegido en la ficha.
+  - `&s=<semilla>`: semilla de la partida: la misión aleatoria, el mapa y el despliegue.
   - El menú pone el hash y recarga la página.
 
 ---
@@ -314,7 +313,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Parque de blindados (`DEPOT`):** donde salen, se rearman y vuelven.
   - En tierra, a 34 m al oeste (reflejado con `mx`) y 72 m al norte del centro de la base, delante de su puerta; en el Pacífico, una cabeza de playa en la costa sur de la isla en x = −640, 28 m tierra adentro, y nada enemigo se despliega a menos de 170 m (`DEPOT_CLEAR`).
   - Explanada de grava de 48 × 34 m con el **recuadro amarillo de rearme** (7 m alrededor del centro), terraplén de sacos al oeste y al sur, cajas de munición, depósito flexible de combustible y mástil con bandera; aparcados, un M1A1 y un M2. En el Pacífico, además, una lancha de desembarco varada en la orilla con la rampa bajada.
-  - En el mapa de la misión, un rectángulo gris con borde verde (rotulado BLINDADOS en el Pacífico) si se juega con un blindado o la misión los admite.
+  - En el minimapa, un rectángulo gris con borde verde si se juega con un blindado.
 - **Parámetros** (`GROUND_P`):
 
 | | M1A1 | M2 |
@@ -1215,6 +1214,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 - **Progreso guardado:**
   - Por escenario (`op-<escenario>`): mejor tiempo, dificultad más alta superada y más estrellas.
   - La lista de escenarios muestra el mejor resultado de cada uno (estrellas, tiempo y dificultad).
+  - Al cargar se borran los récords de misiones que ya no existen (las 8 fijas y las de la tundra de antes de las misiones aleatorias).
 
 ### 9.7 Objetivo preferente
 
@@ -1543,7 +1543,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - Descripción y, en las misiones conjuntas, qué hace el apoyo («APOYO A-10: ATACANDO: Tanque», «EN ZONA», «DESPEGANDO», «VOLVIENDO A LA BASE» o «EN LA BASE»).
     - Nombre; escenario, tipo de misión y aeronave; descripción; los objetivos principales, con la cuenta y un icono por cada unidad, viva o muerta; los secundarios; la leyenda.
     - Los principales van en un recuadro con el borde izquierdo amarillo.
-  - El minimapa: todo el frente, cada grupo con su icono, su nombre y las unidades que quedan; tropas propias en verde; el apoyo conjunto y las unidades del modo Mando en azul; aeronaves enemigas en rojo; línea del frente; rumbo de las lanchas. Tocar un grupo, además, lo marca como objetivo preferente.
+  - El minimapa (`drawMissionMap`, el mismo de la consola de la vista de mando): todo el frente con el río, la isla, los pueblos, la base (o el portaaviones y sus escoltas) con su rótulo, la pista si vuelas un avión, el parque de blindados si llevas uno y la línea del frente; el rumbo de las lanchas y las tropas propias en verde; cada grupo enemigo con un punto por unidad (rojo, principal; naranja, secundario; cian, rehenes; oscuro, destruida) y un aro (azul y más grueso, el preferente), con el rumbo al preferente discontinuo; en azul el apoyo y en amarillo las aeronaves que vuelven solas a la base; tu aeronave, un triángulo amarillo; la N arriba. Las unidades del modo Mando y el trapecio de lo que se ve las pone la vista de mando. Tocar un grupo lo marca como preferente.
   - Botones: ARMA (con la elegida; pasa a la siguiente), T, CÁMARA, ZOOM (en la vista del tirador, el aumento), MIRA (solo blindados: la vista del tirador), FLIR, NVG, LUCES, PAUSA y SEGUIR (o Esc).
   - En vertical, el panel va abajo (hasta el 58 % del alto, con el minimapa más pequeño) y la vista 3D encima.
 - **Etiquetas en la esquina superior izquierda:** cámara térmica o visión nocturna y la meteorología.

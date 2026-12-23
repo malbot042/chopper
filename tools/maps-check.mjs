@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const N = +process.env.MAPS_N || 300;
-const ctx = vm.createContext({ location: { hash: '' }, settings: {}, URLSearchParams, console });
+const ctx = vm.createContext({ location: { hash: '' }, settings: {}, progress: {}, URLSearchParams, console });
 vm.runInContext(readFileSync(new URL('../js/missions.js', import.meta.url), 'utf8'), ctx, {
   filename: 'js/missions.js',
 });
