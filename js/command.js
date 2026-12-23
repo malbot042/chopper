@@ -2299,12 +2299,31 @@ function drawCmdView() {
     g.strokeStyle = sel ? '#7dff6a' : col;
     g.lineWidth = sel ? 3 : 2;
     g.stroke();
-    const ar = Math.max(0, u.state === 'you' ? S.armor : u.armor),
-      ty = top.y - R * 0.6 - 8;
+    // encima, sus barras: blindaje (verde, ámbar por debajo de 60, rojo por debajo de 40), munición (azul)
+    // y, las que vuelan, combustible (ámbar); con un aviso, un ! rojo a la derecha
+    const you = u.state === 'you',
+      ar = Math.max(0, you ? S.armor : u.armor),
+      am = THREE.MathUtils.clamp(you ? ammoFrac() : u.msls / CMD_MSLS[u.type], 0, 1),
+      fu = u.ground ? null : THREE.MathUtils.clamp(you ? S.fuel : u.time / (CMD_TIME[u.type] ?? Infinity), 0, 1),
+      bars = [
+        [ar / 100, ar < 40 ? '#ff5a4a' : ar < 60 ? '#ffb84a' : '#7ee07e', 3],
+        [am, '#7fd8ff', 2],
+        ...(fu != null && isFinite(fu) ? [[fu, '#ffd76a', 2]] : []),
+      ],
+      bh = bars.reduce((h, b) => h + b[2] + 1, 0),
+      ty = top.y - R * 0.6 - 4 - bh;
     g.fillStyle = 'rgba(0,0,0,.7)';
-    g.fillRect(top.x - 18, ty - 1, 36, 5);
-    g.fillStyle = ar < 40 ? '#ff5a4a' : '#7ee07e';
-    g.fillRect(top.x - 17, ty, (34 * ar) / 100, 3);
+    g.fillRect(top.x - 18, ty - 1, 36, bh + 1);
+    let by = ty;
+    for (const [v, c, h] of bars) {
+      g.fillStyle = c;
+      g.fillRect(top.x - 17, by, 34 * v, h);
+      by += h + 1;
+    }
+    if (!you && cmdWarn(u).length) {
+      g.fillStyle = '#ff5a4a';
+      g.fillText('!', top.x + 23, ty + bh);
+    }
     if (sel || cmdCam.dist < 900) {
       g.lineWidth = 3.5;
       g.strokeStyle = 'rgba(0,0,0,.85)';
