@@ -132,14 +132,14 @@ function updateCamera(dt) {
 // → requirements.md §11 Cámara
 // CABINA: la cámara en el puesto de quien conduce, con la actitud del vehículo (cabeceo y alabeo incluidos)
 // y el teclado numérico para mirar a los lados o hacia abajo. Aeronaves: el piloto (el Apache, el puesto
-// delantero, el del artillero, que ve más); blindados: la cúpula del jefe, sobre la torreta, mirando por
+// trasero, más alto: el del copiloto-artillero, delante, es la mira del TADS, B); blindados: la cúpula del jefe, sobre la torreta, mirando por
 // la línea de mira; el caminante, su cabina, hacia su mira. El modelo se ve por fuera (desde dentro sus
 // caras no se dibujan): el morro, las alas, el rotor, la torreta; el del caminante, no
 // (blindados: la escotilla del conductor, en el casco: el M1A1, en el centro de delante; el M2, a la
 // izquierda, junto al motor)
 const DRIVER_EYE = { m1a1: new THREE.Vector3(0, 1.4, -2.05), m2: new THREE.Vector3(-0.62, 1.92, -1.15) };
 const COCKPIT_EYE = {
-  apache: new THREE.Vector3(0, 0.62, -2.2), // (dentro de la cabina delantera, bajo su techo)
+  apache: new THREE.Vector3(0, 0.98, -0.75), // (el piloto, en la cabina trasera, bajo su techo)
   a10: new THREE.Vector3(0, 0.78, -2.75),
   f14: new THREE.Vector3(0, 0.78, -4.35),
 };
@@ -306,8 +306,8 @@ function cockpitFrame(kind) {
       bar([0, 0.56, -0.6], [0.6, 0.42, -0.62], 0.035, post);
       if (kind === 'f14') box(0.16, 0.05, 0.02, post, 0, 0.5, -0.62, 2); // el retrovisor del arco
     } else {
-      // Apache (puesto delantero): paneles planos, montantes rectos, el marco de arriba y el de la
-      // puerta a cada lado; en medio, la visera de la mira del TADS
+      // Apache (el piloto, detrás): paneles planos, montantes rectos, el marco de arriba y el de la
+      // puerta a cada lado; en el panel, dos pantallas (por delante asoma la cabina del artillero)
       bar([-0.62, -0.42, -1.15], [-0.66, 0.5, -1.1], 0.035, post);
       bar([0.62, -0.42, -1.15], [0.66, 0.5, -1.1], 0.035, post);
       box(1.36, 0.035, 0.035, post, 0, 0.5, -1.1, 1);
@@ -315,8 +315,7 @@ function cockpitFrame(kind) {
         bar([x * 0.66, 0.5, -1.1], [x * 0.66, 0.5, 0.5], 0.035, post);
         bar([x * 0.66, -0.42, 0.3], [x * 0.66, 0.5, 0.3], 0.035, post);
       }
-      box(0.3, 0.16, 0.3, panel, 0, -0.38, -1.3, 2);
-      box(0.22, 0.1, 0.01, mat('#0e2a1a'), 0, -0.36, -1.149, 3);
+      for (const x of [-0.13, 0.13]) box(0.2, 0.16, 0.01, mat('#0e2a1a'), x, -0.52, -1.149, 3);
     }
   }
   scene.add(pitG);
