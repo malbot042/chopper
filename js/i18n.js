@@ -364,11 +364,6 @@ const EN = {
   'AYUDA DE MANDO': 'COMMAND HELP',
   CERRAR: 'CLOSE',
   'TUTORIAL GUIADO PASO A PASO': 'STEP-BY-STEP GUIDED TUTORIAL',
-  'PROTOTIPO MECH': 'MECH PROTOTYPE',
-  'Prototipo mech': 'Mech prototype',
-  'TRANSFÓRMATE CON T': 'TRANSFORM WITH T',
-  'Prototipo: pulsa T para transformarte en mech y otra vez para volver. Los blindados se levantan sobre dos patas; las aeronaves bajan patas y brazos, paran en el aire y se posan en cualquier sitio. Con enemigos, como el entrenamiento.':
-    'Prototype: press T to transform into a mech and again to change back. Armor rises on two legs; aircraft lower legs and arms, hover and land anywhere. With enemies, like training.',
   TRANSFORMACIÓN: 'TRANSFORMATION',
   'MODO MECH': 'MECH MODE',
   'MODO BLINDADO': 'ARMOR MODE',

@@ -160,10 +160,10 @@ const HELP = () =>
           false,
         ],
         [
-          'Prototipo mech',
-          'Mech prototype',
-          `Menú › ENTRENAMIENTO › <b>PROTOTIPO MECH</b>: el mismo entrenamiento, pero <b>T</b> (en táctil, el botón MECH) transforma tu unidad en 2,4 s (entretanto no se dispara). En los blindados, las cadenas giran y son las piernas, la torreta sube y es el torso (Q/E lo giran) con la cabina encima, el cañón pasa al brazo derecho y la ametralladora al izquierdo; el M1A1 abre lanzamisiles en los hombros (el HEAT pasa a ser una salva LRM ×6) y el M2 lleva el TOW al hombro (se lanza andando). Más lentos, giran parados, pasan por encima de obstáculos bajos y vadean el río, pero se les ve y se les da antes. En las aeronaves, las piezas del aparato se recolocan: el fuselaje se pone de pie y es el torso, con la cabina en el pecho; alas, derivas o estabilizadores son los brazos y los lanzadores, los antebrazos; motores o cajones, las piernas; rotor, cola y alas van a la espalda. El cañón dispara desde la mano derecha y los cohetes y misiles, desde el antebrazo izquierdo; paran en el aire como el Apache, se posan y caminan, y no se estrellan: pasan entre los árboles y se paran ante los edificios. En mech, <b>W/S</b> andan, <b>A/D</b> giran las piernas, <b>Q/E</b> dan pasos de lado y <b>R/F</b> suben y bajan; las <b>flechas</b> apuntan: ←/→ giran el torso (hasta 86° a cada lado, sin mover las piernas; la cámara lo sigue) y ↑/↓ suben o bajan los brazos, y <b>L</b> pone el torso al frente. La mira (cuatro esquinas, roja con un blanco) mide la distancia: el cañón dispara allí con la caída compensada, los cohetes van al mismo punto, Hellfire, Maverick y misiles fijan el blanco más cercano a la mira, y el racimo y las MK-82 se lanzan en parábola y caen sobre ella (hasta 350 m). Para volver a avión, gana altura (12 m).`,
-          `Menu › TRAINING › <b>MECH PROTOTYPE</b>: the same training, but <b>T</b> (on touch, the MECH button) transforms your unit in 2.4 s (no firing meanwhile). On armor, the tracks swing round into legs, the turret rises as the torso (Q/E twist it) with the cockpit on top, the gun moves to the right arm and the machine gun to the left; the M1A1 opens shoulder launchers (HEAT becomes an LRM ×6 salvo) and the M2 carries the TOW on its shoulder (it fires on the move). Slower, they turn on the spot, step over low obstacles and wade the river, but are seen and hit sooner. On aircraft, the airframe's own parts rearrange: the fuselage stands up as the torso, cockpit in the chest; wings, fins or stabilizers become the arms and the launchers the forearms; engines or side bays, the legs; rotor, tail and wings go on the back. The gun fires from the right hand and rockets and missiles from the left forearm; they hover like the Apache, land and walk, and never crash: they pass through trees and stop at buildings. As a mech, <b>W/S</b> walk, <b>A/D</b> turn the legs, <b>Q/E</b> sidestep and <b>R/F</b> climb and descend; the <b>arrow keys</b> aim: ←/→ twist the torso (up to 86° each way, legs stay put; the camera follows it) and ↑/↓ raise or lower the arms, and <b>L</b> brings the torso back to the front. The sight (four corners, red with a target in it) measures range: the gun fires there with drop compensated, rockets go to the same point, Hellfire, Maverick and missiles lock the target nearest the sight, and cluster bombs and MK-82s are lobbed and land on it (up to 350 m). To turn back into a plane, gain height (12 m).`,
+          'Mech (beta)',
+          'Mech (beta)',
+          `En pruebas. Menú › OPCIONES › <b>MECH (BETA)</b>: SÍ, y en el ENTRENAMIENTO (al empezarlo) <b>T</b> (en táctil, el botón MECH) transforma tu unidad en 2,4 s (entretanto no se dispara). En los blindados, las cadenas giran y son las piernas, la torreta sube y es el torso (Q/E lo giran) con la cabina encima, el cañón pasa al brazo derecho y la ametralladora al izquierdo; el M1A1 abre lanzamisiles en los hombros (el HEAT pasa a ser una salva LRM ×6) y el M2 lleva el TOW al hombro (se lanza andando). Más lentos, giran parados, pasan por encima de obstáculos bajos y vadean el río, pero se les ve y se les da antes. En las aeronaves, las piezas del aparato se recolocan: el fuselaje se pone de pie y es el torso, con la cabina en el pecho; alas, derivas o estabilizadores son los brazos y los lanzadores, los antebrazos; motores o cajones, las piernas; rotor, cola y alas van a la espalda. El cañón dispara desde la mano derecha y los cohetes y misiles, desde el antebrazo izquierdo; paran en el aire como el Apache, se posan y caminan, y no se estrellan: pasan entre los árboles y se paran ante los edificios. En mech, <b>W/S</b> andan, <b>A/D</b> giran las piernas, <b>Q/E</b> dan pasos de lado y <b>R/F</b> suben y bajan; las <b>flechas</b> apuntan: ←/→ giran el torso (hasta 86° a cada lado, sin mover las piernas; la cámara lo sigue) y ↑/↓ suben o bajan los brazos, y <b>L</b> pone el torso al frente. La mira (cuatro esquinas, roja con un blanco) mide la distancia: el cañón dispara allí con la caída compensada, los cohetes van al mismo punto, Hellfire, Maverick y misiles fijan el blanco más cercano a la mira, y el racimo y las MK-82 se lanzan en parábola y caen sobre ella (hasta 350 m). Para volver a avión, gana altura (12 m).`,
+          `Experimental. Menu › OPTIONS › <b>MECH (BETA)</b>: YES, and in TRAINING (from its start) <b>T</b> (on touch, the MECH button) transforms your unit in 2.4 s (no firing meanwhile). On armor, the tracks swing round into legs, the turret rises as the torso (Q/E twist it) with the cockpit on top, the gun moves to the right arm and the machine gun to the left; the M1A1 opens shoulder launchers (HEAT becomes an LRM ×6 salvo) and the M2 carries the TOW on its shoulder (it fires on the move). Slower, they turn on the spot, step over low obstacles and wade the river, but are seen and hit sooner. On aircraft, the airframe's own parts rearrange: the fuselage stands up as the torso, cockpit in the chest; wings, fins or stabilizers become the arms and the launchers the forearms; engines or side bays, the legs; rotor, tail and wings go on the back. The gun fires from the right hand and rockets and missiles from the left forearm; they hover like the Apache, land and walk, and never crash: they pass through trees and stop at buildings. As a mech, <b>W/S</b> walk, <b>A/D</b> turn the legs, <b>Q/E</b> sidestep and <b>R/F</b> climb and descend; the <b>arrow keys</b> aim: ←/→ twist the torso (up to 86° each way, legs stay put; the camera follows it) and ↑/↓ raise or lower the arms, and <b>L</b> brings the torso back to the front. The sight (four corners, red with a target in it) measures range: the gun fires there with drop compensated, rockets go to the same point, Hellfire, Maverick and missiles lock the target nearest the sight, and cluster bombs and MK-82s are lobbed and land on it (up to 350 m). To turn back into a plane, gain height (12 m).`,
           false,
         ],
       ],
@@ -389,8 +389,7 @@ const groundMissions = () => MISSIONS.filter(m => !m.free);
 const backFromBrief = () => go('missions', groundMissions().indexOf(briefMission));
 // entrenamiento: la aeronave elegida en su menú (luego, el escenario)
 let trainAircraft = 'f14',
-  trainIndex = 0,
-  trainMech = false; // el prototipo mech (mech.js)
+  trainIndex = 0;
 // vuelo libre: el escenario elegido en su menú (luego, el vehículo)
 let freeScenario = SCENARIO_IDS[0];
 const TRAINING_MENU = {
@@ -471,28 +470,9 @@ function pages() {
         () => {
           trainAircraft = a;
           trainIndex = i;
-          trainMech = false;
           go('trainsc');
         },
-      ]).concat([
-        [`<b>${tr('PROTOTIPO MECH')}</b><span class="scn">${tr('TRANSFÓRMATE CON T')}</span>`, () => go('mechtrain')],
-        [tr('VOLVER'), () => go('main', 2)],
-      ]),
-    },
-    // → requirements.md §5.7 Transformación en mech (prototipo)
-    // prototipo mech: el entrenamiento, con la transformación (mech.js)
-    mechtrain: {
-      title: tr('PROTOTIPO MECH'),
-      html: `<p class="bdesc">${tr(MECH_DESC)}</p>`,
-      items: TRAINING_AIRCRAFT.map((a, i) => [
-        `${tr(TRAINING_MENU[a])} <span class="val">${AIRCRAFT_INFO[a].short}</span>`,
-        () => {
-          trainAircraft = a;
-          trainIndex = i;
-          trainMech = true;
-          go('trainsc');
-        },
-      ]).concat([[tr('VOLVER'), () => go('training', TRAINING_AIRCRAFT.length)]]),
+      ]).concat([[tr('VOLVER'), () => go('main', 2)]]),
     },
     // → requirements.md §16 Menús y opciones
     // modo Mando: su entrenamiento o una misión, empezando en la vista de mando (command.js)
@@ -522,12 +502,12 @@ function pages() {
       ]),
     },
     trainsc: {
-      title: `${tr(trainMech ? 'PROTOTIPO MECH' : 'ENTRENAMIENTO')} · ${AIRCRAFT_INFO[trainAircraft].short}`,
-      html: `<p class="bdesc">${tr(trainMech ? MECH_DESC : TRAINING_INFO[trainAircraft].desc)}</p>`,
+      title: `${tr('ENTRENAMIENTO')} · ${AIRCRAFT_INFO[trainAircraft].short}`,
+      html: `<p class="bdesc">${tr(TRAINING_INFO[trainAircraft].desc)}</p>`,
       items: SCENARIO_IDS.map(sc => [
         tr(SCENARIOS[sc].name),
-        () => startMission(`${trainMech ? 'mech' : 'entreno'}-${trainAircraft}-${sc}`, trainAircraft),
-      ]).concat([[tr('VOLVER'), () => go(trainMech ? 'mechtrain' : 'training', trainIndex)]]),
+        () => startMission(`entreno-${trainAircraft}-${sc}`, trainAircraft),
+      ]).concat([[tr('VOLVER'), () => go('training', trainIndex)]]),
     },
     brief: briefMission && {
       html: briefHtml(briefMission, menuAircraft, false),
@@ -651,6 +631,16 @@ function pages() {
                 },
               ],
             ]),
+        // → requirements.md §5.7 Transformación en mech (beta)
+        // beta: T transforma en mech en el entrenamiento (mech.js); se aplica al empezar la misión
+        [
+          `${tr('MECH (BETA)')} <span class="val">${tr(settings.mech ? 'SÍ' : 'NO')}</span>`,
+          () => {
+            settings.mech = !settings.mech;
+            saveSettings();
+            go('options', isTouch() ? 10 : 11);
+          },
+        ],
         [tr('VOLVER'), () => go('main', 4)],
       ],
     },
@@ -931,8 +921,7 @@ function menuKey(e) {
     else if (menuPage === 'train' || menuPage === 'swap') closeMenu();
     else if (menuPage === 'helpSec') go('help', helpIndex());
     else if (menuPage === 'freeac') go('free', SCENARIO_IDS.indexOf(freeScenario));
-    else if (menuPage === 'trainsc') go(trainMech ? 'mechtrain' : 'training', trainIndex);
-    else if (menuPage === 'mechtrain') go('training', TRAINING_AIRCRAFT.length);
+    else if (menuPage === 'trainsc') go('training', trainIndex);
     else if (menuPage === 'cmdtrain') go('cmd', 0);
     else if (!['main', 'end'].includes(menuPage)) go('main');
     else if (menuMode === 'pause') closeMenu();

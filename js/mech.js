@@ -1,9 +1,9 @@
-// APACHE · A-10 — Transformación en mech (prototipo: solo en el entrenamiento «Prototipo mech»)
+// APACHE · A-10 — Transformación en mech (beta: en el entrenamiento, con OPCIONES › MECH (BETA))
 // (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
 'use strict';
 
 // ================================================================ TRANSFORMACIÓN EN MECH
-// → requirements.md §5.7 Transformación en mech (prototipo)
+// → requirements.md §5.7 Transformación en mech (beta)
 // Con T, la unidad del jugador pasa de vehículo a mech y al revés, en MECH_TIME s y en tres fases que se
 // solapan (MECH_PH): piernas, torso y brazos, cabina y hombros (al volver, al revés). Mientras tanto no
 // dispara y, si va por tierra, no se mueve.
@@ -19,7 +19,7 @@
 //   los cohetes y misiles salen del antebrazo izquierdo. Vuela como el Apache, se posa y camina.
 // Las piernas, al andar, ponen cada pie en el suelo (cinemática inversa de dos tramos: muslo y espinilla).
 // Los parámetros de la física (P) se cambian por los del mech y se devuelven al volver (P0).
-const MECH = !!MISSION?.mech;
+const MECH = !!MISSION?.training && !!settings.mech; // se fija al empezar la misión
 const MECH_TIME = 2.4,
   MECH_PH = [
     [0, 0.5], // piernas (y el casco o la cadera, arriba)
@@ -969,7 +969,7 @@ function mechPoseAir(dt) {
 }
 
 // ---- Mira del mech (aeronaves) ----
-// → requirements.md §5.7 Transformación en mech (prototipo)
+// → requirements.md §5.7 Transformación en mech (beta)
 // Las flechas apuntan: ←/→ giran el torso (hasta MAIM_TWIST a cada lado, sin mover las piernas) y ↑/↓
 // suben o bajan los brazos; L pone el torso al frente. W/S/A/D, Q/E y R/F siguen moviendo el mech. Un
 // telémetro mide la distancia a lo que hay en la línea de mira (un blanco o lo duro: atraviesa el

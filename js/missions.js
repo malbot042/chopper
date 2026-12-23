@@ -201,17 +201,6 @@ const trainingMission = (scenario, a) => ({
   groups: [],
   objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
 });
-// → requirements.md §5.7 Transformación en mech (prototipo)
-// prototipo mech: el entrenamiento de cada vehículo, con la tecla T para transformarse (mech.js)
-const MECH_DESC =
-  'Prototipo: pulsa T para transformarte en mech y otra vez para volver. Los blindados se levantan sobre dos patas; las aeronaves bajan patas y brazos, paran en el aire y se posan en cualquier sitio. Con enemigos, como el entrenamiento.';
-const mechMission = (scenario, a) => ({
-  ...trainingMission(scenario, a),
-  id: `mech-${a}-${scenario}`,
-  mech: true,
-  name: 'Prototipo mech',
-  desc: MECH_DESC,
-});
 // → requirements.md §10.1 Entrenamiento de mando
 // entrenamiento de mando: uno por escenario; la fuerza del modo Mando contra grupos que aparecen en el
 // frente, primero en lecciones y luego en oleadas (freeflight.js). Empiezas con la vista de mando abierta
@@ -342,7 +331,6 @@ const MISSIONS = [
   ...SCENARIO_IDS.map(freeMission),
   ...SCENARIO_IDS.flatMap(sc => TRAINING_AIRCRAFT.map(a => trainingMission(sc, a))),
   ...SCENARIO_IDS.map(cmdTrainMission),
-  ...SCENARIO_IDS.flatMap(sc => TRAINING_AIRCRAFT.map(a => mechMission(sc, a))),
 ];
 const PARAMS = new URLSearchParams(location.hash.slice(1));
 // → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley

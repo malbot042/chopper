@@ -229,7 +229,7 @@ function act(code, shift = false) {
   if (/^Digit[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
   if (e.code === 'Tab')
     selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
-  // menú para elegir aeronave (objectives.js); en el prototipo mech, transformarse (mech.js)
+  // menú para elegir aeronave (objectives.js); con el mech (beta) en el entrenamiento, transformarse (mech.js)
   if (e.code === 'KeyT') MECH ? toggleMech() : openSwapMenu();
   if (e.code === 'KeyI' && MISSION?.training && !S.dead) openMenu('pause', 'train'); // freeflight.js
   if (e.code === 'KeyX') dropFlares();

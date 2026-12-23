@@ -473,13 +473,13 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Postura:** el morro sube al acelerar y baja al frenar, se ladea en los giros y vibra un poco en marcha.
 - **Sin derribo en vuelo:** no hay autorrotación ni colisiones que lo destruyan; sin blindaje queda **DESTRUIDO** (cuenta como derribo, §5.4).
 
-### 5.7 Transformación en mech (prototipo)
+### 5.7 Transformación en mech (beta)
 
-> Código: `js/airhud.js` (`drawMechSight`), `js/mech.js` (`MAIM_TWIST`), `js/menus.js`, `js/missions.js` (`MECH_DESC`)
+> Código: `js/airhud.js` (`drawMechSight`), `js/mech.js` (`MAIM_TWIST`), `js/menus.js`
 
-**Estado: prototipo.** Solo en el entrenamiento PROTOTIPO MECH (§10), para probarlo antes de llevarlo al resto del juego.
+**Estado: beta, en pausa.** Se activa en OPCIONES › MECH (BETA) (§16, NO por defecto) y solo funciona en el entrenamiento (§10), con cualquier vehículo; se aplica al empezar la misión. No se amplía por ahora.
 
-- **T** (en táctil, el botón **MECH**, encima del de fuego; en el mando, B) cambia la unidad de vehículo a mech y al revés. En esta misión T no abre el cambio de aeronave.
+- **T** (en táctil, el botón **MECH**, encima del de fuego; en el mando, B) cambia la unidad de vehículo a mech y al revés. Con la beta activa, en el entrenamiento T no abre el cambio de aeronave.
 - **La transformación** dura 2,4 s, en tres fases que se solapan: piernas (0–50 %), torso, brazos y armas (30–75 %) y cabina y hombros (60–100 %); al volver, al revés. Cada fase empieza con un golpe de servos (ruido, pitido y un temblor), y mientras dura saltan chispas y humo de las juntas; al empezar, un zumbido que sube (o baja) y el aviso «TRANSFORMACIÓN · MODO MECH» (o «MODO BLINDADO», «MODO AERONAVE»). Mientras tanto no se dispara; en los blindados, tampoco se mueve.
 - **Blindados → mech con las piezas del propio vehículo:**
   - **Piernas:** cada tren de rodaje (cadena, ruedas y lo que va en ese costado: faldones, placas, faros) gira hasta quedar casi vertical y se acorta (M1A1, al 60 %; M2, al 65 %): es la espinilla, con su extremo trasero en la rodilla. Bajo el casco salen el muslo (1,7 m; M2, 1,6), un pistón, las rótulas y, en el extremo delantero de la cadena, el pie con espolón. De pie, la cadera queda al 92 % del largo de la pierna: el casco sube 4,2 m (M2, 4,0) y es la cintura.
@@ -1235,7 +1235,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `js/fighters.js` (`trainingFighter`), `js/freeflight.js`, `js/missions.js`
 
 - **Entrenamiento** (menú › ENTRENAMIENTO › aeronave › escenario; id `entreno-<aeronave>-<escenario>`):
-  - **PROTOTIPO MECH** (al final de la lista; luego vehículo y escenario; id `mech-<vehículo>-<escenario>`): el mismo entrenamiento, con la transformación en mech (§5.7).
+  - Con OPCIONES › MECH (BETA) en SÍ, T transforma la unidad en mech (§5.7).
   - Funcionamiento: aparece un blanco o grupo y, al destruirlo, otro (a los 2,5 s, entre 380 y 850 m de la aeronave; con un blindado, entre 300 y 600 m), marcado como objetivo preferente.
   - No se acaba: se sale desde la pausa.
   - El único objetivo es «Blancos destruidos».
@@ -1599,7 +1599,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Zoom del minimapa (Mayús: alejar) | M (Mayús + M aleja) | Vista |
 | Objetivos y mapa | O | Misión |
 | Modo Mando: vista de mando | Y | Misión |
-| Elegir otra aeronave o blindado (en el prototipo mech, transformarse, §5.7) | T | Misión |
+| Elegir otra aeronave o blindado (con el mech beta en el entrenamiento, transformarse, §5.7) | T | Misión |
 | Opciones del entrenamiento | I | Misión |
 
 - **Teclas fijas (no se reasignan):**
@@ -1703,6 +1703,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - BAJA: resolución ×1, sombras de 1024, sin antialiasing, árboles sin sombra y el fondo del panel sin desenfoque (más opaco).
   - MEDIA: resolución ×1,25, sombras de 2048, antialiasing, árboles con sombra.
   - ALTA: resolución ×2, sombras suaves de 2048.
+| Mech (beta) | SÍ / NO (NO). En el entrenamiento, T transforma en mech (§5.7); se aplica al empezar la misión |
 - **Dificultad** (daño recibido / tiempo entre ráfagas / dispersión / cadencia de los SAM / eficacia de las bengalas / alcance enemigo / radio de la red de alerta / radio de apoyo / humo de los tanques / peticiones de refuerzos / helicópteros por petición / eventos / aeronaves; §7.4, §9.4, §9.6):
   - Fácil: 0,55 / 1,5 / 1,5 / 1,6 / 95 % / ×0,85 / 150 m / sin apoyo / 30 % / 1 / 1 / 3 cada 140–190 s / sin límite.
   - Normal: 1 / 1 / 1 / 1 / 85 % / ×1 / 300 m / 400 m / 50 % / 3 / 2 / 6 cada 85–125 s / sin límite.
