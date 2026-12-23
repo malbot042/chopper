@@ -559,6 +559,8 @@ function wingWeapons(u, dt) {
     if (u.ground) _wv2.set(-Math.sin(bearing) * 3, 1.6, -Math.cos(bearing) * 3).add(u.pos);
     else _wv2.set(-Math.sin(u.yaw) * 3, -0.4, -Math.cos(u.yaw) * 3).add(u.pos);
     enemyShoot(_wv2, G.speed, 0.02, G.dmg, false, wingWrap(t), allyTracerMat);
+    t.hitBy = u; // (quién le dispara: el registro del modo Mando, command.js)
+    t.hitByT = performance.now();
     u.gunCd = --u.burst > 0 ? G.cd : G.rest;
     const near = 1 - S.pos.distanceTo(u.pos) / 300;
     if (near > 0) noise(0.04, 0.03 * near, 2600, 900);
@@ -566,6 +568,8 @@ function wingWeapons(u, dt) {
   if (d < u.wp.range && u.mslCd <= 0 && u.msls > 0 && (u.msls === Infinity || t.kind !== 'soldado')) {
     u.msls--;
     u.mslCd = u.wp.msl.cd * (0.8 + Math.random() * 0.4);
+    t.hitBy = u;
+    t.hitByT = performance.now() + 12000; // (el misil tarda en llegar)
     // el helicóptero, tras el misil, se desplaza de lado (0,15–0,3 rad, hasta 0,5 de su sitio)
     if (!u.plane && !u.ground)
       u.hopA = THREE.MathUtils.clamp(

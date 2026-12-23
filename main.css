@@ -1809,6 +1809,26 @@ body.touch #cmdWin .cw-keys {
   border-color: rgba(255, 90, 74, 0.6);
   background: rgba(255, 90, 74, 0.18);
 }
+/* el registro: una línea por suceso (tocarla lleva a la unidad); los malos, en ámbar */
+#cmdWin .tac-log {
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  break-inside: avoid;
+}
+#cmdWin .tac-log:hover {
+  background: rgba(127, 216, 255, 0.12);
+}
+#cmdWin .tac-log i {
+  font-style: normal;
+  opacity: 0.6;
+}
+#cmdWin .tac-log b {
+  color: #7fd8ff;
+}
+#cmdWin .tac-log.bad {
+  color: #ffb36a;
+}
 #cmdWin .tac-site.done {
   opacity: 0.55;
   border-color: rgba(126, 224, 126, 0.35);

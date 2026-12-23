@@ -287,9 +287,11 @@ function cmdThink(u) {
       // after: esperar órdenes allí o volver a la base) o, en una orden de antes, defender la zona
       if (o.after === 'base') {
         cmdOrder(u, { k: 'base' });
+        cmdLog(u, tr('OBJETIVO CUMPLIDO'));
         if (msgT <= 0) flashMsg(`${u.name}: OBJETIVO CUMPLIDO · VUELVO A LA BASE`, CMD_COL, 2.5);
         return;
       }
+      cmdLog(u, tr('OBJETIVO CUMPLIDO'));
       if (o.after === 'wait') cmdOrder(u, { k: 'ir', x: u.pos.x, z: u.pos.z, wait: true });
       else cmdOrder(u, { k: 'zona', x: o.x, z: o.z });
       if (msgT <= 0)
@@ -406,6 +408,7 @@ function cmdLaunch(u) {
 // adónde vuelve cada una: los blindados a su parque; las aeronaves, a la base
 const cmdHome = u => (u.ground ? cmdGate(u) : u.plane ? { x: RW.x, z: RW.z } : BASE);
 function cmdReturn(u, why) {
+  if (why) cmdLog(u, `${tr('VUELVE A LA BASE')}${why === 'ORDEN' ? '' : ` · ${tr(why)}`}`, why !== 'ORDEN');
   if (why && msgT <= 0) flashMsg(`${u.name}: VUELVO A LA BASE${why === 'ORDEN' ? '' : ` · ${why}`}`, CMD_COL, 2.5);
   const h = cmdHome(u);
   Object.assign(u, { state: 'rtb', tgt: null, wedge: false });
@@ -452,6 +455,7 @@ function cmdLand(u) {
 }
 // derribada o destruida: explota y vuelve a estar en la base, reparada, al cabo de CMD_REPAIR s
 function cmdDown(u) {
+  cmdLog(u, tr(u.ground ? 'DESTRUIDO' : 'DERRIBADO'), true);
   explode(u.pos.clone(), u.ground ? 1.6 : 1.3, false);
   scene.remove(u.g);
   Object.assign(u, { state: 'down', on: false, tgt: null, downT: CMD_REPAIR, armor: 0 });
@@ -461,6 +465,10 @@ function cmdDown(u) {
 function cmdStep(dt) {
   if (!CMD) return;
   for (const u of squad) cmdUnitStep(u, dt);
+  if ((cw.logT = (cw.logT ?? 0) - dt) <= 0) {
+    cw.logT = 0.5;
+    cmdLogStep();
+  }
   sqMissilesStep(dt);
   if (!missionDone) squadThreats(dt);
 }
@@ -573,6 +581,7 @@ function cmdHit(u, dmg) {
   for (let i = 0; i < 4; i++)
     emit(fire, u.pos, randomDir(_v).multiplyScalar(6), 0.25, 0.4, 0.1, 1, [1, 0.9, 0.5], [1, 0.4, 0.1], 15);
   if (u.armor <= 0) return cmdDown(u);
+  if (u.armor < 60 && !u.hurtSaid) cmdLog(u, `${tr('TOCADO')} · ${Math.round(u.armor)} %`, true);
   if (u.armor < 60 && !u.hurtSaid && msgT <= 0) {
     u.hurtSaid = true;
     flashMsg(`${u.name}: ME HAN DADO · BLINDAJE ${Math.round(u.armor)} %`, C.yel, 2.5);
@@ -1119,6 +1128,7 @@ function cmdKey(code, shift = false) {
   if (code === 'KeyN') return cmdNextSite(shift ? -1 : 1);
   if (code === 'Comma' || code === 'Period') return cmdZoneResize(code === 'Period' ? 1 : -1);
   if (code === 'KeyJ' && !cmdObjOk()) return cmdStance();
+  if (code === 'KeyK' && !cmdObjOk()) return cmdLogGo(cw.log[0]); // a lo último del registro
   if (cmdObjOk() && (code === 'KeyJ' || code === 'KeyK'))
     return cwSel
       .querySelector(code === 'KeyJ' ? '[data-after]' : '[data-pref]')
@@ -1670,6 +1680,7 @@ function drawCmdKeys(sel, obj) {
             ['N', 'ELEGIR ENEMIGO'],
             ['Tab', 'PESTAÑAS'],
             ['H', 'AYUDA'],
+            ...(cw.log.length ? [['K', 'IR A LO ÚLTIMO']] : []),
           ];
   // con el PANEL en ENEMIGO o GRUPOS, primero sus teclas
   const panel =
@@ -1709,6 +1720,7 @@ function cmdAlertStep() {
     if (cw.warned.has(key)) continue;
     cw.warned.add(key);
     cw.alert = u.id;
+    cmdLog(u, w.map(x => tr(x)).join(' · '), true);
     cw.msg = `${u.name}: ${w.map(x => tr(x)).join(' · ')} · ⌫ ${tr('A LA BASE')}`;
     beep(520, 0.12, 'square', 0.035, 400);
   }
@@ -2572,7 +2584,7 @@ function cmdGroupPick(i) {
 // La fuerza no se repite aquí: son las fichas de la consola. Nada se desplaza: lo que no cabe se encoge
 // (cmdFit). Los alcances (ALCANCES o º) dibujan sobre el campo los alcances enemigos, las zonas de
 // todas, flechas y líneas de fuego.
-const CMD_TABS = ['mision', 'enemigo', 'grupos'];
+const CMD_TABS = ['mision', 'enemigo', 'grupos', 'registro'];
 const cwSide = cmdWin.querySelector('.cw-side'),
   cwTabs = cmdWin.querySelector('.cw-tabs'),
   cwTacBody = cwSide.querySelector('.cw-tac-body');
@@ -2658,8 +2670,46 @@ function tacSites() {
 const TAC_LV = ['BAJA', 'MEDIA', 'ALTA'];
 function drawCmdTac() {
   if (!cmdOpen || !cw.panel || cw.panel === 'mision') return;
-  cwTacBody.firstElementChild.innerHTML = cw.panel === 'grupos' ? tacGroupsHtml() : tacEnemyHtml();
+  cwTacBody.firstElementChild.innerHTML =
+    cw.panel === 'grupos' ? tacGroupsHtml() : cw.panel === 'registro' ? tacLogHtml() : tacEnemyHtml();
   cmdFit(cwTacBody);
+}
+// → requirements.md §8.6 Modo Mando
+// el registro de combate: lo que pasa a tus unidades (bajas que causan, tocadas, destruidas, vuelven,
+// objetivo cumplido, avisos), con su tiempo; el último arriba, como mucho 40. Tocar una línea elige esa
+// unidad y lleva la vista allí; K (sin objetivo elegido), a la del último
+cw.log = [];
+function cmdLog(u, txt, bad = false) {
+  cw.log.unshift({ t: missionTime, id: u.id, name: u.name, txt, bad });
+  if (cw.log.length > 40) cw.log.pop();
+}
+function cmdLogGo(l) {
+  const u = l && cmdById(l.id),
+    p = cmdWhere(u);
+  if (!u) return;
+  cw.sel = new Set([u.id]);
+  cw.obj = null;
+  if (p) ((cmdCam.tx = p.x), (cmdCam.tz = p.z));
+  beep(800, 0.04, 'square', 0.03);
+  drawCmdWin(true);
+}
+// las bajas: un blanco que cae con un disparo o un misil de una unidad del Mando en los últimos 8 s
+function cmdLogStep() {
+  const now = performance.now();
+  for (const t of targets) {
+    if (t.wasAlive && !t.alive && squad.includes(t.hitBy) && now - t.hitByT < 8000)
+      cmdLog(t.hitBy, `✓ ${tr(SINGULAR[t.kind] ?? t.kind).toUpperCase()}`);
+    t.wasAlive = t.alive;
+  }
+}
+function tacLogHtml() {
+  if (!cw.log.length) return `<p class="tac-none">${tr('SIN NOVEDADES')}</p>`;
+  return cw.log
+    .map(
+      (l, i) =>
+        `<div class="tac-log${l.bad ? ' bad' : ''}" data-log="${i}"><i>${fmtTime(l.t)}</i> <b>${l.name}</b> ${l.txt}</div>`,
+    )
+    .join('');
 }
 function tacGroupsHtml() {
   return `${CMD_GROUPS.map((name, i) => {
@@ -2754,6 +2804,8 @@ cwSide.addEventListener('click', e => {
     atk = e.target.closest('[data-atk]'),
     done = e.target.closest('[data-done]'),
     site = e.target.closest('[data-site]');
+  const lg = e.target.closest('[data-log]');
+  if (lg) return cmdLogGo(cw.log[+lg.dataset.log]);
   if (done) {
     // un despejado: solo lleva la vista allí
     const l = cw.siteLog[done.dataset.done];
@@ -3099,7 +3151,7 @@ const CMD_HELP = [
     [
       [
         ['Pestañas', 'Tabs'],
-        ['FUERZA · MISIÓN · ENEMIGO · GRUPOS · Tab · O', 'FORCE · MISSION · ENEMY · GROUPS · Tab · O'],
+        ['FUERZA · MISIÓN · ENEMIGO · GRUPOS · REGISTRO · Tab · O', 'FORCE · MISSION · ENEMY · GROUPS · LOG · Tab · O'],
         [
           'Todo está en la consola (a la derecha; en Opciones, a la izquierda). Su cabecera tiene las pestañas: FUERZA (lo elegido y las órdenes), MISIÓN, ENEMIGO y GRUPOS, que ocupan el sitio de las órdenes (MISIÓN, también el de lo elegido). Tab pasa a la siguiente (Mayús + Tab, a la anterior); O alterna FUERZA y la última. Las fichas de tu fuerza se ven siempre: cada una con su barra de blindaje y un ! en rojo si va baja de blindaje, sin munición o con poco combustible.',
           'Everything is in the console (on the right; in Options, on the left). Its header has the tabs: FORCE (selection and orders), MISSION, ENEMY and GROUPS, which take the place of the orders (MISSION, also of the selection). Tab goes to the next one (Shift + Tab, back); O toggles FORCE and the last one. Your force cards are always visible: each with its armor bar and a red ! if it is low on armor, out of ammo or low on fuel.',
@@ -3111,6 +3163,14 @@ const CMD_HELP = [
         [
           'Los complejos enemigos a la vista, del más cercano a la base al más lejano: qué tienen, su amenaza (BAJA, MEDIA, ALTA; ANTIAÉREA si tiene SAM o antiaéreos), quién va ya y la distancia. Un clic lo elige como objetivo (en la consola, + y − por tipo y ENVIAR); ATACAR envía ya a las elegidas o, sin ninguna, a las que se proponen. Con el teclado: N y Mayús N recorren la lista e Intro ataca el elegido.',
           'The enemy sites in sight, nearest to base first: what they have, their threat (LOW, MEDIUM, HIGH; ANTI-AIR with SAMs or AAA), who is already going and the distance. A click picks it as the target (in the console, + and − per type and SEND); ATTACK sends your selection right away or, with none, the proposed units. With the keyboard: N and Shift N go through the list and Enter attacks the chosen one.',
+        ],
+      ],
+      [
+        ['Registro', 'Log'],
+        ['REGISTRO · K', 'LOG · K'],
+        [
+          'Lo que pasa a tu fuerza, lo último arriba: bajas que causan (✓ TANQUE), tocadas, destruidas, las que vuelven y por qué, objetivos cumplidos y avisos. Tocar una línea elige esa unidad y lleva la vista allí; K va a la del último.',
+          'What happens to your force, latest first: kills (✓ TANK), hits, losses, units returning and why, objectives done and alerts. Clicking a line picks that unit and takes the view there; K goes to the latest one.',
         ],
       ],
       [
