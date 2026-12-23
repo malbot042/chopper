@@ -1253,8 +1253,14 @@ body.cmd-open {
   min-height: 0;
   height: 100%;
 }
+/* el tipo: su tecla y su nombre en una línea, sin cortarlo (F-14, A-10, APACHE, M1A1, M2) */
 #cmdWin .cw-tn {
-  flex: 0 0 64px;
+  flex: 0 0 98px; /* (igual en todas las filas: las fichas quedan alineadas) */
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  white-space: nowrap;
   text-align: left;
   color: #7fd8ff;
   border-color: rgba(127, 216, 255, 0.35);
@@ -1517,7 +1523,7 @@ body.cmd-open {
   margin-right: 2px;
 }
 #cmdWin .cw-tn kbd {
-  margin: 0 2px 0 0;
+  margin: 0;
 }
 #cmdWin .cw-tasks.kb {
   outline: 1px dashed #7fd8ff;
@@ -1552,7 +1558,9 @@ body.touch #cmdWin .cw-keys {
     letter-spacing: 0;
   }
   #cmdWin .cw-tn {
-    flex-basis: 50px;
+    flex-basis: 76px;
+    gap: 4px;
+    padding: 0 5px;
   }
   #cmdWin .cw-chip {
     flex-basis: 30px;

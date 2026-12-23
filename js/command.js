@@ -1339,7 +1339,7 @@ function drawCmdCards() {
         return `<button class="cw-chip st-${st}${cw.sel.has(u.id) ? ' sel' : ''}${u.id === cmdMine ? ' mine' : ''}${warn.length ? ' warn' : ''}" data-id="${u.id}" title="${u.name} · ${cmdStateTxt(u)}${warn.map(w => ` · ${w}`).join('')}"><b>${u.n}</b>${gr >= 0 ? `<s>${CMD_GROUPS[gr][0]}</s>` : ''}<i style="--v:${ar}%" class="${ar < 40 ? 'low' : ''}"></i></button>`;
       })
       .join('');
-    return `<div class="cw-row"><button class="cw-tn" data-type="${type}"><kbd>${i + 1}</kbd> ${AC_SHORT[type]}</button>${chips}</div>`;
+    return `<div class="cw-row"><button class="cw-tn" data-type="${type}"><kbd>${i + 1}</kbd><span>${AC_SHORT[type]}</span></button>${chips}</div>`;
   }).join('');
   // lo elegido
   const sel = cmdSelected(),
