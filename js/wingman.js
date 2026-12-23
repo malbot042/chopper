@@ -381,7 +381,12 @@ function heliWing(u, dt) {
   let tx, tz, ty, face;
   const gh = (x, z) => groundHeightAt(x, z, 6);
   const t = u.tgt;
-  if (t) {
+  if (u.detour) {
+    // rodeando el alcance de una defensa antiaérea (modo Mando, command.js)
+    tx = u.detour.x;
+    tz = u.detour.z;
+    ty = gh(tx, tz) + u.wp.alt;
+  } else if (t) {
     // a distancia de tiro del blanco, encarándolo: contra lo de tierra, al alcance de sus misiles (fuera del
     // de los tanques y la infantería); varias, en abanico (0,6 rad entre ellas) y, tras cada misil, unos
     // metros de lado (dispara y cambia de posición)
@@ -443,7 +448,13 @@ function planeWing(u, dt) {
   let tx, ty, tz, spWant;
   const t = u.tgt,
     gh = groundHeightAt(u.pos.x, u.pos.z, 4);
-  if (t) {
+  if (u.detour && !t?.fighter) {
+    // rodeando el alcance de una defensa antiaérea (modo Mando, command.js)
+    tx = u.detour.x;
+    tz = u.detour.z;
+    ty = groundHeightAt(tx, tz, 4) + u.wp.alt;
+    spWant = u.wp.cruise;
+  } else if (t) {
     const p = t.group.position,
       d = Math.hypot(p.x - u.pos.x, p.z - u.pos.z);
     if (t.fighter) {

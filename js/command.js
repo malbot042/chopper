@@ -156,6 +156,39 @@ const cmdAdKillers = (site, ad, u) =>
   squad.some(
     x => x !== u && x.state !== 'down' && (x.ground || x.plane) && cmdSameSite(x, site) && ad.some(t => cmdCan(x, t)),
   );
+// rodear los alcances: si el camino recto de una aeronave a su blanco o su sitio cruza el alcance de un SAM
+// o un antiaéreo (más 100 m) que no está en su destino, pasa por un punto a un lado de él (a 250 m del
+// borde, por el lado del camino); el primero que cruza. Cada medio segundo; null si el camino está libre
+function cmdDetour(u) {
+  u.detour = null;
+  if (u.ground) return;
+  const dest = u.tgt?.alive ? u.tgt.group.position : u.station;
+  if (!dest) return;
+  const ax = u.pos.x,
+    az = u.pos.z,
+    bx = dest.x - ax,
+    bz = dest.z - az,
+    L = Math.hypot(bx, bz);
+  if (L < 200) return;
+  let first = Infinity;
+  for (const t of targets) {
+    if (!t.alive || !CMD_AD.has(t.kind)) continue;
+    const r = CMD_AD_R[t.kind] + 100,
+      cx = t.group.position.x,
+      cz = t.group.position.z;
+    if (Math.hypot(dest.x - cx, dest.z - cz) < r + 100 || Math.hypot(ax - cx, az - cz) < r) continue; // (su destino, o ya dentro)
+    const k = THREE.MathUtils.clamp(((cx - ax) * bx + (cz - az) * bz) / (L * L), 0, 1),
+      px = ax + bx * k,
+      pz = az + bz * k;
+    if (Math.hypot(cx - px, cz - pz) >= r || k * L >= first) continue;
+    first = k * L;
+    let nx = px - cx,
+      nz = pz - cz,
+      nd = Math.hypot(nx, nz);
+    if (nd < 1) ((nx = -bz), (nz = bx), (nd = L));
+    u.detour = { x: cx + (nx / nd) * (r + 250), z: cz + (nz / nd) * (r + 250) };
+  }
+}
 // unidades vivas de un complejo (sin rehenes)
 const siteUnits = site => targets.filter(t => t.site === site && t.alive && t.kind !== 'rehén');
 function siteCenterOf(site) {
@@ -395,6 +428,10 @@ function cmdUnitStep(u, dt) {
     const h = cmdHome(u);
     if (Math.hypot(u.pos.x - h.x, u.pos.z - h.z) < (u.plane ? 750 : u.ground ? 12 : 30)) return cmdLand(u); // (los aviones vuelan en círculo de 600 m)
     u.tgt = null;
+    if ((u.scanT -= dt) <= 0) {
+      u.scanT = 0.5;
+      cmdDetour(u);
+    }
     return wingFly(u, dt);
   }
   if (u.state === 'base') {
@@ -420,6 +457,7 @@ function cmdUnitStep(u, dt) {
   if ((u.scanT -= dt) <= 0) {
     u.scanT = 0.5;
     cmdThink(u);
+    cmdDetour(u);
   }
   wingFly(u, dt);
 }
