@@ -184,6 +184,17 @@ const cmdSameZone = o => x =>
 // el frente por defecto: las tropas propias o, si no, al norte de la base
 const cmdFront = () => troopsCenter() ?? { x: BASE.x, z: ENEMY_MAX_Z + 70 };
 
+// los blindados con la misma orden (al mismo sitio): su puesto entre ellos (slotI de slotN), para ir en
+// cuña (IR y ATACAR: wedge) y repartirse en abanico al atacar (groundWing, wingman.js)
+const cmdOrderKey = o =>
+  `${o.k}:${o.site ?? ''}:${o.refs?.join() ?? ''}:${o.x != null ? `${Math.round(o.x)},${Math.round(o.z)}` : ''}`;
+function cmdFormation(u) {
+  const k = cmdOrderKey(u.order),
+    mates = squad.filter(x => x.ground && x.state === 'out' && cmdOrderKey(x.order) === k);
+  u.slotI = Math.max(0, mates.indexOf(u));
+  u.slotN = mates.length;
+  u.wedge = u.order.k === 'ir' || u.order.k === 'atacar';
+}
 // decide blanco (tgt) y adónde va sin blanco (station) según su orden; cada medio segundo
 function cmdThink(u) {
   const o = u.order,
@@ -262,6 +273,7 @@ function cmdThink(u) {
     const f = u.wp.air && !S.dead && !atBase ? S.pos : cmdFront();
     u.station = cmdStation(u, f.x, f.z);
   }
+  if (u.ground) cmdFormation(u);
   if (u.tgt && u.tgt !== u.said && msgT <= 0 && o.k !== 'libre') {
     u.said = u.tgt;
     flashMsg(`${u.name}: ATACO ${tr(SINGULAR[u.tgt.kind] ?? u.tgt.kind).toUpperCase()}`, CMD_COL, 1.8, false);
@@ -723,7 +735,7 @@ function updateCmdMarks() {
 // MANDO, Intro o un doble clic en su marca, a la elegida (de otro tipo, con el relevo de T).
 // Cámara: WASD o flechas y arrastrar con el botón derecho (en táctil, con un dedo) la desplazan; la rueda
 // (o pellizcar) acerca y aleja (al alejarse, más cenital); Q y E la giran; R y V la inclinan; F la centra
-// en las elegidas. Tab o CONSOLA pliegan la consola: la vista, a pantalla completa.
+// en las elegidas. La consola se ve siempre; Tab la pasa a otro lado (abajo, izquierda, derecha).
 // Las órdenes, en una rejilla de 4 × 3 por grupos (combate, movimiento, mando), cada una con su tecla
 // (CMD_KEYS).
 // Elegir: clic en su ficha o su marca (Mayús: añadir o quitar; en táctil, cada toque añade o quita),
@@ -734,7 +746,6 @@ function updateCmdMarks() {
 // momento. Las TAREAS (SAM, RADAR, BLINDADOS…) encargan a las elegidas todos los blancos de esos tipos.
 // Las que están en reserva salen de la base al recibir una orden (escalonadas).
 const cmdWin = document.getElementById('cmdWin'),
-  cwCanvas = cmdWin.querySelector('canvas.mmap'), // el minimapa
   cwView = cmdWin.querySelector('canvas.cw-view'), // la capa sobre la vista 3D
   cwUnits = cmdWin.querySelector('.cw-units'),
   cwSel = cmdWin.querySelector('.cw-sel'),
@@ -923,7 +934,7 @@ const CMD_KEYS = {
 // 1–5: + de ese tipo, Mayús: −; J: AL TERMINAR; K: PREFERENTE; Intro: ENVIAR), los objetivos de las tareas
 // (G y luego 1–7, 0: TODOS), el radio de la zona (, y .), la barra (O, H, Tab, Espacio, X, Y) y, con
 // MISIÓN abierta, sus ajustes con Mayús (Tab, C, Z, B, V, N, H)
-const CMD_MIS_KEYS = ['Tab', 'KeyC', 'KeyZ', 'KeyB', 'KeyV', 'KeyN', 'KeyH'];
+const CMD_MIS_KEYS = ['KeyC', 'KeyZ', 'KeyB', 'KeyV', 'KeyN', 'KeyH'];
 function cmdKey(code, shift = false) {
   const enter = code === 'Enter' || code === 'NumpadEnter',
     digit = /^(Digit|Numpad)([0-9])$/.exec(code)?.[2];
@@ -955,7 +966,7 @@ function cmdKey(code, shift = false) {
   if (shift && cw.panel === 'mision' && CMD_MIS_KEYS.includes(code)) return cmdMisAct(code);
   if (code === 'KeyH') return cmdHelpOpen();
   if (code === 'Backspace' && cw.alert) return cmdAlertBase();
-  if (code === 'Backquote') return shift ? cmdButton('layer') : cmdButton('tab');
+  if (code === 'Backquote') return cmdButton('layer'); // los alcances
   if (code === 'KeyO') return cmdButton('panel');
   if (code === 'KeyX') return cmdButton('menu');
   if (code === 'Escape' || code === 'KeyY') return closeCmd();
@@ -964,7 +975,7 @@ function cmdKey(code, shift = false) {
   if (enter && cmdObjOk()) return cmdObjSend();
   if (enter && cw.sel.size === 1) return cmdButton('take');
   if (code === 'KeyF') return cmdCenter3d();
-  if (code === 'Tab') return cmdButton('bar');
+  if (code === 'Tab') return cmdTabStep(shift ? -1 : 1); // la pestaña siguiente (Mayús: la anterior)
   if (code === 'KeyN') return cmdNextSite(shift ? -1 : 1);
   if (code === 'Comma' || code === 'Period') return cmdZoneResize(code === 'Period' ? 1 : -1);
   if (cmdObjOk() && (code === 'KeyJ' || code === 'KeyK'))
@@ -987,10 +998,10 @@ function cmdKey(code, shift = false) {
 }
 // Intro con una orden que espera un toque: en la cruz del centro de la vista (ATACAR y ESCOLTAR o CUBRIR:
 // el enemigo o la unidad propia más cerca de ella, a menos de 70 px)
-const cwCenterPt = () => ({
-  x: innerWidth / 2,
-  y: (innerHeight - Math.min(cwBarH(), innerHeight * 0.6)) / 2, // (plegada, la consola es solo su cabecera)
-});
+const cwCenterPt = () => {
+  const f = cwFree();
+  return { x: f.left + f.width / 2, y: f.top + f.height / 2 };
+};
 function cmdKbApply() {
   const c = cwCenterPt(),
     near =
@@ -1259,13 +1270,11 @@ function cmdWhere(u) {
   if (u.state === 'out' || u.state === 'rtb') return u.pos;
   return null;
 }
-const cwK = (cv = cwCanvas) => cv.width / (2 * HALF);
+const cwK = cv => cv.width / (2 * HALF);
 const unitCol = u => (u.id === cmdMine ? '#ffd76a' : u.state === 'rtb' ? 'rgba(127,216,255,.5)' : CMD_COL);
-// el minimapa, con tus unidades, las aeronaves enemigas y lo que abarca la vista; cards: rehacer
-// también la consola (no a cada fotograma: se perderían toques)
+// cards: rehacer la consola (no a cada fotograma: se perderían toques)
 function drawCmdWin(cards = false) {
   if (!cmdOpen) return;
-  drawCmdMini(cwCanvas);
   if (cards) drawCmdCards();
 }
 // el minimapa en el lienzo cv (el de la consola o el de la ventana del mapa), a su tamaño en pantalla
@@ -1401,7 +1410,7 @@ function drawCmdCards() {
     html = `<div class="cw-none">${tr(
       document.body.classList.contains('touch')
         ? 'TOCA UNA FICHA O UNA MARCA PARA ELEGIRLA · LUEGO TOCA EL TERRENO (IR AHÍ) O UN ENEMIGO (ATACAR)'
-        : 'CLIC EN UNA FICHA O UNA MARCA (O UN RECUADRO) PARA ELEGIR · CLIC DERECHO EN EL TERRENO: IR AHÍ · EN UN ENEMIGO: ATACAR',
+        : 'NADA ELEGIDO: CLIC EN UNA FICHA, UNA MARCA O UN RECUADRO',
     )}</div>`;
   cwSel.innerHTML = html;
   cmdAlertStep();
@@ -1443,21 +1452,17 @@ function drawCmdCards() {
   for (const b of cmdWin.querySelectorAll('[data-cw]')) {
     const id = b.dataset.cw;
     const lab = b.querySelector('span') ?? b; // (los de órdenes: el texto en un span y la tecla en kbd)
+    const kb = b.querySelector('kbd[data-k]'); // (una tecla escrita con Mayús: en inglés, «Shift»)
+    if (kb) kb.textContent = kb.dataset.k.replace(/Mayús/, isEN() ? 'Shift' : 'Mayús');
     lab.textContent = tr(id === 'pause' ? (paused ? 'REANUDAR' : 'PAUSA') : (lab.dataset.es ??= lab.textContent));
-    b.classList.toggle(
-      'on',
-      cw.tool === id ||
-        (id === 'pause' && paused) ||
-        (id === 'layer' && cw.layer) ||
-        (id === 'bar' && !cmdWin.classList.contains('bar-off')),
-    );
+    b.classList.toggle('on', cw.tool === id || (id === 'pause' && paused) || (id === 'layer' && cw.layer));
     if (id === 'take') {
       const u = sel.length === 1 && sel[0];
       b.disabled = !u || u.state === 'down' || !(u.type === AIRCRAFT || swapAllowed());
-    } else if (!['pause', 'menu', 'close', 'help', 'bar', 'layer'].includes(id))
-      b.disabled = !sel.length && id !== 'ver';
+    } else if (!['pause', 'menu', 'close', 'help', 'layer'].includes(id)) b.disabled = !sel.length && id !== 'ver';
   }
   drawCmdTac();
+  cmdDockApply();
   if (MISSION.cmdTrain) tutHighlight(); // (la consola se ha rehecho: lo que toca, otra vez resaltado)
 }
 // → requirements.md §8.6 Modo Mando
@@ -1502,7 +1507,7 @@ function drawCmdKeys(sel, obj) {
             ['1–5', 'ELEGIR UN TIPO'],
             ['6–0', 'ELEGIR UN GRUPO'],
             ['N', 'ELEGIR ENEMIGO'],
-            ['O', 'PESTAÑAS'],
+            ['Tab', 'PESTAÑAS'],
             ['H', 'AYUDA'],
           ];
   // con el PANEL en ENEMIGO o GRUPOS, primero sus teclas
@@ -1522,9 +1527,11 @@ function drawCmdKeys(sel, obj) {
   const al = cw.alert && cmdById(cw.alert);
   if (al) panel.unshift(['⌫', `${al.name} ${tr('A LA BASE')}`]);
   const seen = new Set(panel.map(x => x[0]));
+  // la cámara, solo sin nada entre manos (si no, está en la AYUDA)
+  const idle = !sel.length && !obj && !cw.tool && !al;
   cwKeysBox.innerHTML =
     `<div><em>${tr('AHORA')}</em>${cmdKeysHtml([...panel, ...now.filter(x => !seen.has(x[0]))])}</div>` +
-    `<div><em>${tr('CÁMARA')}</em>${cmdKeysHtml(CMD_KEYS_CAM)}</div>`;
+    (idle ? `<div><em>${tr('CÁMARA')}</em>${cmdKeysHtml(CMD_KEYS_CAM)}</div>` : '');
 }
 // → requirements.md §8.6 Modo Mando
 // aviso con acción: cuando una unidad en el campo pasa a tener el blindaje bajo o poco combustible (antes
@@ -1649,7 +1656,6 @@ function cwMiniBind(cv) {
   cv.addEventListener('pointermove', e => cw.mini && cwMini(e, cv));
   cv.addEventListener('pointerup', () => (cw.mini = false));
 }
-cwMiniBind(cwCanvas);
 
 // ---- la vista 3D ----
 const _cmdV = new THREE.Vector3(),
@@ -1681,7 +1687,35 @@ function cwScreen(x, y, z) {
   return { x: ((_cmdV.x + 1) / 2) * innerWidth, y: ((1 - _cmdV.y) / 2) * innerHeight };
 }
 // alto de la consola de abajo: el punto al que mira la cámara queda en el centro de lo que se ve
-const cwBarH = () => cmdWin.querySelector('.cw-bar').offsetHeight;
+// → requirements.md §8.6 Modo Mando
+// dónde va la consola: a la derecha o, en Opciones, a la izquierda (se guarda). En vertical, abajo
+const CMD_DOCK_NAME = { izquierda: 'IZQUIERDA', derecha: 'DERECHA' },
+  cmdDockSet = () => (settings.cmdDock === 'izquierda' ? 'izquierda' : 'derecha');
+const cmdDock = () => (innerWidth < innerHeight ? 'abajo' : cmdDockSet());
+function cmdDockNext() {
+  settings.cmdDock = cmdDockSet() === 'derecha' ? 'izquierda' : 'derecha';
+  saveSettings();
+  if (!cmdOpen) return;
+  cmdSay(`${tr('CONSOLA')}: ${tr(CMD_DOCK_NAME[settings.cmdDock])}`);
+  drawCmdSide();
+  drawCmdWin(true);
+}
+// (también al volver de Opciones: se rehace con la consola)
+function cmdDockApply() {
+  const dock = cmdDock();
+  cmdWin.classList.toggle('dock-lat', dock !== 'abajo');
+  cmdWin.classList.toggle('dock-izq', dock === 'izquierda');
+  cmdWin.classList.toggle('dock-der', dock === 'derecha');
+}
+// lo que queda a la vista fuera de la consola
+function cwFree() {
+  const bar = cmdWin.querySelector('.cw-bar'),
+    d = cmdDock();
+  if (d === 'abajo')
+    return { left: 0, top: 0, width: innerWidth, height: innerHeight - Math.min(bar.offsetHeight, innerHeight * 0.6) };
+  const w = bar.offsetWidth;
+  return { left: d === 'izquierda' ? w : 0, top: 0, width: innerWidth - w, height: innerHeight };
+}
 // la cámara (desde updateCamera, camera.js): mira al punto (x, z) desde arriba e inclinada
 function cmdCamera(dt) {
   const c = cmdCam,
@@ -1716,9 +1750,7 @@ function cmdCamera(dt) {
   camera.lookAt(c.x, gy, c.z);
   // la consola (o, en la ventana del mapa, la ficha) tapa parte de la pantalla: el centro de la imagen
   // va al centro de lo que queda a la vista
-  const vis = mapOpen
-    ? mwArea.getBoundingClientRect()
-    : { left: 0, top: 0, width: innerWidth, height: innerHeight - Math.min(cwBarH(), innerHeight * 0.6) };
+  const vis = mapOpen ? mwArea.getBoundingClientRect() : cwFree();
   camera.setViewOffset(
     innerWidth,
     innerHeight,
@@ -2261,21 +2293,10 @@ function cmdButton(id) {
   const b = cmdWin.querySelector(`[data-cw="${id}"]`);
   if (b?.disabled) return;
   if (id === 'close') return closeCmd();
-  if (id === 'bar') {
-    // la consola, plegada o desplegada: plegada, la vista ocupa toda la pantalla
-    cmdWin.classList.toggle('bar-off');
-    beep(700, 0.03, 'square', 0.02);
-    return drawCmdWin(true);
-  }
   if (id === 'pause') return cmdPause();
   if (id === 'menu') return openMenu('pause');
   if (id === 'help') return cmdHelpOpen();
   if (id === 'panel') return cmdPanel(cw.panel ? null : cw.panelLast); // PANEL u O: abrirlo o cerrarlo
-  if (id === 'tab') {
-    // º: la pestaña siguiente (cerrado, lo abre donde estaba)
-    const i = CMD_TABS.indexOf(cw.panel);
-    return cmdPanel(cw.panel ? CMD_TABS[(i + 1) % CMD_TABS.length] : cw.panelLast);
-  }
   if (id === 'layer') {
     cw.layer = !cw.layer;
     beep(800, 0.03, 'square', 0.02);
@@ -2299,7 +2320,7 @@ function cmdButton(id) {
   if (id === 'take') closeCmd([...cw.sel][0]);
 }
 addEventListener('resize', () => drawCmdWin(true));
-// en vivo: el minimapa 10 veces por segundo y la consola cada medio segundo
+// en vivo: la consola cada medio segundo (y el minimapa de la ventana del mapa, 10 veces por segundo)
 setInterval(() => {
   if (mapOpen && !menuMode) return drawCmdMini(mwCanvas);
   if (!cmdOpen || menuMode) return;
@@ -2356,9 +2377,9 @@ function cmdGroupPick(i) {
 
 // ---- el panel: MISIÓN, ENEMIGO y GRUPOS, en pestañas ----
 // → requirements.md §8.6 Modo Mando
-// A la derecha, entre la barra y la consola. PANEL u O lo abren y cierran; º pasa a la pestaña siguiente.
+// En la consola, en el sitio de las órdenes. Tab recorre las pestañas; O alterna FUERZA y la última.
 // La fuerza no se repite aquí: son las fichas de la consola. Nada se desplaza: lo que no cabe se encoge
-// (cmdFit). La capa táctica (CAPA o Mayús+º) dibuja sobre el campo los alcances enemigos, las zonas de
+// (cmdFit). Los alcances (ALCANCES o º) dibujan sobre el campo los alcances enemigos, las zonas de
 // todas, flechas y líneas de fuego.
 const CMD_TABS = ['mision', 'enemigo', 'grupos'];
 const cwSide = cmdWin.querySelector('.cw-side'),
@@ -2375,21 +2396,28 @@ function cmdPanel(tab) {
   drawCmdSide();
   return drawCmdWin(true);
 }
+// Tab: las pestañas en orden, FUERZA incluida (Mayús + Tab, al revés)
+const CMD_ALL_TABS = [null, ...CMD_TABS];
+function cmdTabStep(dir) {
+  const n = CMD_ALL_TABS.length;
+  return cmdPanel(CMD_ALL_TABS[(CMD_ALL_TABS.indexOf(cw.panel) + dir + n) % n]);
+}
 // las pestañas de la consola: FUERZA (lo elegido y las órdenes; el panel cerrado), MISIÓN, ENEMIGO y GRUPOS
 // (el panel, en el sitio de las órdenes; MISIÓN, también en el de lo elegido)
 function drawCmdSide() {
   cwSide.hidden = !cw.panel || !cmdOpen;
+  cmdDockApply();
   cmdWin.classList.toggle('tab-on', !cwSide.hidden);
   cmdWin.classList.toggle('tab-mision', !cwSide.hidden && cw.panel === 'mision');
-  // las teclas: O alterna FUERZA y la última pestaña del panel; º, la siguiente del panel
-  const next = cw.panel ? CMD_TABS[(CMD_TABS.indexOf(cw.panel) + 1) % CMD_TABS.length] : null;
+  // las teclas: Tab lleva a la siguiente (y O, de FUERZA a la última del panel y de vuelta)
+  const next = CMD_ALL_TABS[(CMD_ALL_TABS.indexOf(cw.panel) + 1) % CMD_ALL_TABS.length];
   for (const b of cwTabs.querySelectorAll('[data-tac]')) {
     const tab = b.dataset.tac || null;
     b.classList.toggle('on', tab === cw.panel);
     const lab = b.querySelector('span');
     lab.textContent = tr((lab.dataset.es ??= lab.textContent));
     b.querySelector('kbd')?.remove();
-    const k = cw.panel ? (!tab ? 'O' : tab === next ? 'º' : '') : tab === cw.panelLast ? 'O' : '';
+    const k = tab === next ? 'Tab' : '';
     if (k) b.insertAdjacentHTML('beforeend', `<kbd>${k}</kbd>`);
   }
   if (cwSide.hidden) return;
@@ -2443,13 +2471,10 @@ function drawCmdTac() {
   cmdFit(cwTacBody);
 }
 function tacGroupsHtml() {
-  return `<p class="tac-keys">${cmdKeysHtml([
-    ['6–0', 'ELEGIR'],
-    ['Mayús 6–0', 'GUARDAR LO ELEGIDO'],
-  ])}</p>${CMD_GROUPS.map((name, i) => {
+  return `${CMD_GROUPS.map((name, i) => {
     const us = cmdGroupUnits(i),
       orders = [...new Set(us.map(cmdOrderTxt))];
-    return `<div class="tac-grp${us.length && us.every(u => cw.sel.has(u.id)) ? ' sel' : ''}"><button data-gpick="${i}"${us.length ? '' : ' disabled'}><kbd>${CMD_GROUP_KEYS[i]}</kbd><b>${tr(name)}</b> ${us.length ? cmdNames(us) : `<i>${tr('VACÍO')}</i>`}${us.length ? `<em>${orders.length === 1 ? orders[0] : tr('ÓRDENES DISTINTAS')}</em>` : ''}</button><button data-gsave="${i}"${cw.sel.size ? '' : ' disabled'}>${tr('GUARDAR')}<kbd>⇧${CMD_GROUP_KEYS[i]}</kbd></button></div>`;
+    return `<div class="tac-grp${us.length && us.every(u => cw.sel.has(u.id)) ? ' sel' : ''}"><button data-gpick="${i}"${us.length ? '' : ' disabled'}><kbd>${CMD_GROUP_KEYS[i]}</kbd><b>${tr(name)}</b> ${us.length ? cmdNames(us) : `<i>${tr('VACÍO')}</i>`}${us.length ? `<em>${orders.length === 1 ? orders[0] : tr('ÓRDENES DISTINTAS')}</em>` : ''}</button><button data-gsave="${i}"${cw.sel.size ? '' : ' disabled'}>${tr('GUARDAR')}<kbd>${isEN() ? 'Shift' : 'Mayús'} ${CMD_GROUP_KEYS[i]}</kbd></button></div>`;
   }).join('')}`;
 }
 // avisos de una unidad: blindaje bajo, sin munición, poco combustible (en su ficha de la consola)
@@ -2509,22 +2534,16 @@ const tacCleared = () =>
     .sort((a, b) => b[1].clearT - a[1].clearT)
     .slice(0, 5);
 function tacEnemyHtml() {
-  const sites = tacOrder(),
-    keys = `<p class="tac-keys">${cmdKeysHtml([
-      ['N', 'SIGUIENTE'],
-      ['Mayús N', 'ANTERIOR'],
-      ['Intro', 'ATACAR'],
-      ...(cw.obj ? [['Esc', 'SOLTAR']] : []),
-    ])}</p>`;
+  const sites = tacOrder();
   const cleared = tacCleared()
     .map(
       ([k, e]) =>
         `<div class="tac-site done" data-done="${k}"><div><span><b>✓ ${objName(e.grp)}</b></span><span>${tr('DESPEJADO HACE {t}', { t: fmtTime(Math.max(0, missionTime - e.clearT)) })}</span></div></div>`,
     )
     .join('');
-  if (!sites.length) return `${keys}<p class="tac-none">${tr('SIN BLANCOS A LA VISTA')}</p>${cleared}`;
+  if (!sites.length) return `<p class="tac-none">${tr('SIN BLANCOS A LA VISTA')}</p>${cleared}`;
   const sel = cmdSelected();
-  return `${keys}${sites
+  return `${sites
     .map(x => {
       const n = sel.filter(u => cmdCanSite(u, x.site)).length,
         on = cw.obj?.site === x.site;
@@ -2594,7 +2613,7 @@ function drawCmdMission() {
   cmdFit(cwMisObj);
   const lb = (code, txt) =>
     (cwMis.querySelector(`[data-mis="${code}"]`).innerHTML = `${txt}<kbd>⇧${code.replace('Key', '')}</kbd>`);
-  lb('Tab', `${tr('ARMA')} · ${weaponShort()}`);
+  cwMis.querySelector('[data-mis="Tab"]').innerHTML = `${tr('ARMA')} · ${weaponShort()}`; // (sin tecla: Mayús+Tab mueve la consola)
   lb('KeyC', `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN'][camMode])}`);
   lb('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`);
   cwMis.querySelector('[data-mis="KeyB"]').hidden = !GROUND && !TADS;
@@ -2702,22 +2721,6 @@ const CMD_HELP = [
         [
           'Lleva la vista a las elegidas (sin ninguna, a tu unidad).',
           'Takes the view to the picked units (none: to yours).',
-        ],
-      ],
-      [
-        ['Minimapa', 'Minimap'],
-        ['clic · arrastrar', 'click · drag'],
-        [
-          'Lleva la vista allí. El recuadro blanco es lo que ves.',
-          'Moves the view there. The white outline is what you see.',
-        ],
-      ],
-      [
-        ['Pantalla completa', 'Full screen'],
-        ['Tab · CONSOLA', 'Tab · CONSOLE'],
-        [
-          'Pliega la consola de abajo hasta dejar solo su cabecera (pestañas y botones); las órdenes siguen con sus teclas y el clic derecho.',
-          'Folds the console below down to its header (tabs and buttons); orders still work with their keys and right-click.',
         ],
       ],
     ],
@@ -2905,10 +2908,10 @@ const CMD_HELP = [
     [
       [
         ['Pestañas', 'Tabs'],
-        ['FUERZA · MISIÓN · ENEMIGO · GRUPOS · O · º', 'FORCE · MISSION · ENEMY · GROUPS · O · º'],
+        ['FUERZA · MISIÓN · ENEMIGO · GRUPOS · Tab · O', 'FORCE · MISSION · ENEMY · GROUPS · Tab · O'],
         [
-          'Todo está en la consola de abajo. Su cabecera tiene las pestañas: FUERZA (lo elegido y las órdenes), MISIÓN, ENEMIGO y GRUPOS, que ocupan el sitio de las órdenes (MISIÓN, también el de lo elegido). O alterna FUERZA y la última pestaña; º pasa a la siguiente. Las fichas de tu fuerza se ven siempre: cada una con su barra de blindaje y un ! en rojo si va baja de blindaje, sin munición o con poco combustible.',
-          'Everything is in the console below. Its header has the tabs: FORCE (selection and orders), MISSION, ENEMY and GROUPS, which take the place of the orders (MISSION, also of the selection). O toggles FORCE and the last tab; º goes to the next one. Your force cards are always visible: each with its armor bar and a red ! if it is low on armor, out of ammo or low on fuel.',
+          'Todo está en la consola (a la derecha; en Opciones, a la izquierda). Su cabecera tiene las pestañas: FUERZA (lo elegido y las órdenes), MISIÓN, ENEMIGO y GRUPOS, que ocupan el sitio de las órdenes (MISIÓN, también el de lo elegido). Tab pasa a la siguiente (Mayús + Tab, a la anterior); O alterna FUERZA y la última. Las fichas de tu fuerza se ven siempre: cada una con su barra de blindaje y un ! en rojo si va baja de blindaje, sin munición o con poco combustible.',
+          'Everything is in the console (on the right; in Options, on the left). Its header has the tabs: FORCE (selection and orders), MISSION, ENEMY and GROUPS, which take the place of the orders (MISSION, also of the selection). Tab goes to the next one (Shift + Tab, back); O toggles FORCE and the last one. Your force cards are always visible: each with its armor bar and a red ! if it is low on armor, out of ammo or low on fuel.',
         ],
       ],
       [
@@ -2936,11 +2939,11 @@ const CMD_HELP = [
         ],
       ],
       [
-        ['Capa táctica', 'Tactical layer'],
-        ['CAPA · Mayús + º', 'LAYER · Shift + º'],
+        ['Alcances', 'Ranges'],
+        ['ALCANCES · º', 'RANGES · º'],
         [
-          'Sobre el campo: el alcance de cada SAM (rojo) y antiaéreo (naranja) y, de cerca, de los tanques; las zonas de todas tus unidades; flechas a su destino y, con el blanco a tiro, línea de fuego continua.',
-          'On the field: the reach of each SAM (red) and AAA (orange) and, close up, of tanks; the zones of all your units; arrows to their destination and, with the target in range, a solid line of fire.',
+          'Enciende o apaga unos dibujos de ayuda (no cambian nada del juego). Sobre el campo: el alcance de cada SAM (rojo) y antiaéreo (naranja) y, de cerca, de los tanques; las zonas de todas tus unidades; flechas a su destino y, con el blanco a tiro, línea de fuego continua.',
+          'Turns some helper drawings on or off (they change nothing in the game). On the field: the reach of each SAM (red) and AAA (orange) and, close up, of tanks; the zones of all your units; arrows to their destination and, with the target in range, a solid line of fire.',
         ],
       ],
     ],

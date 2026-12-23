@@ -81,8 +81,8 @@ function jointHtml(m) {
 }
 // la ficha de la misión en partida, con el estado real: el panel MISIÓN de la vista de mando y la ventana
 // del mapa (tecla O, mapwin.js)
-// brief: la versión corta de la vista de mando (sin descripción, aeronave, tiempo ni leyenda de colores:
-// solo lo imprescindible)
+// brief: la versión corta de la vista de mando, solo lo imprescindible: el apoyo y los objetivos (sin
+// nombre, escenario, descripción, aeronave, tiempo ni leyenda de colores)
 function briefText(m, a, brief = false) {
   const sc = SCENARIOS[m.scenario],
     objs = objectivesOf(m, a);
@@ -116,9 +116,7 @@ function briefText(m, a, brief = false) {
     );
   const ac = AIRCRAFT_INFO[a].name; // (la que vuelas)
   const who = m.type ? `${tr(MISSION_TYPE_NAME[m.type])} · ${ac}` : ac;
-  if (brief)
-    return `<div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)}${m.type ? ` · ${tr(MISSION_TYPE_NAME[m.type])}` : ''}</div>
-  ${jointHtml(m)}${primaries}${secondaries}`;
+  if (brief) return `${jointHtml(m)}${primaries}${secondaries}`;
   return `<div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)} · ${who} · ${fmtTime(missionTime)}</div>
   <p class="bdesc">${tr(m.desc)}</p>
   ${jointHtml(m)}

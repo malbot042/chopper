@@ -290,15 +290,6 @@ const TUT = [
     check: s => touchUI() || Math.abs(cmdCam.yaw - s.yaw) > 0.5,
   },
   {
-    id: 'minimapa',
-    text: [
-      'TOCA EL MINIMAPA (ABAJO A LA IZQUIERDA): LA VISTA VA ALLÍ. EL RECUADRO BLANCO ES LO QUE VES',
-      'TAP THE MINIMAP (BOTTOM LEFT): THE VIEW GOES THERE. THE WHITE OUTLINE IS WHAT YOU SEE',
-    ],
-    hl: '#cmdWin canvas.mmap',
-    check: s => cw.miniT > s.t0,
-  },
-  {
     id: 'pausa',
     text: [
       'PULSA ESPACIO (O PAUSA) PARA PARAR EL JUEGO: EN PAUSA PUEDES MIRAR Y DAR ÓRDENES. PULSA OTRA VEZ PARA SEGUIR',

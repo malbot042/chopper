@@ -182,6 +182,12 @@ addEventListener('keydown', e => {
     if (!e.repeat) press(e.code, e.shiftKey); // en los menús, las teclas tal cual
     return;
   }
+  // en la vista de mando las teclas son fijas (no se reasignan): llegan tal cual, salvo la de la propia vista
+  // (Y o la que tenga su acción), que la cierra
+  if (cmdOpen && !mapOpen) {
+    if (!e.repeat) press(canon(e.code) === 'KeyY' ? 'KeyY' : e.code, e.shiftKey);
+    return;
+  }
   const code = e.code === 'Escape' ? 'Escape' : canon(e.code);
   if (!code) return;
   if (code !== 'Escape') keys.add(code);

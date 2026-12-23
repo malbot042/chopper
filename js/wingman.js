@@ -258,16 +258,23 @@ function groundWing(u, dt) {
   const t = u.tgt;
   let tx, tz;
   if (t) {
-    const p = t.group.position,
-      dx = u.pos.x - p.x,
-      dz = u.pos.z - p.z,
-      d = Math.hypot(dx, dz) || 1;
-    if (d > u.wp.standoff) ((tx = p.x + (dx / d) * u.wp.standoff), (tz = p.z + (dz / d) * u.wp.standoff));
-    else ((tx = u.pos.x), (tz = u.pos.z));
-  } else if (u.station) ((tx = u.station.x), (tz = u.station.z));
-  else {
+    const fp = groundFirePos(u, t, dt); // su sitio de tiro: con línea libre, cerca de una cobertura (o a cubierto)
+    ((tx = fp.x), (tz = fp.z));
+  } else if (u.station) {
+    // su hueco en la formación (modo Mando: cuña hacia el destino; command.js)
+    const w = u.wedge && u.slotN > 1 ? groundWedge(u, u.station) : u.station;
+    ((tx = w.x), (tz = w.z));
+  } else {
     const f = formationPoint();
     ((tx = f.x), (tz = f.z));
+  }
+  // sin amontonarse: se apartan de los otros blindados propios a menos de 12 m
+  for (const o of groundAllies()) {
+    if (o === u) continue;
+    const ox = tx - o.pos.x,
+      oz = tz - o.pos.z,
+      od = Math.hypot(ox, oz);
+    if (od < 12 && od > 0.01) ((tx += (ox / od) * (12 - od)), (tz += (oz / od) * (12 - od)));
   }
   const d = Math.hypot(tx - u.pos.x, tz - u.pos.z);
   if (d > 3) driveToward(u, tx, tz, Math.min(u.wp.max, d * 0.4 + 2), dt, u.wp.turn);
@@ -279,6 +286,76 @@ function groundWing(u, dt) {
     ud.turret.rotation.y += THREE.MathUtils.clamp(angleDiffSigned(aim, ud.turret.rotation.y), -dt, dt);
     for (const w of ud.wheels) w.rotation.x -= (u.speed * dt) / 0.35;
   }
+}
+// → requirements.md §8.4 Pareja (wingman)
+// los blindados propios en el campo (la pareja, el apoyo y los del modo Mando)
+const groundAllies = () =>
+  [wing, ...supports, ...(CMD ? squad : [])].filter(o => o?.ground && o.on && o.pos && o.state !== 'you');
+// ¿línea de tiro libre de (x, z) al blanco t? (las rocas y los edificios la cortan; un árbol suelto no)
+const groundLos = (x, z, t) =>
+  !sightBlocked(x, z, 2.2, t.group.position.x, t.group.position.z, t.group.position.y + 1.4, 3, 4, 3);
+// suelo donde un blindado propio puede ponerse
+const groundFree = (x, z) =>
+  !groundWater(x, z) && !obstacleAt(x, z, 3) && Math.abs(x) < HALF - 60 && Math.abs(z) < HALF - 60;
+// ¿hay una cobertura (roca o edificio de más de 2 m) a menos de 14 m?
+const nearCover = (x, z) => obstacles.some(o => !o.tree && o.h > 2 && o.h < 30 && Math.hypot(o.x - x, o.z - z) < 14);
+// su hueco en una cuña hacia (x, z): la primera en punta, las demás detrás a cada lado (16 m de lado, 14 atrás)
+function groundWedge(u, p) {
+  const dx = p.x - u.pos.x,
+    dz = p.z - u.pos.z,
+    d = Math.hypot(dx, dz) || 1,
+    fx = dx / d,
+    fz = dz / d,
+    row = Math.ceil(u.slotI / 2),
+    side = u.slotI % 2 ? 1 : -1;
+  // (cerca del destino, la cuña se mantiene orientada como llegó)
+  if (d > 40 || !u.wedgeDir) u.wedgeDir = { fx, fz };
+  const w = u.wedgeDir;
+  return { x: p.x - w.fx * row * 14 - w.fz * side * row * 16, z: p.z - w.fz * row * 14 + w.fx * side * row * 16 };
+}
+// el sitio de tiro contra t, cada segundo: si desde donde está ya lo ve a su distancia, se queda; si no,
+// busca alrededor del blanco (a su distancia de ataque o un 25 % más cerca) un punto con línea libre,
+// lo más cerca de su ángulo (las del modo Mando, cada una con el suyo: en abanico, no en fila) y, a
+// igualdad, junto a una cobertura. Mientras recarga el cañón principal (o el TOW) o con el blindaje bajo,
+// si el blanco la ve, se pone a cubierto detrás de la roca más cercana (a menos de 30 m) y vuelve a salir
+function groundFirePos(u, t, dt) {
+  if ((u.fpT = (u.fpT ?? 0) - dt) > 0 && u.fp && u.fpTgt === t) return u.fp;
+  u.fpT = 1;
+  u.fpTgt = t;
+  const p = t.group.position,
+    dx = u.pos.x - p.x,
+    dz = u.pos.z - p.z,
+    d = Math.hypot(dx, dz) || 1,
+    R = u.wp.standoff,
+    seen = groundLos(u.pos.x, u.pos.z, t);
+  u.los = seen;
+  // a cubierto: recargando o tocado, y el blanco la tiene a tiro
+  if ((seen || u.hiding) && d < R * 1.4 && (u.mslCd > 2.5 || (u.armor ?? 100) < 55)) {
+    const c = coverPoint(u.pos.x, u.pos.z, 30, 2, p, 5);
+    if (c && groundFree(c.x, c.z)) {
+      u.hiding = true;
+      return (u.fp = c);
+    }
+  }
+  u.hiding = false;
+  if (seen && d < R * 1.15 && !u.slotN) return (u.fp = { x: u.pos.x, z: u.pos.z });
+  const spread = u.slotN > 1 ? (u.slotI - (u.slotN - 1) / 2) * 0.35 : 0,
+    a0 = Math.atan2(dx, dz) + spread;
+  let best = null,
+    bs = Infinity;
+  for (const da of [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.4, -1.4])
+    for (const k of [1, 0.75]) {
+      const a = a0 + da,
+        x = p.x + Math.sin(a) * R * k,
+        z = p.z + Math.cos(a) * R * k;
+      if (!groundFree(x, z) || !groundLos(x, z, t)) continue;
+      const sc = Math.abs(da) + (k < 1 ? 0.15 : 0) - (nearCover(x, z) ? 0.35 : 0);
+      if (sc < bs) ((bs = sc), (best = { x, z }));
+    }
+  // (ya en posición y viéndolo, no se mueve por un sitio apenas mejor)
+  if (seen && d < R * 1.15 && (!best || Math.hypot(best.x - u.pos.x, best.z - u.pos.z) < 40))
+    return (u.fp = { x: u.pos.x, z: u.pos.z });
+  return (u.fp = best ?? { x: p.x + Math.sin(a0) * R, z: p.z + Math.cos(a0) * R });
 }
 
 function heliWing(u, dt) {
@@ -430,6 +507,7 @@ function wingWeapons(u, dt) {
       Math.abs(angleDiffSigned(bearing, u.yaw + (u.ground ? u.inner.userData.turret.rotation.y : 0))) <
       (u.plane ? 0.25 : u.ground ? 0.1 : 0.35);
   if (!ahead) return;
+  if (u.ground && u.los === false) return; // (una roca o un edificio en medio: no gasta munición; groundFirePos)
   const G = u.wp.gun;
   if (d < u.wp.range * (t.air ? 0.35 : 0.75) && u.gunCd <= 0) {
     if (u.burst <= 0) u.burst = G.burst;
