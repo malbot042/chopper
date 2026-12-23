@@ -475,16 +475,22 @@ function groundCell(x, z, r = 1.7, self = null) {
 // rumbo de la torreta respecto al casco (−π…π; positivo, a la izquierda)
 const turretRel = () => THREE.MathUtils.euclideanModulo(S.tyaw - S.yaw + Math.PI, Math.PI * 2) - Math.PI;
 function stepGround(dt) {
+  // WASD conducen; las flechas apuntan (← → la torreta, ↑ ↓ la mira), como Q/E y R/F
   // (transformándose en mech, quieto: mech.js)
-  let thr = mechBusy() ? 0 : axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
-  const turn = mechBusy()
-    ? 0
-    : axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
+  let thr = mechBusy() ? 0 : axis((held('KeyW') ? 1 : 0) - (held('KeyS') ? 1 : 0), analog.thr);
+  const turn = mechBusy() ? 0 : axis((held('KeyA') ? 1 : 0) - (held('KeyD') ? 1 : 0), analog.turn);
   // puntería (§6.4): arranque fino de las teclas, curva del mando, Mayús y la mira ampliada
   const aimK = (held('ShiftLeft', 'ShiftRight') ? AIM_FINE : 1) * (gunner.on ? 2 / GUNNER_MAGS[gunner.mag] : 1),
-    trav = aimAxis('trav', (held('KeyQ') ? 1 : 0) - (held('KeyE') ? 1 : 0), -analog.side, dt) * aimK,
+    trav =
+      aimAxis('trav', (held('KeyQ', 'ArrowLeft') ? 1 : 0) - (held('KeyE', 'ArrowRight') ? 1 : 0), -analog.side, dt) *
+      aimK,
     elev =
-      aimAxis('elev', (held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.lift, dt) * aimK;
+      aimAxis(
+        'elev',
+        (held('KeyR', 'ArrowUp', 'PageDown') ? 1 : 0) - (held('KeyF', 'ArrowDown', 'PageUp') ? 1 : 0),
+        analog.lift,
+        dt,
+      ) * aimK;
   // control manual: el avance se conserva al soltar (como un control de crucero). En los blindados Mayús
   // es la puntería fina: el control manual, con Bloq Mayús o la opción
   const man = !isTouch() && (settings.attHold || capsOn);
@@ -492,7 +498,7 @@ function stepGround(dt) {
   else if (!man && manualOn) HH.thr = 0;
   manualOn = man;
   if (man) {
-    const k = (held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0);
+    const k = (held('KeyW') ? 1 : 0) - (held('KeyS') ? 1 : 0);
     HH.thr = holdAxis(HH.thr, k, 0.8 * dt, 1);
     thr = THREE.MathUtils.clamp(HH.thr + analog.thr, -1, 1);
   }

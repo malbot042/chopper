@@ -454,11 +454,12 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `js/armor.js` (`groundSlow`)
 
+- **Teclas:** **WASD** conducen (solo ellas: las flechas no mueven el vehículo) y las **flechas** apuntan: ← → giran la torreta y ↑ ↓ suben o bajan la mira, igual que Q/E y R/F.
 - **Marcha:** W avanza y S frena y da marcha atrás. La velocidad va hacia la pedida con la aceleración del vehículo; sin gas frena a 4 m/s² y al cambiar de sentido a 14 m/s². Con el motor dañado o sin combustible pierde potencia como las aeronaves (`engine()`); sin combustible no se mueve.
 - **Giro:** A/D giran el casco sobre las cadenas, también parado; a toda velocidad, un 30 % más despacio. El giro entra con algo de inercia.
 - **Control manual (§5.3):** el avance se conserva al soltar W/S, como un control de crucero (0,8 por segundo con la tecla pulsada); L lo quita. En los blindados solo con Bloq Mayús o la opción: Mayús mantenida es la puntería fina (§6.4).
-- **Torreta:** Q/E la giran, hasta su velocidad (§4.7), y mantiene su rumbo aunque gire el casco. **L** la devuelve al frente (a 1,5 veces su velocidad) y pone la línea de mira horizontal, con «TORRETA AL FRENTE». Con el mando, el stick derecho la gira; en táctil sigue sola al blanco de la cámara (§13.1) si está a menos de 1,4 rad del frente, y si no vuelve al frente.
-- **Mira y cañón:** R/F suben o bajan la línea de mira (en el mando, el stick derecho arriba/abajo; en táctil, la barra) y la computadora de tiro eleva el cañón sobre ella según la distancia medida con el láser. Los detalles, el ajuste fino y la vista del tirador, en §6.4.
+- **Torreta:** Q/E o ← → la giran, hasta su velocidad (§4.7), y mantiene su rumbo aunque gire el casco. **L** la devuelve al frente (a 1,5 veces su velocidad) y pone la línea de mira horizontal, con «TORRETA AL FRENTE». Con el mando, el stick derecho la gira; en táctil sigue sola al blanco de la cámara (§13.1) si está a menos de 1,4 rad del frente, y si no vuelve al frente.
+- **Mira y cañón:** R/F o ↑ ↓ suben o bajan la línea de mira (en el mando, el stick derecho arriba/abajo; en táctil, la barra) y la computadora de tiro eleva el cañón sobre ella según la distancia medida con el láser. Los detalles, el ajuste fino y la vista del tirador, en §6.4.
 - **Dirección de tiro:** la de la torreta. La usan las armas, el fijado, la cámara del blanco y la persecución.
 - **Choques** (se mira el punto 2,6 m por delante, o por detrás en marcha atrás):
   - Lo paran edificios, muros, cajas, rocas (§3.2) y cualquier obstáculo de más de 0,9 m que no sea vegetación, los vehículos enemigos (tanques, camiones, antiaéreos, SAM y radar), el mar y el río (salvo por el puente). Los lagos helados de la tundra se cruzan. Chocar a más de 4 m/s sacude la cámara con un golpe.
@@ -622,7 +623,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Con retorno: pitido agudo y «LÁSER · 1240 m»; la distancia se queda hasta volver a medir (no sigue al blanco).
   - Sin retorno: pitido grave, «LÁSER · SIN RETORNO» y vuelve la mira de combate.
 - **Ajuste fino:**
-  - Q/E (torreta) y R/F (mira): un toque corto mueve muy poco (6 % de la velocidad durante los primeros 0,3 s) y, mantenida, la tecla acelera hasta la velocidad máxima en ~1 s.
+  - Q/E o ← → (torreta) y R/F o ↑ ↓ (mira): un toque corto mueve muy poco (6 % de la velocidad durante los primeros 0,3 s) y, mantenida, la tecla acelera hasta la velocidad máxima en ~1 s.
   - La mira sube o baja a 0,25 rad/s como máximo.
   - **Mayús** mantenida: todo a un 20 % (en la vista del tirador, «FINA»). En los blindados el control manual del avance (§5.6) queda solo con Bloq Mayús o la opción.
   - Mando: curva cuadrática (fino al empezar a inclinar el stick).
@@ -1605,7 +1606,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 - **Teclas fijas (no se reasignan):**
   - Esc: pausa y menú.
-  - Flechas y AvPág/RePág: alternativas de vuelo.
+  - Flechas y AvPág/RePág: alternativas de vuelo; en los blindados, las flechas apuntan (← → torreta, ↑ ↓ mira) y no conducen (§5.6).
   - \+ − y rueda del ratón: zoom de la cámara.
   - Teclado numérico: mirar alrededor.
   - Mayús o Bloq Mayús: control manual (en los blindados, Mayús: puntería fina; §6.4).
