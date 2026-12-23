@@ -87,7 +87,18 @@ const CMD_TASKS = {
   m1a1: ['inf', 'blind'],
   m2: ['inf', 'blind'],
 };
-const cmdTypeTasks = u => ({ k: 'tareas', cats: [...CMD_TASKS[u.type]] });
+// la zona de una orden (DEFENDER LA ZONA, IR o unas tareas con zona): las tareas la conservan
+const cmdAreaOf = u => {
+  const o = u.order;
+  return o.k === 'zona' || o.k === 'ir' || (o.k === 'tareas' && o.x != null)
+    ? { x: o.x, z: o.z, ...(o.r ? { r: o.r } : {}) }
+    : {};
+};
+// el radio de acción en una zona (el círculo que se dibuja y lo que dice su orden): el que se marcó al
+// darla (arrastrando con ZONA) o, si no, el de su tipo
+const CMD_ZONE_R = [40, 2500];
+const cmdZoneR = u => Math.round(u.order.r ?? CMD_R[u.type]);
+const cmdTypeTasks = u => ({ k: 'tareas', cats: [...CMD_TASKS[u.type]], ...cmdAreaOf(u) });
 function cmdOrder(u, o) {
   u.order = { ...o };
   u.tgt = null;
@@ -154,6 +165,22 @@ function cmdSlot(u, c, sx, sz) {
   return u.stationV;
 }
 const cmdStation = (u, x, z) => ((u.stationV.x = x), (u.stationV.z = z), u.stationV);
+// su sitio en una zona que comparte con otras (same: las que van al mismo sitio): repartidas en corro
+// alrededor del centro (las de tierra y las que vuelan, cada grupo en su corro), no amontonadas en él
+function cmdRingSlot(u, cx, cz, R, same) {
+  const mates = squad.filter(x => (x === u || x.state === 'out') && x.ground === u.ground && same(x)),
+    n = mates.length,
+    i = Math.max(0, mates.indexOf(u));
+  if (n < 2) return cmdStation(u, cx, cz);
+  const r = THREE.MathUtils.clamp((u.ground ? 22 : 70) * n, u.ground ? 40 : 150, R * 0.4),
+    a = (i / n) * Math.PI * 2 + (u.ground ? 0 : Math.PI / n);
+  return cmdStation(u, cx + Math.sin(a) * r, cz - Math.cos(a) * r);
+}
+const cmdSameZone = o => x =>
+  (x.order.k === 'zona' || x.order.k === 'tareas') &&
+  x.order.x != null &&
+  Math.abs(x.order.x - o.x) < 1 &&
+  Math.abs(x.order.z - o.z) < 1;
 // el frente por defecto: las tropas propias o, si no, al norte de la base
 const cmdFront = () => troopsCenter() ?? { x: BASE.x, z: ENEMY_MAX_Z + 70 };
 
@@ -164,17 +191,27 @@ function cmdThink(u) {
     self = () => cmdPick(u, u.pos.x, u.pos.z, u.wp.range * 0.6); // defenderse
   let c;
   if (o.k === 'tareas') {
-    // sus tareas: el blanco de esos tipos más cercano a ella, por todo el frente; sin ninguno, se defiende
-    // y espera en el frente
+    // sus tareas: el blanco de esos tipos más cercano a ella, por todo el frente o, si tiene zona, dentro de
+    // ella (su radio de acción); sin ninguno, se defiende y espera en su sitio de la zona o del frente
     const kinds = CMD_CATS.filter(x => o.cats.includes(x.id)).flatMap(x => x.kinds),
-      list = targets.filter(t => kinds.includes(catKind(t)) && cmdCan(u, t));
-    u.tgt = (list.length ? cmdPick(u, u.pos.x, u.pos.z, 1e5, list) : null) ?? self();
+      area = o.x != null,
+      Rz = cmdZoneR(u),
+      list = targets.filter(
+        t =>
+          kinds.includes(catKind(t)) &&
+          cmdCan(u, t) &&
+          (!area || Math.hypot(t.group.position.x - o.x, t.group.position.z - o.z) < Rz),
+      );
+    u.tgt = (list.length ? cmdPick(u, area ? o.x : u.pos.x, area ? o.z : u.pos.z, 1e5, list) : null) ?? self();
     if (!list.length && !o.empty && msgT <= 0) {
       o.empty = true;
       flashMsg(`${u.name}: SIN BLANCOS DE MIS TAREAS`, CMD_COL, 2);
     } else if (list.length) o.empty = false;
-    const f = cmdFront();
-    u.station = cmdStation(u, f.x, f.z);
+    if (area) u.station = cmdRingSlot(u, o.x, o.z, Rz, cmdSameZone(o));
+    else {
+      const f = cmdFront();
+      u.station = cmdRingSlot(u, f.x, f.z, 600, x => x.order.k === 'tareas' && x.order.x == null);
+    }
   } else if (o.k === 'atacar') {
     const list = siteUnits(o.site);
     if (!list.some(t => cmdCan(u, t))) {
@@ -202,8 +239,8 @@ function cmdThink(u) {
     );
     u.station = cmdStation(u, o.x, o.z);
   } else if (o.k === 'zona') {
-    u.tgt = cmdPick(u, o.x, o.z, R) ?? self();
-    u.station = cmdStation(u, o.x, o.z);
+    u.tgt = cmdPick(u, o.x, o.z, cmdZoneR(u)) ?? self();
+    u.station = cmdRingSlot(u, o.x, o.z, cmdZoneR(u), cmdSameZone(o));
   } else if (o.k === 'ir') {
     u.tgt = self();
     u.station = cmdStation(u, o.x, o.z);
@@ -625,7 +662,7 @@ function cmdOrderTxt(u) {
       return o.cats.length
         ? CMD_CATS.filter(c => o.cats.includes(c.id))
             .map(c => tr(c.name))
-            .join(' · ')
+            .join(' · ') + (o.x != null ? ` · ${tr('EN SU ZONA')} ${cmdZoneR(u)} m` : ` · ${tr('TODO EL FRENTE')}`)
         : tr('LIBRE');
     case 'escolta':
       return `${tr('ESCOLTA A')} ${cmdRefsTxt(o.refs)}`;
@@ -634,7 +671,7 @@ function cmdOrderTxt(u) {
     case 'atacar':
       return `${tr('ATACA')}: ${tr(GROUP_INFO[o.grp] ?? 'OBJETIVO').toUpperCase()}`;
     case 'zona':
-      return tr(u.wp.air ? 'PATRULLA AÉREA' : 'DEFIENDE LA ZONA');
+      return `${tr(u.wp.air ? 'PATRULLA AÉREA' : 'DEFIENDE LA ZONA')} · ${cmdZoneR(u)} m`;
     case 'ir':
       return tr(o.wait ? 'ESPERA ÓRDENES' : 'MANTIENE POSICIÓN');
     case 'base':
@@ -685,7 +722,10 @@ function updateCmdMarks() {
 // para el enemigo no estás; ver enemies.js). Y, Esc o VOLVER A MI UNIDAD te devuelven a ella; TOMAR EL
 // MANDO, Intro o un doble clic en su marca, a la elegida (de otro tipo, con el relevo de T).
 // Cámara: WASD o flechas y arrastrar con el botón derecho (en táctil, con un dedo) la desplazan; la rueda
-// (o pellizcar) acerca y aleja; Q y E la giran; F la centra en las elegidas.
+// (o pellizcar) acerca y aleja (al alejarse, más cenital); Q y E la giran; R y V la inclinan; F la centra
+// en las elegidas. Tab o CONSOLA pliegan la consola: la vista, a pantalla completa.
+// Las órdenes, en una rejilla de 4 × 3 por grupos (combate, movimiento, mando), cada una con su tecla
+// (CMD_KEYS).
 // Elegir: clic en su ficha o su marca (Mayús: añadir o quitar; en táctil, cada toque añade o quita),
 // arrastrar un recuadro con el botón izquierdo, el nombre del tipo o 1–5 (todas las de ese tipo).
 // Ordenar: con el botón derecho (en táctil, tocando) según lo que hay debajo: un enemigo, ATACAR; una
@@ -704,9 +744,20 @@ const cw = { sel: new Set(), tool: null, obj: null, msg: '', hits: [], foes: [],
 // al acabar con un objetivo (ATACAR): esperar órdenes allí o volver a la base (AL TERMINAR); el panel MISIÓN
 Object.assign(cw, { after: 'wait', mis: false });
 // la cámara de mando: el punto del suelo al que mira, la distancia, el rumbo (0: mirando al norte)
-const CMD_DIST = [45, 1700],
-  CMD_PITCH = 0.95; // inclinación (rad sobre la horizontal)
-const cmdCam = { x: 0, z: 0, dist: 420, yaw: 0, tx: 0, tz: 0, tdist: 420 };
+// inclinación (rad sobre la horizontal): de cerca, 0,95; al alejarse se va poniendo cenital (hasta 1,3) para
+// abarcar más suelo y menos horizonte; R y V la suben o bajan (tilt) dentro de CMD_PITCH_LIM
+const CMD_DIST = [45, 2800],
+  CMD_PITCH = [0.95, 1.3],
+  CMD_PITCH_LIM = [0.6, 1.5],
+  CMD_FOV = 60; // campo de visión de la vista de mando (con ratón; en táctil, el de siempre, ya más abierto)
+const cmdCam = { x: 0, z: 0, dist: 420, yaw: 0, tx: 0, tz: 0, tdist: 420, tilt: 0 };
+// la inclinación de ahora: la de la distancia más la de R/V
+const cmdPitch = (c = cmdCam) =>
+  THREE.MathUtils.clamp(
+    THREE.MathUtils.lerp(CMD_PITCH[0], CMD_PITCH[1], THREE.MathUtils.smoothstep(c.dist, 300, 2500)) + c.tilt,
+    CMD_PITCH_LIM[0],
+    CMD_PITCH_LIM[1],
+  );
 const cwKeys = new Set(); // teclas mantenidas (desplazar y girar la cámara)
 // la vista 3D del campo (cámara, capa de marcas, minimapa y gestos) la comparten la vista de mando y la
 // ventana del mapa (mapwin.js): en esta, solo para mirar y marcar el objetivo preferente
@@ -714,7 +765,7 @@ const cwKeys = new Set(); // teclas mantenidas (desplazar y girar la cámara)
 const view3d = () => cmdOpen || mapOpen;
 // la cámara empieza en p, a la distancia de siempre; la niebla se aparta (cmdFogBack la devuelve)
 function cmdCamStart(p) {
-  Object.assign(cmdCam, { x: p.x, z: p.z, tx: p.x, tz: p.z, yaw: 0 });
+  Object.assign(cmdCam, { x: p.x, z: p.z, tx: p.x, tz: p.z, yaw: 0, tilt: 0 });
   cmdCam.dist = cmdCam.tdist = 420;
   cw.fog = scene.fog ? { f: scene.fog, near: scene.fog.near, far: scene.fog.far } : null;
   cwKeys.clear();
@@ -852,29 +903,129 @@ function cmdPause(on = !paused) {
   beep(on ? 500 : 800, 0.05, 'triangle', 0.04);
   drawCmdWin(true);
 }
+// las teclas de los botones de órdenes (las letras que quedan libres de la cámara: WASD, Q/E, R/V, F)
+const CMD_KEYS = {
+  KeyT: 'atacar',
+  KeyC: 'escolta',
+  KeyU: 'cubrir',
+  KeyL: 'libre',
+  KeyI: 'ir',
+  KeyZ: 'zona',
+  KeyM: 'mantener',
+  KeyB: 'base',
+  KeyP: 'tipo',
+};
 // teclas con la vista de mando abierta
+// Todo el cuadro de mando va también con el teclado (cada botón lleva su tecla): la vista (WASD, Q/E, R/V,
+// RePág/AvPág, F), elegir (1–5: el tipo; otra vez, una a una), las órdenes (CMD_KEYS; las que esperan un
+// toque, Intro en la cruz del centro), el objetivo (N / Mayús+N: el complejo enemigo siguiente o anterior;
+// 1–5: + de ese tipo, Mayús: −; J: AL TERMINAR; K: PREFERENTE; Intro: ENVIAR), los objetivos de las tareas
+// (G y luego 1–7, 0: TODOS), el radio de la zona (, y .), la barra (O, H, Tab, Espacio, X, Y) y, con
+// MISIÓN abierta, sus ajustes con Mayús (Tab, C, Z, B, V, N, H)
+const CMD_MIS_KEYS = ['Tab', 'KeyC', 'KeyZ', 'KeyB', 'KeyV', 'KeyN', 'KeyH'];
 function cmdKey(code, shift = false) {
+  const enter = code === 'Enter' || code === 'NumpadEnter',
+    digit = /^(Digit|Numpad)([0-9])$/.exec(code)?.[2];
+  if (!cwHelp.hidden) {
+    if (code === 'Escape' || code === 'KeyH') cmdHelpClose();
+    else if (enter) cwHelp.querySelector('[data-help="tut"]:not([hidden])')?.click();
+    else if (code === 'ArrowLeft' || code === 'ArrowRight') cmdHelpTab(cw.helpTab + (code === 'ArrowLeft' ? -1 : 1));
+    else if (digit >= '1' && +digit <= CMD_HELP.length) cmdHelpTab(+digit - 1);
+    return;
+  }
+  // los objetivos de las tareas (G): 1–7, cada tipo; 0, TODOS; G, Intro o Esc terminan
+  if (cw.kbTask) {
+    if (digit != null) {
+      if (digit === '0') cmdZoneAll();
+      else if (cw.taskIds?.[+digit - 1]) cmdTask(cw.taskIds[+digit - 1]);
+      return;
+    }
+    if (code === 'KeyG' || code === 'Escape' || enter) {
+      cw.kbTask = false;
+      return drawCmdWin(true);
+    }
+  }
   if (code === 'Escape' && (cw.obj || cw.tool)) {
     // primero se olvida el objetivo elegido o la orden a medias
     cw.obj = cw.tool = null;
     cw.msg = '';
     return drawCmdWin(true);
   }
-  if (!cwHelp.hidden) {
-    if (code === 'Escape' || code === 'KeyH') cmdHelpClose();
-    return;
-  }
+  if (shift && cw.mis && CMD_MIS_KEYS.includes(code)) return cmdMisAct(code);
   if (code === 'KeyH') return cmdHelpOpen();
-  if (code === 'Escape' || code === 'KeyY' || code === 'KeyO') return closeCmd();
+  if (code === 'KeyO') return cmdButton('mis');
+  if (code === 'KeyX') return cmdButton('menu');
+  if (code === 'Escape' || code === 'KeyY') return closeCmd();
   if (code === 'Space') return cmdPause();
-  if ((code === 'Enter' || code === 'NumpadEnter') && cmdObjOk()) return cmdObjSend();
-  if ((code === 'Enter' || code === 'NumpadEnter') && cw.sel.size === 1) return closeCmd([...cw.sel][0]);
+  if (enter && cw.tool) return cmdKbApply();
+  if (enter && cmdObjOk()) return cmdObjSend();
+  if (enter && cw.sel.size === 1) return cmdButton('take');
   if (code === 'KeyF') return cmdCenter3d();
-  const n = /^(Digit|Numpad)([1-5])$/.exec(code);
-  if (n) cmdPickType(SWAP_ORDER[+n[2] - 1], shift);
+  if (code === 'Tab') return cmdButton('bar');
+  if (code === 'KeyN') return cmdNextSite(shift ? -1 : 1);
+  if (code === 'Comma' || code === 'Period') return cmdZoneResize(code === 'Period' ? 1 : -1);
+  if (cmdObjOk() && (code === 'KeyJ' || code === 'KeyK'))
+    return cwSel
+      .querySelector(code === 'KeyJ' ? '[data-after]' : '[data-pref]')
+      ?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  if (code === 'KeyG') {
+    if (!cw.sel.size) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
+    cw.kbTask = true;
+    return drawCmdWin(true);
+  }
+  if (CMD_KEYS[code]) return cmdButton(CMD_KEYS[code]);
+  const type = digit >= '1' && digit <= '5' && SWAP_ORDER[+digit - 1];
+  if (!type) return;
+  if (cmdObjOk()) return cmdObjAdd(type, shift ? -1 : 1); // con un objetivo elegido: + (Mayús: −)
+  cmdPickType(type, shift, true);
+}
+// Intro con una orden que espera un toque: en la cruz del centro de la vista (ATACAR y ESCOLTAR o CUBRIR:
+// el enemigo o la unidad propia más cerca de ella, a menos de 70 px)
+const cwCenterPt = () => ({
+  x: innerWidth / 2,
+  y: (innerHeight - (cmdWin.classList.contains('bar-off') ? 0 : Math.min(cwBarH(), innerHeight * 0.6))) / 2,
+});
+function cmdKbApply() {
+  const c = cwCenterPt(),
+    near =
+      cw.tool === 'atacar'
+        ? cmdNear(cw.foes, c.x, c.y, 70)
+        : cw.tool === 'escolta' || cw.tool === 'cubrir'
+          ? cmdNear(cw.hits, c.x, c.y, 70)
+          : null;
+  cmdTap(near?.x ?? c.x, near?.y ?? c.y, 'ord');
+}
+// N: el complejo enemigo siguiente (Mayús: el anterior), del más cercano a la vista al más lejano; lo
+// elige como objetivo y lleva la vista allí
+function cmdNextSite(d) {
+  const sites = [
+    ...new Set(
+      targets
+        .filter(t => t.alive && t.site != null && !t.host && t.kind !== 'rehén' && t.group.visible)
+        .map(t => t.site),
+    ),
+  ]
+    .map(site => ({ site, c: siteCenterOf(site) }))
+    .filter(x => x.c);
+  if (!sites.length) return cmdSay(tr('SIN BLANCOS A LA VISTA'));
+  if (!cw.siteOrder || !cw.obj) {
+    // el orden se fija al empezar a recorrerlos: del más cercano al centro de la vista al más lejano
+    cw.siteOrder = sites
+      .sort((a, b) => Math.hypot(a.c.x - cmdCam.x, a.c.z - cmdCam.z) - Math.hypot(b.c.x - cmdCam.x, b.c.z - cmdCam.z))
+      .map(x => x.site);
+  }
+  const live = cw.siteOrder.filter(s => sites.some(x => x.site === s)),
+    i = cw.obj ? live.indexOf(cw.obj.site) : -1,
+    site = live[(((i < 0 && d < 0 ? 0 : i + d) % live.length) + live.length) % live.length] ?? sites[0].site,
+    t = siteUnits(site)[0],
+    c = siteCenterOf(site);
+  cmdObjSet(t);
+  cmdCam.tx = c.x;
+  cmdCam.tz = c.z;
 }
 // elegir: solo esta (o añadirla o quitarla: add)
 function cmdSelect(id, add = false) {
+  cw.kbTask = false;
   if (!add) cw.sel = new Set([id]);
   else if (cw.sel.has(id)) cw.sel.delete(id);
   else cw.sel.add(id);
@@ -883,10 +1034,15 @@ function cmdSelect(id, add = false) {
   drawCmdWin(true);
 }
 // todas las de un tipo (las destruidas no)
-function cmdPickType(type, add = false) {
+function cmdPickType(type, add = false, cycle = false) {
   if (!type) return;
-  const ids = squad.filter(u => u.type === type && u.state !== 'down').map(u => u.id);
-  if (!add) cw.sel = new Set(ids);
+  const ids = squad.filter(u => u.type === type && u.state !== 'down').map(u => u.id),
+    cur = [...cw.sel];
+  // con el teclado, otra vez el mismo número: una a una (todas → la primera → la siguiente … → todas)
+  if (cycle && !add && ids.length > 1 && cur.length && cur.every(id => ids.includes(id))) {
+    const i = cur.length === 1 ? ids.indexOf(cur[0]) + 1 : 0;
+    cw.sel = new Set(i < ids.length ? [ids[i]] : ids);
+  } else if (!add) cw.sel = new Set(ids);
   else ids.forEach(id => cw.sel.add(id));
   cw.msg = '';
   beep(1100, 0.03, 'square', 0.025);
@@ -934,9 +1090,13 @@ function cmdTask(cat) {
     off = sel.every(has);
   let k = 0;
   for (const u of sel) {
-    const cats = u.order.k === 'tareas' ? u.order.cats.filter(c => c !== cat) : [];
+    const cats = u.order.k === 'tareas' ? u.order.cats.filter(c => c !== cat) : [],
+      area = cmdAreaOf(u); // (con zona, la tarea se hace en ella; sin tareas, vuelve a defenderla)
     if (!off) cats.push(cat);
-    cmdOrder(u, cats.length ? { k: 'tareas', cats } : { k: 'libre' });
+    cmdOrder(
+      u,
+      cats.length ? { k: 'tareas', cats, ...area } : area.x != null ? { k: 'zona', ...area } : { k: 'libre' },
+    );
     if (u.state === 'base') u.wait = Math.min(u.wait, k++ * 1.2);
   }
   const name = tr(CMD_CATS.find(c => c.id === cat).name);
@@ -1069,8 +1229,20 @@ function cmdTap(x, y, how, shift = false) {
   const w = cwPick(x, y);
   if (!w) return;
   // el terreno: IR AHÍ Y MANTENER (con la herramienta ZONA, DEFENDER LA ZONA)
-  if (cw.tool === 'zona') return cmdGive(() => ({ k: 'zona', x: w.x, z: w.z }), tr('DEFENDER LA ZONA'));
+  if (cw.tool === 'zona') return cmdZone(w.x, w.z);
   cmdGoTo(w.x, w.z);
+}
+// DEFENDER LA ZONA en (x, z), de radio r (sin él, el de cada tipo); las que tienen tareas las conservan:
+// las harán en esa zona
+function cmdZone(x, z, r) {
+  const a = { x, z, ...(r ? { r } : {}) };
+  cmdGive(
+    u =>
+      u.order.k === 'tareas' && u.order.cats.length
+        ? { k: 'tareas', cats: [...u.order.cats], ...a }
+        : { k: 'zona', ...a },
+    r ? `${tr('DEFENDER LA ZONA')} · ${Math.round(r)} m` : tr('DEFENDER LA ZONA'),
+  );
 }
 // dónde está cada una (la tuya, las que están en el campo y las que vuelven)
 function cmdWhere(u) {
@@ -1157,7 +1329,7 @@ function drawCmdCards() {
         return `<button class="cw-chip st-${st}${cw.sel.has(u.id) ? ' sel' : ''}${u.id === cmdMine ? ' mine' : ''}" data-id="${u.id}" title="${u.name} · ${cmdStateTxt(u)}"><b>${u.n}</b><i style="--v:${ar}%" class="${ar < 40 ? 'low' : ''}"></i></button>`;
       })
       .join('');
-    return `<div class="cw-row"><button class="cw-tn" data-type="${type}">${i + 1} ${AC_SHORT[type]}</button>${chips}</div>`;
+    return `<div class="cw-row"><button class="cw-tn" data-type="${type}"><kbd>${i + 1}</kbd> ${AC_SHORT[type]}</button>${chips}</div>`;
   }).join('');
   // lo elegido
   const sel = cmdSelected(),
@@ -1173,14 +1345,14 @@ function drawCmdCards() {
         const of = cmdCandidates(type, obj.site);
         if (!of.length) return '';
         const n = of.filter(u => cw.sel.has(u.id)).length;
-        return `<span class="cw-n"><em>${AC_SHORT[type]}</em><button data-n="${type}:-1">−</button><b>${n}</b>/${of.length}<button data-n="${type}:1">+</button></span>`;
+        return `<span class="cw-n"><em>${AC_SHORT[type]}<kbd>${SWAP_ORDER.indexOf(type) + 1}</kbd></em><button data-n="${type}:-1">−</button><b>${n}</b>/${of.length}<button data-n="${type}:1">+</button></span>`;
       }).join(''),
       send = sel.filter(u => cmdCanSite(u, obj.site)).length;
     html = `<div><b class="foe">◆ ${objName(obj.grp)}</b> · ${Object.entries(kinds)
       .map(([k, n]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${n > 1 ? ` ×${n}` : ''}`)
       .join(', ')}</div>${going.length ? `<div class="cw-num">${tr('YA VAN')}: ${cmdNames(going)}</div>` : ''}
       <div class="cw-send">${rows || tr('NINGUNA PUEDE ATACARLO')}</div>
-      <div class="cw-tasks"><button data-send class="go"${send ? '' : ' disabled'}>${tr('ENVIAR')} ${send || ''}</button><button data-after>${tr('AL TERMINAR')} · ${tr(cw.after === 'base' ? 'BASE' : 'ESPERAR')}</button><button data-pref class="${prefSite === obj.site ? 'on' : ''}">${tr('PREFERENTE')}</button><button data-obj>${tr('CANCELAR')}</button></div>`;
+      <div class="cw-tasks"><button data-send class="go"${send ? '' : ' disabled'}>${tr('ENVIAR')} ${send || ''}<kbd>↵</kbd></button><button data-after>${tr('AL TERMINAR')} · ${tr(cw.after === 'base' ? 'BASE' : 'ESPERAR')}<kbd>J</kbd></button><button data-pref class="${prefSite === obj.site ? 'on' : ''}">${tr('PREFERENTE')}<kbd>K</kbd></button><button data-obj>${tr('CANCELAR')}<kbd>Esc</kbd></button></div>`;
   } else if (sel.length) {
     const u = sel[0],
       you = u.state === 'you';
@@ -1193,12 +1365,22 @@ function drawCmdCards() {
       const orders = [...new Set(sel.map(cmdOrderTxt))];
       html = `<div><b>${sel.length} ${tr('UNIDADES')}</b> · ${cmdNames(sel)}</div><div class="cw-ord">${orders.length === 1 ? orders[0] : tr('ÓRDENES DISTINTAS')}</div>`;
     }
-    const cats = CMD_CATS.filter(c => sel.some(u => cmdCatsOf(u).some(x => x.id === c.id)));
-    html += `<div class="cw-tasks">${cats
-      .map(c => {
+    const cats = CMD_CATS.filter(c => sel.some(u => cmdCatsOf(u).some(x => x.id === c.id))),
+      zoned = sel.filter(u => cmdAreaOf(u).x != null && u.order.k !== 'ir'),
+      all = !sel.some(u => u.order.k === 'tareas' && u.order.cats.length);
+    // su zona (si la tienen): el radio, con − y +; y los objetivos: TODOS o los tipos marcados (combinables)
+    if (zoned.length) {
+      const rs = [...new Set(zoned.map(cmdZoneR))];
+      html += `<div class="cw-zone"><em>${tr('ZONA')}</em><button data-zr="-1">−<kbd>,</kbd></button><b>${rs.length === 1 ? `${rs[0]} m` : tr('VARIOS')}</b><button data-zr="1">+<kbd>.</kbd></button></div>`;
+    }
+    // (con G, cada objetivo lleva su número: 1–7, y TODOS el 0)
+    cw.taskIds = cats.map(c => c.id);
+    const kt = cw.kbTask;
+    html += `<div class="cw-tasks${kt ? ' kb' : ''}"><em>${tr('OBJETIVOS')}<kbd>G</kbd></em>${zoned.length ? `<button data-zall class="${all ? 'on' : ''}">${tr('TODOS')}${kt ? '<kbd>0</kbd>' : ''}</button>` : ''}${cats
+      .map((c, i) => {
         const can = sel.filter(u => cmdCatsOf(u).some(x => x.id === c.id)),
           on = can.every(u => u.order.k === 'tareas' && u.order.cats.includes(c.id));
-        return `<button data-task="${c.id}" class="${on ? 'on' : ''}">${tr(c.name)}</button>`;
+        return `<button data-task="${c.id}" class="${on ? 'on' : ''}">${tr(c.name)}${kt ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
       })
       .join('')}</div>`;
   } else
@@ -1209,40 +1391,54 @@ function drawCmdCards() {
     )}</div>`;
   cwSel.innerHTML = html;
   const touch = document.body.classList.contains('touch');
+  const kbHint = touch
+    ? ''
+    : cw.kbTask
+      ? ` · ${tr('OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR')}`
+      : cw.tool && !cw.msg
+        ? ` · ${tr('INTRO: EN LA CRUZ DEL CENTRO')}`
+        : '';
   cwHint.textContent =
-    cw.msg ||
-    (cw.tool
-      ? tr(
-          {
-            atacar: 'TOCA UN ENEMIGO PARA ATACARLO',
-            escolta: 'TOCA UNA UNIDAD PROPIA PARA ESCOLTARLA',
-            cubrir: 'TOCA UNA UNIDAD PROPIA PARA CUBRIRLA',
-            zona: 'TOCA EL TERRENO: ZONA A DEFENDER',
-            ir: 'TOCA EL TERRENO: ADÓNDE IR',
-          }[cw.tool],
-        )
-      : obj
+    (cw.msg ||
+      (cw.tool
         ? tr(
-            touch
-              ? 'ELIGE QUIÉN VA (+ Y −, O TOCA SUS FICHAS) Y PULSA ENVIAR'
-              : 'ELIGE QUIÉN VA: + Y − POR TIPO, FICHAS O RECUADRO · ENVIAR, INTRO O CLIC DERECHO EN EL OBJETIVO · ESC: CANCELAR',
+            {
+              atacar: 'TOCA UN ENEMIGO PARA ATACARLO',
+              escolta: 'TOCA UNA UNIDAD PROPIA PARA ESCOLTARLA',
+              cubrir: 'TOCA UNA UNIDAD PROPIA PARA CUBRIRLA',
+              zona: 'TOCA EL TERRENO: ZONA A DEFENDER · ARRASTRA DESDE EL CENTRO PARA MARCAR SU RADIO',
+              ir: 'TOCA EL TERRENO: ADÓNDE IR',
+            }[cw.tool],
           )
-        : cw.sel.size
+        : obj
           ? tr(
               touch
-                ? 'TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (IR AHÍ)'
-                : 'CLIC DERECHO: EN UN ENEMIGO, ATACAR · EN UNA UNIDAD PROPIA, ESCOLTAR · EN EL TERRENO, IR AHÍ · F: CENTRAR',
+                ? 'ELIGE QUIÉN VA (+ Y −, O TOCA SUS FICHAS) Y PULSA ENVIAR'
+                : 'ELIGE QUIÉN VA: + Y − POR TIPO, FICHAS O RECUADRO · ENVIAR, INTRO O CLIC DERECHO EN EL OBJETIVO · ESC: CANCELAR',
             )
-          : '');
+          : cw.sel.size
+            ? tr(
+                touch
+                  ? 'TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (IR AHÍ)'
+                  : 'CLIC DERECHO: EN UN ENEMIGO, ATACAR · EN UNA UNIDAD PROPIA, ESCOLTAR · EN EL TERRENO, IR AHÍ · F: CENTRAR',
+              )
+            : '')) + kbHint;
   cmdWin.querySelector('.mw-title').textContent = `${tr('MANDO')} · ${fmtTime(missionTime)}`;
   for (const b of cmdWin.querySelectorAll('[data-cw]')) {
     const id = b.dataset.cw;
-    b.textContent = tr(id === 'pause' ? (paused ? 'REANUDAR' : 'PAUSA') : (b.dataset.es ??= b.textContent));
-    b.classList.toggle('on', cw.tool === id || (id === 'pause' && paused) || (id === 'mis' && cw.mis));
+    const lab = b.querySelector('span') ?? b; // (los de órdenes: el texto en un span y la tecla en kbd)
+    lab.textContent = tr(id === 'pause' ? (paused ? 'REANUDAR' : 'PAUSA') : (lab.dataset.es ??= lab.textContent));
+    b.classList.toggle(
+      'on',
+      cw.tool === id ||
+        (id === 'pause' && paused) ||
+        (id === 'mis' && cw.mis) ||
+        (id === 'bar' && !cmdWin.classList.contains('bar-off')),
+    );
     if (id === 'take') {
       const u = sel.length === 1 && sel[0];
       b.disabled = !u || u.state === 'down' || !(u.type === AIRCRAFT || swapAllowed());
-    } else if (!['pause', 'menu', 'close', 'mis', 'help'].includes(id)) b.disabled = !sel.length && id !== 'ver';
+    } else if (!['pause', 'menu', 'close', 'mis', 'help', 'bar'].includes(id)) b.disabled = !sel.length && id !== 'ver';
   }
   if (MISSION.cmdTrain) tutHighlight(); // (la consola se ha rehecho: lo que toca, otra vez resaltado)
 }
@@ -1288,7 +1484,26 @@ cwSel.addEventListener('pointerdown', e => {
     cw.obj = null;
     drawCmdWin(true);
   }
+  if (b.dataset.zr) return cmdZoneResize(+b.dataset.zr);
+  if ('zall' in b.dataset) return cmdZoneAll();
 });
+// el radio de la zona de las elegidas que la tienen: + (×1,25) o − (×0,8), entre 40 y 2500 m
+function cmdZoneResize(d) {
+  const zoned = cmdSelected().filter(u => cmdAreaOf(u).x != null && u.order.k !== 'ir');
+  for (const u of zoned)
+    u.order.r = THREE.MathUtils.clamp(Math.round(cmdZoneR(u) * (d > 0 ? 1.25 : 0.8)), ...CMD_ZONE_R);
+  if (zoned.length) cw.msg = `${cmdNames(zoned)}: ${tr('ZONA')} ${cmdZoneR(zoned[0])} m`;
+  beep(900, 0.04, 'square', 0.03);
+  drawCmdWin(true);
+}
+// TODOS los blancos en su zona: quita las tareas y sigue defendiéndola
+function cmdZoneAll() {
+  const zoned = cmdSelected().filter(u => cmdAreaOf(u).x != null && u.order.k !== 'ir');
+  for (const u of zoned) if (u.order.k === 'tareas') cmdOrder(u, { k: 'zona', ...cmdAreaOf(u) });
+  if (zoned.length) cw.msg = `${cmdNames(zoned)}: ${tr('TODOS LOS BLANCOS DE SU ZONA')}`;
+  beep(700, 0.05, 'triangle', 0.04, 950);
+  drawCmdWin(true);
+}
 // minimapa: tocar o arrastrar lleva la cámara allí
 // tocar o arrastrar en el minimapa lleva la vista allí
 function cwMini(e, cv) {
@@ -1346,7 +1561,7 @@ const cwBarH = () => cmdWin.querySelector('.cw-bar').offsetHeight;
 // la cámara (desde updateCamera, camera.js): mira al punto (x, z) desde arriba e inclinada
 function cmdCamera(dt) {
   const c = cmdCam,
-    kb = (...k) => k.some(x => cwKeys.has(x)),
+    kb = (...k) => cwHelp.hidden && k.some(x => cwKeys.has(x)), // (con la ayuda abierta, las teclas son suyas)
     sp = c.dist * 1.3 * dt * (cwKeys.has('ShiftLeft') || cwKeys.has('ShiftRight') ? 2.5 : 1),
     fx = -Math.sin(c.yaw),
     fz = -Math.cos(c.yaw);
@@ -1355,14 +1570,23 @@ function cmdCamera(dt) {
   c.tx += (fx * f - fz * r) * sp;
   c.tz += (fz * f + fx * r) * sp;
   c.yaw += ((kb('KeyQ') ? 1 : 0) - (kb('KeyE') ? 1 : 0)) * 1.4 * dt;
+  // RePág (o + del teclado numérico) acerca y AvPág (o −) aleja, sin soltar: ×4,5 por segundo
+  const zk = (kb('PageDown', 'NumpadSubtract') ? 1 : 0) - (kb('PageUp', 'NumpadAdd') ? 1 : 0);
+  if (zk) c.tdist = THREE.MathUtils.clamp(c.tdist * Math.exp(zk * 1.5 * dt), CMD_DIST[0], CMD_DIST[1]);
+  c.tilt = THREE.MathUtils.clamp(
+    c.tilt + ((kb('KeyR') ? 1 : 0) - (kb('KeyV') ? 1 : 0)) * 0.8 * dt,
+    CMD_PITCH_LIM[0] - CMD_PITCH[1],
+    CMD_PITCH_LIM[1] - CMD_PITCH[0],
+  );
   c.tx = THREE.MathUtils.clamp(c.tx, -HALF, HALF);
   c.tz = THREE.MathUtils.clamp(c.tz, -HALF, HALF);
   c.x = THREE.MathUtils.damp(c.x, c.tx, 10, dt);
   c.z = THREE.MathUtils.damp(c.z, c.tz, 10, dt);
   c.dist = THREE.MathUtils.damp(c.dist, c.tdist, 9, dt);
   const gy = groundHeightAt(c.x, c.z, 0),
-    h = Math.sin(CMD_PITCH) * c.dist,
-    back = Math.cos(CMD_PITCH) * c.dist;
+    pitch = cmdPitch(c),
+    h = Math.sin(pitch) * c.dist,
+    back = Math.cos(pitch) * c.dist;
   camera.position.set(c.x - fx * back, gy + h, c.z - fz * back);
   camera.position.y = Math.max(camera.position.y, groundHeightAt(camera.position.x, camera.position.z, 0) + 15);
   camera.lookAt(c.x, gy, c.z);
@@ -1410,11 +1634,17 @@ function cmdPan(dx, dy) {
     m = (2 * c.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / innerHeight,
     fx = -Math.sin(c.yaw),
     fz = -Math.cos(c.yaw),
-    dyk = dy / Math.sin(CMD_PITCH); // en profundidad el suelo se ve escorzado
+    dyk = dy / Math.sin(cmdPitch(c)); // en profundidad el suelo se ve escorzado
   c.tx += (fz * dx + fx * dyk) * m;
   c.tz += (-fx * dx + fz * dyk) * m;
   c.x = c.tx;
   c.z = c.tz;
+}
+// girar (dx) e inclinar (dy: arrastrar hacia arriba, más rasante) la vista, con el botón central
+function cmdOrbit(dx, dy) {
+  const c = cmdCam;
+  c.yaw += dx * 0.006;
+  c.tilt = THREE.MathUtils.clamp(c.tilt + dy * 0.004, CMD_PITCH_LIM[0] - CMD_PITCH[1], CMD_PITCH_LIM[1] - CMD_PITCH[0]);
 }
 // centrar en las elegidas (o en tu unidad)
 function cmdCenter3d() {
@@ -1426,6 +1656,25 @@ function cmdCenter3d() {
   drawCmdWin(true);
 }
 const foeAir = t => t.fighter || t.kind === 'helicóptero';
+// un círculo sobre el suelo de centro (x, z) y radio R (fill: también relleno)
+function cwCircle(g, x0, z0, R, fill = false) {
+  g.beginPath();
+  let first = true;
+  for (let i = 0; i <= 48; i++) {
+    const an = (i / 48) * Math.PI * 2,
+      x = x0 + Math.cos(an) * R,
+      z = z0 + Math.sin(an) * R,
+      q = cwScreen(x, groundHeightAt(x, z, 0), z);
+    if (!q) {
+      first = true;
+      continue;
+    }
+    g[first ? 'moveTo' : 'lineTo'](q.x, q.y);
+    first = false;
+  }
+  if (fill) g.fill();
+  g.stroke();
+}
 // el destino de una orden IR: un aro con una cruz sobre el suelo
 function cwDest(g, o, sel) {
   const b = cwScreen(o.x, groundHeightAt(o.x, o.z, 0) + 0.5, o.z);
@@ -1569,7 +1818,9 @@ function drawCmdView() {
     const o = u.order;
     let to = null;
     if (u.tgt?.alive) to = u.tgt.group.position;
-    else if (o.k === 'atacar' || o.k === 'zona' || o.k === 'ir') to = { x: o.x, z: o.z };
+    else if (o.k === 'atacar' || o.k === 'ir') to = { x: o.x, z: o.z };
+    else if (o.k === 'zona' || (o.k === 'tareas' && o.x != null))
+      to = u.station ?? o; // su sitio en la zona
     else if (o.k === 'escolta' || o.k === 'cubrir') to = cmdCenter(o.refs.filter(r => r !== u.id));
     if (!to) continue;
     const a = cwScreen(p.x, groundHeightAt(p.x, p.z, 0) + 1, p.z),
@@ -1585,26 +1836,60 @@ function drawCmdView() {
       g.stroke();
     }
     if (o.k === 'ir') cwDest(g, o, sel);
-    if ((o.k === 'zona' || o.k === 'atacar') && sel) {
-      // su zona: el círculo sobre el suelo
-      const R = o.k === 'zona' ? Math.min(CMD_R[u.type], 900) : 60;
+    const zone = o.k === 'zona' || (o.k === 'tareas' && o.x != null);
+    const st =
+      zone && sel && u.station && cwScreen(u.station.x, groundHeightAt(u.station.x, u.station.z, 0) + 1, u.station.z);
+    if (st) {
+      // su sitio en la zona: un punto; y en el borde de su círculo, el radio
+      g.setLineDash([]);
       g.beginPath();
-      let first = true;
-      for (let i = 0; i <= 32; i++) {
-        const an = (i / 32) * Math.PI * 2,
-          x = o.x + Math.cos(an) * R,
-          z = o.z + Math.sin(an) * R,
-          q = cwScreen(x, groundHeightAt(x, z, 0), z);
-        if (!q) {
-          first = true;
-          continue;
-        }
-        g[first ? 'moveTo' : 'lineTo'](q.x, q.y);
-        first = false;
-      }
+      g.arc(st.x, st.y, 4, 0, 7);
       g.stroke();
+      const e = cwScreen(o.x, groundHeightAt(o.x, o.z - cmdZoneR(u), 0) + 1, o.z - cmdZoneR(u));
+      if (e) {
+        g.save();
+        cwLabel(g, `${AC_SHORT[u.type]} ${cmdZoneR(u)} m`, e.x, e.y - 6, CMD_COL);
+        g.restore();
+      }
+      g.setLineDash([7, 6]);
     }
+    // su zona: el círculo sobre el suelo (su radio de acción)
+    if ((zone || o.k === 'atacar') && sel) cwCircle(g, o.x, o.z, zone ? cmdZoneR(u) : 60);
     g.setLineDash([]);
+  }
+  // con una orden que espera un toque, la cruz del centro (Intro la da ahí; con ratón, también vale el clic)
+  if (cmdOpen && cw.tool && !document.body.classList.contains('touch')) {
+    const c = cwCenterPt();
+    g.strokeStyle = CMD_COL;
+    g.lineWidth = 2;
+    g.beginPath();
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      g.moveTo(c.x + dx * 6, c.y + dy * 6);
+      g.lineTo(c.x + dx * 16, c.y + dy * 16);
+    }
+    g.stroke();
+  }
+  // la zona que se está marcando (ZONA, arrastrando): el círculo y su radio
+  const zd = cw.zoneDraft;
+  if (zd) {
+    g.strokeStyle = CMD_COL;
+    g.lineWidth = 2.5;
+    g.fillStyle = 'rgba(127,216,255,.12)';
+    cwCircle(g, zd.x, zd.z, zd.r, true);
+    const c = cwScreen(zd.x, groundHeightAt(zd.x, zd.z, 0) + 1, zd.z);
+    if (c) {
+      g.beginPath();
+      g.arc(c.x, c.y, 4, 0, 7);
+      g.stroke();
+      g.save();
+      cwLabel(g, `${tr('ZONA')} ${Math.round(zd.r)} m`, c.x, c.y - 10, CMD_COL);
+      g.restore();
+    }
   }
   // tus unidades: aro (las que vuelan, con un palo hasta su sombra), nombre y blindaje
   cw.hits = [];
@@ -1719,7 +2004,12 @@ function cwBind(cv) {
       // pellizco: se olvida el toque de un dedo
       const [a, b] = [...cwPtrs.values()];
       cw.drag = null;
-      cw.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      cw.pinch = {
+        d: Math.hypot(a.x - b.x, a.y - b.y),
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+        an: Math.atan2(b.y - a.y, b.x - a.x),
+      };
       return;
     }
     const touch = e.pointerType === 'touch';
@@ -1731,7 +2021,11 @@ function cwBind(cv) {
       lx: e.clientX,
       ly: e.clientY,
       touch,
-      pan: touch || e.button !== 0 || !cmdOpen, // con el dedo, los botones derecho y central (en el mapa, todos), desplazar
+      // botón central (o Alt + izquierdo): girar e inclinar la vista
+      orbit: !touch && (e.button === 1 || (e.button === 0 && e.altKey)),
+      // con ZONA, arrastrar desde el centro marca el radio
+      zone: cmdOpen && cw.tool === 'zona' && (touch || (e.button === 0 && !e.altKey)),
+      pan: (touch && cw.tool !== 'zona') || e.button === 2 || !cmdOpen, // con el dedo y el botón derecho (en el mapa, todos), desplazar
       how: touch ? 'tap' : e.button === 2 ? 'ord' : 'sel',
       shift: e.shiftKey,
       moved: false,
@@ -1747,9 +2041,12 @@ function cwBind(cv) {
         d = Math.hypot(a.x - b.x, a.y - b.y),
         mx = (a.x + b.x) / 2,
         my = (a.y + b.y) / 2;
+      const an = Math.atan2(b.y - a.y, b.x - a.x);
       if (d > 10) cmdZoom(cw.pinch.d / d, mx, my);
       cmdPan(mx - cw.pinch.x, my - cw.pinch.y);
-      Object.assign(cw.pinch, { d, x: mx, y: my });
+      // girar los dos dedos gira la vista
+      cmdCam.yaw += Math.atan2(Math.sin(an - cw.pinch.an), Math.cos(an - cw.pinch.an));
+      Object.assign(cw.pinch, { d, x: mx, y: my, an });
       return;
     }
     const dr = cw.drag;
@@ -1758,7 +2055,13 @@ function cwBind(cv) {
     dr.y1 = e.clientY;
     if (Math.hypot(dr.x1 - dr.x0, dr.y1 - dr.y0) > 10) dr.moved = true;
     if (!dr.moved) return;
-    if (dr.pan) cmdPan(e.clientX - dr.lx, e.clientY - dr.ly);
+    if (dr.zone) {
+      const c = cwPick(dr.x0, dr.y0, true),
+        q = cwPick(e.clientX, e.clientY, true);
+      cw.zoneDraft = c &&
+        q && { x: c.x, z: c.z, r: THREE.MathUtils.clamp(Math.hypot(q.x - c.x, q.z - c.z), ...CMD_ZONE_R) };
+    } else if (dr.orbit) cmdOrbit(e.clientX - dr.lx, e.clientY - dr.ly);
+    else if (dr.pan) cmdPan(e.clientX - dr.lx, e.clientY - dr.ly);
     else dr.box = true;
     dr.lx = e.clientX;
     dr.ly = e.clientY;
@@ -1769,9 +2072,11 @@ function cwBind(cv) {
       if (!cwPtrs.size) cw.pinch = null;
       return;
     }
-    const d = cw.drag;
-    cw.drag = null;
+    const d = cw.drag,
+      zd = cw.zoneDraft;
+    cw.drag = cw.zoneDraft = null;
     if (!d || e.type === 'pointercancel') return;
+    if (d.zone && d.moved) return zd && cmdZone(zd.x, zd.z, zd.r);
     if (d.box) {
       // las que quedan dentro del recuadro (con Mayús, se añaden)
       const [xa, xb] = [Math.min(d.x0, d.x1), Math.max(d.x0, d.x1)],
@@ -1783,7 +2088,7 @@ function cwBind(cv) {
       beep(1100, 0.03, 'square', 0.025);
       return drawCmdWin(true);
     }
-    if (d.moved) return; // se desplazó la vista
+    if (d.moved || d.orbit) return; // se desplazó o giró la vista
     if (!cmdOpen) return mapTap(d.x0, d.y0);
     // doble clic (o toque) en una marca: tomar el mando
     const own = cmdNear(cw.hits, d.x0, d.y0, 26),
@@ -1806,34 +2111,42 @@ function cwBind(cv) {
   );
 }
 cwBind(cwView);
-for (const b of cmdWin.querySelectorAll('[data-cw]'))
-  b.addEventListener('click', () => {
-    const id = b.dataset.cw;
-    if (id === 'close') return closeCmd();
-    if (id === 'pause') return cmdPause();
-    if (id === 'menu') return openMenu('pause');
-    if (id === 'help') return cmdHelpOpen();
-    if (id === 'mis') {
-      cw.mis = !cw.mis;
-      drawCmdMission();
-      return drawCmdWin(true);
-    }
-    if (id === 'ver') return cmdCenter3d();
-    if (['atacar', 'escolta', 'cubrir', 'zona', 'ir'].includes(id)) {
-      cw.tool = cw.tool === id ? null : id;
-      cw.msg = '';
-      return drawCmdWin(true);
-    }
-    if (id === 'mantener')
-      return cmdGive(u => {
-        const p = cmdWhere(u);
-        return p ? { k: 'ir', x: p.x, z: p.z } : null;
-      }, tr('MANTENER POSICIÓN'));
-    if (id === 'libre') return cmdGive(() => ({ k: 'libre' }), tr('LIBRE'));
-    if (id === 'base') return cmdGive(u => (u.state === 'you' ? null : { k: 'base' }), tr('A LA BASE'));
-    if (id === 'tipo') return cmdGive(cmdTypeTasks, tr('TAREAS POR TIPO'));
-    if (id === 'take') closeCmd([...cw.sel][0]);
-  });
+for (const b of cmdWin.querySelectorAll('[data-cw]')) b.addEventListener('click', () => cmdButton(b.dataset.cw));
+// lo que hace cada botón (también con su tecla: CMD_KEYS); desactivado, nada
+function cmdButton(id) {
+  const b = cmdWin.querySelector(`[data-cw="${id}"]`);
+  if (b?.disabled) return;
+  if (id === 'close') return closeCmd();
+  if (id === 'bar') {
+    // la consola, plegada o desplegada: plegada, la vista ocupa toda la pantalla
+    cmdWin.classList.toggle('bar-off');
+    beep(700, 0.03, 'square', 0.02);
+    return drawCmdWin(true);
+  }
+  if (id === 'pause') return cmdPause();
+  if (id === 'menu') return openMenu('pause');
+  if (id === 'help') return cmdHelpOpen();
+  if (id === 'mis') {
+    cw.mis = !cw.mis;
+    drawCmdMission();
+    return drawCmdWin(true);
+  }
+  if (id === 'ver') return cmdCenter3d();
+  if (['atacar', 'escolta', 'cubrir', 'zona', 'ir'].includes(id)) {
+    cw.tool = cw.tool === id ? null : id;
+    cw.msg = '';
+    return drawCmdWin(true);
+  }
+  if (id === 'mantener')
+    return cmdGive(u => {
+      const p = cmdWhere(u);
+      return p ? { k: 'ir', x: p.x, z: p.z } : null;
+    }, tr('MANTENER POSICIÓN'));
+  if (id === 'libre') return cmdGive(() => ({ k: 'libre' }), tr('LIBRE'));
+  if (id === 'base') return cmdGive(u => (u.state === 'you' ? null : { k: 'base' }), tr('A LA BASE'));
+  if (id === 'tipo') return cmdGive(cmdTypeTasks, tr('TAREAS POR TIPO'));
+  if (id === 'take') closeCmd([...cw.sel][0]);
+}
 addEventListener('resize', () => drawCmdWin(true));
 // en vivo: el minimapa 10 veces por segundo y la consola cada medio segundo
 setInterval(() => {
@@ -1852,7 +2165,8 @@ function drawCmdMission() {
   const sc = cwMisObj.scrollTop;
   cwMisObj.innerHTML = briefText(MISSION, AIRCRAFT, true);
   cwMisObj.scrollTop = sc;
-  const lb = (code, txt) => (cwMis.querySelector(`[data-mis="${code}"]`).textContent = txt);
+  const lb = (code, txt) =>
+    (cwMis.querySelector(`[data-mis="${code}"]`).innerHTML = `${txt}<kbd>⇧${code.replace('Key', '')}</kbd>`);
   lb('Tab', `${tr('ARMA')} · ${weaponShort()}`);
   lb('KeyC', `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN'][camMode])}`);
   lb('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`);
@@ -1862,12 +2176,13 @@ function drawCmdMission() {
   lb('KeyN', `NVG · ${tr(flir.nvg ? 'SÍ' : 'NO')}`);
   lb('KeyH', `${tr('LUCES')} · ${tr(acLights.on ? 'SÍ' : 'NO')}`);
 }
-for (const b of cwMis.querySelectorAll('[data-mis]'))
-  b.addEventListener('click', () => {
-    act(b.dataset.mis);
-    beep(900, 0.04, 'square', 0.03);
-    drawCmdMission();
-  });
+// un ajuste de vuelo del panel MISIÓN (botón o Mayús + su tecla)
+function cmdMisAct(code) {
+  act(code);
+  beep(900, 0.04, 'square', 0.03);
+  drawCmdMission();
+}
+for (const b of cwMis.querySelectorAll('[data-mis]')) b.addEventListener('click', () => cmdMisAct(b.dataset.mis));
 setInterval(() => cmdOpen && cw.mis && !menuMode && drawCmdMission(), 1000);
 
 // ---- la ayuda: una ventana con cada acción explicada y el tutorial guiado ----
@@ -1875,28 +2190,88 @@ setInterval(() => cmdOpen && cw.mis && !menuMode && drawCmdMission(), 1000);
 // TUTORIAL GUIADO empieza el entrenamiento de mando (§10.1) en este escenario; desde una misión pide un
 // segundo toque (se sale de ella).
 const cwHelp = cmdWin.querySelector('.cw-help');
-// [título, [[qué, explicación] …]] en español y en inglés
+// [título de la pestaña, [[acción, teclas (ratón · teclado · táctil), explicación] …]], en español y en
+// inglés; las pestañas, en el orden en que se aprende: empezar, ver, elegir, ordenar, zonas, objetivos,
+// ejemplos y la barra
 const CMD_HELP = [
+  [
+    ['PRIMEROS PASOS', 'FIRST STEPS'],
+    [
+      [
+        ['1 · Elige', '1 · Pick'],
+        ['clic · 1–5', 'click · 1–5'],
+        [
+          'Clic en una ficha de abajo o en una marca del campo, o 1–5 para todas las de un tipo.',
+          'Click a card below or a marker on the field, or 1–5 for all of one type.',
+        ],
+      ],
+      [
+        ['2 · Ordena', '2 · Order'],
+        ['clic derecho · Intro', 'right-click · Enter'],
+        [
+          'Clic derecho en el terreno (ir), en un enemigo (atacar) o en una unidad propia (escoltar). Con el teclado: la tecla de la orden y luego Intro en la cruz del centro.',
+          'Right-click the ground (go), an enemy (attack) or a friendly unit (escort). With the keyboard: the order key, then Enter at the center cross.',
+        ],
+      ],
+      [
+        ['3 · Zona y objetivos', '3 · Zone and targets'],
+        ['Z · arrastrar · G', 'Z · drag · G'],
+        [
+          'ZONA y arrastra desde el centro para su radio; debajo, OBJETIVOS dice qué atacan en ella.',
+          'ZONE and drag from the center for its radius; below, TARGETS says what they attack there.',
+        ],
+      ],
+      [
+        ['4 · Sigue la batalla', '4 · Follow the battle'],
+        ['Espacio', 'Space'],
+        [
+          'Una línea discontinua une cada unidad con lo que hace (roja: su blanco; azul: su sitio). Arriba, lo último que has ordenado. Espacio pausa sin dejar de mandar.',
+          'A dashed line joins each unit with what it is doing (red: its target; blue: its spot). At the top, your last order. Space pauses and you can keep commanding.',
+        ],
+      ],
+      [
+        ['5 · Vuelve', '5 · Go back'],
+        ['Y · Esc · Intro', 'Y · Esc · Enter'],
+        [
+          'Y o Esc te devuelven a tu unidad; con una elegida, Intro o TOMAR EL MANDO te ponen a sus mandos.',
+          'Y or Esc take you back to your unit; with one picked, Enter or TAKE CONTROL puts you at its controls.',
+        ],
+      ],
+    ],
+  ],
   [
     ['LA VISTA', 'THE VIEW'],
     [
       [
-        ['WASD o flechas', 'WASD or arrows'],
+        ['Mover', 'Move'],
+        ['WASD · flechas · botón derecho · un dedo', 'WASD · arrows · right button · one finger'],
         [
-          'Mueven la vista (con Mayús, más deprisa). También arrastrar con el botón derecho (en táctil, un dedo).',
-          'Move the view (Shift: faster). So does dragging with the right button (touch: one finger).',
+          'Con Mayús, más deprisa. Arrastrar lleva el suelo con el puntero.',
+          'Shift: faster. Dragging moves the ground with the pointer.',
         ],
       ],
       [
-        ['Rueda', 'Wheel'],
-        ['Acerca y aleja hacia el puntero (en táctil, pellizcar).', 'Zooms towards the pointer (touch: pinch).'],
+        ['Acercar y alejar', 'Zoom'],
+        ['rueda · RePág / AvPág · + / − · pellizcar', 'wheel · PgUp / PgDn · + / − · pinch'],
+        [
+          'La rueda, hacia el puntero; el teclado, hacia el centro. Al alejarte la vista se pone más cenital y abarca más.',
+          'The wheel zooms towards the pointer; the keyboard, towards the center. Zoomed out, the view turns more top-down and takes in more.',
+        ],
       ],
       [
-        ['Q y E', 'Q and E'],
-        ['Giran la vista.', 'Rotate the view.'],
+        ['Girar e inclinar', 'Rotate and tilt'],
+        [
+          'Q / E · R / V · botón central · Alt + izquierdo · dos dedos',
+          'Q / E · R / V · middle button · Alt + left · two fingers',
+        ],
+        [
+          'Q y E giran; R la pone más cenital y V más rasante. Arrastrar con el botón central gira (a los lados) e inclina (arriba y abajo).',
+          'Q and E rotate; R tilts more top-down and V flatter. Dragging with the middle button rotates (sideways) and tilts (up and down).',
+        ],
       ],
       [
-        ['F · CENTRAR', 'F · CENTER'],
+        ['Centrar', 'Center'],
+        ['F · CENTRAR · doble clic en una ficha', 'F · CENTER · double-click a card'],
         [
           'Lleva la vista a las elegidas (sin ninguna, a tu unidad).',
           'Takes the view to the picked units (none: to yours).',
@@ -1904,59 +2279,83 @@ const CMD_HELP = [
       ],
       [
         ['Minimapa', 'Minimap'],
+        ['clic · arrastrar', 'click · drag'],
         [
-          'Tocarlo o arrastrar lleva la vista allí. El recuadro blanco es lo que ves.',
-          'Tap or drag it to move the view there. The white outline is what you see.',
+          'Lleva la vista allí. El recuadro blanco es lo que ves.',
+          'Moves the view there. The white outline is what you see.',
         ],
       ],
       [
-        ['Espacio · PAUSA', 'Space · PAUSE'],
+        ['Pantalla completa', 'Full screen'],
+        ['Tab · CONSOLA', 'Tab · CONSOLE'],
         [
-          'Para el juego; la vista se sigue moviendo y puedes dar órdenes.',
-          'Stops the game; you can still move the view and give orders.',
+          'Pliega la consola de abajo; las órdenes siguen con sus teclas y el clic derecho.',
+          'Folds the console below; orders still work with their keys and right-click.',
         ],
       ],
     ],
   ],
   [
-    ['ELEGIR UNIDADES', 'PICKING UNITS'],
+    ['ELEGIR', 'PICKING'],
     [
       [
-        ['Clic en una ficha o una marca', 'Click a card or marker'],
+        ['Una', 'One'],
+        ['clic en su ficha o su marca', 'click its card or marker'],
+        ['La elige sola.', 'Picks it alone.'],
+      ],
+      [
+        ['Añadir o quitar', 'Add or remove'],
+        ['Mayús + clic · un toque', 'Shift + click · a tap'],
+        ['En táctil, cada toque añade o quita.', 'On touch, every tap adds or removes.'],
+      ],
+      [
+        ['Varias', 'Several'],
+        ['arrastrar un recuadro', 'drag a box'],
         [
-          'La elige sola. Con Mayús (en táctil, siempre) la añade o la quita. Doble clic en la ficha: centra la vista en ella.',
-          'Picks it alone. With Shift (touch: always) adds or removes it. Double-click the card: centers the view on it.',
+          'Con el botón izquierdo: las que quedan dentro (con Mayús, se añaden).',
+          'With the left button: those inside (Shift: added).',
         ],
       ],
       [
-        ['Arrastrar un recuadro', 'Drag a box'],
-        ['Con el botón izquierdo: las que quedan dentro.', 'With the left button: the ones inside.'],
+        ['Por tipo', 'By type'],
+        ['1–5 · el nombre del tipo', '1–5 · the type name'],
+        [
+          'Todas las de ese tipo (F-14, A-10, Apache, M1A1, M2). Con Mayús, se añaden.',
+          'All of that type (F-14, A-10, Apache, M1A1, M2). Shift: added.',
+        ],
       ],
       [
-        ['1–5 o el nombre del tipo', '1–5 or the type name'],
-        ['Todas las de ese tipo (F-14, A-10, Apache, M1A1, M2).', 'All of that type (F-14, A-10, Apache, M1A1, M2).'],
+        ['Una a una', 'One by one'],
+        ['1–5 otra vez', '1–5 again'],
+        [
+          'Cada pulsación, la siguiente de ese tipo; al final, todas otra vez.',
+          'Each press, the next of that type; at the end, all again.',
+        ],
       ],
       [
         ['Las fichas', 'The cards'],
+        ['', ''],
         [
-          'Azul: en el campo · rayada: saliendo · clara: volviendo a la base · borde amarillo: la tuya · roja: destruida (vuelve a estar en la base a los 60 s). La barrita es el blindaje.',
-          'Blue: in the field · striped: heading out · pale: returning to base · yellow border: yours · red: destroyed (back at base after 60 s). The bar is armor.',
+          'Azul: en el campo · rayada: saliendo · clara: volviendo a la base · oscura: en reserva · borde amarillo: la tuya · roja: destruida (vuelve a la base a los 60 s). La barrita es el blindaje.',
+          'Blue: in the field · striped: heading out · pale: returning to base · dark: in reserve · yellow border: yours · red: destroyed (back at base after 60 s). The bar is armor.',
         ],
       ],
     ],
   ],
   [
-    ['ÓRDENES RÁPIDAS (CLIC DERECHO; EN TÁCTIL, TOCAR)', 'QUICK ORDERS (RIGHT-CLICK; TOUCH: TAP)'],
+    ['ÓRDENES', 'ORDERS'],
     [
       [
         ['En el terreno', 'On the ground'],
+        ['clic derecho · tocar', 'right-click · tap'],
         [
-          'IR AHÍ Y MANTENER: van y se quedan, defendiéndose. Varias se reparten en formación. Un aro con una cruz marca su destino.',
-          'GO THERE AND HOLD: they go and stay, defending themselves. Several spread out in formation. A ring with a cross marks the spot.',
+          'IR AHÍ Y MANTENER: van y se quedan, defendiéndose; varias, en formación. Un aro con una cruz marca su destino.',
+          'GO THERE AND HOLD: they go and stay, defending themselves; several, in formation. A ring with a cross marks the spot.',
         ],
       ],
       [
         ['En un enemigo', 'On an enemy'],
+        ['clic derecho', 'right-click'],
         [
           'ATACAR su complejo entero (las que no pueden: «NO PUEDE»).',
           'ATTACK its whole site (those that cannot: «CANNOT»).',
@@ -1964,107 +2363,146 @@ const CMD_HELP = [
       ],
       [
         ['En una unidad propia', 'On a friendly unit'],
+        ['clic derecho', 'right-click'],
         [
           'ESCOLTAR: la siguen y atacan lo que la amenaza (los aviones, CUBRIR desde arriba).',
           'ESCORT: they follow it and attack what threatens it (jets: COVER from above).',
         ],
       ],
-    ],
-  ],
-  [
-    ['LOS BOTONES DE ÓRDENES', 'THE ORDER BUTTONS'],
-    [
       [
-        ['ATACAR · ESCOLTAR · CUBRIR · ZONA · IR', 'ATTACK · ESCORT · COVER · ZONE · GO'],
+        ['Con el siguiente clic', 'With the next click'],
+        ['ATACAR T · ESCOLTAR C · CUBRIR U · ZONA Z · IR I', 'ATTACK T · ESCORT C · COVER U · ZONE Z · GO I'],
         [
-          'Fijan qué hace el siguiente toque. ZONA: defender un círculo (atacan lo que entra en él).',
-          'Set what the next tap does. ZONE: defend a circle (they attack whatever enters it).',
+          'Fijan qué hace el siguiente clic (resaltado). Con el teclado, una cruz marca el centro de la vista: llévala con WASD e Intro da la orden ahí (ATACAR y ESCOLTAR, a lo más cercano a la cruz). Esc la olvida.',
+          'Set what the next click does (highlighted). With the keyboard, a cross marks the center of the view: move it with WASD and Enter gives the order there (ATTACK and ESCORT, to whatever is nearest the cross). Esc drops it.',
         ],
       ],
       [
-        ['MANTENER', 'HOLD'],
-        ['Se quedan donde están, defendiéndose.', 'They stay where they are, defending themselves.'],
-      ],
-      [
-        ['LIBRE', 'FREE'],
+        ['Al momento', 'At once'],
+        ['MANTENER M · LIBRE L · BASE B · TAREAS POR TIPO P', 'HOLD M · FREE L · BASE B · TASKS BY TYPE P'],
         [
-          'Eligen sus blancos por todo el frente, como el apoyo.',
-          'They pick their own targets all along the front, like support.',
+          'MANTENER: se quedan donde están · LIBRE: eligen sus blancos por todo el frente, como el apoyo · BASE: vuelven y quedan en reserva · TAREAS POR TIPO: cada una a lo suyo (A-10, SAM y radares; Apache, blindados; F-14, cazas y helicópteros; M1A1 y M2, infantería y blindados).',
+          'HOLD: they stay where they are · FREE: they pick targets along the whole front, like support · BASE: they return and stay in reserve · TASKS BY TYPE: each to its own (A-10, SAMs and radars; Apache, armor; F-14, fighters and helicopters; M1A1 and M2, infantry and armor).',
         ],
       ],
       [
-        ['TAREAS POR TIPO', 'TASKS BY TYPE'],
+        ['Tomar el mando', 'Take control'],
+        ['Intro · TOMAR EL MANDO · doble clic en su marca', 'Enter · TAKE CONTROL · double-click its marker'],
         [
-          'Cada una a lo suyo: A-10, SAM y radares · Apache, blindados · F-14, cazas y helicópteros · M1A1 y M2, infantería y blindados. Las tareas sueltas (SAM, RADAR, CAZAS…) salen bajo lo elegido.',
-          'Each to its own: A-10, SAMs and radars · Apache, armor · F-14, fighters and helicopters · M1A1 and M2, infantry and armor. Single tasks (SAM, RADAR, FIGHTERS…) appear under the selection.',
-        ],
-      ],
-      [
-        ['BASE', 'BASE'],
-        ['Vuelven a la base y quedan en reserva.', 'They return to base and stay in reserve.'],
-      ],
-      [
-        ['TOMAR EL MANDO', 'TAKE CONTROL'],
-        [
-          'Te pone a los mandos de la elegida (o doble clic en su marca); la tuya sigue con su orden.',
-          'Puts you at the controls of the picked unit (or double-click its marker); yours keeps its order.',
+          'Te pone a los mandos de la elegida; la tuya sigue con su orden.',
+          'Puts you at the controls of the picked unit; yours keeps its order.',
         ],
       ],
     ],
   ],
   [
-    ['EL OBJETIVO PRIMERO', 'TARGET FIRST'],
+    ['ZONAS Y OBJETIVOS', 'ZONES AND TARGETS'],
     [
       [
-        ['Clic en un enemigo', 'Click an enemy'],
+        ['Marcar una zona', 'Mark a zone'],
+        ['ZONA Z + clic · arrastrar desde el centro', 'ZONE Z + click · drag from the center'],
         [
-          'Lo elige como objetivo y propone quién va (una de cada tipo que sirve para él).',
-          'Picks it as the target and suggests who goes (one of each type that suits it).',
+          'Un clic: cada una con el radio de su tipo (M1A1 450 m, M2 400, Apache 600, A-10 900, F-14 2500). Arrastrando: el radio que marques (40–2500 m).',
+          'A click: each with its type’s radius (M1A1 450 m, M2 400, Apache 600, A-10 900, F-14 2500). Dragging: the radius you mark (40–2500 m).',
         ],
       ],
       [
-        ['− y +', '− and +'],
+        ['Cambiar el radio', 'Change the radius'],
+        ['ZONA − / + · coma / punto', 'ZONE − / + · comma / period'],
+        ['Bajo lo elegido: ×0,8 o ×1,25.', 'Under the selection: ×0.8 or ×1.25.'],
+      ],
+      [
+        ['Qué atacan', 'What they attack'],
+        ['OBJETIVOS · G y 1–7, 0', 'TARGETS · G then 1–7, 0'],
         [
-          'Cuántas de cada tipo van. Las fichas también las añaden o quitan.',
-          'How many of each type go. The cards add or remove them too.',
+          'TODOS: cualquier cosa de la zona. O marca uno o varios tipos (BLINDADOS, INFANTERÍA, ANTIAÉREOS…): solo esos. Sin zona, por todo el frente.',
+          'ALL: anything in the zone. Or mark one or more types (ARMOR, INFANTRY, AAA…): only those. Without a zone, along the whole front.',
         ],
       ],
       [
-        ['AL TERMINAR', 'WHEN DONE'],
+        ['En cualquier orden', 'In any order'],
+        ['', ''],
         [
-          'ESPERAR: al destruirlo se quedan allí esperando órdenes · BASE: vuelven a rearmarse.',
-          'WAIT: once it is destroyed they stay there awaiting orders · BASE: they go back to rearm.',
+          'Zona, radio y objetivos se combinan: la zona conserva los objetivos y los objetivos, la zona. Al quitar el último tipo, vuelven a TODOS.',
+          'Zone, radius and targets combine: the zone keeps the targets and the targets keep the zone. Clearing the last type goes back to ALL.',
         ],
       ],
       [
-        ['PREFERENTE', 'PRIORITY'],
+        ['Dónde esperan', 'Where they wait'],
+        ['', ''],
+        [
+          'Repartidas en corro dentro de la zona (no en el centro). Al elegirlas, el círculo con su radio y un punto en el sitio de cada una.',
+          'Spread in a ring inside the zone (not at the center). When picked, the circle with its radius and a dot at each one’s spot.',
+        ],
+      ],
+    ],
+  ],
+  [
+    ['ATACAR UN OBJETIVO', 'ATTACK A TARGET'],
+    [
+      [
+        ['Elegirlo', 'Pick it'],
+        ['clic en un enemigo · N / Mayús+N', 'click an enemy · N / Shift+N'],
+        [
+          'Lo elige como objetivo y propone quién va (una de cada tipo que sirve). N recorre los complejos enemigos, del más cercano al más lejano.',
+          'Picks it as the target and suggests who goes (one of each suitable type). N cycles through enemy sites, nearest first.',
+        ],
+      ],
+      [
+        ['Quién va', 'Who goes'],
+        ['− / + · 1–5 (Mayús: −) · fichas', '− / + · 1–5 (Shift: −) · cards'],
+        ['Cuántas de cada tipo.', 'How many of each type.'],
+      ],
+      [
+        ['Al terminar', 'When done'],
+        ['AL TERMINAR · J', 'WHEN DONE · J'],
+        [
+          'ESPERAR: se quedan allí esperando órdenes · BASE: vuelven a rearmarse.',
+          'WAIT: they stay there awaiting orders · BASE: they go back to rearm.',
+        ],
+      ],
+      [
+        ['Preferente', 'Priority'],
+        ['PREFERENTE · K', 'PRIORITY · K'],
         ['Lo marca además como tu objetivo preferente.', 'Also marks it as your priority target.'],
       ],
       [
-        ['ENVIAR (Intro) · CANCELAR (Esc)', 'SEND (Enter) · CANCEL (Esc)'],
+        ['Enviar o cancelar', 'Send or cancel'],
+        ['ENVIAR · Intro · clic derecho en él · CANCELAR · Esc', 'SEND · Enter · right-click it · CANCEL · Esc'],
         ['Les da la orden o la olvida.', 'Gives the order or drops it.'],
       ],
     ],
   ],
   [
-    ['TRABAJAR EN CONJUNTO', 'WORKING TOGETHER'],
+    ['EJEMPLOS', 'EXAMPLES'],
     [
       [
         ['Asalto blindado', 'Armored assault'],
+        ['', ''],
         [
-          'Elige 2 M1A1 y 1 M2 y clic derecho en el objetivo. Luego elige un Apache y clic derecho en el M2: lo escolta y ataca lo que les dispara.',
-          'Pick 2 M1A1 and 1 M2 and right-click the target. Then pick an Apache and right-click the M2: it escorts it and hits whatever fires at them.',
+          'Elige 2 M1A1 y 1 M2 y clic derecho en el objetivo. Luego un Apache y clic derecho en el M2: lo escolta y ataca lo que les dispara.',
+          'Pick 2 M1A1 and 1 M2 and right-click the target. Then an Apache and right-click the M2: it escorts it and hits whatever fires at them.',
+        ],
+      ],
+      [
+        ['Zonas por tipo', 'Zones by type'],
+        ['', ''],
+        [
+          'Los M1A1: Z, arrastra un círculo de 300 m y BLINDADOS. Los M2: otra zona e INFANTERÍA.',
+          'The M1A1s: Z, drag a 300 m circle and ARMOR. The M2s: another zone and INFANTRY.',
         ],
       ],
       [
         ['Abrir el cielo', 'Open the sky'],
+        ['', ''],
         [
-          'Antes de mandar helicópteros, un A-10 con las tareas SAM y RADAR.',
-          'Before sending helicopters, an A-10 with the SAM and RADAR tasks.',
+          'Antes de mandar helicópteros, un A-10 con SAM y RADAR.',
+          'Before sending helicopters, an A-10 with SAM and RADAR.',
         ],
       ],
       [
         ['Cobertura aérea', 'Air cover'],
+        ['', ''],
         [
           'Un F-14 con CAZAS y HELICÓPTEROS cubre todo el espacio aéreo; o CUBRIR a una unidad concreta.',
           'An F-14 with FIGHTERS and HELICOPTERS covers the whole airspace; or COVER a given unit.',
@@ -2072,31 +2510,51 @@ const CMD_HELP = [
       ],
       [
         ['Defender la base', 'Defend the base'],
+        ['', ''],
         [
-          'Elige un M1A1 y un M2 y clic derecho en una esquina de la base; repite en las demás.',
-          'Pick an M1A1 and an M2 and right-click a corner of the base; repeat for the others.',
+          'Un M1A1 y un M2 y clic derecho en una esquina de la base; repite en las demás.',
+          'An M1A1 and an M2 and right-click a corner of the base; repeat for the others.',
         ],
       ],
       [
         ['Relevos', 'Relief'],
+        ['', ''],
         [
-          'Con AL TERMINAR · BASE vuelven solas a rearmarse; las que esperan, con ESPERAR, siguen allí para la próxima orden.',
+          'Con AL TERMINAR · BASE vuelven solas a rearmarse; con ESPERAR siguen allí para la próxima orden.',
           'With WHEN DONE · BASE they go back to rearm on their own; with WAIT they stay there for the next order.',
         ],
       ],
     ],
   ],
   [
-    ['LA MISIÓN', 'THE MISSION'],
+    ['MISIÓN Y BARRA', 'MISSION AND BAR'],
     [
       [
+        ['Misión', 'Mission'],
         ['MISIÓN · O', 'MISSION · O'],
         [
-          'La ficha con los objetivos y su estado, y los ajustes de vuelo (arma, cámara, zoom, FLIR, NVG, luces). O abre esta vista en pausa con ella abierta.',
-          'The briefing with the objectives and their state, and the flight settings (weapon, camera, zoom, FLIR, NVG, lights). O opens this view paused with it open.',
+          'La ficha con los objetivos y su estado, y los ajustes de vuelo; Mayús + su tecla (Tab, C, Z, B, V, N, H) los cambia. Desde el juego, O abre esta vista en pausa con ella abierta.',
+          'The briefing with the objectives and their state, and the flight settings; Shift + their key (Tab, C, Z, B, V, N, H) changes them. From the game, O opens this view paused with it open.',
         ],
       ],
       [
+        ['Pausa', 'Pause'],
+        ['PAUSA · Espacio', 'PAUSE · Space'],
+        [
+          'Para el juego; la vista se sigue moviendo y puedes dar órdenes.',
+          'Stops the game; you can still move the view and give orders.',
+        ],
+      ],
+      [
+        ['Ayuda y menú', 'Help and menu'],
+        ['AYUDA · H · MENÚ · X', 'HELP · H · MENU · X'],
+        [
+          'En la ayuda, ← → o 1–8 cambian de pestaña e Intro empieza el tutorial guiado.',
+          'In help, ← → or 1–8 switch tabs and Enter starts the guided tutorial.',
+        ],
+      ],
+      [
+        ['Volver a tu unidad', 'Back to your unit'],
         ['VOLVER A MI UNIDAD · Y · Esc', 'BACK TO MY UNIT · Y · Esc'],
         ['Vuelves a pilotar; la fuerza sigue con sus órdenes.', 'You fly again; the force keeps its orders.'],
       ],
@@ -2104,11 +2562,8 @@ const CMD_HELP = [
   ],
 ];
 function cmdHelpOpen() {
-  const en = isEN() ? 1 : 0;
   cwHelp.querySelector('.cw-help-title').textContent = tr('AYUDA DE MANDO');
-  cwHelp.querySelector('.cw-help-body').innerHTML = CMD_HELP.map(
-    ([t, rows]) => `<h3>${t[en]}</h3><dl>${rows.map(([k, v]) => `<dt>${k[en]}</dt><dd>${v[en]}</dd>`).join('')}</dl>`,
-  ).join('');
+  cmdHelpTab(cw.helpTab ?? 0);
   cwHelp.querySelector('[data-help="close"]').textContent = tr('CERRAR');
   const tut = cwHelp.querySelector('[data-help="tut"]');
   tut.hidden = !!MISSION.cmdTrain; // (ya estás en él)
@@ -2128,7 +2583,21 @@ function cmdHelpClose() {
   cw.helpPause = false;
   drawCmdWin(true);
 }
+// una pestaña de la ayuda: sus filas (acción, teclas y explicación)
+function cmdHelpTab(i) {
+  const en = isEN() ? 1 : 0;
+  cw.helpTab = i = (i + CMD_HELP.length) % CMD_HELP.length;
+  cwHelp.querySelector('.cw-help-tabs').innerHTML = CMD_HELP.map(
+    ([t], j) => `<button data-htab="${j}" class="${j === i ? 'on' : ''}"><kbd>${j + 1}</kbd>${t[en]}</button>`,
+  ).join('');
+  cwHelp.querySelector('.cw-help-body').innerHTML = `<dl>${CMD_HELP[i][1]
+    .map(([k, keys, v]) => `<dt>${k[en]}${keys[en] ? `<span>${keys[en]}</span>` : ''}</dt><dd>${v[en]}</dd>`)
+    .join('')}</dl>`;
+  cwHelp.querySelector('.cw-help-body').scrollTop = 0;
+}
 cwHelp.addEventListener('click', e => {
+  const tab = e.target.closest('[data-htab]');
+  if (tab) return cmdHelpTab(+tab.dataset.htab);
   const b = e.target.closest('[data-help]');
   if (!b) return e.target === cwHelp && cmdHelpClose(); // tocar fuera la cierra
   if (b.dataset.help === 'close') return cmdHelpClose();

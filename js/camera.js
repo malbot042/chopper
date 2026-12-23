@@ -42,7 +42,7 @@ function updateCamera(dt) {
   const touch = document.body.classList.contains('touch');
   // (vista del tirador de los blindados: el campo se divide por el aumento, armor.js)
   const fov =
-    (touch ? (innerHeight > innerWidth ? TOUCH_FOV_PORTRAIT : TOUCH_FOV) : 50) /
+    (touch ? (innerHeight > innerWidth ? TOUCH_FOV_PORTRAIT : TOUCH_FOV) : view3d() ? CMD_FOV : 50) /
     (gunner.on && !mapOpen ? GUNNER_MAGS[gunner.mag] : 1);
   if (camera.fov !== fov) {
     camera.fov = fov;

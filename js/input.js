@@ -176,7 +176,8 @@ addEventListener('keydown', e => {
     if (!e.repeat) finishRebind(e.code);
     return;
   }
-  if (e.code.startsWith('Arrow') || ['Space', 'Enter', 'NumpadEnter', 'Tab'].includes(e.code)) e.preventDefault();
+  if (e.code.startsWith('Arrow') || ['Space', 'Enter', 'NumpadEnter', 'Tab', 'PageUp', 'PageDown'].includes(e.code))
+    e.preventDefault();
   if (menuMode) {
     if (!e.repeat) press(e.code, e.shiftKey); // en los menús, las teclas tal cual
     return;

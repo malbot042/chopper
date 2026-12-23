@@ -395,7 +395,11 @@ const TUT = [
     ],
     hl: '[data-cw="zona"]',
     mark: () => tutPt('c', 160, -400),
-    check: () => tutHas('apache', 'zona', tutNear(tutPt('c', 160, -400), 90)),
+    check: () => {
+      // (con tareas, ZONA las conserva: tareas en esa zona)
+      const near = tutNear(tutPt('c', 160, -400), 90);
+      return tutHas('apache', 'zona', near) || tutHas('apache', 'tareas', (o, u) => o.x != null && near(o, u));
+    },
   },
   {
     id: 'mantener',

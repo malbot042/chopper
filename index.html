@@ -53,9 +53,9 @@
   <canvas class="cw-view"></canvas>
   <div class="cw-top">
     <b class="mw-title">MANDO</b><span class="cw-hint"></span>
-    <button data-cw="mis">MISIÓN</button><button data-cw="help">AYUDA</button>
-    <button data-cw="pause">PAUSA</button><button data-cw="menu">MENÚ</button>
-    <button data-cw="close" class="go">VOLVER A MI UNIDAD</button>
+    <button data-cw="mis"><span>MISIÓN</span><kbd>O</kbd></button><button data-cw="help"><span>AYUDA</span><kbd>H</kbd></button>
+    <button data-cw="bar"><span>CONSOLA</span><kbd>Tab</kbd></button><button data-cw="pause"><span>PAUSA</span><kbd>␣</kbd></button><button data-cw="menu"><span>MENÚ</span><kbd>X</kbd></button>
+    <button data-cw="close" class="go"><span>VOLVER A MI UNIDAD</span><kbd>Y</kbd></button>
   </div>
   <!-- la misión: la ficha con el estado real y los ajustes de vuelo (lo que antes estaba en la ventana del mapa) -->
   <div class="cw-mis" hidden>
@@ -69,6 +69,7 @@
   <div class="cw-help" hidden>
     <div class="cw-help-box">
       <div class="cw-help-head"><b class="cw-help-title"></b><button data-help="close" class="go">CERRAR</button></div>
+      <div class="cw-help-tabs"></div>
       <div class="cw-help-body"></div>
       <div class="cw-help-foot"><button data-help="tut" class="go"></button></div>
     </div>
@@ -77,13 +78,14 @@
     <div class="mw-map"><canvas class="mmap"></canvas></div>
     <div class="cw-units"></div>
     <div class="cw-sel"></div>
+    <!-- las órdenes: en grupos (combate, movimiento, mando), cada una con su tecla -->
     <div class="mw-btns">
-      <button data-cw="atacar">ATACAR</button><button data-cw="ver">CENTRAR</button>
-      <button data-cw="escolta">ESCOLTAR</button><button data-cw="cubrir">CUBRIR</button>
-      <button data-cw="zona">ZONA</button><button data-cw="ir">IR</button>
-      <button data-cw="mantener">MANTENER</button><button data-cw="libre">LIBRE</button>
-      <button data-cw="tipo">TAREAS POR TIPO</button><button data-cw="base">BASE</button>
-      <button data-cw="take" class="go">TOMAR EL MANDO</button>
+      <button data-cw="atacar" class="g-fight"><span>ATACAR</span><kbd>T</kbd></button><button data-cw="escolta" class="g-fight"><span>ESCOLTAR</span><kbd>C</kbd></button>
+      <button data-cw="cubrir" class="g-fight"><span>CUBRIR</span><kbd>U</kbd></button><button data-cw="libre" class="g-fight"><span>LIBRE</span><kbd>L</kbd></button>
+      <button data-cw="ir" class="g-move"><span>IR</span><kbd>I</kbd></button><button data-cw="zona" class="g-move"><span>ZONA</span><kbd>Z</kbd></button>
+      <button data-cw="mantener" class="g-move"><span>MANTENER</span><kbd>M</kbd></button><button data-cw="base" class="g-move"><span>BASE</span><kbd>B</kbd></button>
+      <button data-cw="tipo" class="wide"><span>TAREAS POR TIPO</span><kbd>P</kbd></button><button data-cw="ver"><span>CENTRAR</span><kbd>F</kbd></button>
+      <button data-cw="take" class="go"><span>TOMAR EL MANDO</span><kbd>↵</kbd></button>
     </div>
   </div>
 </div>

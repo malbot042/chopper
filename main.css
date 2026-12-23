@@ -1340,15 +1340,22 @@ body.cmd-open {
   left: 0;
   right: 0;
   bottom: 0;
-  height: clamp(150px, 27vh, 220px);
+  height: clamp(140px, 24vh, 196px);
   display: grid;
-  grid-template-columns: auto minmax(150px, 1.1fr) minmax(150px, 1.2fr) minmax(190px, 1fr);
+  grid-template-columns: auto minmax(150px, 1fr) minmax(170px, 1.25fr) minmax(280px, 1.2fr);
   gap: 10px;
   padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
     max(10px, env(safe-area-inset-left));
-  background: rgba(11, 15, 10, 0.9);
+  background: rgba(11, 15, 10, 0.8);
   border-top: 2px solid rgba(127, 216, 255, 0.35);
   box-sizing: border-box;
+}
+/* plegada (CONSOLA o Tab): la vista, a pantalla completa (en el tutorial, se ve si señala algo de ella) */
+#cmdWin.bar-off .cw-bar {
+  display: none;
+}
+#cmdWin.bar-off:has(.cw-bar .tut-hl) .cw-bar {
+  display: grid;
 }
 #cmdWin .cw-bar > * {
   min-height: 0;
@@ -1467,6 +1474,33 @@ body.cmd-open {
   border-color: rgba(127, 216, 255, 0.35);
   background: transparent;
 }
+/* la zona de las elegidas (radio con − y +) y el rótulo de los objetivos */
+#cmdWin .cw-zone {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+#cmdWin .cw-zone em,
+#cmdWin .cw-tasks em {
+  font-style: normal;
+  color: #7fd8ff;
+  align-self: center;
+  margin-right: 2px;
+}
+#cmdWin .cw-zone button {
+  min-height: 22px;
+  width: 24px;
+  padding: 0;
+  color: #cfe9f5;
+  border-color: rgba(127, 216, 255, 0.35);
+  background: transparent;
+}
+#cmdWin .cw-zone b {
+  min-width: 56px;
+  text-align: center;
+  color: #fff;
+}
 /* el objetivo elegido: cuántas van de cada tipo */
 #cmdWin .cw-sel b.foe {
   color: #ff9a8a;
@@ -1506,15 +1540,65 @@ body.cmd-open {
   color: #0b0f0a;
   background: #7fd8ff;
 }
-/* las órdenes */
+/* las órdenes: 4 × 3, por grupos (combate, en rojo; movimiento, en azul; mando, en amarillo), cada una
+   con su tecla en la esquina */
 #cmdWin .mw-btns {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   grid-auto-rows: 1fr;
   gap: 4px;
 }
 #cmdWin .mw-btns button {
+  position: relative;
   min-height: 0;
+  padding: 2px 4px;
+  line-height: 1.1;
+}
+#cmdWin .mw-btns button.wide {
+  grid-column: span 2;
+}
+#cmdWin .mw-btns button.g-fight {
+  color: #ffb3a8;
+  border-color: rgba(255, 120, 100, 0.55);
+  background: rgba(255, 90, 74, 0.08);
+}
+#cmdWin .mw-btns button.g-move {
+  color: #bfe9ff;
+  border-color: rgba(127, 216, 255, 0.55);
+  background: rgba(127, 216, 255, 0.08);
+}
+#cmdWin .mw-btns button.on {
+  color: #0b0f0a;
+  background: #7fd8ff;
+  border-color: #7fd8ff;
+}
+#cmdWin .mw-btns kbd {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font: inherit;
+  font-size: 9px;
+  opacity: 0.6;
+}
+/* la tecla de cada botón del cuadro de mando (sin teclado, no se ve) */
+#cmdWin .cw-top kbd,
+#cmdWin .cw-sel kbd,
+#cmdWin .cw-tn kbd,
+#cmdWin .cw-mis-btns kbd {
+  font: inherit;
+  font-size: 9px;
+  opacity: 0.6;
+  margin-left: 4px;
+}
+#cmdWin .cw-tn kbd {
+  margin: 0 2px 0 0;
+}
+#cmdWin .cw-tasks.kb {
+  outline: 1px dashed #7fd8ff;
+  outline-offset: 2px;
+}
+body.touch #cmdWin kbd {
+  display: none;
 }
 /* pantallas estrechas o bajas: sin minimapa */
 @media (max-width: 760px), (max-height: 420px) {
@@ -1522,7 +1606,7 @@ body.cmd-open {
     display: none;
   }
   #cmdWin .cw-bar {
-    grid-template-columns: minmax(130px, 1fr) minmax(120px, 1fr) minmax(170px, 1fr);
+    grid-template-columns: minmax(130px, 1fr) minmax(120px, 1fr) minmax(220px, 1.2fr);
     gap: 6px;
   }
   #cmdWin button {
@@ -1539,14 +1623,14 @@ body.cmd-open {
 /* vertical: la consola, en dos filas (la fuerza y lo elegido; las órdenes) */
 @media (orientation: portrait) {
   #cmdWin .cw-bar {
-    height: 44vh;
+    height: 40vh;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 1fr auto;
   }
   #cmdWin .mw-btns {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(5, 1fr);
-    grid-auto-rows: 34px;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 32px;
   }
   #cmdWin .cw-top .mw-title {
     display: none;
@@ -1640,21 +1724,45 @@ body.cmd-open {
   font-size: 13px;
   line-height: 1.4;
 }
-#cmdWin .cw-help-body h3 {
-  margin: 12px 0 6px;
-  font-size: 12px;
-  letter-spacing: 2px;
-  color: #ffd76a;
+/* las pestañas de la ayuda, en el orden en que se aprende */
+#cmdWin .cw-help-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
 }
+#cmdWin .cw-help-tabs button {
+  min-height: 26px;
+  font-size: 10px;
+  color: #cfe9f5;
+  border-color: rgba(127, 216, 255, 0.35);
+  background: transparent;
+}
+#cmdWin .cw-help-tabs button.on {
+  color: #0b0f0a;
+  background: #7fd8ff;
+}
+#cmdWin .cw-help-tabs kbd {
+  font: inherit;
+  opacity: 0.6;
+  margin-right: 5px;
+}
+/* cada fila: la acción con sus teclas debajo, y la explicación */
 #cmdWin .cw-help-body dl {
   display: grid;
-  grid-template-columns: minmax(140px, 32%) 1fr;
-  gap: 4px 14px;
+  grid-template-columns: minmax(170px, 36%) 1fr;
+  gap: 10px 16px;
   margin: 0;
 }
 #cmdWin .cw-help-body dt {
   color: #7fd8ff;
   font-weight: bold;
+}
+#cmdWin .cw-help-body dt span {
+  display: block;
+  margin-top: 2px;
+  font-weight: normal;
+  font-size: 11px;
+  color: #ffd76a;
 }
 #cmdWin .cw-help-body dd {
   margin: 0;
