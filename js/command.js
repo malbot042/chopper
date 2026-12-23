@@ -1950,7 +1950,7 @@ function cmdCamera(dt) {
   const zk = (kb('PageDown', 'NumpadSubtract') ? 1 : 0) - (kb('PageUp', 'NumpadAdd') ? 1 : 0);
   if (zk) c.tdist = THREE.MathUtils.clamp(c.tdist * Math.exp(zk * 1.5 * dt), CMD_DIST[0], CMD_DIST[1]);
   c.tilt = THREE.MathUtils.clamp(
-    c.tilt + ((kb('KeyR') ? 1 : 0) - (kb('KeyV') ? 1 : 0)) * 0.8 * dt,
+    c.tilt + ((kb('KeyR') ? 1 : 0) - (kb(mapOpen ? 'KeyF' : 'KeyV') ? 1 : 0)) * 0.8 * dt, // (en tu mapa, V es el FLIR)
     CMD_PITCH_LIM[0] - CMD_PITCH[1],
     CMD_PITCH_LIM[1] - CMD_PITCH[0],
   );

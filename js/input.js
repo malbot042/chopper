@@ -200,14 +200,7 @@ function press(code, shift = false) {
     menuKey({ code });
     return;
   }
-  if (mapOpen) {
-    if (code === 'Escape' || code === 'KeyO') closeMap(); // con la ventana del mapa abierta, solo se cierra
-    if (code === 'KeyY') {
-      closeMap(); // o se pasa a la vista de mando
-      openCmd();
-    }
-    return;
-  }
+  if (mapOpen) return void mapKey(code, shift); // tu mapa: solo las teclas de sus botones (mapwin.js)
   if (cmdOpen) return cmdKey(code, shift); // vista de mando (command.js)
   if (code === 'Escape') {
     openMenu('pause');

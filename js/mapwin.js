@@ -22,40 +22,66 @@ const mapWin = document.getElementById('mapWin'),
   mwTitle = mapWin.querySelector('.mw-title');
 let mapOpen = false,
   mwDrawT = 0;
+// → requirements.md §13.4 Otros elementos
+// las teclas de los botones (las de vuelo, como estén asignadas; en el botón, a la derecha): con el mapa
+// abierto hacen lo mismo que el botón. Espacio, PAUSA; O, Esc o Intro, SEGUIR; Y, MANDO
+const MW_KEYS = {
+  Tab: 'next',
+  KeyT: 'swap',
+  KeyC: 'cam',
+  KeyZ: 'zoom',
+  KeyB: 'sight',
+  KeyV: 'flir',
+  KeyN: 'nvg',
+  KeyH: 'lights',
+};
+const mwKey = code => (MW_KEYS[code] ? keyLabel(MW_KEYS[code]) : { Escape: '␣', close: 'O', cmd: 'Y' }[code]);
+function mwBtn(code, txt) {
+  const b = mapWin.querySelector(`[data-mw="${code}"]`);
+  if (b) b.innerHTML = `${txt}<kbd>${mwKey(code)}</kbd>`;
+  return b;
+}
+// una tecla con el mapa abierto (input.js): true si era de un botón
+function mapKey(code, shift = false) {
+  if (code === 'Escape' || code === 'KeyO' || code === 'Enter' || code === 'NumpadEnter') return (closeMap(), true);
+  if (code === 'Space') return (mapWin.querySelector('[data-mw="Escape"]').click(), true);
+  if (code === 'KeyY') return (CMD && !missionDone && mapWin.querySelector('[data-mw="cmd"]').click(), true);
+  if (!MW_KEYS[code]) return false;
+  const b = mapWin.querySelector(`[data-mw="${code}"]`);
+  if (!b || b.hidden || b.disabled) return true;
+  if (code === 'Tab' && shift) act(code, true);
+  else b.click();
+  return true;
+}
 function drawMapWin() {
   if (!mapOpen || !MISSION) return;
   mwDrawT = performance.now();
   const cb = mapWin.querySelector('[data-mw="cmd"]');
-  if (cb) ((cb.hidden = !CMD || missionDone), (cb.textContent = `${tr('MANDO')} · Y`));
+  if (cb) cb.hidden = !CMD || missionDone;
+  mwBtn('cmd', tr('MANDO'));
   drawCmdMini(mwCanvas);
   mwTitle.textContent = tr(MISSION.name).toUpperCase();
   const touch = document.body.classList.contains('touch');
   mapWin.querySelector('.mw-hint').textContent = trMsg(
     touch
       ? 'ARRASTRA PARA MOVER · PELLIZCA PARA ACERCAR · TOCA UN ENEMIGO: PREFERENTE'
-      : 'WASD O ARRASTRAR: MOVER · RUEDA: ACERCAR · Q E: GIRAR · CLIC EN UN ENEMIGO: PREFERENTE',
+      : 'WASD O ARRASTRAR: MOVER · RUEDA: ACERCAR · Q E: GIRAR · R F: INCLINAR · CLIC EN UN ENEMIGO: PREFERENTE',
   );
   // la misma ficha que antes de despegar, con el estado real (objectives.js)
   const sc = mwObj.scrollTop;
   mwObj.innerHTML = briefText(MISSION, AIRCRAFT);
   mwObj.scrollTop = sc;
-  mapWin.querySelector('[data-mw="Tab"]').textContent = `${tr('ARMA')} · ${weaponShort()}`;
-  const tBtn = mapWin.querySelector('[data-mw="KeyT"]');
-  tBtn.disabled = !canSwap();
-  tBtn.textContent = `T · ${tr('AERONAVE')}`;
-  mapWin.querySelector('[data-mw="KeyC"]').textContent =
-    `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN', 'CABINA'][camMode])}`;
-  mapWin.querySelector('[data-mw="KeyZ"]').textContent =
-    `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`;
+  mwBtn('Tab', `${tr('ARMA')} · ${weaponShort()}`);
+  mwBtn('KeyT', tr(GROUND ? 'VEHÍCULO' : 'AERONAVE')).disabled = !canSwap();
+  mwBtn('KeyC', `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN', 'CABINA'][camMode])}`);
+  mwBtn('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`);
   // blindados: vista del tirador (armor.js)
-  const sightBtn = mapWin.querySelector('[data-mw="KeyB"]');
-  sightBtn.hidden = !GROUND && !TADS;
-  sightBtn.textContent = `${tr('MIRA')} · ${tr(gunner.on ? 'SÍ' : 'NO')}`;
-  mapWin.querySelector('[data-mw="KeyV"]').textContent = `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`;
-  mapWin.querySelector('[data-mw="KeyN"]').textContent = `NVG · ${tr(flir.nvg ? 'SÍ' : 'NO')}`;
-  mapWin.querySelector('[data-mw="KeyH"]').textContent = `${tr('LUCES')} · ${tr(acLights.on ? 'SÍ' : 'NO')}`;
-  mapWin.querySelector('[data-mw="Escape"]').textContent = isEN() ? 'PAUSE' : 'PAUSA';
-  mapWin.querySelector('[data-mw="close"]').textContent = tr('SEGUIR');
+  mwBtn('KeyB', `${tr('MIRA')} · ${tr(gunner.on ? 'SÍ' : 'NO')}`).hidden = !GROUND && !TADS;
+  mwBtn('KeyV', `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`);
+  mwBtn('KeyN', `NVG · ${tr(flir.nvg ? 'SÍ' : 'NO')}`);
+  mwBtn('KeyH', `${tr('LUCES')} · ${tr(acLights.on ? 'SÍ' : 'NO')}`);
+  mwBtn('Escape', isEN() ? 'PAUSE' : 'PAUSA');
+  mwBtn('close', tr('SEGUIR'));
 }
 function openMap() {
   if (cmdOpen && !menuMode) {
