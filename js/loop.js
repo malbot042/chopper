@@ -32,12 +32,13 @@ renderer.setAnimationLoop(() => {
     if (menuMode !== 'title') renderTgp(); // la cámara del blanco, en su hueco del panel
     return;
   }
-  checkMission(dt);
-  freeStep(dt);
-  wavesStep(dt);
-  treesStep(dt); // los blindados tumban los árboles a su paso (terrain.js)
+  const ds = dt * cmdSpeed(); // (en la vista de mando, el juego puede ir al doble: command.js)
+  checkMission(ds);
+  freeStep(ds);
+  wavesStep(ds);
+  treesStep(ds); // los blindados tumban los árboles a su paso (terrain.js)
   autoQualityStep(dt);
-  acc += dt;
+  acc += ds;
   while (acc >= STEP) {
     step(STEP);
     mechStep(STEP);

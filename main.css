@@ -1543,7 +1543,7 @@ body.cmd-open {
   padding: 2px 4px;
 }
 #cmdWin.dock-lat .cw-btns .go {
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
 }
 #cmdWin.dock-lat .cw-tabs {
   order: 5;

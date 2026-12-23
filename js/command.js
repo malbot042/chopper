@@ -1012,6 +1012,7 @@ function openCmd(fromMap = false) {
 // vuelves al juego, a tu unidad (o a la elegida: id)
 function closeCmd(id = cmdMine) {
   if (!cmdOpen) return;
+  cw.fast = false; // (×2, solo en la vista de mando)
   const u = cmdById(id);
   if (!u || u.state === 'down')
     return cmdSay(tr(id === cmdMine ? 'TU UNIDAD ESTÁ EN REPARACIÓN: TOMA EL MANDO DE OTRA' : 'EN REPARACIÓN'));
@@ -1041,6 +1042,9 @@ function cmdFogBack() {
   if (cw.fog && scene.fog === cw.fog.f) Object.assign(scene.fog, { near: cw.fog.near, far: cw.fog.far });
   cw.fog = null;
 }
+// → requirements.md §8.6 Modo Mando
+// velocidad ×2 (×2 o Mayús + Espacio): solo con la vista de mando abierta; al volver a tu unidad, normal
+const cmdSpeed = () => (cmdOpen && cw.fast && !menuMode ? 2 : 1);
 const cmdSay = m => ((cw.msg = m), beep(300, 0.08, 'square', 0.03), drawCmdWin(true));
 // → requirements.md §8.6 Modo Mando
 // la actitud de cada unidad: AGRESIVA (busca blancos según su orden), DEFENSIVA (solo responde a lo que
@@ -1119,7 +1123,7 @@ function cmdKey(code, shift = false) {
   if (code === 'KeyO') return cmdButton('panel');
   if (code === 'KeyX') return cmdButton('menu');
   if (code === 'Escape' || code === 'KeyY') return closeCmd();
-  if (code === 'Space') return cmdPause();
+  if (code === 'Space') return shift ? cmdButton('fast') : cmdPause();
   if (enter && cw.tool) return cmdKbApply(shift); // (Mayús: un paso más)
   if (enter && cmdObjOk()) return cmdObjSend();
   if (enter && cw.sel.size === 1) return cmdButton('take');
@@ -1618,18 +1622,22 @@ function drawCmdCards() {
                   : 'CLIC DERECHO: EN UN ENEMIGO, ATACAR · EN UNA UNIDAD PROPIA, ESCOLTAR · EN EL TERRENO, IR AHÍ · F: CENTRAR',
               )
             : '')) + kbHint;
-  cmdWin.querySelector('.mw-title').textContent = `${tr('MANDO')} · ${fmtTime(missionTime)}`;
+  cmdWin.querySelector('.mw-title').textContent = `${tr('MANDO')} · ${fmtTime(missionTime)}${cw.fast ? ' · ×2' : ''}`;
   for (const b of cmdWin.querySelectorAll('[data-cw]')) {
     const id = b.dataset.cw;
     const lab = b.querySelector('span') ?? b; // (los de órdenes: el texto en un span y la tecla en kbd)
     const kb = b.querySelector('kbd[data-k]'); // (una tecla escrita con Mayús: en inglés, «Shift»)
     if (kb) kb.textContent = kb.dataset.k.replace(/Mayús/, isEN() ? 'Shift' : 'Mayús');
     lab.textContent = tr(id === 'pause' ? (paused ? 'REANUDAR' : 'PAUSA') : (lab.dataset.es ??= lab.textContent));
-    b.classList.toggle('on', cw.tool === id || (id === 'pause' && paused) || (id === 'layer' && cw.layer));
+    b.classList.toggle(
+      'on',
+      cw.tool === id || (id === 'pause' && paused) || (id === 'layer' && cw.layer) || (id === 'fast' && cw.fast),
+    );
     if (id === 'take') {
       const u = sel.length === 1 && sel[0];
       b.disabled = !u || u.state === 'down' || !(u.type === AIRCRAFT || swapAllowed());
-    } else if (!['pause', 'menu', 'close', 'help', 'layer'].includes(id)) b.disabled = !sel.length && id !== 'ver';
+    } else if (!['pause', 'menu', 'close', 'help', 'layer', 'fast'].includes(id))
+      b.disabled = !sel.length && id !== 'ver';
   }
   drawCmdTac();
   cmdDockApply();
@@ -2516,6 +2524,11 @@ function cmdButton(id) {
   if (b?.disabled) return;
   if (id === 'close') return closeCmd();
   if (id === 'pause') return cmdPause();
+  if (id === 'fast') {
+    cw.fast = !cw.fast;
+    beep(cw.fast ? 900 : 600, 0.05, 'triangle', 0.04);
+    return drawCmdWin(true);
+  }
   if (id === 'menu') return openMenu('pause');
   if (id === 'help') return cmdHelpOpen();
   if (id === 'panel') return cmdPanel(cw.panel ? null : cw.panelLast); // PANEL u O: abrirlo o cerrarlo
@@ -3182,6 +3195,14 @@ const CMD_HELP = [
         [
           'Los complejos enemigos a la vista, del más cercano a la base al más lejano: qué tienen, su amenaza (BAJA, MEDIA, ALTA; ANTIAÉREA si tiene SAM o antiaéreos), quién va ya y la distancia. Un clic lo elige como objetivo (en la consola, + y − por tipo y ENVIAR); ATACAR envía ya a las elegidas o, sin ninguna, a las que se proponen. Con el teclado: N y Mayús N recorren la lista e Intro ataca el elegido.',
           'The enemy sites in sight, nearest to base first: what they have, their threat (LOW, MEDIUM, HIGH; ANTI-AIR with SAMs or AAA), who is already going and the distance. A click picks it as the target (in the console, + and − per type and SEND); ATTACK sends your selection right away or, with none, the proposed units. With the keyboard: N and Shift N go through the list and Enter attacks the chosen one.',
+        ],
+      ],
+      [
+        ['Velocidad ×2', 'Speed ×2'],
+        ['×2 · Mayús + Espacio', '×2 · Shift + Space'],
+        [
+          'El juego va al doble mientras miras la vista de mando: útil mientras llegan las unidades. Al volver a tu unidad, normal.',
+          'The game runs twice as fast while you are in the command view: handy while units travel. Back at your unit, normal speed.',
         ],
       ],
       [
