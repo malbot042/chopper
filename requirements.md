@@ -1328,7 +1328,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 
 ## 11. Cámara
 
-> Código: `js/camera.js` (`LOOK_KEYS`, `COCKPIT_EYE`), `js/input.js` (`capsOn`)
+> Código: `js/camera.js` (`LOOK_KEYS`, `COCKPIT_EYE`, `pitG`), `js/input.js` (`capsOn`)
 
 En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§8.6).
 
@@ -1341,6 +1341,11 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - **Cenital con el norte fijo.**
   - **Cenital orientada al rumbo.**
   - **Cabina** (la cuarta: C pasa por cenital, orientada, persecución y cabina): la cámara en el puesto de quien conduce, con su actitud (cabeceo y alabeo incluidos), campo de visión el de siempre y plano lejano a 3000 m; el propio vehículo no se dibuja (solo el HUD, con sus miras proyectadas desde ahí). Aeronaves: el piloto (Apache, el puesto delantero, a 0,95 m de alto y 2,2 m por delante del centro; A-10, 0,78 y 2,75; F-14, 0,78 y 4,35). Blindados: la cúpula del jefe (sobre el visor del tirador, 0,45 m más arriba), mirando por la línea de mira de la torreta. El caminante (mech): su cabina, 1,6 m sobre él, hacia su mira. Las armas apuntan como en persecución. Muerto, como la persecución.
+    - **Marco de la cabina:** unas piezas oscuras en los bordes, fijas al vehículo (no giran al mirar alrededor), que dan la sensación de ir dentro sin tapar el centro: se dibujan encima de todo, sin luz ni niebla.
+      - A-10 y F-14: el panel de instrumentos abajo (unos 10 % del alto) con el borde del cubre-reflejos y cuatro relojes; el cristal del HUD, casi transparente y con su marco, en el centro del panel; dos montantes del parabrisas que se abren hacia arriba y afuera; el F-14, además, el retrovisor del arco.
+      - Apache: el mismo panel y relojes; montantes rectos de los paneles planos y un marco arriba; en medio, la visera de la mira del TADS con su pantalla.
+      - M1A1 y M2: el techo de la torreta por delante, abajo, con su borde y un periscopio a cada lado; el M1A1, la M2 del jefe (cajón, empuñaduras y cañón) abajo a la derecha; el M2, el lanzador del TOW a la izquierda.
+      - Caminante: el marco de su ventana: panel abajo con cuatro pantallas azules, techo y montantes.
 - **Zoom:** ×1, ×1,45, ×2 y ×2,7. Empieza en ×1,45; se cambia con Z, + − y la rueda.
 - **Mirar alrededor (teclado numérico, en persecución y en cabina):**
   - 8 delante, 2 atrás, 4 / 6 a los lados, 7 / 9 en diagonal delante, 1 / 3 en diagonal detrás.

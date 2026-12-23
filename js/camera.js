@@ -52,6 +52,7 @@ function updateCamera(dt) {
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
   // (desde el TADS o la cabina no se ve el propio vehículo)
   body.visible = view3d() || (!(TADS && gunner.on) && !(camMode === 3 && !gunner.on && !S.dead));
+  if (pitG) pitG.visible = false; // (el marco de la cabina, solo en ella: cockpitCamera)
   if (cmdOpen || mapOpen) return cmdCamera(dt); // vista de mando o ventana del mapa: cámara libre sobre el campo (command.js)
   if (gunner.on) return GROUND ? gunnerCamera() : tadsCamera(); // la mira del tirador (armor.js, tads.js)
   // (blindados: la persecución sigue a la torreta, no al casco)
@@ -141,23 +142,31 @@ const _ce = new THREE.Vector3(),
   _cq = new THREE.Quaternion();
 function cockpitCamera(look) {
   heli.updateMatrixWorld(true);
-  if (mechOn() || mechAiming()) {
+  const walker = mechOn() || mechAiming();
+  if (walker) {
     // el caminante: su cabina (la cabeza), hacia la mira
     const y = S.yaw + maim.yaw;
     _ce.set(S.pos.x, S.pos.y + mechLift() + 1.6, S.pos.z);
     _cf.set(-Math.sin(y) * Math.cos(maim.el), Math.sin(maim.el), -Math.cos(y) * Math.cos(maim.el));
     _cu.set(0, 1, 0);
+    _cq.setFromAxisAngle(_cu, y);
   } else if (GROUND) {
     // la cúpula del jefe, sobre la torreta, mirando por donde la línea de mira
     AV.userData.turret.localToWorld(_ce.copy(SIGHT_AT[AIRCRAFT]).add(_cu.set(0, 0.45, 0.3)));
     losDir(_cf);
     _cu.set(0, 1, 0);
+    _cq.setFromAxisAngle(_cu, S.tyaw);
   } else {
     body.localToWorld(_ce.copy(COCKPIT_EYE[AIRCRAFT]));
     body.getWorldQuaternion(_cq);
     _cf.set(0, 0, -1).applyQuaternion(_cq);
     _cu.set(0, 1, 0).applyQuaternion(_cq);
   }
+  // el marco de la cabina: fijo al vehículo (no gira al mirar alrededor)
+  const g = cockpitFrame(walker ? 'mech' : GROUND ? 'ground' : AIRCRAFT);
+  g.position.copy(_ce);
+  g.quaternion.copy(_cq);
+  g.visible = true;
   // mirar alrededor (teclado numérico): gira alrededor del techo; hacia abajo, hasta 1,1 rad
   if (lookOff) _cf.applyAxisAngle(_cu, lookOff);
   if (lookDown > 0.001) _cf.applyAxisAngle(_cw.crossVectors(_cf, _cu).normalize(), -1.1 * lookDown);
@@ -176,3 +185,117 @@ function cockpitCamera(look) {
   camLook.copy(_ce).addScaledVector(_cf, 45);
 }
 const _cw = new THREE.Vector3();
+
+// → requirements.md §11 Cámara
+// El marco de la cabina: unas pocas piezas oscuras en los bordes de la vista que dan la sensación de ir
+// dentro sin tapar el centro (panel de instrumentos abajo, montantes del parabrisas a los lados, el cristal
+// del HUD en los aviones; en los blindados, el techo de la torreta y la ametralladora del jefe o el TOW; en
+// el caminante, el marco de su ventana). Se dibujan encima de todo (sin mirar la profundidad) y sin luz ni
+// niebla.
+// Coordenadas desde el ojo: x a la derecha, y arriba, -z al frente
+let pitG = null,
+  pitKind = null;
+function cockpitFrame(kind) {
+  if (pitG && pitKind === kind) return pitG;
+  if (pitG) scene.remove(pitG);
+  pitKind = kind;
+  pitG = new THREE.Group();
+  pitG.renderOrder = 990;
+  const mat = (color, opacity = 1) =>
+    new THREE.MeshBasicMaterial({
+      color,
+      fog: false,
+      depthTest: false,
+      depthWrite: opacity >= 1, // (lo opaco tapa el humo y las chispas que lleguen detrás)
+      transparent: opacity < 1,
+      opacity,
+      side: THREE.DoubleSide,
+    });
+  const add = (geo, m, x, y, z, ro = 0) => {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(x, y, z);
+    o.renderOrder = 990 + ro;
+    o.frustumCulled = false;
+    pitG.add(o);
+    return o;
+  };
+  const box = (w, h, d, m, x, y, z, ro) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, ro);
+  // una barra de a a b (de grosor t)
+  const bar = (a, b, t, m, ro = 1) => {
+    const A = new THREE.Vector3(...a),
+      B = new THREE.Vector3(...b),
+      o = box(t, t, A.distanceTo(B), m, (A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2, ro);
+    o.lookAt(pitG.localToWorld(B.clone()));
+    return o;
+  };
+  // un reloj del panel: esfera, aro y aguja
+  const dial = (x, y, z, r, m) => {
+    add(new THREE.CircleGeometry(r, 20), m.face, x, y, z, 2);
+    add(new THREE.RingGeometry(r * 0.86, r, 20), m.rim, x, y, z + 0.001, 3);
+    const n = box(r * 0.12, r * 0.8, 0.002, m.needle, x, y, z + 0.002, 4);
+    n.rotation.z = Math.random() * Math.PI * 2;
+    n.geometry.translate(0, r * 0.4, 0);
+  };
+  const air = kind === 'a10' || kind === 'f14';
+  if (kind === 'ground') {
+    const olive = mat('#2c3324'),
+      dark = mat('#1a1d16'),
+      steel = mat('#3a3d38');
+    // el techo de la torreta por delante, abajo, con su borde y un periscopio a cada lado
+    box(4.2, 0.4, 1.6, olive, 0, -0.68, -1.6);
+    box(4.2, 0.05, 0.08, dark, 0, -0.47, -0.82, 1);
+    box(0.32, 0.22, 0.26, dark, -1.15, -0.4, -1.0, 2);
+    box(0.32, 0.22, 0.26, dark, 1.15, -0.4, -1.0, 2);
+    if (AIRCRAFT === 'm1a1') {
+      // la M2 del jefe: cajón y cañón hacia delante, abajo a la derecha
+      box(0.16, 0.16, 0.45, steel, 0.42, -0.4, -0.95, 3);
+      add(new THREE.CylinderGeometry(0.025, 0.03, 1.5, 8).rotateX(Math.PI / 2), steel, 0.42, -0.37, -1.9, 3);
+      box(0.06, 0.12, 0.05, dark, 0.42, -0.5, -0.72, 4); // empuñaduras
+    } else {
+      // el lanzador del TOW, a la izquierda
+      box(0.42, 0.38, 1.6, olive, -1.05, -0.38, -1.5, 3);
+      box(0.3, 0.26, 0.02, dark, -1.05, -0.38, -0.69, 4);
+    }
+  } else if (kind === 'mech') {
+    const frame = mat('#2b2f33'),
+      dark = mat('#15181a'),
+      glow = mat('#7fd8ff', 0.5);
+    // el marco de la ventana: abajo el panel, arriba el techo, montantes a los lados
+    box(4, 0.5, 0.4, frame, 0, -0.68, -1.25);
+    box(4, 0.08, 0.06, dark, 0, -0.43, -1.06, 1);
+    box(4, 0.18, 0.2, frame, 0, 0.62, -1.2);
+    bar([-1.05, -0.45, -1.1], [-0.95, 0.6, -1.1], 0.09, frame);
+    bar([1.05, -0.45, -1.1], [0.95, 0.6, -1.1], 0.09, frame);
+    for (const x of [-0.5, -0.3, 0.3, 0.5]) box(0.1, 0.03, 0.005, glow, x, -0.48, -1.04, 2); // pantallas
+  } else {
+    const panel = mat(air ? '#22282d' : '#262b27'),
+      lip = mat('#121517'),
+      post = mat(air ? '#2a3035' : '#2d322c'),
+      m = { face: mat('#0b0e10'), rim: mat('#59636a'), needle: mat('#d8e2dc') };
+    // el panel de instrumentos, abajo, con el borde del cubre-reflejos y unos relojes en su cara
+    box(3.2, 0.5, 0.6, panel, 0, -0.68, -1.45);
+    box(3.2, 0.045, 0.14, lip, 0, -0.42, -1.18, 1);
+    for (const x of [-0.62, -0.42, 0.42, 0.62]) dial(x, -0.5, -1.149, 0.045, m);
+    if (air) {
+      // el HUD: un cristal casi transparente sobre el panel, con su marco
+      const hud = add(new THREE.PlaneGeometry(0.24, 0.2), mat('#9fe8c0', 0.07), 0, -0.29, -1.32, 2);
+      hud.rotation.x = -0.25;
+      bar([-0.13, -0.41, -1.28], [-0.13, -0.18, -1.34], 0.012, lip, 3);
+      bar([0.13, -0.41, -1.28], [0.13, -0.18, -1.34], 0.012, lip, 3);
+      // montantes del parabrisas: abiertos hacia arriba y afuera
+      bar([-0.52, -0.42, -1.15], [-1.0, 0.62, -0.85], 0.05, post);
+      bar([0.52, -0.42, -1.15], [1.0, 0.62, -0.85], 0.05, post);
+      if (kind === 'f14') box(0.16, 0.05, 0.02, post, 0, 0.5, -0.9, 2); // el retrovisor del arco
+    } else {
+      // Apache (puesto delantero): paneles planos, montantes rectos y el marco de arriba; en medio, la
+      // visera de la mira del TADS
+      bar([-0.62, -0.42, -1.15], [-0.7, 0.62, -1.1], 0.05, post);
+      bar([0.62, -0.42, -1.15], [0.7, 0.62, -1.1], 0.05, post);
+      box(1.6, 0.04, 0.04, post, 0, 0.5, -1.1, 1);
+      box(0.3, 0.16, 0.3, panel, 0, -0.38, -1.3, 2);
+      box(0.22, 0.1, 0.01, mat('#0e2a1a'), 0, -0.36, -1.149, 3);
+    }
+  }
+  scene.add(pitG);
+  return pitG;
+}
