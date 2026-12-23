@@ -5,7 +5,8 @@
 // ================================================================ PAREJA
 // → requirements.md §8.4 Pareja (wingman)
 // Solo en el entrenamiento (sus opciones, tecla I): vuela en formación a tu derecha y algo por detrás
-// y, en defensa, ataca lo que se te acerca; activa, va a por el objetivo preferente o lo más cercano.
+// y, en defensa, ataca lo que se te acerca; activa, va a por lo más cercano a ti (tu objetivo preferente
+// es solo tuyo).
 // En las misiones no hay pareja: está la fuerza del modo Mando (command.js).
 // La pareja es del mismo tipo que tu aeronave (con T cambia con ella) y aparece a tu lado cuando
 // despegas. El enemigo no le dispara (te busca a ti). Ataca con el cañón y con misiles guiados; sus
@@ -130,7 +131,7 @@ function wingTrainApply() {
   for (const w of wing.missiles) scene.remove(w.m);
   wing.missiles.length = 0;
 }
-// entrenamiento con la pareja activa: va a por el objetivo preferente (o lo más cercano), lejos o cerca
+// entrenamiento con la pareja activa: va a por lo más cercano a ti que pueda atacar, lejos o cerca
 const wingHunts = () => !!MISSION?.training && settings.train.wing === 2;
 // ¿puede atacarlo esta pareja?
 const wingCan = t => t.alive && t.group.visible && (WPA.air ? !!t.fighter : !t.fighter && WPA.kinds.includes(t.kind));
@@ -146,14 +147,8 @@ function wingNearest(x, z, r, kinds = null) {
   }
   return best;
 }
-// el blanco del líder: lo del objetivo preferente, o lo más cercano a ti que pueda atacar
-function leaderTarget() {
-  if (prefSite !== null) {
-    const t = prefUnits().find(wingCan);
-    if (t) return t;
-  }
-  return wingNearest(S.pos.x, S.pos.z, 2500);
-}
+// su blanco, con la pareja activa: lo más cercano a ti que pueda atacar
+const leaderTarget = () => wingNearest(S.pos.x, S.pos.z, 2500);
 
 function wingStep(dt) {
   if (!WING_ON || missionDone) return;

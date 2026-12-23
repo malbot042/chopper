@@ -10,8 +10,8 @@
 // el aire, pilotes la que pilotes: el F-14 da protección aérea, el A-10 limpia el terreno
 // y el Apache apoya a las tropas; cuando una vuelve a rearmarse, sale otra a relevarla. Es aparte de la pareja (wingman.js), de la que usa el
 // vuelo y las armas. El A-10 y el Apache no te siguen: cada uno elige sus objetivos por todo el frente,
-// empezando por lo que mejor se le da y lo que amenaza a las tropas, sin ir los dos a por el mismo; si
-// marcas un objetivo preferente, van antes a por él. El F-14 cubre la zona en que estás.
+// empezando por lo que mejor se le da y lo que amenaza a las tropas, sin ir los dos a por el mismo (tu
+// objetivo preferente es solo tuyo: no cuenta para ellas). El F-14 cubre la zona en que estás.
 // Son las mismas aeronaves de la flota (ferry.js): despegan cuando estás en el aire y, al gastar los
 // misiles o pasar SUP_TIME (el F-14, también con el cielo despejado), vuelven solas, se rearman y pueden
 // salir otra vez. Con T las tomas donde estén.
@@ -79,11 +79,7 @@ const supNear = (u, t, zones, k = 1) => !u.air || !!t.fighter || zones.some(p =>
 // puesto en su lista: los cazas, todos igual
 const supRank = (u, t) => (t.fighter ? 0 : SUP_KINDS[u.type].indexOf(t.kind));
 function supportTarget(u, zones) {
-  // tu objetivo preferente, esté donde esté; si no, la petición de apoyo (si nadie va ya); si no, sigue
-  // con el que tenga hasta destruirlo
-  const pref = prefUnits().filter(t => supCan(u, t));
-  if (pref.length)
-    return pref.includes(u.tgt) ? u.tgt : pref.reduce((a, b) => (distTo(b, u.pos) < distTo(a, u.pos) ? b : a));
+  // la petición de apoyo (si nadie va ya); si no, sigue con el que tenga hasta destruirlo
   const call = ownCall(u, t => supCan(u, t) && supNear(u, t, zones, 1.4));
   if (call) return call;
   if (u.tgt && supCan(u, u.tgt) && supNear(u, u.tgt, zones, 1.4)) return u.tgt;
@@ -101,7 +97,7 @@ function supportTarget(u, zones) {
 // ================================================================ COORDINACIÓN DEL BANDO PROPIO
 // → requirements.md §8.7 Coordinación del bando propio
 // El apoyo, la pareja y las unidades del modo Mando comparten:
-//  · Blancos repartidos (claimed): ninguna elige el blanco que ya lleva otra (salvo lo preferente).
+//  · Blancos repartidos (claimed): ninguna elige el blanco que ya lleva otra.
 //  · Una prioridad común (ownPriority): primero lo que tiene una petición de apoyo, luego lo que amenaza a
 //    las tropas, luego lo que te tiene localizado cerca de ti, y algo antes lo del objetivo de la fase.
 //  · Peticiones de apoyo (ownCallStep): si te dan o las tropas están bajo fuego, el enemigo que dispara

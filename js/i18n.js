@@ -61,8 +61,8 @@ const EN = {
   'DEFENSA DE LA BASE': 'BASE DEFENSE',
   DEFENSA: 'DEFENSIVE',
   ACTIVA: 'ACTIVE',
-  'Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Pasiva: el enemigo no dispara. Pareja en defensa: solo ataca lo que se te acerca; activa: va a por el objetivo preferente.':
-    'Applies at once and is saved. Bandits: how many appear at a time. Passive: the enemy does not fire. Defensive wingman: only attacks what comes near you; active: goes after the priority target.',
+  'Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Pasiva: el enemigo no dispara. Pareja en defensa: solo ataca lo que se te acerca; activa: va a por lo más cercano a ti.':
+    'Applies at once and is saved. Bandits: how many appear at a time. Passive: the enemy does not fire. Defensive wingman: only attacks what comes near you; active: goes after whatever is nearest you.',
   OBJETIVOS: 'OBJECTIVES',
   OPCIONES: 'OPTIONS',
   AYUDA: 'HELP',

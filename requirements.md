@@ -980,10 +980,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Si la eliges con T, la tomas donde esté (en el menú, «EN APOYO»), con toda su munición; la que dejas vuelve a la base y, al llegar, sale como tu apoyo. Las demás que apoyen también a la nueva siguen donde estaban, con sus misiles; las que no, vuelven a la base.
   - Al cumplir (o fracasar) la misión, vuelve a la base.
 - **Blancos,** por este orden:
-  1. Tu objetivo preferente (§9.7), si puede atacarlo, esté donde esté.
-  2. El que ya tenía, hasta destruirlo (el F-14, también hasta que un helicóptero se aleje a más de 2100 m de ti y de las tropas).
-  3. **El A-10 y el Apache no te siguen:** cada uno elige el suyo por todo el frente, el más cercano a él, contando cada puesto de su lista como un 35 % más de distancia y lo que está a menos de 300 m de las tropas propias como la mitad. Nunca eligen dos el mismo (salvo en tu preferente).
-  4. El F-14, los cazas estén donde estén y los helicópteros a menos de 1500 m de ti o de las tropas.
+  1. El que ya tenía, hasta destruirlo (el F-14, también hasta que un helicóptero se aleje a más de 2100 m de ti y de las tropas).
+  2. **El A-10 y el Apache no te siguen:** cada uno elige el suyo por todo el frente, el más cercano a él, contando cada puesto de su lista como un 35 % más de distancia y lo que está a menos de 300 m de las tropas propias como la mitad. Nunca eligen dos el mismo (salvo en tu preferente).
+  3. El F-14, los cazas estén donde estén y los helicópteros a menos de 1500 m de ti o de las tropas.
 
 | | De lo que mejor a lo que peor se le da |
 |---|---|
@@ -1112,11 +1111,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `js/landing.js` (`cover`), `js/support.js` (`own`)
 
-- **Blancos repartidos:** el apoyo (§8.5) y la pareja no eligen un blanco que ya lleve otra de ellas o una unidad del modo Mando (salvo el objetivo preferente, al que van todas las que pueden); las del modo Mando lo cuentan como un 60 % más lejos (§8.6).
+- **Blancos repartidos:** el apoyo (§8.5) y la pareja no eligen un blanco que ya lleve otra de ellas o una unidad del modo Mando; las del modo Mando lo cuentan como un 60 % más lejos (§8.6).
 - **Prioridad común** del apoyo: al elegir, cada blanco cuenta como si estuviera más cerca (factores que se multiplican): ×0,3 si tiene una petición de apoyo; ×0,5 si está a menos de 300 m del centro de las tropas propias o, si no, ×0,7 si está alertado y a menos de 600 m de ti; ×0,85 si es de un tipo del objetivo de la fase en curso (se mira cada 2 s).
 - **Peticiones de apoyo** (en las misiones, mirado cada segundo):
   - Si te han dado desde la última vez (el blindaje ha bajado), el enemigo alertado y armado más cercano a menos de 700 m de ti queda marcado: «LO QUE TE DISPARA». Si no, con las tropas bajo fuego, el de tierra más cercano a menos de 500 m de su centro: «LO QUE DISPARA A LAS TROPAS».
-  - La marca dura 20 s (o hasta que cae). La primera aeronave del apoyo que puede atacarlo (y está en su zona) y que no ve que otra ya vaya, va a por él antes que a por nada salvo el objetivo preferente. Lo dice por radio: «APOYO A-10: VOY A POR LO QUE TE DISPARA», como mucho uno cada 12 s.
+  - La marca dura 20 s (o hasta que cae). La primera aeronave del apoyo que puede atacarlo (y está en su zona) y que no ve que otra ya vaya, va a por él antes que a por nada. Lo dice por radio: «APOYO A-10: VOY A POR LO QUE TE DISPARA», como mucho uno cada 12 s.
 - **Las tropas bajo fuego avanzan por turnos:** en el avance, mientras están bajo fuego (2 s desde el último impacto), cada 6 s la mitad de los carriles se para a cubrir (disparando a lo que tengan a tiro) y la otra avanza; luego al revés.
 
 ---
@@ -1235,6 +1234,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
   - Línea azul en el minimapa con el rumbo y la distancia.
   - Marca azul en la brújula.
   - Los guiados lo fijan antes que otros blancos.
+- **Solo tuyo:** ni el apoyo (§8.5), ni la pareja del entrenamiento, ni las unidades del modo Mando van a por él por ser preferente (las del Mando, solo si se lo ordenas).
 - **Anulación:** se anula solo cuando el grupo queda destruido: «OBJETIVO PREFERENTE DESTRUIDO» (y, en las misiones, se elige el siguiente).
 
 ---
@@ -1259,7 +1259,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
     - **Bandidos** (solo F-14): UNO o DOS a la vez; el segundo es del mismo nivel que el primero.
     - **Actitud:** AGRESIVA (como en las misiones) o PASIVA: el enemigo no dispara (ni cañón, ni misiles, ni SAM) y los cazas patrullan y esquivan sin atacar.
     - **Defensa de la base:** SÍ / NO (sus SAM y antiaéreos, §3.5). Los cazas siguen sin entrar en su escudo.
-    - **Pareja:** NO (por defecto), EN DEFENSA (solo ataca lo que está a media distancia de ataque de ti) o ACTIVA (va a por el objetivo preferente o, si no hay, lo más cercano). Nunca lidera. Al cambiarla en vuelo aparece (al despegar) o se va.
+    - **Pareja:** NO (por defecto), EN DEFENSA (solo ataca lo que está a media distancia de ataque de ti) o ACTIVA (va a por lo más cercano a ti que pueda atacar, a menos de 2,5 km). Nunca lidera. Al cambiarla en vuelo aparece (al despegar) o se va.
     - **Caza** (solo F-14): PROGRESIVO (por defecto, la secuencia de arriba) o siempre SU-27, SU-30 o SU-35.
     - **Inicio** (solo F-14): DE FRENTE (por defecto: lejos, como las oleadas), A SU COLA (aparece 300–420 m delante de ti, con tu rumbo), A TU COLA (600–750 m detrás, apuntándote; aviso «BANDIDO A TU COLA · ¡ROMPE!») o AL AZAR entre los tres. Enganchado, aparece a tu altura (entre 60 m sobre el suelo y 460 m) y a tu velocidad (entre 50 m/s y la suya); el segundo bandido, 60 m a un lado. En pista, o si caería fuera del mapa o a menos de 200 m del escudo de la base, sale de frente.
     - **Aviso de maniobras** (solo F-14): SÍ (por defecto) / NO: el nombre de cada maniobra del caza al empezarla (§7.3).
