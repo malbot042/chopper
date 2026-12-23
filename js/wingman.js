@@ -4,21 +4,15 @@
 
 // ================================================================ PAREJA
 // → requirements.md §8.4 Pareja (wingman)
-// settings.wing (se elige en la ficha de la misión): 0 sin pareja · 1 te acompaña una · 2 eres el punto.
-//  · Te acompaña (tú lideras): vuela en formación a tu derecha y algo por detrás y, cuando hay enemigos
-//    a tiro cerca de ti, rompe la formación, los ataca y vuelve a ella.
-//  · Eres el punto (lidera la IA): el líder va a por los objetivos de la fase en curso (o lo más cercano
-//    que pueda atacar), que quedan como objetivo preferente para ti; tú lo sigues y lo cubres. Un rombo
-//    azul en pantalla lo señala, con la distancia.
+// Solo en el entrenamiento (sus opciones, tecla I): vuela en formación a tu derecha y algo por detrás
+// y, en defensa, ataca lo que se te acerca; activa, va a por el objetivo preferente o lo más cercano.
+// En las misiones no hay pareja: está la fuerza del modo Mando (command.js).
 // La pareja es del mismo tipo que tu aeronave (con T cambia con ella) y aparece a tu lado cuando
 // despegas. El enemigo no le dispara (te busca a ti). Ataca con el cañón y con misiles guiados; sus
 // derribos no cuentan como tuyos (baseKill). Se ve en el minimapa como un punto azul.
-const WING_MODES = ['NO', 'TE ACOMPAÑA', 'ERES EL PUNTO'];
-settings.wing = THREE.MathUtils.clamp(settings.wing ?? 1, 0, 2);
-// en el entrenamiento manda settings.train.wing (tecla I): 0 no · 1 en defensa · 2 activa; nunca lidera
-// (en el modo Mando no hay pareja: command.js)
-let WING_ON = !!MISSION && (MISSION.training ? settings.train.wing > 0 : settings.wing > 0);
-const WING_LEADS = WING_ON && !MISSION.training && settings.wing === 2; // la IA lidera
+// settings.train.wing: 0 no · 1 en defensa · 2 activa
+delete settings.wing; // (la antigua opción PAREJA de las misiones)
+let WING_ON = !!MISSION?.training && settings.train.wing > 0;
 // por aeronave: velocidad de crucero y máxima, giro (rad/s), altura sobre el suelo, hueco en la
 // formación (a la derecha, detrás), alcance de ataque, qué ataca y sus armas
 const WP = {
@@ -103,7 +97,6 @@ const wingUnit = type => ({
   msls: Infinity,
   missiles: [],
   scanT: 0,
-  farT: 0,
 });
 const wing = wingUnit(AIRCRAFT);
 const _wv = new THREE.Vector3(),
@@ -117,27 +110,14 @@ function wingSpawn() {
   wing.g.traverse(o => o.isMesh && (o.castShadow = o.renderOrder !== 2));
   const [sx, sz] = WPA.slot,
     c = Math.cos(S.yaw),
-    s = Math.sin(S.yaw),
-    k = WING_LEADS ? -1 : 1; // el líder, delante y a tu izquierda
-  wing.pos = new THREE.Vector3(
-    S.pos.x + (sx * c + sz * s) * k,
-    GROUND ? 0 : S.pos.y + 4,
-    S.pos.z + (-sx * s + sz * c) * k,
-  );
+    s = Math.sin(S.yaw);
+  wing.pos = new THREE.Vector3(S.pos.x + sx * c + sz * s, GROUND ? 0 : S.pos.y + 4, S.pos.z - sx * s + sz * c);
   wing.yaw = S.yaw;
   wing.roll = 0;
   wing.speed = GROUND ? 0 : Math.max(PLANE ? WPA.cruise * 0.8 : 0, Math.hypot(S.vel.x, S.vel.z));
   wing.vel = new THREE.Vector3();
   wing.on = true;
-  flashMsg(
-    WING_LEADS
-      ? GROUND
-        ? 'LÍDER EN MARCHA · SÍGUELO Y CÚBRELO'
-        : 'LÍDER EN EL AIRE · SÍGUELO Y CÚBRELO'
-      : 'PAREJA EN FORMACIÓN',
-    '#7fd8ff',
-    3,
-  );
+  flashMsg('PAREJA EN FORMACIÓN', '#7fd8ff', 3);
 }
 
 // entrenamiento: al cambiar la opción en vuelo, la pareja aparece (al despegar) o se va
@@ -192,39 +172,19 @@ function wingStep(dt) {
   if ((wing.scanT -= dt) <= 0) {
     wing.scanT = 0.5;
     const prev = wing.tgt;
-    if (WING_LEADS || wingHunts()) wing.tgt = S.dead && !WING_LEADS ? null : leaderTarget();
+    if (wingHunts()) wing.tgt = S.dead ? null : leaderTarget();
     else {
-      // te acompaña: ataca lo que esté a tiro cerca de ti (sigue con el que tenga mientras lo esté);
-      // en el entrenamiento «en defensa», solo lo que se te acerca (la mitad del alcance)
-      const r = MISSION.training ? WPA.range * 0.5 : WPA.range;
+      // en defensa: ataca lo que se te acerca (la mitad de su alcance; sigue con el que tenga mientras lo esté)
+      const r = WPA.range * 0.5;
       const keep =
         prev?.alive && Math.hypot(prev.group.position.x - S.pos.x, prev.group.position.z - S.pos.z) < r * 1.3;
-      // con una petición de apoyo a menos del doble de su alcance de ti, va a por ella (support.js)
-      const call =
-        !S.dead && !MISSION.training
-          ? ownCall(
-              wing,
-              t => wingCan(t) && Math.hypot(t.group.position.x - S.pos.x, t.group.position.z - S.pos.z) < r * 2,
-            )
-          : null;
-      wing.tgt = call ?? (keep ? prev : S.dead ? null : wingNearest(S.pos.x, S.pos.z, r));
+      wing.tgt = keep ? prev : S.dead ? null : wingNearest(S.pos.x, S.pos.z, r);
     }
     if (wing.tgt && !wingCan(wing.tgt)) wing.tgt = null;
-    if (wing.tgt !== prev && wing.tgt) {
-      const name = GROUP_INFO[wing.tgt.grp] ?? wing.tgt.kind;
-      if (WING_LEADS) {
-        // su blanco, preferente para ti
-        if (!wing.tgt.fighter && wing.tgt.site !== prefSite && wing.tgt.mark) setPref(wing.tgt.site);
-        flashMsg(`LÍDER: VOY A POR ${tr(name).toUpperCase()} · CÚBREME`, '#7fd8ff', 3);
-      } else if (!prev) flashMsg(`PAREJA: ATACO ${tr(name).toUpperCase()}`, '#7fd8ff', 2.5);
-    }
-    // si lidera y te quedas muy lejos, te llama
-    if (WING_LEADS && !S.dead && wing.pos.distanceTo(S.pos) > 1600 && (wing.farT -= 0.5) <= 0) {
-      wing.farT = 20;
-      flashMsg('LÍDER: TE HAS SEPARADO · VUELVE A LA FORMACIÓN', '#7fd8ff', 3);
-    }
+    if (wing.tgt !== prev && wing.tgt && !prev)
+      flashMsg(`PAREJA: ATACO ${tr(GROUP_INFO[wing.tgt.grp] ?? wing.tgt.kind).toUpperCase()}`, '#7fd8ff', 2.5);
   }
-  wing.station = WING_LEADS ? S.pos : null;
+  wing.station = null;
   wingFly(wing, dt);
   wingMissilesStep(wing, dt);
 }
@@ -636,6 +596,6 @@ function placeWingMark(el, u, name) {
   placeMark(el, _wm.copy(u.pos).setY(u.pos.y + 5));
   el.lastChild.textContent = `${name} ${fmtDist(u.pos.distanceTo(S.pos))}`;
 }
-const updateWingMark = () => placeWingMark(wingMark, wing, tr(WING_LEADS ? 'LÍDER' : 'PAREJA'));
+const updateWingMark = () => placeWingMark(wingMark, wing, tr('PAREJA'));
 // para el minimapa
 const wingMarkPos = () => (wing.on ? wing.pos : null);

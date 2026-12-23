@@ -124,8 +124,8 @@ const HELP = () =>
         [
           'Pareja',
           'Wingman',
-          `Al elegir el vehículo de la misión, PAREJA: que te acompañe otra aeronave de tu tipo (vuela en formación y ataca lo que tengas cerca) o ser el punto de un líder que va a por tu objetivo preferente. Rombo azul en pantalla, punto azul en el minimapa.`,
-          `When picking the mission vehicle, WINGMAN: have another aircraft of your type fly with you (it holds formation and attacks what is near you) or be the wingman of a lead who goes after your priority target. Blue diamond on screen, blue dot on the minimap.`,
+          `Solo en el entrenamiento (sus opciones, I): otra aeronave de tu tipo vuela en formación contigo; EN DEFENSA ataca lo que se te acerca y ACTIVA va a por el objetivo preferente. Rombo azul en pantalla, punto azul en el minimapa. En las misiones tienes la fuerza del modo Mando.`,
+          `Training only (its options, I): another aircraft of your type flies in formation with you; DEFENSIVE attacks what comes near you and ACTIVE goes after the priority target. Blue diamond on screen, blue dot on the minimap. In missions you have the Command mode force.`,
           false,
         ],
         [
@@ -438,15 +438,6 @@ function pages() {
           `${AIRCRAFT_INFO[a].name} <span class="val">${tr(GROUND_TYPES.includes(a) ? 'EN MARCHA' : 'DESPEGAR')}</span>`,
           () => startMission(`op-${misScenario}`, a),
         ]),
-        // pareja (wingman.js): sin ella, te acompaña una o eres el punto y lidera la IA
-        [
-          `${tr('PAREJA')} <span class="val">${tr(WING_MODES[settings.wing])}</span>`,
-          () => {
-            settings.wing = (settings.wing + 1) % WING_MODES.length;
-            saveSettings();
-            go('misac', 5);
-          },
-        ],
         [tr('VOLVER'), () => go('missions', SCENARIO_IDS.indexOf(misScenario))],
       ],
     },

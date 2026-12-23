@@ -920,18 +920,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 8.4 Pareja (wingman)
 
 > Código: `js/wingman.js` (`groundAllies`, `heliAllies`)
-- **Modos** (se eligen en la ficha de la misión, opción **PAREJA**; por defecto «TE ACOMPAÑA»):
-  - **NO:** se vuela solo.
-  - **TE ACOMPAÑA:** tú lideras.
-    - La pareja vuela en formación a tu derecha y algo por detrás.
-    - Si hay enemigos a tiro cerca de ti, rompe la formación, los ataca y vuelve.
-    - Aviso «PAREJA: ATACO …».
-  - **ERES EL PUNTO:** lidera la IA.
-    - El líder va a por tu objetivo preferente (o lo más cercano que pueda atacar), y ese grupo queda como tu objetivo preferente.
-    - Avisos «LÍDER: VOY A POR … · CÚBREME» y, si te separas más de 1,6 km, «LÍDER: TE HAS SEPARADO · VUELVE A LA FORMACIÓN».
+- **Cuándo:** solo en el entrenamiento, según sus opciones (tecla I, §10): NO, EN DEFENSA o ACTIVA. En las misiones no hay pareja (ni opción en el menú): está la fuerza del modo Mando (§8.6). Las tablas y el vuelo de abajo valen también para el apoyo (§8.5) y el modo Mando.
 - **Tipo y aparición:**
   - Es del mismo tipo que tu aeronave (con T cambia con ella).
-  - Aparece a tu lado (o delante, si lidera) al despegar: «PAREJA EN FORMACIÓN» o «LÍDER EN EL AIRE · SÍGUELO Y CÚBRELO». Con un blindado, otro del mismo tipo al alejarte 30 m del parque («LÍDER EN MARCHA · SÍGUELO Y CÚBRELO»).
+  - Aparece a tu lado al despegar: «PAREJA EN FORMACIÓN». Vuela en formación a tu derecha y algo por detrás; aviso «PAREJA: ATACO …».
 
 | | Apache | A-10 | F-14 |
 |---|---|---|---|
@@ -963,8 +955,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
     - **A cubierto:** mientras recargan el cañón principal o el TOW (más de 2,5 s) o con el blindaje por debajo de 55, si el blanco los tiene a tiro (a menos de 1,4 × su distancia), se ponen detrás de la roca o el edificio más cercano (a menos de 30 m, del lado contrario al blanco) y, al tenerlo listo, vuelven a salir a tirar.
     - **Sin amontonarse:** su destino se aparta de los otros blindados propios que tenga a menos de 12 m.
 - **Limitaciones:** el enemigo no le dispara y sus derribos no cuentan como tuyos.
-- **En el entrenamiento** no se elige en la ficha sino en sus opciones (tecla I, §10): NO, EN DEFENSA o ACTIVA.
-- **Indicadores:** rombo azul en pantalla con «PAREJA» o «LÍDER» y la distancia (flecha en el borde si está fuera de la vista) y punto azul en el minimapa.
+- **Indicadores:** rombo azul en pantalla con «PAREJA» y la distancia (flecha en el borde si está fuera de la vista) y punto azul en el minimapa.
 
 ### 8.5 Apoyo conjunto (A-10, Apache y F-14)
 
@@ -1124,7 +1115,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Prioridad común** del apoyo: al elegir, cada blanco cuenta como si estuviera más cerca (factores que se multiplican): ×0,3 si tiene una petición de apoyo; ×0,5 si está a menos de 300 m del centro de las tropas propias o, si no, ×0,7 si está alertado y a menos de 600 m de ti; ×0,85 si es de un tipo del objetivo de la fase en curso (se mira cada 2 s).
 - **Peticiones de apoyo** (en las misiones, mirado cada segundo):
   - Si te han dado desde la última vez (el blindaje ha bajado), el enemigo alertado y armado más cercano a menos de 700 m de ti queda marcado: «LO QUE TE DISPARA». Si no, con las tropas bajo fuego, el de tierra más cercano a menos de 500 m de su centro: «LO QUE DISPARA A LAS TROPAS».
-  - La marca dura 20 s (o hasta que cae). La primera aeronave del apoyo que puede atacarlo (y está en su zona) y que no ve que otra ya vaya, va a por él antes que a por nada salvo el objetivo preferente; la pareja que te acompaña también, si está a menos del doble de su alcance de ti. Lo dice por radio: «APOYO A-10: VOY A POR LO QUE TE DISPARA» («PAREJA: …»), como mucho uno cada 12 s.
+  - La marca dura 20 s (o hasta que cae). La primera aeronave del apoyo que puede atacarlo (y está en su zona) y que no ve que otra ya vaya, va a por él antes que a por nada salvo el objetivo preferente. Lo dice por radio: «APOYO A-10: VOY A POR LO QUE TE DISPARA», como mucho uno cada 12 s.
 - **Las tropas bajo fuego avanzan por turnos:** en el avance, mientras están bajo fuego (2 s desde el último impacto), cada 6 s la mitad de los carriles se para a cubrir (disparando a lo que tengan a tiro) y la otra avanza; luego al revés.
 
 ---
@@ -1686,7 +1677,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
   - Entradas: MISIONES, MODO MANDO, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil).
 - **Navegación:** ↑ ↓ eligen, ← → ajustan o cambian de columna, Intro acepta y Esc vuelve. También se usa con el ratón y con el mando.
-- **MISIONES:** en dos niveles, como el vuelo libre. Primero, una línea que lo explica y los tres escenarios (con su récord y «MISIÓN ALEATORIA»); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…), los 2 blindados («… · EN MARCHA») y PAREJA (cicla entre los tres modos). Se empieza directamente, sin ficha: la misión es sorpresa hasta despegar (la ficha, con O). VOLVER o Esc vuelven al escenario.
+- **MISIONES:** en dos niveles, como el vuelo libre. Primero, una línea que lo explica y los tres escenarios (con su récord y «MISIÓN ALEATORIA»); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…), y los 2 blindados («… · EN MARCHA»); sin opción de pareja (§8.4). Se empieza directamente, sin ficha: la misión es sorpresa hasta despegar (la ficha, con O). VOLVER o Esc vuelven al escenario.
 - **MODO MANDO:** una línea que lo explica; ENTRENAMIENTO DE MANDO («TUTORIAL GUIADO Y OLEADAS SIN FIN») → escenario (§10.1); luego una MISIÓN ALEATORIA por escenario (con su récord): empieza directamente, sin ficha, con el Apache como tu unidad y con la vista de mando abierta (§8.6). VOLVER o Esc en el escenario vuelven a esta página.
 - **ENTRENAMIENTO:** aeronave (aire-aire F-14, ataque A-10, apoyo Apache, combate terrestre M1A1 y M2) → escenario.
 - **VUELO LIBRE:** en dos niveles. Primero el escenario (los 3); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…) y los 2 blindados («… · EN MARCHA»). VOLVER o Esc vuelven al nivel anterior, con el escenario elegido marcado (igual que Esc en el escenario del entrenamiento vuelve a su aeronave).
@@ -1719,7 +1710,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - Normal: 1 / 1 / 1 / 1 / 85 % / ×1 / 300 m / 400 m / 50 % / 3 / 2 / 6 cada 85–125 s / sin límite.
   - Difícil: 1,8 / 0,55 / 0,5 / 0,55 / 55 % / ×1,3 / 500 m / 650 m / 80 % / 6 / 3 / 10 cada 50–80 s / 3.
 - **AYUDA:** un índice en cuatro columnas y una página por tema (Esc o VOLVER regresan al índice, al mismo tema):
-  - **MISIONES:** Misión, Misiones, Relevo de aeronave, Base, Pacífico, Rehenes, Apoyo conjunto, Modo Mando, Pareja, Civiles, Dificultad, Entrenamiento.
+  - **MISIONES:** Misión, Misiones, Relevo de aeronave, Base, Pacífico, Rehenes, Apoyo conjunto, Modo Mando, Pareja (entrenamiento), Civiles, Dificultad, Entrenamiento.
   - **VUELO:** Control manual (no en táctil), Tonel, Cámara, Colisiones, Averías, Combustible, Energía y techo, Blindados.
   - **COMBATE:** Puntería de los blindados, Armas de los blindados, Qué ataca cada aeronave (lo que mejor se le da a cada una y los blancos comunes del Apache y el A-10), Armas, F-14, Amenazas, Misiles SAM.
   - **ENTORNO:** De noche, Meteorología, Radio, Calidad automática.
@@ -1812,7 +1803,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 6. El entrenamiento genera blancos sin fin para cada aeronave; el vuelo libre no tiene enemigos.
 7. De noche las luces salen apagadas y H las alterna; el enemigo detecta según las luces. N y V son excluyentes.
 8. El Apache y el A-10 llevan el camuflaje de cada escenario (el A-10, librea de escuadrón en el Pacífico) y el F-14 su librea, todos con sus calcomanías.
-9. La pareja vuela en formación o lidera según la opción, ataca y se ve en el HUD y en el minimapa.
+9. En el entrenamiento, la pareja vuela en formación según su opción, ataca y se ve en el HUD y en el minimapa.
 10. Con el Apache sale de la base un A-10 de apoyo y con el A-10, un Apache, y si aparecen Sukhoi o helicópteros, también un F-14; ataca, vuelve a rearmarse, sale otra vez y se puede tomar con T.
 11. El tonel funciona en los dos aviones con sus tiempos.
 12. Todas las teclas se pueden reasignar; el mando y la pantalla táctil funcionan.
