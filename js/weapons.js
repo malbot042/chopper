@@ -737,6 +737,9 @@ function weaponsStep(dt) {
     p.addScaledVector(b.vel, dt);
     b.m.lookAt(p.x + b.vel.x, p.y + b.vel.y, p.z + b.vel.z);
     const t = hitTarget(p, B.hitR);
+    // → requirements.md §3.2 Escenarios
+    // (en un árbol en pie: le suma su daño, y lo tumba al pasar de TREE_HP; la bala sigue, terrain.js)
+    if (!t) shootTree(p, b.vel.x, b.vel.z, B.dmg, b);
     // las balas atraviesan el follaje; las explosivas (con metralla) de las aeronaves revientan en él. Las
     // de los blindados (b.spec), en tiro tenso entre los árboles, lo atraviesan todas
     const gh = B.splash && !b.spec ? groundHeightAt(p.x, p.z, 0) : hardHeightAt(p.x, p.z);
@@ -775,6 +778,7 @@ function weaponsStep(dt) {
       for (let k = 0; k < n && !r.hitT; k++) {
         r.pos.addScaledVector(r.vel, dt / n);
         r.hitT = hitTarget(r.pos, 0.3);
+        if (!r.hitT) shootTree(r.pos, r.vel.x, r.vel.z, B.dmg, r); // (el APFSDS lo tumba al pasar)
       }
       r.obj.lookAt(r.pos.x + r.vel.x, r.pos.y + r.vel.y, r.pos.z + r.vel.z);
       if (Math.random() < 0.5) emit(fire, r.pos, _v.set(0, 0, 0), 0.06, 0.5, 0.2, 0.8, [1, 0.9, 0.6], [1, 0.5, 0.2]); // trazadora

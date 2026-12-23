@@ -522,7 +522,8 @@ const vegMeshes = instancedTiles([mergeParts(VEG.parts)], vegLists);
 // ---- Árboles que caen ----
 // → requirements.md §3.2 Escenarios
 // Los árboles no son objetivo, pero se pueden tumbar: los blindados (los tuyos, los de la IA y los
-// enemigos) los derriban a su paso y las explosiones los derriban quemados (más oscuros). Caído, el
+// enemigos) los derriban a su paso, las explosiones los derriban quemados (más oscuros) y tus disparos
+// directos, a fuerza de impactos (shootTree). Caído, el
 // árbol queda tendido en el suelo, alejándose de lo que lo tumbó, y deja de ser obstáculo: ya no oculta
 // ni frena. Los caídos viajan en el relevo (fallenTrees, objectives.js).
 const vegTileMesh = new Map(); // casilla → su InstancedMesh (una por casilla con árboles)
@@ -564,6 +565,17 @@ function fellTreesAt(x, z, r, burnt) {
       Math.hypot(o.x - x, o.z - z) < r + o.hw
     )
       fellTree(o, Math.atan2(-(o.x - x), -(o.z - z)) + Math.PI, burnt);
+}
+// tus disparos directos (balas y proyectiles, weapons.js): cada árbol aguanta TREE_HP de daño, sumando
+// impactos; al pasarlo cae hacia donde iba el disparo (vx, vz). Cada impacto suelta unas hojas
+const TREE_HP = 40;
+function shootTree(p, vx, vz, dmg, b) {
+  const o = obstacleAt(p.x, p.z, 0.4);
+  if (!o?.tree || o.down || b?.tree === o || p.y > o.h) return false; // (o.h: la copa; el suelo es 0)
+  if (b) b.tree = o; // (una bala, un impacto en cada árbol)
+  emit(smoke, p, _fo.position.set(rv(1.5), 1 + Math.random(), rv(1.5)), 0.5, 0.6, 1.4, 0.5, [0.35, 0.45, 0.2]);
+  if ((o.dmg = (o.dmg ?? 0) + dmg) >= TREE_HP) fellTree(o, Math.atan2(-vx, -vz) + Math.PI, false);
+  return true;
 }
 // los vehículos que pasan por encima (cada 0,2 s): los enemigos (tanques, camiones, antiaéreos y SAM en
 // marcha), los tanques propios del avance y los blindados de la pareja, el apoyo y el modo Mando
