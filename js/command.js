@@ -1046,7 +1046,7 @@ function cmdFogBack() {
   cw.fog = null;
 }
 // → requirements.md §8.6 Modo Mando
-// velocidad ×2 (×2 o Mayús + Espacio): solo con la vista de mando abierta; al volver a tu unidad, normal
+// velocidad ×2 (Mayús + Espacio; sin botón): solo con la vista de mando abierta; al volver a tu unidad, normal
 const cmdSpeed = () => (cmdOpen && cw.fast && !menuMode ? 2 : 1);
 const cmdSay = m => ((cw.msg = m), beep(300, 0.08, 'square', 0.03), drawCmdWin(true));
 // → requirements.md §8.6 Modo Mando
@@ -1101,6 +1101,19 @@ function cmdKey(code, shift = false) {
     else if (digit >= '1' && +digit <= CMD_HELP.length) cmdHelpTab(+digit - 1);
     return;
   }
+  // BUSCAR (G sin nada elegido): 1–7, el complejo siguiente con enemigos de ese tipo (otra vez: el
+  // siguiente; Mayús: el anterior); 0 o N, de cualquier tipo; G, Intro o Esc terminan
+  if (cw.kbFind) {
+    if (digit != null) {
+      if (digit === '0') return cmdFind(null, shift);
+      if (CMD_CATS[+digit - 1]) return cmdFind(CMD_CATS[+digit - 1].id, shift);
+      return;
+    }
+    if (code === 'KeyG' || code === 'Escape' || enter) {
+      cw.kbFind = false;
+      if (!enter) return drawCmdWin(true);
+    }
+  }
   // los objetivos de las tareas (G): 1–7, cada tipo; 0, TODOS; G, Intro o Esc terminan
   if (cw.kbTask) {
     if (digit != null) {
@@ -1141,7 +1154,10 @@ function cmdKey(code, shift = false) {
       .querySelector(code === 'KeyJ' ? '[data-after]' : '[data-pref]')
       ?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
   if (code === 'KeyG') {
-    if (!cw.sel.size) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
+    if (!cw.sel.size) {
+      cw.kbFind = true; // sin nada elegido: BUSCAR enemigos por tipo
+      return drawCmdWin(true);
+    }
     cw.kbTask = true;
     return drawCmdWin(true);
   }
@@ -1172,18 +1188,30 @@ function cmdKbApply(shift = false) {
 }
 // N: el complejo enemigo siguiente (Mayús: el anterior), del más cercano a la vista al más lejano; lo
 // elige como objetivo y lleva la vista allí
-function cmdNextSite(d) {
+// cat (BUSCAR, G sin nada elegido): solo los complejos con alguno de esa categoría (CMD_CATS)
+function cmdNextSite(d, cat = null) {
+  const c0 = cat && CMD_CATS.find(c => c.id === cat);
   const sites = [
     ...new Set(
       targets
-        .filter(t => t.alive && t.site != null && !t.host && t.kind !== 'rehén' && t.group.visible)
+        .filter(
+          t =>
+            t.alive &&
+            t.site != null &&
+            !t.host &&
+            t.kind !== 'rehén' &&
+            t.group.visible &&
+            (!c0 || c0.kinds.includes(catKind(t))),
+        )
         .map(t => t.site),
     ),
   ]
     .map(site => ({ site, c: siteCenterOf(site) }))
     .filter(x => x.c);
-  if (!sites.length) return cmdSay(tr('SIN BLANCOS A LA VISTA'));
-  if (cw.panel === 'enemigo')
+  if (!sites.length) return cmdSay(c0 ? `${tr(c0.name)}: ${tr('NINGUNO A LA VISTA')}` : tr('SIN BLANCOS A LA VISTA'));
+  if (cat !== (cw.siteCat ?? null)) cw.siteOrder = null; // (otra categoría: se empieza de nuevo)
+  cw.siteCat = cat;
+  if (cw.panel === 'enemigo' && !cat)
     cw.siteOrder = tacOrder().map(x => x.site); // (el orden de la lista del panel)
   else if (!cw.siteOrder || !cw.obj) {
     // el orden se fija al empezar a recorrerlos: del más cercano al centro de la vista al más lejano
@@ -1199,6 +1227,27 @@ function cmdNextSite(d) {
   cmdObjSet(t);
   cmdCam.tx = c.x;
   cmdCam.tz = c.z;
+}
+// → requirements.md §8.6 Modo Mando
+// BUSCAR: lleva la vista al complejo siguiente con enemigos de la categoría cat (null: cualquiera) y lo
+// elige como objetivo, sin unidades propuestas de antes (las propone de nuevo para ese)
+function cmdFind(cat, shift = false) {
+  if (cw.obj) cw.sel.clear();
+  cmdNextSite(shift ? -1 : 1, cat);
+}
+// la fila BUSCAR: una por categoría, con cuántos complejos la tienen (con G, su número)
+function cmdFindRow() {
+  const n = c =>
+    new Set(
+      targets
+        .filter(t => t.alive && t.site != null && t.group.visible && c.kinds.includes(catKind(t)))
+        .map(t => t.site),
+    ).size;
+  const kf = cw.kbFind;
+  return `<div class="cw-tasks${kf ? ' kb' : ''}"><em>${tr('BUSCAR')}<kbd>G</kbd></em>${CMD_CATS.map((c, i) => {
+    const k = n(c);
+    return `<button data-find="${c.id}"${k ? '' : ' disabled'}>${tr(c.name)}${k ? ` ${k}` : ''}${kf ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
+  }).join('')}</div>`;
 }
 // elegir: solo esta (o añadirla o quitarla: add)
 function cmdSelect(id, add = false) {
@@ -1589,17 +1638,21 @@ function drawCmdCards() {
         ? 'TOCA UNA FICHA O UNA MARCA PARA ELEGIRLA · LUEGO TOCA EL TERRENO (IR AHÍ) O UN ENEMIGO (ATACAR)'
         : 'NADA ELEGIDO: CLIC EN UNA FICHA, UNA MARCA O UN RECUADRO',
     )}</div>`;
+  // BUSCAR: sin nada elegido o mientras se busca con el teclado (arriba)
+  if (!sel.length || cw.kbFind) html = cmdFindRow() + html;
   cwSel.innerHTML = html;
   cmdAlertStep();
   drawCmdKeys(sel, obj);
   const touch = document.body.classList.contains('touch');
   const kbHint = touch
     ? ''
-    : cw.kbTask
-      ? ` · ${tr('OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR')}`
-      : cw.tool && !cw.msg
-        ? ` · ${tr('INTRO: EN LA CRUZ DEL CENTRO')}`
-        : '';
+    : cw.kbFind
+      ? ` · ${tr('BUSCAR: 1–7 CADA TIPO (OTRA VEZ: EL SIGUIENTE) · 0 CUALQUIERA · G: TERMINAR')}`
+      : cw.kbTask
+        ? ` · ${tr('OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR')}`
+        : cw.tool && !cw.msg
+          ? ` · ${tr('INTRO: EN LA CRUZ DEL CENTRO')}`
+          : '';
   cwHint.textContent =
     (cw.msg ||
       (cw.tool
@@ -1689,6 +1742,7 @@ function drawCmdKeys(sel, obj) {
             ['1–5', 'ELEGIR UN TIPO'],
             ['6–0', 'ELEGIR UN GRUPO'],
             ['N', 'ELEGIR ENEMIGO'],
+            ['G', 'BUSCAR POR TIPO'],
             ['Tab', 'PESTAÑAS'],
             ['H', 'AYUDA'],
             ...(cw.log.length ? [['K', 'IR A LO ÚLTIMO']] : []),
@@ -1781,6 +1835,7 @@ cwSel.addEventListener('pointerdown', e => {
   if (!b || b.disabled) return;
   e.preventDefault();
   if (b.dataset.task) return cmdTask(b.dataset.task);
+  if (b.dataset.find) return cmdFind(b.dataset.find);
   if (b.dataset.n) {
     const [type, d] = b.dataset.n.split(':');
     return cmdObjAdd(type, +d);
@@ -3203,10 +3258,18 @@ const CMD_HELP = [
       ],
       [
         ['Velocidad ×2', 'Speed ×2'],
-        ['×2 · Mayús + Espacio', '×2 · Shift + Space'],
+        ['Mayús + Espacio', 'Shift + Space'],
         [
           'El juego va al doble mientras miras la vista de mando: útil mientras llegan las unidades. Al volver a tu unidad, normal.',
           'The game runs twice as fast while you are in the command view: handy while units travel. Back at your unit, normal speed.',
+        ],
+      ],
+      [
+        ['Buscar por tipo', 'Find by type'],
+        ['G (sin nada elegido) · 1–7 · 0', 'G (nothing picked) · 1–7 · 0'],
+        [
+          'Sin nada elegido, G y un número llevan la vista al complejo enemigo más cercano con ese tipo (1 CAZAS, 2 HELICÓPTEROS, 3 SAM, 4 RADAR, 5 ANTIAÉREOS, 6 BLINDADOS, 7 INFANTERÍA) y lo eligen como objetivo; el mismo número otra vez, al siguiente (Mayús: al anterior); 0, de cualquier tipo. G, Intro o Esc terminan. También con los botones de BUSCAR, con cuántos hay de cada tipo.',
+          'With nothing picked, G and a number take the view to the nearest enemy site with that type (1 FIGHTERS, 2 HELICOPTERS, 3 SAM, 4 RADAR, 5 AA GUNS, 6 ARMOR, 7 INFANTRY) and pick it as the target; the same number again, the next one (Shift: the previous); 0, any type. G, Enter or Esc finish. Also with the FIND buttons, showing how many of each type there are.',
         ],
       ],
       [
