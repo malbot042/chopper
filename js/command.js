@@ -241,6 +241,16 @@ function cmdFormation(u) {
   u.slotN = mates.length;
   u.wedge = u.order.k === 'ir' || u.order.k === 'atacar';
 }
+// → requirements.md §8.6 Modo Mando
+// órdenes encadenadas: Mayús + clic derecho (o Mayús + Intro en la cruz) añade la orden como un paso
+// más (u.queue) a las que tienen una que se acaba (IR, al llegar; ATACAR, al destruirlo); se dibujan
+// como una ruta con su número. Una orden sin Mayús las borra
+const CMD_CHAINS = new Set(['ir', 'atacar']);
+function cmdNextStep(u) {
+  cmdOrder(u, u.queue.shift());
+  if (msgT <= 0) flashMsg(`${u.name}: ${cmdOrderTxt(u)}`, CMD_COL, 1.8, false);
+  return cmdThink(u);
+}
 // decide blanco (tgt) y adónde va sin blanco (station) según su orden; cada medio segundo
 function cmdThink(u) {
   const o = u.order,
@@ -271,6 +281,7 @@ function cmdThink(u) {
     }
   } else if (o.k === 'atacar') {
     const list = siteUnits(o.site);
+    if (!list.some(t => cmdCan(u, t)) && u.queue?.length) return cmdNextStep(u);
     if (!list.some(t => cmdCan(u, t))) {
       // destruido (o ya no le queda nada que pueda atacar): lo que se le dijo al enviarla (AL TERMINAR,
       // after: esperar órdenes allí o volver a la base) o, en una orden de antes, defender la zona
@@ -315,6 +326,8 @@ function cmdThink(u) {
     u.tgt = cmdPick(u, o.x, o.z, cmdZoneR(u)) ?? self();
     u.station = cmdRingSlot(u, o.x, o.z, cmdZoneR(u), cmdSameZone(o));
   } else if (o.k === 'ir') {
+    if (u.queue?.length && Math.hypot(u.pos.x - o.x, u.pos.z - o.z) < (u.ground ? 30 : u.plane ? 800 : 80))
+      return cmdNextStep(u);
     u.tgt = self();
     u.station = cmdStation(u, o.x, o.z);
   } else if ((o.k === 'escolta' || o.k === 'cubrir') && (c = cmdCenter(o.refs.filter(r => r !== u.id)))) {
@@ -661,6 +674,7 @@ function cmdState() {
       state: you ? (atBase ? 'base' : 'out') : u.state,
       order: u.order,
       stance: u.stance,
+      queue: u.queue,
       pos: you ? S.pos.toArray() : u.pos?.toArray(),
       yaw: you ? S.yaw : u.yaw,
       speed: you ? (PLANE ? S.speed : GROUND ? Math.abs(S.speed) : Math.hypot(S.vel.x, S.vel.z)) : u.speed,
@@ -713,6 +727,7 @@ function cmdRestore(st) {
     if (!u) continue;
     Object.assign(u, { order: s.order, wait: s.wait ?? 0, downT: s.downT ?? 0, armor: s.armor ?? 100 });
     u.stance = s.stance ?? 'agresiva';
+    u.queue = s.queue ?? [];
     u.msls = s.msls ?? CMD_MSLS[u.type];
     u.time = s.time ?? Infinity;
     u.state = s.take ? 'you' : s.state === 'you' ? 'out' : s.state;
@@ -1062,7 +1077,7 @@ function cmdKey(code, shift = false) {
   if (code === 'KeyX') return cmdButton('menu');
   if (code === 'Escape' || code === 'KeyY') return closeCmd();
   if (code === 'Space') return cmdPause();
-  if (enter && cw.tool) return cmdKbApply();
+  if (enter && cw.tool) return cmdKbApply(shift); // (Mayús: un paso más)
   if (enter && cmdObjOk()) return cmdObjSend();
   if (enter && cw.sel.size === 1) return cmdButton('take');
   if (code === 'KeyF') return cmdCenter3d();
@@ -1094,7 +1109,7 @@ const cwCenterPt = () => {
   const f = cwFree();
   return { x: f.left + f.width / 2, y: f.top + f.height / 2 };
 };
-function cmdKbApply() {
+function cmdKbApply(shift = false) {
   const c = cwCenterPt(),
     near =
       cw.tool === 'atacar'
@@ -1102,7 +1117,7 @@ function cmdKbApply() {
         : cw.tool === 'escolta' || cw.tool === 'cubrir'
           ? cmdNear(cw.hits, c.x, c.y, 70)
           : null;
-  cmdTap(near?.x ?? c.x, near?.y ?? c.y, 'ord');
+  cmdTap(near?.x ?? c.x, near?.y ?? c.y, 'ord', shift);
 }
 // N: el complejo enemigo siguiente (Mayús: el anterior), del más cercano a la vista al más lejano; lo
 // elige como objetivo y lleva la vista allí
@@ -1175,17 +1190,28 @@ function cmdGive(o, label) {
   const ok = [],
     no = [];
   let k = 0;
+  const chain = cw.chain;
+  cw.chain = false;
   for (const u of sel) {
     const ou = o(u);
     if (!ou) {
       no.push(u);
       continue;
     }
-    cmdOrder(u, ou);
-    if (u.state === 'base' && ou.k !== 'base') u.wait = Math.min(u.wait, k++ * 1.2);
+    // Mayús: tras la que tiene (si se acaba: IR o ATACAR, o las que ya esperan), como un paso más
+    if (chain && (CMD_CHAINS.has(u.order.k) || u.queue?.length) && u.state !== 'base')
+      u.queue = [...(u.queue ?? []), ou];
+    else {
+      cmdOrder(u, ou);
+      u.queue = [];
+      if (u.state === 'base' && ou.k !== 'base') u.wait = Math.min(u.wait, k++ * 1.2);
+    }
     ok.push(u);
   }
-  cw.msg = [ok.length && `${cmdNames(ok)}: ${label}`, no.length && `${cmdNames(no)}: ${tr('NO PUEDE')}`]
+  cw.msg = [
+    ok.length && `${cmdNames(ok)}: ${chain ? `${tr('LUEGO')} ` : ''}${label}`,
+    no.length && `${cmdNames(no)}: ${tr('NO PUEDE')}`,
+  ]
     .filter(Boolean)
     .join(' · ');
   cw.tool = null;
@@ -1306,6 +1332,7 @@ const cmdNear = (list, x, y, r) => {
 // clic o toque en la vista (x, y en px de pantalla). how: sel (botón izquierdo: elegir; con una
 // herramienta, ordenar), ord (botón derecho: ordenar) o tap (dedo: elegir u ordenar según lo que haya)
 function cmdTap(x, y, how, shift = false) {
+  cw.chain = how === 'ord' && shift; // (Mayús + clic derecho: un paso más, cmdGive)
   const own = cmdNear(cw.hits, x, y, 26),
     foe = cw.tool === 'ir' || cw.tool === 'zona' ? null : cmdNear(cw.foes, x, y, 22);
   if (how === 'sel' && !cw.tool) {
@@ -1470,7 +1497,7 @@ function drawCmdCards() {
     if (sel.length === 1) {
       const msl = you ? Math.round(CMD_MSLS[u.type] * ammoFrac()) : u.msls,
         fuel = you ? S.fuel : u.time === Infinity ? null : u.time / CMD_TIME[u.type];
-      html = `<div><b>${u.name}</b> · ${cmdStateTxt(u)}</div><div class="cw-ord">${cmdOrderTxt(u)}</div>
+      html = `<div><b>${u.name}</b> · ${cmdStateTxt(u)}</div><div class="cw-ord">${cmdOrderTxt(u)}${u.queue?.length ? ` · ${tr('LUEGO')} ${u.queue.length}` : ''}</div>
         <div class="cw-num">${tr('BLINDAJE')} ${Math.max(0, Math.round(you ? S.armor : u.armor))} % · MSL ${msl}${fuel != null ? ` · ${tr('COMB.')} ${Math.round(Math.max(0, fuel) * 100)} %` : ''}${cmdWarn(
           u,
         )
@@ -2066,6 +2093,34 @@ function drawCmdView() {
       g.fillText(txt, cs.x, cs.y - 22);
     }
   }
+  // los pasos que esperan (órdenes encadenadas): una línea de punto a punto desde su orden y, en cada uno,
+  // su número (2, 3…)
+  function cwRoute(g, u, sel) {
+    const pt = o =>
+      o.k === 'escolta' || o.k === 'cubrir' ? cmdCenter(o.refs.filter(r => r !== u.id)) : o.x != null ? o : null;
+    let prev = pt(u.order);
+    g.save();
+    g.setLineDash([3, 5]);
+    g.lineWidth = sel ? 2 : 1;
+    g.strokeStyle = g.fillStyle = `rgba(255,215,106,${sel ? 0.9 : 0.45})`;
+    g.font = 'bold 11px ui-monospace, monospace';
+    g.textAlign = 'center';
+    u.queue.forEach((o, i) => {
+      const p = pt(o);
+      if (!p) return;
+      const a = prev && cwScreen(prev.x, groundHeightAt(prev.x, prev.z, 0) + 1, prev.z),
+        b = cwScreen(p.x, groundHeightAt(p.x, p.z, 0) + 1, p.z);
+      if (a && b) {
+        g.beginPath();
+        g.moveTo(a.x, a.y);
+        g.lineTo(b.x, b.y);
+        g.stroke();
+      }
+      if (b) g.fillText(String(i + 2), b.x, b.y - 8);
+      prev = p;
+    });
+    g.restore();
+  }
   // órdenes: línea discontinua a su blanco, su zona (con su radio) o lo que escolta (de todas; las de
   // las elegidas, más gruesas)
   for (const u of squad) {
@@ -2108,6 +2163,7 @@ function drawCmdView() {
       }
     }
     if (o.k === 'ir') cwDest(g, o, sel);
+    if (u.queue?.length) cwRoute(g, u, sel);
     const zone = o.k === 'zona' || (o.k === 'tareas' && o.x != null);
     const st =
       zone && sel && u.station && cwScreen(u.station.x, groundHeightAt(u.station.x, u.station.z, 0) + 1, u.station.z);
@@ -3021,6 +3077,22 @@ const CMD_HELP = [
         [
           'Los complejos enemigos a la vista, del más cercano a la base al más lejano: qué tienen, su amenaza (BAJA, MEDIA, ALTA; ANTIAÉREA si tiene SAM o antiaéreos), quién va ya y la distancia. Un clic lo elige como objetivo (en la consola, + y − por tipo y ENVIAR); ATACAR envía ya a las elegidas o, sin ninguna, a las que se proponen. Con el teclado: N y Mayús N recorren la lista e Intro ataca el elegido.',
           'The enemy sites in sight, nearest to base first: what they have, their threat (LOW, MEDIUM, HIGH; ANTI-AIR with SAMs or AAA), who is already going and the distance. A click picks it as the target (in the console, + and − per type and SEND); ATTACK sends your selection right away or, with none, the proposed units. With the keyboard: N and Shift N go through the list and Enter attacks the chosen one.',
+        ],
+      ],
+      [
+        ['Encadenar órdenes', 'Chaining orders'],
+        ['Mayús + clic derecho · Mayús + Intro', 'Shift + right-click · Shift + Enter'],
+        [
+          'Añade la orden como un paso más: al llegar (IR) o al destruirlo (ATACAR), pasan a la siguiente. Se ven como una ruta amarilla numerada. Una orden sin Mayús borra los pasos.',
+          'Adds the order as one more step: on arriving (GO) or destroying it (ATTACK), they move on to the next. Shown as a numbered yellow route. An order without Shift clears the steps.',
+        ],
+      ],
+      [
+        ['Actitud', 'Stance'],
+        ['ACTITUD · J', 'STANCE · J'],
+        [
+          'AGRESIVA busca blancos; DEFENSIVA solo responde a lo que tiene encima (los blindados no salen a buscar ángulo); NO DISPARAR no se delata. Con ATACAR, atacan igual.',
+          'AGGRESSIVE seeks targets; DEFENSIVE only answers what is on top of it (armor will not move out for an angle); HOLD FIRE stays hidden. With ATTACK, they attack anyway.',
         ],
       ],
       [
