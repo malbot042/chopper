@@ -408,8 +408,41 @@ const cmdHome = u => (u.ground ? cmdGate(u) : u.plane ? { x: RW.x, z: RW.z } : B
 function cmdReturn(u, why) {
   if (why && msgT <= 0) flashMsg(`${u.name}: VUELVO A LA BASE${why === 'ORDEN' ? '' : ` · ${why}`}`, CMD_COL, 2.5);
   const h = cmdHome(u);
-  Object.assign(u, { state: 'rtb', tgt: null });
+  Object.assign(u, { state: 'rtb', tgt: null, wedge: false });
   u.station = cmdStation(u, h.x, h.z);
+}
+// → requirements.md §8.6 Modo Mando
+// retirada con cabeza (blindados volviendo): si un enemigo de tierra la tiene a tiro (tanque 380 m,
+// antiaéreo 300, infantería 110, con línea libre), va a la cobertura más cercana (a menos de 60 m, que no
+// la aleje de casa) que la tape de él y, desde allí, a la siguiente; sin ninguna, se aleja de él camino
+// de casa (80 m). Sin amenaza, derecha a casa
+const CMD_GTHREAT = { tanque: 380, antiaéreo: 300, soldado: 110 };
+function cmdGroundThreat(u) {
+  let best = null,
+    bd = Infinity;
+  for (const t of targets) {
+    const r = t.alive && CMD_GTHREAT[t.kind];
+    if (!r) continue;
+    const p = t.group.position,
+      d = Math.hypot(p.x - u.pos.x, p.z - u.pos.z);
+    if (d < r && d < bd && !sightBlocked(p.x, p.z, 2.2, u.pos.x, u.pos.z, 1.5, 3, 3, 3)) ((bd = d), (best = p));
+  }
+  return best;
+}
+function cmdRetreat(u, h) {
+  const th = cmdGroundThreat(u);
+  if (!th) return (u.station = cmdStation(u, h.x, h.z));
+  const dh = Math.hypot(u.pos.x - h.x, u.pos.z - h.z),
+    c = coverPoint(u.pos.x, u.pos.z, 60, 2, th, 5);
+  if (c && Math.hypot(c.x - h.x, c.z - h.z) < dh + 10 && Math.hypot(c.x - u.pos.x, c.z - u.pos.z) > 6)
+    return (u.station = cmdStation(u, c.x, c.z));
+  const ax = u.pos.x - th.x,
+    az = u.pos.z - th.z,
+    ad = Math.hypot(ax, az) || 1,
+    dx = (ax / ad) * 0.6 + ((h.x - u.pos.x) / (dh || 1)) * 0.4,
+    dz = (az / ad) * 0.6 + ((h.z - u.pos.z) / (dh || 1)) * 0.4,
+    dd = Math.hypot(dx, dz) || 1;
+  u.station = cmdStation(u, u.pos.x + (dx / dd) * 80, u.pos.z + (dz / dd) * 80);
 }
 // en la base: se quita del campo y se rearma (si no tiene que quedarse, vuelve a salir al cabo de CMD_TURN s)
 function cmdLand(u) {
@@ -449,6 +482,7 @@ function cmdUnitStep(u, dt) {
     u.tgt = null;
     if ((u.scanT -= dt) <= 0) {
       u.scanT = 0.5;
+      if (u.ground) cmdRetreat(u, h);
       cmdDetour(u);
     }
     return wingFly(u, dt);
