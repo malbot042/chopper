@@ -100,6 +100,8 @@ const EN = {
   'Los enemigos disparan según la dificultad ({d}).': 'Enemies fight back according to the difficulty ({d}).',
   'Blancos destruidos': 'Targets destroyed',
   'REPETIR MISIÓN': 'REPLAY MISSION',
+  'REPETIR ESTA MISIÓN': 'REPLAY THIS MISSION',
+  'OTRA MISIÓN': 'ANOTHER MISSION',
   'COORDINADA · ': 'JOINT · ',
   'MISIONES · {a}': 'MISSIONS · {a}',
   'ATAQUE AÉREO ARCADE': 'ARCADE AIR STRIKE',

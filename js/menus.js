@@ -720,7 +720,13 @@ function pages() {
       html: MISSION ? statsHtml() : '',
       items: [
         ...(missionFailed ? [] : [[tr('SEGUIR VOLANDO'), closeMenu]]),
-        [tr('REPETIR MISIÓN'), () => startMission(MISSION.id)],
+        // misión aleatoria: la misma (su semilla: misión, defensas y mapa) u otra nueva en el escenario
+        ...(MISSION?.random
+          ? [
+              [tr('REPETIR ESTA MISIÓN'), () => startMission(MISSION.id, AIRCRAFT, MAP_SEED)],
+              [tr('OTRA MISIÓN'), () => startMission(MISSION.id)],
+            ]
+          : [[tr('REPETIR MISIÓN'), () => startMission(MISSION.id)]]),
         [tr('MENÚ PRINCIPAL'), toTitle],
       ],
     },

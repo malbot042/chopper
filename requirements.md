@@ -1126,7 +1126,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `js/menus.js` (`misScenario`), `js/missions.js` (`MISSION_TYPES`)
 
 - **Ya no hay misiones fijas.** En MISIONES (o MODO MANDO) se elige el escenario (desierto, selva o Pacífico) y, al empezar, la partida sortea con su semilla (#s=, nueva en cada partida) el **tipo** de misión, su **nombre** («Operación …», de 16), sus **defensas**, si hay **oleadas de cazas** y el **mapa** (§3.2). Nunca son iguales.
-- El id es `op-<escenario>`: los récords van por escenario. La semilla viaja en el hash: el relevo (T) recarga la misma misión y el mismo mapa; REPETIR MISIÓN empieza otra nueva en el mismo escenario.
+- El id es `op-<escenario>`: los récords van por escenario. La semilla viaja en el hash: el relevo (T) recarga la misma misión y el mismo mapa. En la pantalla final, **REPETIR ESTA MISIÓN** vuelve a empezarla con la misma semilla (el mismo tipo, defensas y mapa; con el vehículo que llevabas) y **OTRA MISIÓN** sortea una nueva en el mismo escenario.
 - Todas son **conjuntas**: el A-10 apoya al Apache y el Apache al A-10, y un F-14 a los dos si aparecen aeronaves enemigas (§8.5).
 - Todas se pueden hacer con cualquier aeronave o blindado. Sin fases ni aeronave recomendada.
 - Al despegar, el tipo y lo que hay que hacer: «ASALTO · TOMAR LA BASE ENEMIGA».
@@ -1213,7 +1213,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
   - Al perder la última: «MISIÓN FALLIDA · SIN AERONAVES», no se reaparece y a los 4,5 s se abre la pantalla final.
 - **Pantalla final:**
   - Datos: estrellas y criterios, tiempo («¡RÉCORD!» si lo es), dificultad, destruidos, secundarios, rehenes a salvo, derribos y daños civiles (ataques en pueblos).
-  - Botones: SEGUIR VOLANDO, REPETIR MISIÓN y MENÚ PRINCIPAL.
+  - Botones: SEGUIR VOLANDO, REPETIR MISIÓN (en las misiones aleatorias, REPETIR ESTA MISIÓN y OTRA MISIÓN, §9.1) y MENÚ PRINCIPAL.
   - Si ha fracasado: título «MISIÓN FALLIDA», «Sin aeronaves: n derribadas» en vez de las estrellas, sin SEGUIR VOLANDO y sin guardar récord.
 - **Progreso guardado:**
   - Por escenario (`op-<escenario>`): mejor tiempo, dificultad más alta superada y más estrellas.
