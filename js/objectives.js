@@ -325,6 +325,8 @@ const prefRingMat = new THREE.MeshBasicMaterial({
   depthWrite: false,
 });
 let prefSite = null,
+  prefOff = false, // lo quitaste tú: no se elige solo hasta que marques otro
+  prefScanT = 0,
   mapHits = [];
 const prefUnits = () =>
   prefSite === null ? [] : targets.filter(t => t.site === prefSite && t.alive && t.kind !== 'rehén');
@@ -340,6 +342,7 @@ function prefPoint() {
 }
 const fmtDist = d => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`);
 function setPref(site) {
+  prefOff = site === prefSite || site === null;
   for (const t of targets) if (t.markMat0) ((t.mark.material = t.markMat0), (t.markMat0 = null));
   prefSite = site === prefSite ? null : site;
   for (const t of prefUnits()) ((t.markMat0 = t.mark.material), (t.mark.material = prefRingMat));
@@ -354,12 +357,27 @@ function setPref(site) {
   } else if (site !== null) flashMsg('SIN OBJETIVO PREFERENTE', C.yel, 1.5);
   beep(880, 0.06, 'triangle', 0.04, 1100);
 }
-// se anula sola cuando el grupo queda destruido
+// se anula sola cuando el grupo queda destruido; sin ninguno (y sin haberlo quitado tú), se elige solo
+// el complejo más cercano a ti de los objetivos principales que faltan (cada segundo)
 function checkPref() {
   if (prefSite !== null && !prefUnits().length) {
     prefSite = null;
     flashMsg('OBJETIVO PREFERENTE DESTRUIDO', C.grn, 2.5);
   }
+  if (prefSite !== null || prefOff || !MISSION || MISSION.free || missionDone || S.dead) return;
+  if (performance.now() < prefScanT) return;
+  prefScanT = performance.now() + 1000;
+  const prim = objectivesOf(MISSION).filter(o => o.primary && !o.air && !objectiveStatus(o).done);
+  let best = null,
+    bd = Infinity;
+  for (const o of prim)
+    for (const t of targets) {
+      if (!t.alive || t.air || t.site == null || t.kind === 'rehén' || !o.kinds.includes(t.kind)) continue;
+      if (o.grps && !o.grps.includes(t.grp)) continue;
+      const d = Math.hypot(t.group.position.x - S.pos.x, t.group.position.z - S.pos.z);
+      if (d < bd) ((bd = d), (best = t));
+    }
+  if (best) setPref(best.site);
 }
 // El objetivo preferente lo marca el HUD de puntería (airhud.js: cuadrado rojo o triángulo en el borde).
 const _pm = new THREE.Vector3();
@@ -406,6 +424,7 @@ const starsTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function checkMission(dt) {
   if (!MISSION) return;
   missionTime += dt;
+  checkPref(); // (también en táctil, sin minimapa)
   if (!missionDone && livesLeft() <= 0) {
     missionDone = missionFailed = true;
     endTimer = 4.5;

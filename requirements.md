@@ -1228,13 +1228,14 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 
 > Código: `js/objectives.js` (`PREF_COL`)
 - **Cómo se elige:** clic en un grupo enemigo en el mapa de la ficha (antes de despegar) o, en la ventana del mapa (tecla O, en el vuelo libre), en su grupo del minimapa o en un enemigo de la vista 3D; con la fuerza del modo Mando, con PREFERENTE en el objetivo elegido de la vista de mando (§8.6). Otro clic lo quita.
+- **Automático:** en las misiones, si no hay ninguno (al empezar, tras un relevo o al destruirse el que había), se elige solo, cada segundo, el complejo más cercano a tu vehículo de los objetivos principales que faltan (sin contar los aéreos ni los rehenes), con el aviso «PREFERENTE: … · RUMBO … · …». Si lo quitas tú, no vuelve a elegirse solo hasta que marques otro. Así siempre sabes adónde ir al salir del mapa.
 - **Efectos:**
   - Aros azules en el suelo.
   - Cuadrado rojo con su distancia en el HUD (triángulo en el borde si está fuera de la vista).
   - Línea azul en el minimapa con el rumbo y la distancia.
   - Marca azul en la brújula.
   - Los guiados lo fijan antes que otros blancos.
-- **Anulación:** se anula solo cuando el grupo queda destruido: «OBJETIVO PREFERENTE DESTRUIDO».
+- **Anulación:** se anula solo cuando el grupo queda destruido: «OBJETIVO PREFERENTE DESTRUIDO» (y, en las misiones, se elige el siguiente).
 
 ---
 
