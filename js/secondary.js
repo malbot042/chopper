@@ -313,6 +313,7 @@ const FORT_GRPS = new Set([
     'compoundB',
     'hq',
     'beach',
+    'escort',
   ]),
   BUNKER_GRPS = new Set(['fortress', 'compoundA', 'compoundB', 'hq']),
   sandMat = new THREE.MeshStandardMaterial({ color: '#a8946a', roughness: 1, flatShading: true }),

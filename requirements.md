@@ -111,7 +111,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Textura del suelo:** generada en un lienzo de 1024 px con motas y manchas, repetida sin costuras y con anisotropía ×8. El mar tiene su propia textura de rizos.
 - **Pistas de tierra:** de la carretera a cada complejo enemigo del despliegue, en dos tramos rectos de 5 m de ancho: de la carretera (a la altura del complejo, 40 m al sur) a un punto intermedio desplazado hasta 40 m en cada eje y de allí al complejo; del color del suelo mezclado al 45 % con `#5a4630`. No se trazan si pasarían por el agua o por un pueblo, ni para complejos a menos de 60 m de la carretera. Dependen de la semilla del despliegue. Sin árboles encima.
 - **Bosques:** de los árboles del frente, el 65 % se agrupa en bosques (uno por cada 90 árboles del escenario, al menos 3; de 45 a 120 m de radio, más densos hacia el centro; no a menos de 120 m de la base, 30 m de un pueblo ni 20 m del agua); el resto, sueltos. Ningún árbol a menos de 9 m (más su radio) de una posición enemiga del despliegue ni sobre una pista. Los bosques ocultan (cobertura blanda, abajo) y en ellos se apostan las emboscadas (§7.4).
-- **Fortificaciones** (`js/secondary.js`): en los complejos de SAM, antiaéreos, radar, tanques, infantería, la playa, la base enemiga, los rehenes y el puesto de mando, muros de sacos terreros (7 × 1,6 × 1,2 m; tres, o cuatro en los complejos grandes) en arco por el sur a 16–24 m del centro (los de los lados, de norte a sur); y en la base enemiga, los complejos de los rehenes y el puesto de mando, un búnker de hormigón (7 × 2,6 × 5 m, con tronera al sur) a 26–36 m. No se ponen donde no caben (agua, obstáculos, pueblos o a menos de 5 m de una unidad). Son obstáculos duros (paran disparos y vista, se ven en el minimapa) y no son objetivo; la infantería se cubre tras los sacos (de al menos 1,5 m) y los tanques tras el búnker (de al menos 2,5 m). Dependen de la semilla.
+- **Fortificaciones** (`js/secondary.js`): en los complejos de SAM, antiaéreos, radar, tanques, infantería, la playa, la escolta del ATAQUE, la base enemiga, los rehenes y el puesto de mando, muros de sacos terreros (7 × 1,6 × 1,2 m; tres, o cuatro en los complejos grandes) en arco por el sur a 16–24 m del centro (los de los lados, de norte a sur); y en la base enemiga, los complejos de los rehenes y el puesto de mando, un búnker de hormigón (7 × 2,6 × 5 m, con tronera al sur) a 26–36 m. No se ponen donde no caben (agua, obstáculos, pueblos o a menos de 5 m de una unidad). Son obstáculos duros (paran disparos y vista, se ven en el minimapa) y no son objetivo; la infantería se cubre tras los sacos (de al menos 1,5 m) y los tanques tras el búnker (de al menos 2,5 m). Dependen de la semilla.
 - **Rocas y vegetación:**
   - Se dibujan con `InstancedMesh`, repartidas en casillas de 400 m (descarte por cámara).
   - Rocas: 1650 dodecaedros (unos 1100 en el frente, el resto alrededor), de 1 a 4 m de radio y 0,5–1 de alto relativo.
@@ -1135,15 +1135,15 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 |---|---|---|---|
 | ASALTO | base enemiga (fortress); en el Pacífico, también las defensas de la playa | «Tomar la base enemiga» (en el Pacífico, antes, «Desembarcar las tropas») | sí: avanzan enseguida hasta la base |
 | RESCATE | complejos A y B; en el Pacífico, también la playa | «Despejar la zona de recogida» y «Rescatar a los rehenes» | sí: avanzan hasta los rehenes |
-| ATAQUE | uno de: refinería, puesto de mando o convoy | «Destruir la refinería», «Destruir el puesto de mando» o «Destruir el convoy» (sus camiones) | no |
+| ATAQUE | uno de: refinería, puesto de mando o convoy, con su **escolta** al lado | «Destruir la refinería», «Destruir el puesto de mando» o «Destruir el convoy» (sus camiones) | no |
 | SUPERIORIDAD AÉREA | helicópteros | «Derribar los cazas enemigos» (tres oleadas) y «Derribar los helicópteros» | no |
 
-- **Defensas:** cada una de SAM, radar, antiaéreos, blindados N, blindados W, infantería y helicópteros sale con probabilidad 0,7 (en SUPERIORIDAD AÉREA, 0,35); los antiaéreos, siempre.
-- **Oleadas de cazas:** en SUPERIORIDAD AÉREA, las dos del escenario y una tercera de Su-35 [1, 2, 2]; en las demás, con probabilidad 0,6, la primera o las dos. Las del escenario, con cantidades para fácil, normal y difícil:
+- **Defensas:** cada una de SAM, radar, antiaéreos, blindados N, blindados W, infantería y helicópteros sale con una probabilidad que depende de la dificultad: fácil 0,55, normal 0,7, difícil 0,85 (en SUPERIORIDAD AÉREA, 0,25 / 0,35 / 0,5); los antiaéreos, siempre. La dificultad entra en el sorteo: la misma semilla con otra dificultad da otra misión.
+- **Oleadas de cazas:** en SUPERIORIDAD AÉREA, las dos del escenario y una tercera de Su-35 [1, 2, 2]; en las demás, con probabilidad 0,45 / 0,6 / 0,75 (fácil / normal / difícil), la primera o las dos. Las del escenario, con cantidades para fácil, normal y difícil:
   - Desierto: Su-27 [1, 2, 2] y luego Su-27 [1, 1, 2].
   - Selva: Su-27 [1, 2, 2] y luego Su-30 [1, 1, 2].
   - Pacífico: Su-27 [1, 2, 2] y luego Su-30 [1, 1, 2].
-- **Secundarios:** lo que haya y no sea principal: derribar los cazas, destruir las defensas de la playa, las lanzaderas SAM, el radar, los antiaéreos y los tanques, derribar los helicópteros, abatir a la infantería y destruir los cuarteles.
+- **Secundarios:** lo que haya y no sea principal: derribar los cazas, destruir las defensas de la playa, las lanzaderas SAM, el radar, los antiaéreos y los tanques (también los de la escolta), derribar los helicópteros, abatir a la infantería (en el ATAQUE, siempre: la de la escolta) y destruir los cuarteles.
 - **Fin de la misión:**
   - Se completa cuando se cumplen todos los objetivos principales: «MISIÓN CUMPLIDA» con cuatro notas.
   - A los 3,5 s se abre la pantalla final.
@@ -1169,6 +1169,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 | Antiaéreo | 3 baterías, cada una por su lado. |
 | Infantería | 4 escuadras de 3 a 5. |
 | Helicópteros | 2. |
+| Escolta (ATAQUE) | 2 tanques, un antiaéreo y una escuadra de 4, a 70–110 m del objetivo (sin pisar otro sitio a menos de 60 m); si no cabe, en cualquier sitio libre. Con fortificaciones. |
 | Defensas de la playa | 2 tanques de cara al mar, antiaéreo con escuadra de 3, 2 escuadras de 4 (entre la costa y 200 m tierra adentro). |
 
 - Convoy, puesto de mando y refinería salen en el ATAQUE; los camiones de carretera no se usan. El menú principal muestra de fondo un despliegue completo del desierto con todos los grupos.

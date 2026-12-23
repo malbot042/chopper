@@ -232,24 +232,26 @@ const MISSION_DESC = {
   aire: 'El enemigo quiere el cielo: llegan tres oleadas de cazas y sus helicópteros. Derríbalos.',
 };
 // la misión de la partida: tipo, nombre, grupos enemigos y objetivos, sacados de la semilla
-function randomMission(scenario, seed) {
+// diff: la dificultad (0 fácil, 1 normal, 2 difícil): más defensas y más cazas cuanto más difícil
+function randomMission(scenario, seed, diff = 1) {
   const R = mulberry32(seed ^ 0x5bd1e995),
     pick = a => a[(R() * a.length) | 0],
     sea = scenario === 'pacifico',
     type = pick(MISSION_TYPES),
     strike = type === 'ataque' ? pick(['refinery', 'hq', 'convoy']) : null,
     troops = type === 'asalto' || type === 'rescate';
-  // defensas: cada una con su probabilidad (en SUPERIORIDAD AÉREA, menos), sin repetir las del tipo
-  const p = type === 'aire' ? 0.35 : 0.7,
+  // defensas: cada una con su probabilidad, según la dificultad (en SUPERIORIDAD AÉREA, menos)
+  const p = (type === 'aire' ? [0.25, 0.35, 0.5] : [0.55, 0.7, 0.85])[diff],
     defs = ['sam', 'radar', 'aa', 'tanksN', 'tanksW', 'squads', 'helis'].filter(() => R() < p);
   if (!defs.includes('aa')) defs.push('aa'); // siempre algo que dispare al cielo
   const main =
     type === 'asalto' ? ['fortress'] : type === 'rescate' ? ['compoundA', 'compoundB'] : strike ? [strike] : ['helis'];
-  const groups = [...new Set([...main, ...(troops && sea ? ['beach'] : []), ...defs])];
+  // en el ATAQUE, el objetivo con su escolta al lado (sin tropas propias, si no, se quedaba en nada)
+  const groups = [...new Set([...main, ...(strike ? ['escort'] : []), ...(troops && sea ? ['beach'] : []), ...defs])];
   const waves =
     type === 'aire'
       ? [...SCENARIO_WAVES[scenario], { 'su-35': [1, 2, 2] }]
-      : R() < 0.6
+      : R() < [0.45, 0.6, 0.75][diff]
         ? SCENARIO_WAVES[scenario].slice(0, 1 + ((R() * 2) | 0))
         : null;
   const has = g => groups.includes(g),
@@ -269,9 +271,9 @@ function randomMission(scenario, seed) {
     has('sam') && O.sam,
     has('radar') && O.radar,
     O.aa,
-    (has('tanksN') || has('tanksW') || has('fortress') || has('compoundA')) && O.tanks,
+    (has('tanksN') || has('tanksW') || has('fortress') || has('compoundA') || has('escort')) && O.tanks,
     has('helis') && type !== 'aire' && O.helis,
-    (has('squads') || troops || strike === 'hq') && O.troops,
+    (has('squads') || troops || strike) && O.troops,
     (has('fortress') || has('compoundA')) && O.barracks,
   ].filter(Boolean);
   return {
@@ -294,7 +296,7 @@ function randomMission(scenario, seed) {
 // el id de una misión aleatoria (`op-<escenario>`) y su semilla → la misión; si no lo es, null
 const randomMissionOf = (id, seed) => {
   const sc = /^op-(\w+)$/.exec(id ?? '')?.[1];
-  return SCENARIO_IDS.includes(sc) ? randomMission(sc, seed) : null;
+  return SCENARIO_IDS.includes(sc) ? randomMission(sc, seed, settings.diff ?? 1) : null;
 };
 const MISSIONS = [
   // vuelo libre y entrenamiento: uno por escenario (y en el entrenamiento, por aeronave); no salen en la
@@ -483,6 +485,7 @@ const GROUP_INFO = {
   radar: 'Radar',
   sam: 'Lanzaderas SAM',
   helis: 'Helicópteros',
+  escort: 'Escolta',
   fighters: 'Cazas',
 };
 const SINGULAR = {
@@ -670,6 +673,31 @@ function layoutMission(m, seed) {
     } else if (grp === 'refinery') {
       const s = site(grp, 30, 170);
       add(s, 'refinery', 'refinería', 0, 0, { n: 4 });
+    } else if (grp === 'escort') {
+      // escolta del objetivo del ATAQUE: 2 tanques, un antiaéreo y una escuadra, a 70-110 m de él
+      const t = sites.find(s => s.grp === 'refinery' || s.grp === 'hq' || s.grp === 'convoy');
+      let s = null;
+      for (let i = 0; t && i < 60 && !s; i++) {
+        const a = rr(0, 6.28),
+          d = rr(70, 110),
+          x = t.x + Math.sin(a) * d,
+          z = t.z + Math.cos(a) * d;
+        if (free(x, z, 26, 0) && sites.every(o => o === t || Math.hypot(o.x - x, o.z - z) > 60)) {
+          s = { grp, x, z, r: 60, i: sites.length };
+          sites.push(s);
+        }
+      }
+      s ??= site(grp, 26, 120);
+      const h = rr(0, 6.28);
+      for (const [fx, fz] of [
+        [-9, 0],
+        [9, 4],
+      ]) {
+        const [dx, dz] = rot2(h, fx, fz);
+        add(s, 'tank', 'tanque', dx, dz, { rot: h });
+      }
+      add(s, 'aa', 'antiaéreo', -14, -16, { rot: rr(0, 6.28) });
+      add(s, 'squad', 'soldado', 14, -12, { n: 4 });
     } else if (grp === 'radar') {
       const s = site(grp, 38, 160); // (38: con su antiaéreo, a 36 m del centro)
       add(s, 'radar', 'radar', 0, 0);

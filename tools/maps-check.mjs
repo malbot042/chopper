@@ -19,7 +19,7 @@ ctx.checkSeed = vm.runInContext(
     const S = SCENARIOS[sc],
       bad = [];
     genMap(S, seed);
-    const m = randomMission(sc, seed),
+    const m = randomMission(sc, seed, seed % 3), // (las tres dificultades)
       L = layoutMission(m, seed);
     if (TOWNS.length < 4) bad.push('solo ' + TOWNS.length + ' pueblos');
     TOWNS.forEach((t, i) => {
