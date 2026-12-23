@@ -152,8 +152,8 @@ const beachhead = lane =>
     : { x: LANES[lane], z: allies.launched ? ENEMY_MAX_Z + 70 : STAGE_Z }; // en tierra, junto a la base o al frente
 // la base enemiga: el puesto de mando del grupo fortress
 const hqTarget = () => (MISSION?.rescue ? null : targets.find(t => t.grp === 'fortress' && t.kind === 'edificio'));
-// fase del avance: las tropas salen de la cabeza de playa (o de junto a la base) hacia su objetivo
-const advancing = () => !MISSION.phases || phaseReached >= MISSION.phases.length - 1;
+// el avance: las tropas salen de la cabeza de playa (o de junto a la base) hacia su objetivo enseguida
+const advancing = () => true;
 // adónde avanzan: la base enemiga o, en el rescate, los rehenes que esperan más cerca de la base propia
 function advanceGoal() {
   if (!MISSION.rescue) {
@@ -309,9 +309,9 @@ function launchWave() {
 function alliesStep(dt) {
   if (!LANDING) return;
   allies.fireT -= dt;
-  // en tierra, la columna se acerca al frente en la fase del A-10 y avanza en la del Apache
+  // en tierra, la columna se acerca al frente y avanza al empezar
   if (!SEA && !missionDone) {
-    if (!allies.launched && (!MISSION.phases || phaseReached >= 1)) {
+    if (!allies.launched) {
       allies.launched = true;
       flashMsg('LA COLUMNA PROPIA SE ACERCA AL FRENTE', C.yel, 3);
     }
@@ -321,10 +321,9 @@ function alliesStep(dt) {
       [392, 523].forEach((f, i) => setTimeout(() => beep(f, 0.22, 'triangle', 0.045), i * 140));
     }
   }
-  // salida: al llegar la fase del desembarco (la segunda) o, sin fases, enseguida
+  // salida: enseguida
   if (SEA && !allies.launched && !missionDone) {
-    const ready = !MISSION.phases || phaseReached >= 1;
-    if (ready && allies.goT < 0) {
+    if (allies.goT < 0) {
       allies.goT = LAUNCH_DELAY;
       flashMsg('LANCHAS DE DESEMBARCO LISTAS · SALEN EN BREVE', C.yel, 3);
     }

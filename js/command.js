@@ -6,7 +6,7 @@
 // → requirements.md §8.6 Modo Mando
 // En las misiones (CMD, missions.js; no en el entrenamiento ni en el vuelo libre) tienes a tu mando una
 // fuerza con varias unidades de cada tipo (CMD_FORCE): tú llevas una y las demás esperan en la base, en
-// reserva, hasta que les das una orden en la vista de mando (tecla Y, u O: en pausa y con el panel MISIÓN).
+// reserva, hasta que les das una orden en la vista de mando (tecla Y, u O: en pausa y con el PANEL en MISIÓN).
 // Entonces salen y la IA las lleva, cada una con su orden; puedes tomar el mando de cualquiera donde esté
 // y la que dejas sigue con su orden. Cada unidad tiene su blindaje, sus misiles (o proyectiles) y, las
 // aeronaves, su combustible; si le faltan, o la dañan mucho, vuelve sola a la base, se rearma y sigue con
@@ -738,11 +738,12 @@ const cmdWin = document.getElementById('cmdWin'),
   cwView = cmdWin.querySelector('canvas.cw-view'), // la capa sobre la vista 3D
   cwUnits = cmdWin.querySelector('.cw-units'),
   cwSel = cmdWin.querySelector('.cw-sel'),
-  cwHint = cmdWin.querySelector('.cw-hint');
+  cwHint = cmdWin.querySelector('.cw-hint'),
+  cwKeysBox = cmdWin.querySelector('.cw-keys');
 let cmdOpen = false;
 const cw = { sel: new Set(), tool: null, obj: null, msg: '', hits: [], foes: [], drag: null, cardsT: 0, mouse: null };
 // al acabar con un objetivo (ATACAR): esperar órdenes allí o volver a la base (AL TERMINAR); el panel MISIÓN
-Object.assign(cw, { after: 'wait', mis: false });
+Object.assign(cw, { after: 'wait', panel: null, panelLast: 'mision', layer: true });
 // la cámara de mando: el punto del suelo al que mira, la distancia, el rumbo (0: mirando al norte)
 // inclinación (rad sobre la horizontal): de cerca, 0,95; al alejarse se va poniendo cenital (hasta 1,3) para
 // abarcar más suelo y menos horizonte; R y V la suben o bajan (tilt) dentro de CMD_PITCH_LIM
@@ -859,9 +860,9 @@ function openCmd(fromMap = false) {
   if (fromMap) {
     paused = true;
     radioStop();
-    cw.mis = true;
+    cw.panel = 'mision';
   }
-  drawCmdMission();
+  drawCmdSide();
   drawCmdWin(true);
   return true;
 }
@@ -951,9 +952,10 @@ function cmdKey(code, shift = false) {
     cw.msg = '';
     return drawCmdWin(true);
   }
-  if (shift && cw.mis && CMD_MIS_KEYS.includes(code)) return cmdMisAct(code);
+  if (shift && cw.panel === 'mision' && CMD_MIS_KEYS.includes(code)) return cmdMisAct(code);
   if (code === 'KeyH') return cmdHelpOpen();
-  if (code === 'KeyO') return cmdButton('mis');
+  if (code === 'Backquote') return shift ? cmdButton('layer') : cmdButton('tab');
+  if (code === 'KeyO') return cmdButton('panel');
   if (code === 'KeyX') return cmdButton('menu');
   if (code === 'Escape' || code === 'KeyY') return closeCmd();
   if (code === 'Space') return cmdPause();
@@ -974,6 +976,9 @@ function cmdKey(code, shift = false) {
     return drawCmdWin(true);
   }
   if (CMD_KEYS[code]) return cmdButton(CMD_KEYS[code]);
+  // 6–9 y 0: los grupos (Mayús: guardar en él lo elegido)
+  const gi = digit != null ? CMD_GROUP_KEYS.indexOf(digit) : -1;
+  if (gi >= 0) return shift ? cmdGroupSave(gi) : cmdGroupPick(gi);
   const type = digit >= '1' && digit <= '5' && SWAP_ORDER[+digit - 1];
   if (!type) return;
   if (cmdObjOk()) return cmdObjAdd(type, shift ? -1 : 1); // con un objetivo elegido: + (Mayús: −)
@@ -1008,7 +1013,9 @@ function cmdNextSite(d) {
     .map(site => ({ site, c: siteCenterOf(site) }))
     .filter(x => x.c);
   if (!sites.length) return cmdSay(tr('SIN BLANCOS A LA VISTA'));
-  if (!cw.siteOrder || !cw.obj) {
+  if (cw.panel === 'enemigo')
+    cw.siteOrder = tacOrder().map(x => x.site); // (el orden de la lista del panel)
+  else if (!cw.siteOrder || !cw.obj) {
     // el orden se fija al empezar a recorrerlos: del más cercano al centro de la vista al más lejano
     cw.siteOrder = sites
       .sort((a, b) => Math.hypot(a.c.x - cmdCam.x, a.c.z - cmdCam.z) - Math.hypot(b.c.x - cmdCam.x, b.c.z - cmdCam.z))
@@ -1326,7 +1333,9 @@ function drawCmdCards() {
         const you = u.state === 'you',
           ar = Math.max(0, Math.round(you ? S.armor : u.armor)),
           st = you ? 'out' : u.state === 'base' && u.order.k !== 'base' ? 'go' : u.state;
-        return `<button class="cw-chip st-${st}${cw.sel.has(u.id) ? ' sel' : ''}${u.id === cmdMine ? ' mine' : ''}" data-id="${u.id}" title="${u.name} · ${cmdStateTxt(u)}"><b>${u.n}</b><i style="--v:${ar}%" class="${ar < 40 ? 'low' : ''}"></i></button>`;
+        const gr = cmdGroupOf(u),
+          warn = cmdWarn(u).map(w => tr(w));
+        return `<button class="cw-chip st-${st}${cw.sel.has(u.id) ? ' sel' : ''}${u.id === cmdMine ? ' mine' : ''}${warn.length ? ' warn' : ''}" data-id="${u.id}" title="${u.name} · ${cmdStateTxt(u)}${warn.map(w => ` · ${w}`).join('')}"><b>${u.n}</b>${gr >= 0 ? `<s>${CMD_GROUPS[gr][0]}</s>` : ''}<i style="--v:${ar}%" class="${ar < 40 ? 'low' : ''}"></i></button>`;
       })
       .join('');
     return `<div class="cw-row"><button class="cw-tn" data-type="${type}"><kbd>${i + 1}</kbd> ${AC_SHORT[type]}</button>${chips}</div>`;
@@ -1360,7 +1369,11 @@ function drawCmdCards() {
       const msl = you ? Math.round(CMD_MSLS[u.type] * ammoFrac()) : u.msls,
         fuel = you ? S.fuel : u.time === Infinity ? null : u.time / CMD_TIME[u.type];
       html = `<div><b>${u.name}</b> · ${cmdStateTxt(u)}</div><div class="cw-ord">${cmdOrderTxt(u)}</div>
-        <div class="cw-num">${tr('BLINDAJE')} ${Math.max(0, Math.round(you ? S.armor : u.armor))} % · MSL ${msl}${fuel != null ? ` · ${tr('COMB.')} ${Math.round(Math.max(0, fuel) * 100)} %` : ''}</div>`;
+        <div class="cw-num">${tr('BLINDAJE')} ${Math.max(0, Math.round(you ? S.armor : u.armor))} % · MSL ${msl}${fuel != null ? ` · ${tr('COMB.')} ${Math.round(Math.max(0, fuel) * 100)} %` : ''}${cmdWarn(
+          u,
+        )
+          .map(w => ` · <u>${tr(w)}</u>`)
+          .join('')}</div>`;
     } else {
       const orders = [...new Set(sel.map(cmdOrderTxt))];
       html = `<div><b>${sel.length} ${tr('UNIDADES')}</b> · ${cmdNames(sel)}</div><div class="cw-ord">${orders.length === 1 ? orders[0] : tr('ÓRDENES DISTINTAS')}</div>`;
@@ -1390,6 +1403,7 @@ function drawCmdCards() {
         : 'CLIC EN UNA FICHA O UNA MARCA (O UN RECUADRO) PARA ELEGIR · CLIC DERECHO EN EL TERRENO: IR AHÍ · EN UN ENEMIGO: ATACAR',
     )}</div>`;
   cwSel.innerHTML = html;
+  drawCmdKeys(sel, obj);
   const touch = document.body.classList.contains('touch');
   const kbHint = touch
     ? ''
@@ -1432,16 +1446,94 @@ function drawCmdCards() {
       'on',
       cw.tool === id ||
         (id === 'pause' && paused) ||
-        (id === 'mis' && cw.mis) ||
+        (id === 'panel' && !!cw.panel) ||
+        (id === 'layer' && cw.layer) ||
         (id === 'bar' && !cmdWin.classList.contains('bar-off')),
     );
     if (id === 'take') {
       const u = sel.length === 1 && sel[0];
       b.disabled = !u || u.state === 'down' || !(u.type === AIRCRAFT || swapAllowed());
-    } else if (!['pause', 'menu', 'close', 'mis', 'help', 'bar'].includes(id)) b.disabled = !sel.length && id !== 'ver';
+    } else if (!['pause', 'menu', 'close', 'panel', 'help', 'bar', 'layer'].includes(id))
+      b.disabled = !sel.length && id !== 'ver';
   }
+  drawCmdTac();
   if (MISSION.cmdTrain) tutHighlight(); // (la consola se ha rehecho: lo que toca, otra vez resaltado)
 }
+// → requirements.md §8.6 Modo Mando
+// la leyenda de teclas, abajo a la izquierda del campo: la cámara siempre y, debajo, lo que se puede hacer
+// ahora (con un objetivo elegido, una orden a medias, unidades elegidas o nada)
+const CMD_KEYS_CAM = [
+  ['W A S D', 'MOVER'],
+  ['Q E', 'GIRAR'],
+  ['R V', 'INCLINAR'],
+  ['RePág AvPág', 'ZOOM'],
+  ['Mayús', 'RÁPIDO'],
+  ['F', 'CENTRAR'],
+];
+function drawCmdKeys(sel, obj) {
+  const now = obj
+    ? [
+        ['1–5', '+ UNA DE ESE TIPO'],
+        ['Mayús 1–5', '− UNA'],
+        ['Intro', 'ENVIAR'],
+        ['J', 'AL TERMINAR'],
+        ['K', 'PREFERENTE'],
+        ['N', 'OTRO ENEMIGO'],
+        ['Esc', 'CANCELAR'],
+      ]
+    : cw.tool
+      ? [
+          ['W A S D', 'LLEVA LA CRUZ'],
+          ['Intro', 'EN LA CRUZ'],
+          ['Esc', 'CANCELAR'],
+        ]
+      : sel.length
+        ? [
+            ['T C U L', 'COMBATE'],
+            ['I Z M B', 'MOVIMIENTO'],
+            [', .', 'RADIO DE LA ZONA'],
+            ['G', 'OBJETIVOS'],
+            ['N', 'ELEGIR ENEMIGO'],
+            ...(sel.length === 1 ? [['Intro', 'TOMAR EL MANDO']] : []),
+            ['Mayús 6–0', 'GUARDAR GRUPO'],
+          ]
+        : [
+            ['1–5', 'ELEGIR UN TIPO'],
+            ['6–0', 'ELEGIR UN GRUPO'],
+            ['N', 'ELEGIR ENEMIGO'],
+            ['O', 'PANEL'],
+            ['H', 'AYUDA'],
+          ];
+  // con el PANEL en ENEMIGO o GRUPOS, primero sus teclas
+  const panel =
+    cw.panel === 'enemigo' && !obj && !cw.tool
+      ? [
+          ['N', 'ELEGIR ENEMIGO'],
+          ['Mayús N', 'ANTERIOR'],
+        ]
+      : cw.panel === 'grupos' && !obj && !cw.tool
+        ? [
+            ['6–0', 'ELEGIR GRUPO'],
+            ['Mayús 6–0', 'GUARDAR GRUPO'],
+          ]
+        : [];
+  const seen = new Set(panel.map(x => x[0]));
+  cwKeysBox.innerHTML =
+    `<div><em>${tr('CÁMARA')}</em>${cmdKeysHtml(CMD_KEYS_CAM)}</div>` +
+    `<div><em>${tr('AHORA')}</em>${cmdKeysHtml([...panel, ...now.filter(x => !seen.has(x[0]))])}</div>`;
+}
+// [[teclas separadas por espacios, qué hacen] …] → cada tecla dibujada como tecla (en inglés, sus nombres)
+const CMD_KEY_EN = { RePág: 'PgUp', AvPág: 'PgDn', Mayús: 'Shift', Intro: 'Enter' };
+const cmdKeysHtml = list =>
+  list
+    .map(
+      ([k, what]) =>
+        `<span>${k
+          .split(' ')
+          .map(x => `<kbd>${isEN() ? (CMD_KEY_EN[x] ?? x) : x}</kbd>`)
+          .join('')}${what ? ` ${tr(what)}` : ''}</span>`,
+    )
+    .join('');
 // la fuerza: clic en una ficha la elige (Mayús o táctil: añadir o quitar); doble clic, centrar la vista
 // en ella; en el tipo, todas las de ese tipo
 cwUnits.addEventListener('pointerdown', e => {
@@ -1744,6 +1836,7 @@ function drawCmdView() {
   g.clearRect(0, 0, W, H);
   g.font = 'bold 12px ui-monospace, monospace';
   g.textAlign = 'center';
+  if (cmdOpen && cw.layer) drawTacThreats(g);
   // enemigos: rombo rojo sobre cada uno (los que vuelan, triángulo); bajo el ratón, su nombre
   cw.foes = [];
   for (const t of targets) {
@@ -1825,15 +1918,29 @@ function drawCmdView() {
     if (!to) continue;
     const a = cwScreen(p.x, groundHeightAt(p.x, p.z, 0) + 1, p.z),
       b = cwScreen(to.x, groundHeightAt(to.x, to.z, 0) + 1, to.z);
-    const sel = cw.sel.has(u.id);
-    g.setLineDash([7, 6]);
-    g.strokeStyle = u.tgt?.alive ? `rgba(255,110,90,${sel ? 0.9 : 0.45})` : `rgba(127,216,255,${sel ? 0.9 : 0.4})`;
-    g.lineWidth = sel ? 2.5 : 1.2;
+    const sel = cw.sel.has(u.id),
+      // capa táctica: con su blanco a tiro, línea de fuego (continua y más gruesa); y una punta de flecha
+      fire = cw.layer && u.tgt?.alive && Math.hypot(to.x - p.x, to.z - p.z) <= u.wp.range;
+    g.setLineDash(fire ? [] : [7, 6]);
+    g.strokeStyle = u.tgt?.alive
+      ? `rgba(255,110,90,${sel || fire ? 0.9 : 0.45})`
+      : `rgba(127,216,255,${sel ? 0.9 : 0.4})`;
+    g.lineWidth = sel ? 2.5 : fire ? 2 : 1.2;
     if (a && b) {
       g.beginPath();
       g.moveTo(a.x, a.y);
       g.lineTo(b.x, b.y);
       g.stroke();
+      if (cw.layer && Math.hypot(b.x - a.x, b.y - a.y) > 24) {
+        const an = Math.atan2(b.y - a.y, b.x - a.x);
+        g.setLineDash([]);
+        g.beginPath();
+        g.moveTo(b.x - Math.cos(an - 0.45) * 10, b.y - Math.sin(an - 0.45) * 10);
+        g.lineTo(b.x, b.y);
+        g.lineTo(b.x - Math.cos(an + 0.45) * 10, b.y - Math.sin(an + 0.45) * 10);
+        g.stroke();
+        g.setLineDash(fire ? [] : [7, 6]);
+      }
     }
     if (o.k === 'ir') cwDest(g, o, sel);
     const zone = o.k === 'zona' || (o.k === 'tareas' && o.x != null);
@@ -1853,8 +1960,13 @@ function drawCmdView() {
       }
       g.setLineDash([7, 6]);
     }
-    // su zona: el círculo sobre el suelo (su radio de acción)
+    // su zona: el círculo sobre el suelo (su radio de acción); con la capa táctica, también las de las demás
     if ((zone || o.k === 'atacar') && sel) cwCircle(g, o.x, o.z, zone ? cmdZoneR(u) : 60);
+    else if (zone && cw.layer) {
+      g.strokeStyle = 'rgba(127,216,255,.25)';
+      g.lineWidth = 1;
+      cwCircle(g, o.x, o.z, cmdZoneR(u));
+    }
     g.setLineDash([]);
   }
   // con una orden que espera un toque, la cruz del centro (Intro la da ahí; con ratón, también vale el clic)
@@ -2126,9 +2238,16 @@ function cmdButton(id) {
   if (id === 'pause') return cmdPause();
   if (id === 'menu') return openMenu('pause');
   if (id === 'help') return cmdHelpOpen();
-  if (id === 'mis') {
-    cw.mis = !cw.mis;
-    drawCmdMission();
+  if (id === 'panel') return cmdPanel(cw.panel ? null : cw.panelLast); // PANEL u O: abrirlo o cerrarlo
+  if (id === 'tab') {
+    // º: la pestaña siguiente (cerrado, lo abre donde estaba)
+    const i = CMD_TABS.indexOf(cw.panel);
+    return cmdPanel(cw.panel ? CMD_TABS[(i + 1) % CMD_TABS.length] : cw.panelLast);
+  }
+  if (id === 'layer') {
+    cw.layer = !cw.layer;
+    beep(800, 0.03, 'square', 0.02);
+    drawCmdTac();
     return drawCmdWin(true);
   }
   if (id === 'ver') return cmdCenter3d();
@@ -2156,15 +2275,229 @@ setInterval(() => {
   drawCmdWin(cards);
 }, 100);
 
+// ---- grupos: escuadras guardadas, como en un juego de estrategia ----
+// → requirements.md §8.6 Modo Mando
+// Mayús + 6–9 o 0 (o GUARDAR en el panel táctico) guarda lo elegido como ALFA, BRAVO, CHARLIE, DELTA o ECO;
+// 6–9 y 0 lo eligen otra vez (y, si ya lo está, centran la vista en él). Una unidad está en un solo grupo.
+// Se guardan en la sesión, por misión: siguen tras un relevo.
+const CMD_GROUPS = ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECO'],
+  CMD_GROUP_KEYS = ['6', '7', '8', '9', '0'],
+  CMD_GROUPS_KEY = `apache-a10:cmd-groups:${MISSION?.id}`;
+cw.groups = (() => {
+  try {
+    const g = JSON.parse(sessionStorage.getItem(CMD_GROUPS_KEY));
+    if (Array.isArray(g) && g.length === CMD_GROUPS.length) return g;
+  } catch {
+    // (sin grupos guardados)
+  }
+  return CMD_GROUPS.map(() => []);
+})();
+const cmdGroupOf = u => cw.groups.findIndex(g => g.includes(u.id));
+const cmdGroupUnits = i => cw.groups[i].map(cmdById).filter(Boolean);
+function cmdGroupSave(i) {
+  const ids = [...cw.sel];
+  if (!ids.length) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
+  cw.groups = cw.groups.map((g, j) => (j === i ? ids : g.filter(id => !ids.includes(id))));
+  try {
+    sessionStorage.setItem(CMD_GROUPS_KEY, JSON.stringify(cw.groups));
+  } catch {
+    // (sin almacenamiento: solo en esta carga)
+  }
+  cw.msg = `${tr(CMD_GROUPS[i])}: ${cmdNames(cmdGroupUnits(i))}`;
+  beep(1200, 0.05, 'square', 0.03, 900);
+  drawCmdWin(true);
+}
+function cmdGroupPick(i) {
+  const ids = cmdGroupUnits(i)
+    .filter(u => u.state !== 'down')
+    .map(u => u.id);
+  if (!ids.length)
+    return cmdSay(`${tr(CMD_GROUPS[i])}: ${tr('VACÍO')} · ${tr('MAYÚS + {k}: GUARDAR', { k: CMD_GROUP_KEYS[i] })}`);
+  const same = ids.length === cw.sel.size && ids.every(id => cw.sel.has(id));
+  cw.sel = new Set(ids);
+  cw.kbTask = false;
+  cw.msg = '';
+  if (same) return cmdCenter3d(); // otra vez: centrar en él
+  beep(1100, 0.03, 'square', 0.025);
+  drawCmdWin(true);
+}
+
+// ---- el panel: MISIÓN, ENEMIGO y GRUPOS, en pestañas ----
+// → requirements.md §8.6 Modo Mando
+// A la derecha, entre la barra y la consola. PANEL u O lo abren y cierran; º pasa a la pestaña siguiente.
+// La fuerza no se repite aquí: son las fichas de la consola. Nada se desplaza: lo que no cabe se encoge
+// (cmdFit). La capa táctica (CAPA o Mayús+º) dibuja sobre el campo los alcances enemigos, las zonas de
+// todas, flechas y líneas de fuego.
+const CMD_TABS = ['mision', 'enemigo', 'grupos'];
+const cwSide = cmdWin.querySelector('.cw-side'),
+  cwTacBody = cwSide.querySelector('.cw-tac-body');
+function cmdPanel(tab) {
+  cw.panel = tab;
+  if (tab) cw.panelLast = tab;
+  beep(800, 0.03, 'square', 0.02);
+  drawCmdSide();
+  return drawCmdWin(true);
+}
+function drawCmdSide() {
+  cwSide.hidden = !cw.panel || !cmdOpen;
+  if (cwSide.hidden) return;
+  // la pestaña a la que lleva º, con la tecla
+  const next = CMD_TABS[(CMD_TABS.indexOf(cw.panel) + 1) % CMD_TABS.length];
+  for (const b of cwSide.querySelectorAll('[data-tac]')) {
+    b.classList.toggle('on', b.dataset.tac === cw.panel);
+    const lab = b.querySelector('span');
+    lab.textContent = tr((lab.dataset.es ??= lab.textContent));
+    b.querySelector('kbd')?.remove();
+    if (b.dataset.tac === next) b.insertAdjacentHTML('beforeend', '<kbd>º</kbd>');
+  }
+  cwMis.hidden = cw.panel !== 'mision';
+  cwTacBody.hidden = cw.panel === 'mision';
+  drawCmdMission();
+  drawCmdTac();
+}
+// sin barra de desplazamiento: el contenido (su primer hijo) se encoge hasta caber (hasta el 60 %) y,
+// si aun así no cabe, se oculta lo de menos (clase tight)
+function cmdFit(box) {
+  const inner = box.firstElementChild;
+  box.classList.remove('tight');
+  for (let z = 1; z >= 0.6; z -= 0.05) {
+    inner.style.zoom = z;
+    if (box.scrollHeight <= box.clientHeight + 1) return;
+  }
+  box.classList.add('tight');
+}
+addEventListener('resize', () => cmdOpen && drawCmdSide());
+// el peso de cada tipo enemigo en la amenaza de un complejo (ALTA desde 6, MEDIA desde 3)
+const TAC_THREAT = { sam: 3, antiaéreo: 2, tanque: 2, helicóptero: 2, caza: 3, radar: 1, camión: 0.5, soldado: 0.3 };
+// los complejos enemigos a la vista: centro, unidades por tipo, amenaza y cuántas tuyas van
+function tacSites() {
+  const by = new Map();
+  for (const t of targets) {
+    if (!t.alive || t.site == null || t.host || t.kind === 'rehén' || !t.group.visible) continue;
+    if (!by.has(t.site)) by.set(t.site, { site: t.site, grp: t.grp, units: [] });
+    by.get(t.site).units.push(t);
+  }
+  return [...by.values()].map(x => {
+    const c = siteCenterOf(x.site),
+      kinds = {};
+    for (const t of x.units) kinds[catKind(t)] = (kinds[catKind(t)] ?? 0) + 1;
+    const w = x.units.reduce((a, t) => a + (TAC_THREAT[catKind(t)] ?? 1), 0);
+    return {
+      ...x,
+      c,
+      kinds,
+      threat: w >= 6 ? 2 : w >= 3 ? 1 : 0,
+      air: x.units.some(t => t.kind === 'sam' || t.kind === 'antiaéreo'),
+      going: squad.filter(u => u.order.k === 'atacar' && u.order.site === x.site && u.state !== 'down'),
+      d: Math.hypot(c.x - BASE.x, c.z - BASE.z), // (desde la base: el orden no cambia al mover la vista)
+    };
+  });
+}
+const TAC_LV = ['BAJA', 'MEDIA', 'ALTA'];
+function drawCmdTac() {
+  if (!cmdOpen || !cw.panel || cw.panel === 'mision') return;
+  cwTacBody.firstElementChild.innerHTML = cw.panel === 'grupos' ? tacGroupsHtml() : tacEnemyHtml();
+  cmdFit(cwTacBody);
+}
+function tacGroupsHtml() {
+  return `<p class="tac-keys">${cmdKeysHtml([
+    ['6–0', 'ELEGIR'],
+    ['Mayús 6–0', 'GUARDAR LO ELEGIDO'],
+  ])}</p>${CMD_GROUPS.map((name, i) => {
+    const us = cmdGroupUnits(i),
+      orders = [...new Set(us.map(cmdOrderTxt))];
+    return `<div class="tac-grp${us.length && us.every(u => cw.sel.has(u.id)) ? ' sel' : ''}"><button data-gpick="${i}"${us.length ? '' : ' disabled'}><kbd>${CMD_GROUP_KEYS[i]}</kbd><b>${tr(name)}</b> ${us.length ? cmdNames(us) : `<i>${tr('VACÍO')}</i>`}${us.length ? `<em>${orders.length === 1 ? orders[0] : tr('ÓRDENES DISTINTAS')}</em>` : ''}</button><button data-gsave="${i}"${cw.sel.size ? '' : ' disabled'}>${tr('GUARDAR')}<kbd>⇧${CMD_GROUP_KEYS[i]}</kbd></button></div>`;
+  }).join('')}`;
+}
+// avisos de una unidad: blindaje bajo, sin munición, poco combustible (en su ficha de la consola)
+function cmdWarn(u) {
+  if (u.state === 'down') return [];
+  const you = u.state === 'you',
+    ar = you ? S.armor : u.armor,
+    msl = you ? Math.round(CMD_MSLS[u.type] * ammoFrac()) : u.msls,
+    fuel = you ? S.fuel : u.time === Infinity ? null : u.time / CMD_TIME[u.type];
+  return [
+    ar < 40 && 'BLINDAJE BAJO',
+    msl === 0 && 'SIN MUNICIÓN',
+    fuel != null && fuel < 0.2 && 'COMBUSTIBLE BAJO',
+  ].filter(Boolean);
+}
+// cada complejo: tocarlo lo elige como objetivo (en la consola, + y − por tipo y ENVIAR); ATACAR envía ya
+// a las elegidas que pueden o, sin ninguna elegida, a las que se proponen (cmdObjSet)
+// el orden de la lista (y de N con ella abierta): del más cercano a la base al más lejano
+const tacOrder = () => tacSites().sort((a, b) => a.d - b.d);
+function tacEnemyHtml() {
+  const sites = tacOrder(),
+    keys = `<p class="tac-keys">${cmdKeysHtml([
+      ['N', 'SIGUIENTE'],
+      ['Mayús N', 'ANTERIOR'],
+      ['Intro', 'ATACAR'],
+      ...(cw.obj ? [['Esc', 'SOLTAR']] : []),
+    ])}</p>`;
+  if (!sites.length) return `${keys}<p class="tac-none">${tr('SIN BLANCOS A LA VISTA')}</p>`;
+  const sel = cmdSelected();
+  return `${keys}${sites
+    .map(x => {
+      const n = sel.filter(u => cmdCanSite(u, x.site)).length,
+        on = cw.obj?.site === x.site;
+      return `<div class="tac-site${on ? ' sel' : ''}" data-site="${x.site}">
+        <div><span><b>◆ ${objName(x.grp)}</b>${prefSite === x.site ? ` <em>★ ${tr('PREFERENTE')}</em>` : ''}<i class="lv${x.threat}">${tr('AMENAZA')} ${tr(TAC_LV[x.threat])}${x.air ? ' · ' + tr('ANTIAÉREA') : ''}</i></span>
+        <span>${Object.entries(x.kinds)
+          .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
+          .join(', ')}</span>
+        <span>${x.going.length ? `${tr('YA VAN')}: ${cmdNames(x.going)}` : tr('NADIE VA')} · ${tr('A {d} DE LA BASE', { d: x.d >= 1000 ? `${(x.d / 1000).toFixed(1)} km` : `${Math.round(x.d)} m` })}</span></div>
+        <button data-atk="${x.site}">${tr('ATACAR')}${n ? ` · ${n}` : ''}${on ? cmdKeysHtml([['Intro', '']]) : ''}</button></div>`;
+    })
+    .join('')}`;
+}
+cwSide.addEventListener('click', e => {
+  const t = e.target.closest('[data-tac]'),
+    gp = e.target.closest('[data-gpick]'),
+    gs = e.target.closest('[data-gsave]'),
+    atk = e.target.closest('[data-atk]'),
+    site = e.target.closest('[data-site]');
+  if (t) return cmdPanel(t.dataset.tac);
+  if (gp && !gp.disabled) return cmdGroupPick(+gp.dataset.gpick);
+  if (gs && !gs.disabled) return cmdGroupSave(+gs.dataset.gsave);
+  if (!site) return;
+  const s = sitesKey(site.dataset.site),
+    u = siteUnits(s)[0],
+    c = siteCenterOf(s);
+  if (!u) return;
+  if (!atk || cw.obj?.site !== s || !cw.sel.size) cmdObjSet(u); // (ya elegido y ajustado: van esas)
+  if (atk) return cmdObjSend();
+  cmdCam.tx = c.x;
+  cmdCam.tz = c.z;
+});
+// (el complejo del atributo data-site: número o texto, como lo tenga el enemigo)
+const sitesKey = v => targets.find(t => String(t.site) === v)?.site;
+// capa táctica: el alcance de cada SAM (contra lo que vuela alto), antiaéreo (contra lo que vuela) y, de
+// cerca, de cada tanque (contra lo de tierra), sobre el suelo, en rojo tenue
+function drawTacThreats(g) {
+  g.save();
+  for (const t of targets) {
+    if (!t.alive || !t.group.visible || !['sam', 'antiaéreo', 'tanque'].includes(t.kind)) continue;
+    if (t.kind === 'tanque' && cmdCam.dist > 900) continue;
+    const p = t.group.position,
+      R = Math.max(...SQ_FIRE[t.kind].map(f => f.range));
+    if (Math.hypot(p.x - cmdCam.x, p.z - cmdCam.z) > R + cmdCam.dist * 3) continue;
+    g.setLineDash(t.kind === 'tanque' ? [4, 6] : []);
+    g.lineWidth = t.kind === 'sam' ? 1.5 : 1;
+    g.strokeStyle =
+      t.kind === 'sam' ? 'rgba(255,90,74,.55)' : t.kind === 'antiaéreo' ? 'rgba(255,160,74,.5)' : 'rgba(255,90,74,.3)';
+    g.fillStyle = t.kind === 'sam' ? 'rgba(255,90,74,.05)' : 'rgba(255,160,74,.04)';
+    cwCircle(g, p.x, p.z, R, t.kind !== 'tanque');
+  }
+  g.restore();
+}
+
 // ---- el panel MISIÓN: la ficha con el estado real (briefText, objectives.js) y los ajustes de vuelo ----
-const cwMis = cmdWin.querySelector('.cw-mis'),
+const cwMis = cwSide.querySelector('.cw-mis'),
   cwMisObj = cwMis.querySelector('.cw-mis-obj');
 function drawCmdMission() {
-  cwMis.hidden = !cw.mis;
-  if (!cw.mis || !MISSION) return;
-  const sc = cwMisObj.scrollTop;
-  cwMisObj.innerHTML = briefText(MISSION, AIRCRAFT, true);
-  cwMisObj.scrollTop = sc;
+  if (!cmdOpen || cw.panel !== 'mision' || !MISSION) return;
+  cwMisObj.firstElementChild.innerHTML = briefText(MISSION, AIRCRAFT, true);
+  cmdFit(cwMisObj);
   const lb = (code, txt) =>
     (cwMis.querySelector(`[data-mis="${code}"]`).innerHTML = `${txt}<kbd>⇧${code.replace('Key', '')}</kbd>`);
   lb('Tab', `${tr('ARMA')} · ${weaponShort()}`);
@@ -2183,7 +2516,7 @@ function cmdMisAct(code) {
   drawCmdMission();
 }
 for (const b of cwMis.querySelectorAll('[data-mis]')) b.addEventListener('click', () => cmdMisAct(b.dataset.mis));
-setInterval(() => cmdOpen && cw.mis && !menuMode && drawCmdMission(), 1000);
+setInterval(() => cmdOpen && !menuMode && drawCmdMission(), 1000);
 
 // ---- la ayuda: una ventana con cada acción explicada y el tutorial guiado ----
 // Pausa el juego mientras está abierta (vuelve como estaba). H o AYUDA la abren; Esc, H o CERRAR la cierran.
@@ -2474,6 +2807,43 @@ const CMD_HELP = [
     ],
   ],
   [
+    ['PANEL Y GRUPOS', 'PANEL AND GROUPS'],
+    [
+      [
+        ['Panel', 'Panel'],
+        ['PANEL · O · º', 'PANEL · O · º'],
+        [
+          'A la derecha, con tres pestañas: MISIÓN, ENEMIGO y GRUPOS. O lo abre y lo cierra; º pasa a la pestaña siguiente. Tu fuerza está en la consola: cada ficha, con su barra de blindaje y un ! en rojo si va baja de blindaje, sin munición o con poco combustible.',
+          'On the right, with three tabs: MISSION, ENEMY and GROUPS. O opens and closes it; º goes to the next tab. Your force is in the console: each card with its armor bar and a red ! if it is low on armor, out of ammo or low on fuel.',
+        ],
+      ],
+      [
+        ['Enemigo', 'Enemy'],
+        ['clic en un complejo · ATACAR · N · Mayús N · Intro', 'click a site · ATTACK · N · Shift N · Enter'],
+        [
+          'Los complejos enemigos a la vista, del más cercano a la base al más lejano: qué tienen, su amenaza (BAJA, MEDIA, ALTA; ANTIAÉREA si tiene SAM o antiaéreos), quién va ya y la distancia. Un clic lo elige como objetivo (en la consola, + y − por tipo y ENVIAR); ATACAR envía ya a las elegidas o, sin ninguna, a las que se proponen. Con el teclado: N y Mayús N recorren la lista e Intro ataca el elegido.',
+          'The enemy sites in sight, nearest to base first: what they have, their threat (LOW, MEDIUM, HIGH; ANTI-AIR with SAMs or AAA), who is already going and the distance. A click picks it as the target (in the console, + and − per type and SEND); ATTACK sends your selection right away or, with none, the proposed units. With the keyboard: N and Shift N go through the list and Enter attacks the chosen one.',
+        ],
+      ],
+      [
+        ['Grupos', 'Groups'],
+        ['Mayús + 6–9, 0 · 6–9, 0 · GUARDAR', 'Shift + 6–9, 0 · 6–9, 0 · SAVE'],
+        [
+          'Guarda lo elegido como ALFA, BRAVO, CHARLIE, DELTA o ECO (la letra sale en sus fichas); su número los elige otra vez y, pulsado de nuevo, centra la vista. Dales una orden como a cualquier selección.',
+          'Saves the selection as ALPHA, BRAVO, CHARLIE, DELTA or ECHO (the letter shows on their cards); its number picks them again and, pressed again, centers the view. Order them like any selection.',
+        ],
+      ],
+      [
+        ['Capa táctica', 'Tactical layer'],
+        ['CAPA · Mayús + º', 'LAYER · Shift + º'],
+        [
+          'Sobre el campo: el alcance de cada SAM (rojo) y antiaéreo (naranja) y, de cerca, de los tanques; las zonas de todas tus unidades; flechas a su destino y, con el blanco a tiro, línea de fuego continua.',
+          'On the field: the reach of each SAM (red) and AAA (orange) and, close up, of tanks; the zones of all your units; arrows to their destination and, with the target in range, a solid line of fire.',
+        ],
+      ],
+    ],
+  ],
+  [
     ['EJEMPLOS', 'EXAMPLES'],
     [
       [
@@ -2531,10 +2901,10 @@ const CMD_HELP = [
     [
       [
         ['Misión', 'Mission'],
-        ['MISIÓN · O', 'MISSION · O'],
+        ['PANEL › MISIÓN', 'PANEL › MISSION'],
         [
-          'La ficha con los objetivos y su estado, y los ajustes de vuelo; Mayús + su tecla (Tab, C, Z, B, V, N, H) los cambia. Desde el juego, O abre esta vista en pausa con ella abierta.',
-          'The briefing with the objectives and their state, and the flight settings; Shift + their key (Tab, C, Z, B, V, N, H) changes them. From the game, O opens this view paused with it open.',
+          'La ficha con los objetivos y su estado, y los ajustes de vuelo; Mayús + su tecla (Tab, C, Z, B, V, N, H) los cambia. Desde el juego, O abre esta vista en pausa con esta pestaña abierta.',
+          'The briefing with the objectives and their state, and the flight settings; Shift + their key (Tab, C, Z, B, V, N, H) changes them. From the game, O opens this view paused with this tab open.',
         ],
       ],
       [
@@ -2549,8 +2919,8 @@ const CMD_HELP = [
         ['Ayuda y menú', 'Help and menu'],
         ['AYUDA · H · MENÚ · X', 'HELP · H · MENU · X'],
         [
-          'En la ayuda, ← → o 1–8 cambian de pestaña e Intro empieza el tutorial guiado.',
-          'In help, ← → or 1–8 switch tabs and Enter starts the guided tutorial.',
+          'En la ayuda, ← → o 1–9 cambian de pestaña e Intro empieza el tutorial guiado.',
+          'In help, ← → or 1–9 switch tabs and Enter starts the guided tutorial.',
         ],
       ],
       [

@@ -314,11 +314,11 @@ const TUT = [
   {
     id: 'mision',
     text: [
-      'ABRE EL PANEL MISIÓN (ARRIBA): LOS OBJETIVOS Y LOS AJUSTES DE VUELO (ARMA, CÁMARA, FLIR…). LUEGO CIÉRRALO',
-      'OPEN THE MISSION PANEL (TOP): THE OBJECTIVES AND THE FLIGHT SETTINGS (WEAPON, CAMERA, FLIR…). THEN CLOSE IT',
+      'ABRE EL PANEL (ARRIBA, O): MISIÓN TIENE LOS OBJETIVOS Y LOS AJUSTES DE VUELO; ENEMIGO, LOS COMPLEJOS A LA VISTA. LUEGO CIÉRRALO',
+      'OPEN THE PANEL (TOP, O): MISSION HAS THE OBJECTIVES AND FLIGHT SETTINGS; ENEMY, THE SITES IN SIGHT. THEN CLOSE IT',
     ],
-    hl: '[data-cw="mis"]',
-    check: s => (s.m ||= cw.mis) && !cw.mis,
+    hl: '[data-cw="panel"]',
+    check: s => (s.m ||= !!cw.panel) && !cw.panel,
   },
   {
     id: 'ayuda',

@@ -107,21 +107,17 @@ function supportTarget(u, zones) {
 //  · Peticiones de apoyo (ownCallStep): si te dan o las tropas están bajo fuego, el enemigo que dispara
 //    (el más cercano, alertado y armado) queda marcado y la aeronave libre más cercana que puede atacarlo va
 //    a por él, con un aviso por radio.
-const own = { call: null, lastArmor: null, t: 0, msgCd: 0, kinds: [], kindsT: 0 };
+const own = { call: null, lastArmor: null, t: 0, msgCd: 0 };
 // ¿va otra de las nuestras ya a por t?
 const claimed = (t, u) => [wing, ...supports, ...(CMD ? squad : [])].some(o => o && o !== u && o.on && o.tgt === t);
-// los tipos del objetivo de la fase en curso (se miran cada 2 s)
-function phaseKinds() {
-  if (!MISSION?.phases) return own.kinds;
-  if (missionTime >= own.kindsT) {
-    own.kindsT = missionTime + 2;
-    const n = phaseNow() + 1;
-    own.kinds = objectivesOf(MISSION)
-      .filter(o => o.primary && o.phase === n)
-      .flatMap(o => o.kinds ?? []);
-  }
-  return own.kinds;
-}
+// los tipos de los objetivos principales de la misión (se prefieren un poco)
+let primaryKinds = null;
+const phaseKinds = () =>
+  (primaryKinds ??= MISSION
+    ? objectivesOf(MISSION)
+        .filter(o => o.primary)
+        .flatMap(o => o.kinds ?? [])
+    : []);
 // factor de distancia de la prioridad común (menos: antes)
 function ownPriority(t) {
   let k = 1;

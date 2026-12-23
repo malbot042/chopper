@@ -18,7 +18,6 @@ heli.add(body); // body se inclina (pitch/roll); heli lleva posición y rumbo
 const CAMO = {
   desierto: ['#c4aa7a', '#9b7f57', '#6c5839'],
   selva: ['#55633a', '#313c23', '#5e4d32'],
-  nieve: ['#d9dee1', '#9aa3a9', '#59626a'],
   pacifico: ['#8e9aa2', '#6b7984', '#4b5965'],
 };
 const CAMO_COLS = CAMO[MISSION?.scenario] ?? CAMO.desierto;
@@ -854,7 +853,7 @@ function buildF14() {
 // → requirements.md §4.2 AH-64 Apache (modelo) · §4.3 A-10 Thunderbolt II (modelo)
 // letras de cola del A-10 según el escenario (unidad ficticia); en el Pacífico, librea de escuadrón
 const A10_LIVERY = MISSION?.scenario === 'pacifico';
-const TAIL_CODE = { desierto: 'DT', selva: 'SV', nieve: 'NV', pacifico: 'PC' }[MISSION?.scenario] ?? 'DT';
+const TAIL_CODE = { desierto: 'DT', selva: 'SV', pacifico: 'PC' }[MISSION?.scenario] ?? 'DT';
 let A10_DECALS = null;
 // → requirements.md §4.3 A-10 Thunderbolt II (modelo)
 function a10Details(g) {

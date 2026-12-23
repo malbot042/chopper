@@ -166,17 +166,9 @@ function wingNearest(x, z, r, kinds = null) {
   }
   return best;
 }
-// el blanco del líder: lo de la fase en curso (los objetivos principales que puede atacar), o lo más
-// cercano a ti que pueda atacar
+// el blanco del líder: lo del objetivo preferente, o lo más cercano a ti que pueda atacar
 function leaderTarget() {
-  if (MISSION.phases) {
-    const n = phaseNow() + 1,
-      kinds = objectivesOf(MISSION)
-        .filter(o => o.primary && o.phase === n)
-        .flatMap(o => o.kinds);
-    const t = kinds.length ? wingNearest(wing.pos.x, wing.pos.z, 1e5, kinds) : null;
-    if (t) return t;
-  } else if (prefSite !== null) {
+  if (prefSite !== null) {
     const t = prefUnits().find(wingCan);
     if (t) return t;
   }

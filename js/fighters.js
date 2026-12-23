@@ -545,7 +545,7 @@ function fighterMissile(t) {
 }
 
 // ---- Oleadas de las misiones de combate aéreo ----
-// → requirements.md §7.3 Cazas enemigos (Sukhoi) · §9.2 Las tres fases (todas las misiones)
+// → requirements.md §7.3 Cazas enemigos (Sukhoi) · §9.2 Tipos de misión
 // MISSION.waves: lista de oleadas; cada una, { tipo: [fácil, normal, difícil] }. Al derribar una oleada
 // aparece la siguiente, lejos y por delante. Total de cazas: airTotal() (cuenta para el objetivo).
 const waves = { i: 0, site: null, t: 2 };

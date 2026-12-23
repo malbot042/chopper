@@ -52,7 +52,6 @@ const GP = GROUND ? GROUND_P[AIRCRAFT] : null;
 const ARMOR_CAMO = {
   desierto: ['#c9b285', '#b8a172', '#9c8659'], // arena casi lisa, como en la Tormenta del Desierto
   selva: ['#56603d', '#363b28', '#5e4c33'], // verde, negro y marrón OTAN
-  nieve: ['#dfe3e4', '#a3aaad', '#5f676c'],
   pacifico: ['#5d6a43', '#3a4230', '#6b5a3e'],
 };
 const ARMOR_COLS = ARMOR_CAMO[MISSION?.scenario] ?? ARMOR_CAMO.desierto;

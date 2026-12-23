@@ -619,9 +619,6 @@ function drawToast() {
   } else if (msgT > 0) {
     msg = msgText;
     color = msgColor;
-  } else if (relayMsg()) {
-    msg = relayMsg();
-    color = C.yel;
   } else if (bhStatus()) {
     msg = bhStatus();
     color = bh.state === 'holding' ? C.yel : C.grn;

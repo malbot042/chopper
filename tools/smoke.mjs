@@ -22,15 +22,26 @@ page.on('console', m => m.type() === 'error' && errors.push(m.text()));
 // las misiones y quién puede volarlas, del propio juego
 await page.goto(URL);
 await page.waitForFunction(() => typeof MISSIONS !== 'undefined');
-const runs = await page.evaluate(() =>
-  MISSIONS.flatMap(m => (m.aircraft ? [m.aircraft] : ['apache', 'a10', ...GROUND_TYPES]).map(a => [m.id, a])),
-);
+// (y las misiones aleatorias: en cada escenario, una semilla de cada tipo, con el Apache y un blindado)
+const runs = await page.evaluate(() => [
+  ...MISSIONS.flatMap(m => (m.aircraft ? [m.aircraft] : ['apache', 'a10', ...GROUND_TYPES]).map(a => [m.id, a, 7])),
+  ...SCENARIO_IDS.flatMap(sc =>
+    MISSION_TYPES.flatMap(type => {
+      let s = 1;
+      while (randomMission(sc, s).type !== type && s < 500) s++;
+      return [
+        [`op-${sc}`, 'apache', s],
+        [`op-${sc}`, type === 'asalto' ? 'm1a1' : 'a10', s],
+      ];
+    }),
+  ),
+]);
 
 let failed = 0;
-for (const [id, a] of runs) {
+for (const [id, a, seed] of runs) {
   errors = [];
   await page.goto('about:blank');
-  await page.goto(`${URL}#m=${id}&a=${a}&s=7`);
+  await page.goto(`${URL}#m=${id}&a=${a}&s=${seed}`);
   let problem = '';
   try {
     await page.waitForFunction(() => typeof MISSION !== 'undefined' && MISSION && !paused, null, { timeout: 15000 });

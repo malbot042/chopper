@@ -229,7 +229,7 @@ function bombSight(ctx, x, y, c) {
   ctx.fillStyle = c;
   ctx.fillRect(x - 2, y - 2, 4, 4);
 }
-// → requirements.md §5.7 Transformación en mech (beta)
+// → requirements.md §5.7 Transformación en mech (oculta)
 // mira del mech: cuatro esquinas sobre el punto de la mira, la distancia medida y, si el torso está girado,
 // cuánto y hacia dónde (en rojo, con un blanco en la mira)
 function drawMechSight(ctx) {

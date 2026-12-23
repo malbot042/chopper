@@ -32,19 +32,10 @@ const AIRCRAFT_INFO = {
   },
 };
 // aeronaves de una misión: todas, en cualquiera (en la propia misión se cambia con T en cualquier momento).
-// Primero las de sus fases en orden o la que recomienda (aircraft), que es la que sale elegida en la ficha
-const aircraftOf = m => [
-  ...new Set([
-    ...(m.phases ?? []).map(p => p.aircraft).filter(Boolean),
-    ...(m.aircraft ?? []),
-    'apache',
-    'a10',
-    'f14',
-    ...GROUND_TYPES,
-  ]),
-];
-// cada despegue trae un despliegue nuevo, salvo que la ficha ya haya fijado uno (seed)
-// pref: sitio del objetivo preferente elegido en la ficha (opcional)
+// Primero la que recomienda (aircraft), si la hay
+const aircraftOf = m => [...new Set([...(m.aircraft ?? []), 'apache', 'a10', 'f14', ...GROUND_TYPES])];
+// cada partida trae una semilla nueva: misión aleatoria, despliegue y mapa (salvo que se dé una, seed)
+// pref: sitio del objetivo preferente (opcional)
 const startMission = (id, a = AIRCRAFT, seed = (Math.random() * 2 ** 31) | 0, pref = null) => {
   location.hash = `m=${id}&a=${a}&s=${seed}${pref !== null ? `&p=${pref}` : ''}`;
   location.reload();
@@ -85,8 +76,8 @@ const HELP = () =>
         [
           'Misiones',
           'Missions',
-          `Todas en tres fases, cada una con una aeronave recomendada: el F-14 derriba los cazas; el A-10 limpia el terreno (SAM, radar, antiaéreos y blindados); el Apache apoya a las tropas propias (aro verde) hasta la base enemiga, que toman, o hasta los rehenes, que saca el Black Hawk. Puedes hacerlo todo con una sola o cambiar de aeronave en cualquier momento (${keyLabel('swap')}): la que dejas vuelve sola a la base, donde se repara y rearma.`,
-          `All in three phases, each with a recommended aircraft: the F-14 shoots down the fighters; the A-10 clears the ground (SAMs, radar, AA guns and armor); the Apache supports your own troops (green ring) up to the enemy base, which they take, or up to the hostages, whom the Black Hawk picks up. You can do it all with one aircraft or switch at any time (${keyLabel('swap')}): the one you leave flies back to base by itself, where it is repaired and rearmed.`,
+          `Eliges el escenario (desierto, selva o Pacífico) y el vehículo; la misión es sorpresa y nunca se repite: se sortean el tipo, las defensas y el mapa (río, costa, pueblos, bosques). Cuatro tipos, cada uno con un objetivo principal: <b>ASALTO</b> (las tropas propias, aro verde, toman la base enemiga), <b>RESCATE</b> (despeja la zona y el Black Hawk saca a los rehenes), <b>ATAQUE</b> (una refinería, un puesto de mando o un convoy) y <b>SUPERIORIDAD AÉREA</b> (tres oleadas de cazas y sus helicópteros). Lo demás es secundario. Puedes cambiar de aeronave en cualquier momento (${keyLabel('swap')}): la que dejas vuelve sola a la base, donde se repara y rearma.`,
+          `You pick the scenario (desert, jungle or Pacific) and the vehicle; the mission is a surprise and never repeats: the type, the defenses and the map (river, coast, towns, forests) are drawn at random. Four types, each with one main objective: <b>ASSAULT</b> (your own troops, green ring, take the enemy base), <b>RESCUE</b> (clear the zone and the Black Hawk picks up the hostages), <b>STRIKE</b> (a refinery, a command post or a convoy) and <b>AIR SUPERIORITY</b> (three waves of fighters and their helicopters). Everything else is secondary. You can switch aircraft at any time (${keyLabel('swap')}): the one you leave flies back to base by itself, where it is repaired and rearmed.`,
           false,
         ],
         [
@@ -127,15 +118,15 @@ const HELP = () =>
         [
           'Modo Mando',
           'Command mode',
-          `En todas las misiones y entrenamientos tienes a tu mando una fuerza: 3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14 (una de ellas es la tuya). Esperan en la base hasta que les das una orden en la <b>vista de mando</b>: <b>${keyLabel('cmd')}</b> o <b>${keyLabel('obj')}</b> (en pausa, con la misión). Todo el cuadro de mando va también con el teclado (cada botón lleva su tecla). <b>AYUDA</b> (H) explica cada acción con ejemplos y lanza el <b>tutorial guiado</b>. Es el campo de batalla en 3D, en vivo y desde arriba, como en un juego de estrategia: <b>WASD</b> o el botón derecho mueven la vista (en táctil, un dedo), la rueda o RePág/AvPág acercan (pellizcar), <b>Q</b> y <b>E</b> la giran, <b>R</b> y <b>V</b> la inclinan (al alejarte se pone más cenital), <b>F</b> la centra y el minimapa la lleva a otro sitio; <b>Tab</b> pliega la consola para ver el campo a pantalla completa; Espacio pausa. Cada orden lleva su tecla en la esquina del botón (ATACAR T, IR I, ZONA Z, MANTENER M, BASE B…). Elige unidades con clic en su ficha o su marca (Mayús: añadir), arrastrando un recuadro o con el nombre del tipo (1–5: todas las de ese tipo). Luego, clic derecho (en táctil, toca): en un enemigo, <b>ATACAR</b> su complejo; en una unidad propia, <b>ESCOLTAR</b> (los aviones, <b>CUBRIR</b>); en el terreno, <b>IR AHÍ</b> y quedarse (varias, en formación, sin amontonarse; con <b>ZONA</b>, defender la zona; arrastrando desde el centro, con el radio que marques). Al revés también: <b>clic en un enemigo</b> lo elige como <b>objetivo</b> y propone quién va (una de cada tipo que sirve para él); ajusta cuántas de cada tipo con <b>+</b> y <b>−</b> (o con sus fichas) y pulsa <b>ENVIAR</b> (Intro). Las <b>tareas</b> (SAM, RADAR, BLINDADOS, CAZAS…) les encargan todos los blancos de esos tipos: por ejemplo, el F-14 con CAZAS y HELICÓPTEROS cubre todo el espacio aéreo. Así puedes mandar 2 M1A1 y 3 M2 con un Apache a un objetivo, un A-10 y un Apache juntos al rescate, o el F-14 a cubrir a una unidad. Un <b>doble clic</b> en una marca (o TOMAR EL MANDO) te pone a sus mandos y la que dejas sigue con su orden. Cada unidad tiene blindaje, misiles y, las aeronaves, combustible: si le faltan o la dañan mucho, vuelve sola a rearmarse y luego sigue con su orden. Derribadas o destruidas, están de nuevo en la base al cabo de 60 s. En el menú principal, <b>MODO MANDO</b> empieza cualquier misión ya en la vista de mando y tiene un <b>entrenamiento de mando</b>: un tutorial guiado paso a paso que comprueba cada acción (con SALTAR) y luego oleadas sin fin.`,
-          `In every mission and training you command a force: 3 M1A1, 3 M2, 2 Apache, 2 A-10 and 2 F-14 (one of them is yours). They wait at base until you give them an order in the <b>command view</b>: <b>${keyLabel('cmd')}</b> or <b>${keyLabel('obj')}</b> (paused, with the mission). The whole command console also works from the keyboard (each button shows its key). <b>HELP</b> (H) explains every action with examples and starts the <b>guided tutorial</b>. It is the live 3D battlefield seen from above, like a strategy game: <b>WASD</b> or the right button move the view (touch: one finger), the wheel or PgUp/PgDn zoom (pinch), <b>Q</b> and <b>E</b> rotate it, <b>R</b> and <b>V</b> tilt it (zoomed out it turns more top-down), <b>F</b> centers it and the minimap jumps elsewhere; <b>Tab</b> folds the console to see the field full screen; Space pauses. Each order shows its key in the corner of its button (ATTACK T, GO I, ZONE Z, HOLD M, BASE B…). Pick units by clicking their card or marker (Shift: add), dragging a box or with the type name (1–5: every unit of that type). Then right-click (touch: tap): an enemy, <b>ATTACK</b> its site; a friendly unit, <b>ESCORT</b> (jets: <b>COVER</b>); the ground, <b>GO THERE</b> and hold (several spread out in formation instead of piling up; with <b>ZONE</b>, defend the area; dragging from the center, with the radius you mark). It works the other way round too: <b>click an enemy</b> to pick it as the <b>target</b> and get a suggested group (one of each type suited to it); set how many of each type go with <b>+</b> and <b>−</b> (or with their cards) and press <b>SEND</b> (Enter). <b>Tasks</b> (SAM, RADAR, ARMOR, FIGHTERS…) give them every target of those types: e.g. the F-14 with FIGHTERS and HELICOPTERS covers the whole airspace. So you can send 2 M1A1 and 3 M2 with an Apache to an objective, an A-10 and an Apache together to a rescue, or the F-14 to cover a unit. <b>Double-click</b> a marker (or TAKE CONTROL) to take its controls; the one you leave keeps its order. Each unit has armor, missiles and, aircraft, fuel: when short or badly damaged it goes back to rearm and then resumes its order. Shot down or destroyed, they are back at base after 60 s. On the main menu, <b>COMMAND MODE</b> starts any mission already in the command view and has a <b>command training</b>: a step-by-step guided tutorial that checks each action (with SKIP), then endless waves.`,
+          `En todas las misiones y entrenamientos tienes a tu mando una fuerza: 3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14 (una de ellas es la tuya). Esperan en la base hasta que les das una orden en la <b>vista de mando</b>: <b>${keyLabel('cmd')}</b> o <b>${keyLabel('obj')}</b> (en pausa, con la misión). Todo el cuadro de mando va también con el teclado (cada botón lleva su tecla). <b>PANEL</b> (O; º cambia de pestaña) tiene la MISIÓN, los complejos ENEMIGOS con su amenaza y un botón ATACAR, y los GRUPOS; <b>CAPA</b> (Mayús + º) dibuja los alcances enemigos y las líneas de fuego; Mayús + 6–0 guarda grupos (ALFA…ECO) y 6–0 los elige. <b>AYUDA</b> (H) explica cada acción con ejemplos y lanza el <b>tutorial guiado</b>. Abajo a la izquierda, la leyenda de teclas: la cámara y lo que puedes hacer ahora. Es el campo de batalla en 3D, en vivo y desde arriba, como en un juego de estrategia: <b>WASD</b> o el botón derecho mueven la vista (en táctil, un dedo), la rueda o RePág/AvPág acercan (pellizcar), <b>Q</b> y <b>E</b> la giran, <b>R</b> y <b>V</b> la inclinan (al alejarte se pone más cenital), <b>F</b> la centra y el minimapa la lleva a otro sitio; <b>Tab</b> pliega la consola para ver el campo a pantalla completa; Espacio pausa. Cada orden lleva su tecla en la esquina del botón (ATACAR T, IR I, ZONA Z, MANTENER M, BASE B…). Elige unidades con clic en su ficha o su marca (Mayús: añadir), arrastrando un recuadro o con el nombre del tipo (1–5: todas las de ese tipo). Luego, clic derecho (en táctil, toca): en un enemigo, <b>ATACAR</b> su complejo; en una unidad propia, <b>ESCOLTAR</b> (los aviones, <b>CUBRIR</b>); en el terreno, <b>IR AHÍ</b> y quedarse (varias, en formación, sin amontonarse; con <b>ZONA</b>, defender la zona; arrastrando desde el centro, con el radio que marques). Al revés también: <b>clic en un enemigo</b> lo elige como <b>objetivo</b> y propone quién va (una de cada tipo que sirve para él); ajusta cuántas de cada tipo con <b>+</b> y <b>−</b> (o con sus fichas) y pulsa <b>ENVIAR</b> (Intro). Las <b>tareas</b> (SAM, RADAR, BLINDADOS, CAZAS…) les encargan todos los blancos de esos tipos: por ejemplo, el F-14 con CAZAS y HELICÓPTEROS cubre todo el espacio aéreo. Así puedes mandar 2 M1A1 y 3 M2 con un Apache a un objetivo, un A-10 y un Apache juntos al rescate, o el F-14 a cubrir a una unidad. Un <b>doble clic</b> en una marca (o TOMAR EL MANDO) te pone a sus mandos y la que dejas sigue con su orden. Cada unidad tiene blindaje, misiles y, las aeronaves, combustible: si le faltan o la dañan mucho, vuelve sola a rearmarse y luego sigue con su orden. Derribadas o destruidas, están de nuevo en la base al cabo de 60 s. En el menú principal, <b>MODO MANDO</b> empieza cualquier misión ya en la vista de mando y tiene un <b>entrenamiento de mando</b>: un tutorial guiado paso a paso que comprueba cada acción (con SALTAR) y luego oleadas sin fin.`,
+          `In every mission and training you command a force: 3 M1A1, 3 M2, 2 Apache, 2 A-10 and 2 F-14 (one of them is yours). They wait at base until you give them an order in the <b>command view</b>: <b>${keyLabel('cmd')}</b> or <b>${keyLabel('obj')}</b> (paused, with the mission). The whole command console also works from the keyboard (each button shows its key). <b>PANEL</b> (O; º switches tabs) holds the MISSION, the ENEMY sites with their threat and an ATTACK button, and the GROUPS; <b>LAYER</b> (Shift + º) draws enemy reach and lines of fire; Shift + 6–0 saves groups (ALPHA…ECHO) and 6–0 picks them. <b>HELP</b> (H) explains every action with examples and starts the <b>guided tutorial</b>. At the bottom left, the key legend: the camera and what you can do right now. It is the live 3D battlefield seen from above, like a strategy game: <b>WASD</b> or the right button move the view (touch: one finger), the wheel or PgUp/PgDn zoom (pinch), <b>Q</b> and <b>E</b> rotate it, <b>R</b> and <b>V</b> tilt it (zoomed out it turns more top-down), <b>F</b> centers it and the minimap jumps elsewhere; <b>Tab</b> folds the console to see the field full screen; Space pauses. Each order shows its key in the corner of its button (ATTACK T, GO I, ZONE Z, HOLD M, BASE B…). Pick units by clicking their card or marker (Shift: add), dragging a box or with the type name (1–5: every unit of that type). Then right-click (touch: tap): an enemy, <b>ATTACK</b> its site; a friendly unit, <b>ESCORT</b> (jets: <b>COVER</b>); the ground, <b>GO THERE</b> and hold (several spread out in formation instead of piling up; with <b>ZONE</b>, defend the area; dragging from the center, with the radius you mark). It works the other way round too: <b>click an enemy</b> to pick it as the <b>target</b> and get a suggested group (one of each type suited to it); set how many of each type go with <b>+</b> and <b>−</b> (or with their cards) and press <b>SEND</b> (Enter). <b>Tasks</b> (SAM, RADAR, ARMOR, FIGHTERS…) give them every target of those types: e.g. the F-14 with FIGHTERS and HELICOPTERS covers the whole airspace. So you can send 2 M1A1 and 3 M2 with an Apache to an objective, an A-10 and an Apache together to a rescue, or the F-14 to cover a unit. <b>Double-click</b> a marker (or TAKE CONTROL) to take its controls; the one you leave keeps its order. Each unit has armor, missiles and, aircraft, fuel: when short or badly damaged it goes back to rearm and then resumes its order. Shot down or destroyed, they are back at base after 60 s. On the main menu, <b>COMMAND MODE</b> starts any mission already in the command view and has a <b>command training</b>: a step-by-step guided tutorial that checks each action (with SKIP), then endless waves.`,
           false,
         ],
         [
           'Pareja',
           'Wingman',
-          `En la ficha de la misión, PAREJA: que te acompañe otra aeronave de tu tipo (vuela en formación y ataca lo que tengas cerca) o ser el punto de un líder que va a por los objetivos de la fase. Rombo azul en pantalla, punto azul en el minimapa.`,
-          `In the mission briefing, WINGMAN: have another aircraft of your type fly with you (it holds formation and attacks what is near you) or be the wingman of a lead who goes after the phase's objectives. Blue diamond on screen, blue dot on the minimap.`,
+          `Al elegir el vehículo de la misión, PAREJA: que te acompañe otra aeronave de tu tipo (vuela en formación y ataca lo que tengas cerca) o ser el punto de un líder que va a por tu objetivo preferente. Rombo azul en pantalla, punto azul en el minimapa.`,
+          `When picking the mission vehicle, WINGMAN: have another aircraft of your type fly with you (it holds formation and attacks what is near you) or be the wingman of a lead who goes after your priority target. Blue diamond on screen, blue dot on the minimap.`,
           false,
         ],
         [
@@ -157,13 +148,6 @@ const HELP = () =>
           'Training',
           `Menú › ENTRENAMIENTO: aparece un blanco y, al destruirlo, otro; no se acaba (se sale desde la pausa). En vuelo, <b>I</b> abre sus opciones, que se aplican al momento: <b>dificultad</b>, <b>bandidos</b> a la vez con el F-14 (uno o dos), <b>actitud</b> del enemigo (agresiva, o pasiva: no dispara), <b>defensa de la base</b> (sí o no) y <b>pareja</b> (no; en defensa: solo ataca lo que se te acerca; activa: va a por el objetivo preferente), tipo de <b>caza</b> (con el F-14, también el <b>inicio</b>: de frente, a su cola o a tu cola, y el <b>aviso de maniobras</b> del caza) o de <b>blancos</b>, <b>tamaño</b> del grupo, <b>distancia</b> de aparición y <b>munición</b> o <b>blindaje</b> infinitos. El <b>marcador</b> (blancos, precisión y tiempo medio por blanco) se ve en ese menú y se pone a cero allí.`,
           `Menu › TRAINING: a target appears and, once destroyed, another; it never ends (leave from the pause menu). In flight, <b>I</b> opens its options, applied at once: <b>difficulty</b>, <b>bandits</b> at a time with the F-14 (one or two), enemy <b>attitude</b> (aggressive, or passive: it does not fire), <b>base defense</b> (on or off) and <b>wingman</b> (off; defensive: only attacks what comes near you; active: goes after the priority target), <b>fighter</b> type (with the F-14, also the <b>start</b>: head-on, on its tail or on your tail, and the fighter <b>maneuver callouts</b>) or <b>target</b> type, group <b>size</b>, spawn <b>distance</b> and infinite <b>ammo</b> or <b>armor</b>. The <b>scoreboard</b> (targets, accuracy and average time per target) is shown in that menu and reset there.`,
-          false,
-        ],
-        [
-          'Mech (beta)',
-          'Mech (beta)',
-          `En pruebas. Menú › OPCIONES › <b>MECH (BETA)</b>: SÍ, y en el ENTRENAMIENTO (al empezarlo) <b>T</b> (en táctil, el botón MECH) transforma tu unidad en 2,4 s (entretanto no se dispara). En los blindados, las cadenas giran y son las piernas, la torreta sube y es el torso (Q/E lo giran) con la cabina encima, el cañón pasa al brazo derecho y la ametralladora al izquierdo; el M1A1 abre lanzamisiles en los hombros (el HEAT pasa a ser una salva LRM ×6) y el M2 lleva el TOW al hombro (se lanza andando). Más lentos, giran parados, pasan por encima de obstáculos bajos y vadean el río, pero se les ve y se les da antes. En las aeronaves, las piezas del aparato se recolocan: el fuselaje se pone de pie y es el torso, con la cabina en el pecho; alas, derivas o estabilizadores son los brazos y los lanzadores, los antebrazos; motores o cajones, las piernas; rotor, cola y alas van a la espalda. El cañón dispara desde la mano derecha y los cohetes y misiles, desde el antebrazo izquierdo; paran en el aire como el Apache, se posan y caminan, y no se estrellan: pasan entre los árboles y se paran ante los edificios. En mech, <b>W/S</b> andan, <b>A/D</b> giran las piernas, <b>Q/E</b> dan pasos de lado y <b>R/F</b> suben y bajan; las <b>flechas</b> apuntan: ←/→ giran el torso (hasta 86° a cada lado, sin mover las piernas; la cámara lo sigue) y ↑/↓ suben o bajan los brazos, y <b>L</b> pone el torso al frente. La mira (cuatro esquinas, roja con un blanco) mide la distancia: el cañón dispara allí con la caída compensada, los cohetes van al mismo punto, Hellfire, Maverick y misiles fijan el blanco más cercano a la mira, y el racimo y las MK-82 se lanzan en parábola y caen sobre ella (hasta 350 m). Para volver a avión, gana altura (12 m).`,
-          `Experimental. Menu › OPTIONS › <b>MECH (BETA)</b>: YES, and in TRAINING (from its start) <b>T</b> (on touch, the MECH button) transforms your unit in 2.4 s (no firing meanwhile). On armor, the tracks swing round into legs, the turret rises as the torso (Q/E twist it) with the cockpit on top, the gun moves to the right arm and the machine gun to the left; the M1A1 opens shoulder launchers (HEAT becomes an LRM ×6 salvo) and the M2 carries the TOW on its shoulder (it fires on the move). Slower, they turn on the spot, step over low obstacles and wade the river, but are seen and hit sooner. On aircraft, the airframe's own parts rearrange: the fuselage stands up as the torso, cockpit in the chest; wings, fins or stabilizers become the arms and the launchers the forearms; engines or side bays, the legs; rotor, tail and wings go on the back. The gun fires from the right hand and rockets and missiles from the left forearm; they hover like the Apache, land and walk, and never crash: they pass through trees and stop at buildings. As a mech, <b>W/S</b> walk, <b>A/D</b> turn the legs, <b>Q/E</b> sidestep and <b>R/F</b> climb and descend; the <b>arrow keys</b> aim: ←/→ twist the torso (up to 86° each way, legs stay put; the camera follows it) and ↑/↓ raise or lower the arms, and <b>L</b> brings the torso back to the front. The sight (four corners, red with a target in it) measures range: the gun fires there with drop compensated, rockets go to the same point, Hellfire, Maverick and missiles lock the target nearest the sight, and cluster bombs and MK-82s are lobbed and land on it (up to 350 m). To turn back into a plane, gain height (12 m).`,
           false,
         ],
       ],
@@ -348,8 +332,7 @@ const menuEl = $('menu'),
 let menuMode = null,
   menuPage = 'main',
   menuFocus = 0,
-  menuItems = [],
-  menuAircraft = 'apache';
+  menuItems = [];
 let missionTime = 0,
   missionDone = false,
   endTimer = -1;
@@ -383,10 +366,6 @@ function recordTag(id) {
   )[0];
   return r ? `<span class="rec">${starsTxt(r.stars ?? 1)} ${fmtTime(r.time)} · ${tr(DIFFS[r.diff].name)}</span>` : '';
 }
-// las misiones de la lista, sin las de vuelo libre y entrenamiento
-const groundMissions = () => MISSIONS.filter(m => !m.free);
-// de la ficha de una misión, vuelta a la lista, con ella resaltada
-const backFromBrief = () => go('missions', groundMissions().indexOf(briefMission));
 // entrenamiento: la aeronave elegida en su menú (luego, el escenario)
 let trainAircraft = 'f14',
   trainIndex = 0;
@@ -399,20 +378,13 @@ const TRAINING_MENU = {
   m1a1: 'COMBATE TERRESTRE',
   m2: 'COMBATE TERRESTRE',
 };
-// abre la ficha de una misión
-function openBrief(m) {
-  briefMission = m;
-  menuAircraft = aircraftOf(m)[0];
-  briefSeed = (Math.random() * 2 ** 31) | 0;
-  briefPref = null;
-  go('brief');
-}
-// en el menú de aeronaves, el foco empieza en la recomendada por la fase o en la siguiente a la que vuelas
-function swapFocus() {
-  const rec = MISSION?.phases && phaseAircraft();
-  const a = rec && rec !== AIRCRAFT ? rec : SWAP_ORDER[(SWAP_ORDER.indexOf(AIRCRAFT) + 1) % SWAP_ORDER.length];
-  return SWAP_ORDER.indexOf(a);
-}
+// → requirements.md §9.1 Misiones aleatorias
+// misiones: el escenario elegido en su menú (luego, el vehículo); la misión se sortea al empezar
+let misScenario = SCENARIO_IDS[0];
+const MIS_HTML = () =>
+  `<p class="bdesc">${tr('Cada misión es nueva: eliges el escenario y, al empezar, se sortean el tipo (asalto, rescate, ataque o superioridad aérea), sus defensas y el mapa.')} ${tr('Los enemigos disparan según la dificultad ({d}).', { d: tr(D().name) })}</p>`;
+// en el menú de aeronaves, el foco empieza en la siguiente a la que vuelas
+const swapFocus = () => (SWAP_ORDER.indexOf(AIRCRAFT) + 1) % SWAP_ORDER.length;
 function pages() {
   const pause = menuMode === 'pause';
   return {
@@ -450,16 +422,34 @@ function pages() {
         },
     missions: {
       title: tr('MISIONES'),
-      items: groundMissions()
-        .map((m, i) => [
-          `<b>${i + 1}. ${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${tr(m.rescue ? 'RESCATE · ' : 'ASALTO · ')}${tr(SCENARIOS[m.scenario].name)} · ${aircraftOf(
-            m,
-          )
-            .map(a => AIRCRAFT_INFO[a].short)
-            .join(' / ')}</span>`,
-          () => openBrief(m),
-        ])
-        .concat([[tr('VOLVER'), () => go('main', 0)]]),
+      html: MIS_HTML(),
+      items: SCENARIO_IDS.map(sc => [
+        `<b>${tr(SCENARIOS[sc].name)}${recordTag(`op-${sc}`)}</b><span class="scn">${tr('MISIÓN ALEATORIA')}</span>`,
+        () => {
+          misScenario = sc;
+          go('misac');
+        },
+      ]).concat([[tr('VOLVER'), () => go('main', 0)]]),
+    },
+    // el vehículo, y a jugar: la misión (tipo, defensas y mapa) es sorpresa hasta empezar
+    misac: {
+      title: `${tr('MISIONES')} · ${tr(SCENARIOS[misScenario].name)}`,
+      items: [
+        ...['apache', 'a10', 'f14', ...GROUND_TYPES].map(a => [
+          `${AIRCRAFT_INFO[a].name} <span class="val">${tr(GROUND_TYPES.includes(a) ? 'EN MARCHA' : 'DESPEGAR')}</span>`,
+          () => startMission(`op-${misScenario}`, a),
+        ]),
+        // pareja (wingman.js): sin ella, te acompaña una o eres el punto y lidera la IA
+        [
+          `${tr('PAREJA')} <span class="val">${tr(WING_MODES[settings.wing])}</span>`,
+          () => {
+            settings.wing = (settings.wing + 1) % WING_MODES.length;
+            saveSettings();
+            go('misac', 5);
+          },
+        ],
+        [tr('VOLVER'), () => go('missions', SCENARIO_IDS.indexOf(misScenario))],
+      ],
     },
     // entrenamiento: uno por aeronave (aire-aire, ataque, apoyo), en cualquiera de los escenarios
     training: {
@@ -484,11 +474,11 @@ function pages() {
           `<b>${tr('ENTRENAMIENTO DE MANDO')}</b><span class="scn">${tr('TUTORIAL GUIADO Y OLEADAS SIN FIN')}</span>`,
           () => go('cmdtrain'),
         ],
-        ...groundMissions().map(m => [
-          `<b>${tr(m.name)}${recordTag(m.id)}</b><span class="scn">${tr(m.rescue ? 'RESCATE · ' : 'ASALTO · ')}${tr(SCENARIOS[m.scenario].name)}</span>`,
+        ...SCENARIO_IDS.map(sc => [
+          `<b>${tr('MISIÓN ALEATORIA')}${recordTag(`op-${sc}`)}</b><span class="scn">${tr(SCENARIOS[sc].name)}</span>`,
           () => {
             cmdStartNext();
-            startMission(m.id, aircraftOf(m)[0]);
+            startMission(`op-${sc}`, 'apache');
           },
         ]),
         [tr('VOLVER'), () => go('main', 1)],
@@ -508,33 +498,6 @@ function pages() {
         tr(SCENARIOS[sc].name),
         () => startMission(`entreno-${trainAircraft}-${sc}`, trainAircraft),
       ]).concat([[tr('VOLVER'), () => go('training', trainIndex)]]),
-    },
-    brief: briefMission && {
-      html: briefHtml(briefMission, menuAircraft, false),
-      after: () => {
-        const cv = menuBody.querySelector('canvas');
-        // el lienzo a su tamaño en pantalla: nítido y con los rótulos del mapa sin encoger
-        const r = cv.getBoundingClientRect(),
-          s = Math.round(Math.min(r.width, r.height) * Math.min(devicePixelRatio, 1.5));
-        if (s > 0) cv.width = cv.height = s;
-        drawMissionMap(cv, briefMission, menuAircraft, false);
-      },
-      items: [
-        ...aircraftOf(briefMission).map(a => [
-          `${tr(GROUND_TYPES.includes(a) ? 'EN MARCHA' : 'DESPEGAR')} · ${AIRCRAFT_INFO[a].short}`,
-          () => startMission(briefMission.id, a, briefSeed, briefPref),
-        ]),
-        // pareja (wingman.js): sin ella, te acompaña una o eres el punto y lidera la IA
-        [
-          `${tr('PAREJA')} <span class="val">${tr(WING_MODES[settings.wing])}</span>`,
-          () => {
-            settings.wing = (settings.wing + 1) % WING_MODES.length;
-            saveSettings();
-            go('brief', aircraftOf(briefMission).length);
-          },
-        ],
-        [tr('VOLVER'), backFromBrief],
-      ],
     },
     // vuelo libre: escenario y aeronave, y a volar (sin objetivos ni enemigos)
     // → requirements.md §16 Menús y opciones
@@ -631,16 +594,6 @@ function pages() {
                 },
               ],
             ]),
-        // → requirements.md §5.7 Transformación en mech (beta)
-        // beta: T transforma en mech en el entrenamiento (mech.js); se aplica al empezar la misión
-        [
-          `${tr('MECH (BETA)')} <span class="val">${tr(settings.mech ? 'SÍ' : 'NO')}</span>`,
-          () => {
-            settings.mech = !settings.mech;
-            saveSettings();
-            go('options', isTouch() ? 10 : 11);
-          },
-        ],
         [tr('VOLVER'), () => go('main', 4)],
       ],
     },
@@ -693,23 +646,20 @@ function pages() {
       title: tr('CAMBIAR DE AERONAVE'),
       items: [
         ...SWAP_ORDER.map(a => {
-          const rec = MISSION?.phases && phaseAircraft() === a,
-            tag =
-              a === AIRCRAFT
-                ? GROUND
-                  ? 'EN MARCHA'
-                  : 'EN VUELO'
-                : CMD && cmdTag(a)
-                  ? cmdTag(a) // modo Mando: cuántas hay en el campo, en la base y en reparación (command.js)
-                  : supportsUp().some(u => u.type === a)
-                    ? 'EN APOYO'
-                    : fleet[a]?.where === 'rtb' || ferries.some(f => f.type === a)
-                      ? 'VOLVIENDO A LA BASE'
-                      : rec
-                        ? 'RECOMENDADO'
-                        : 'EN LA BASE';
+          const tag =
+            a === AIRCRAFT
+              ? GROUND
+                ? 'EN MARCHA'
+                : 'EN VUELO'
+              : CMD && cmdTag(a)
+                ? cmdTag(a) // modo Mando: cuántas hay en el campo, en la base y en reparación (command.js)
+                : supportsUp().some(u => u.type === a)
+                  ? 'EN APOYO'
+                  : fleet[a]?.where === 'rtb' || ferries.some(f => f.type === a)
+                    ? 'VOLVIENDO A LA BASE'
+                    : 'EN LA BASE';
           return [
-            `${AIRCRAFT_INFO[a].name} <span class="val">${tr(tag)}${a !== AIRCRAFT && rec && tag !== 'RECOMENDADO' ? ` · ${tr('RECOMENDADO')}` : ''}</span>`,
+            `${AIRCRAFT_INFO[a].name} <span class="val">${tr(tag)}</span>`,
             a === AIRCRAFT
               ? closeMenu
               : () => {
@@ -917,7 +867,7 @@ function menuKey(e) {
     beep(660, 0.04, 'square', 0.03);
   } else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) activate();
   else if (e.code === 'Escape') {
-    if (menuPage === 'brief') backFromBrief();
+    if (menuPage === 'misac') go('missions', SCENARIO_IDS.indexOf(misScenario));
     else if (menuPage === 'train' || menuPage === 'swap') closeMenu();
     else if (menuPage === 'helpSec') go('help', helpIndex());
     else if (menuPage === 'freeac') go('free', SCENARIO_IDS.indexOf(freeScenario));

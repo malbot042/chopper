@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ ESCENARIOS Y MISIONES (datos)
-// → requirements.md §3.1 Coordenadas y tamaños · §3.2 Escenarios · §9.1 Lista (8 misiones, dos por escenario) · §9.2 Las tres fases (todas las misiones) · §10 Entrenamiento y vuelo libre
+// → requirements.md §3.1 Coordenadas y tamaños · §3.2 Escenarios · §9.1 Misiones aleatorias · §9.2 Tipos de misión · §10 Entrenamiento y vuelo libre
 // El mapa mide WORLD × WORLD m, con el origen en el centro: es el espacio aéreo y el terreno, amplio
 // para el combate aéreo. El frente terrestre (donde se despliega todo lo que hay en tierra) ocupa el
 // cuadrado central de 2·HALF m de lado. La base propia está al sur del frente, cerca de su borde; el
@@ -12,14 +12,9 @@ const WORLD = 4000,
   HALF = 1200;
 const BASE0 = { x: 36, z: 920 }; // base propia al sur, lejos del frente
 const ENEMY_MAX_Z = BASE0.z - 520; // nada enemigo más al sur de esta línea
-// pueblos (decorado con colisión; sin mirror aplicado): centro, semiancho, semifondo y nº de casas
-const TOWNS = [
-  { x: 89, z: -60, hw: 61, hd: 118, n: 40 },
-  { x: -520, z: -560, hw: 48, hd: 48, n: 18 },
-  { x: 610, z: -780, hw: 44, hd: 56, n: 16 },
-  { x: -700, z: 180, hw: 40, hd: 40, n: 12 },
-  { x: 420, z: 250, hw: 36, hd: 36, n: 10 },
-];
+// pueblos (decorado con colisión; sin mirror aplicado): centro, semiancho, semifondo y nº de casas. Los
+// genera el mapa de cada partida (genMap, más abajo)
+let TOWNS = [];
 const SAFE_RADIUS = 150; // dentro de esta distancia de la base el enemigo no dispara
 
 // Cada misión despliega unos grupos enemigos y fija sus objetivos (los principales la completan).
@@ -55,30 +50,6 @@ const SCENARIOS = {
     mmTree: '#1f3a1c',
     bld: ['#8a6a4a', '#7a5c3e', '#9c7f5c', '#5e4a34'],
     river: true,
-  },
-  nieve: {
-    name: 'Tundra helada',
-    mx: 1,
-    sky: '#c6d4e0',
-    hemiGround: '#8f9aa4',
-    ground: '#e3e9ec',
-    speck: [205, 45, 0.93, 0.96, 1],
-    patch: ['rgba(140,155,170,0.1)', 'rgba(120,128,120,0.07)'],
-    rock: '#727b84',
-    veg: 'pine',
-    vegN: 2000,
-    mm: '#b7c2ca',
-    mmTree: '#3e5a48',
-    bld: ['#7d3b33', '#5f4a3c', '#8c8f93', '#3e4a52'],
-    lakes: [
-      [-480, 520, 100, 64],
-      [520, 420, 90, 58],
-      [-600, -380, 80, 80],
-      [560, -330, 92, 64],
-      [-160, -900, 76, 52],
-      [880, 40, 64, 46],
-      [-940, -120, 70, 90],
-    ],
   },
   // Pacífico: una isla tropical en mitad del océano. La base es un portaaviones al sur de la isla
   // (carrier); el suelo del mapa es el mar y la isla (island) cubre el frente. Ver ISLAND y CARRIER.
@@ -146,14 +117,8 @@ const O = {
   landing: { label: 'Desembarcar las tropas', kinds: [], landing: true, icon: 'lancha' },
   capture: { label: 'Tomar la base enemiga', kinds: [], capture: true, icon: 'edificio' },
 };
-// objetivo de una fase de misión coordinada (siempre principal)
-const ph = (phase, o) => ({ ...o, primary: true, phase });
-// aircraft: qué aeronaves pueden volarla (por defecto las dos).
-// phases: misión coordinada por fases. Cada fase recomienda una aeronave (aircraft), sin obligar:
-// se puede hacer todo con una o relevarse en la base con T. Una fase se cumple con sus objetivos
-// (ph(n, …)). El Black Hawk solo despega al llegar a la fase de rescate y con la zona despejada.
 // vuelo libre: sin objetivos ni enemigos, para volar por el escenario (freeflight.js)
-const SCENARIO_IDS = ['desierto', 'selva', 'nieve', 'pacifico'];
+const SCENARIO_IDS = ['desierto', 'selva', 'pacifico'];
 const freeMission = scenario => ({
   id: 'libre-' + scenario,
   scenario,
@@ -216,116 +181,122 @@ const cmdTrainMission = scenario => ({
   groups: [],
   objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
 });
-// Las misiones de la lista: dos por escenario, una de rescate y otra de captura, todas con las mismas
-// tres fases (coord):
-//  1. F-14: derriba los cazas Sukhoi (las oleadas de su escenario).
-//  2. A-10: limpia el terreno: lanzaderas SAM, radar, antiaéreos y blindados (en el Pacífico, además,
-//     las defensas de la playa mientras desembarcan las tropas).
-//  3. Apache: apoya el avance de las tropas y los tanques propios (landing.js) hasta la base enemiga,
-//     que toman (O.capture), o hasta los rehenes, que saca el Black Hawk (O.lz y O.hostages); y derriba
-//     los helicópteros.
-// La base enemiga (grupo fortress) y los complejos de los rehenes están en el norte, lejos de la base
-// propia, y bien defendidos.
+// → requirements.md §9.1 Misiones aleatorias
+// Las misiones ya no son fijas: en MISIONES eliges el escenario y cada partida sortea, con la semilla de
+// la partida (#s=), un tipo de misión, su nombre, sus defensas y el mapa (genMap): nunca son iguales.
+// El id es `op-<escenario>` (los récords van por escenario) y la semilla viaja en el hash, así que el
+// relevo (T) recarga la misma misión. Cada tipo tiene un solo objetivo principal (o dos, que van juntos);
+// lo demás es secundario: no hace falta para ganarla.
+//  · ASALTO: las tropas propias (landing.js) avanzan hasta la base enemiga del norte y la toman.
+//  · RESCATE: las tropas avanzan hasta dos complejos con rehenes; despejada la zona, el Black Hawk los saca.
+//  · ATAQUE: destruir un objetivo concreto (refinería, puesto de mando o convoy); sin tropas.
+//  · SUPERIORIDAD AÉREA: derribar tres oleadas de cazas y los helicópteros; pocas defensas en tierra.
+const MISSION_TYPES = ['asalto', 'rescate', 'ataque', 'aire'];
+const MISSION_TYPE_NAME = { asalto: 'ASALTO', rescate: 'RESCATE', ataque: 'ATAQUE', aire: 'SUPERIORIDAD AÉREA' };
+const OP_NAMES = [
+  'Escorpión',
+  'Tormenta',
+  'Halcón',
+  'Martillo',
+  'Relámpago',
+  'Cóndor',
+  'Tridente',
+  'Centinela',
+  'Lanza',
+  'Aurora',
+  'Cobra',
+  'Tifón',
+  'Yunque',
+  'Jaguar',
+  'Arpón',
+  'Vendaval',
+];
 const SCENARIO_WAVES = {
   desierto: [{ 'su-27': [1, 2, 2] }, { 'su-27': [1, 1, 2] }],
   selva: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
-  nieve: [{ 'su-30': [1, 2, 2] }, { 'su-35': [1, 1, 2] }],
   pacifico: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
 };
-function coord(m) {
-  const sea = m.scenario === 'pacifico'; // desembarco desde el portaaviones
+// objetivos del ataque: el blanco y su objetivo principal
+const STRIKE = {
+  refinery: { label: 'Destruir la refinería', kinds: ['refinería'] },
+  hq: { label: 'Destruir el puesto de mando', kinds: ['edificio'], grps: ['hq'] },
+  convoy: { label: 'Destruir el convoy', kinds: ['camión'], grps: ['convoy'], icon: 'camión' },
+};
+const MISSION_DESC = {
+  asalto: 'El enemigo se atrinchera en una base al norte. Las tropas avanzan hacia ella: cúbrelas hasta que la tomen.',
+  rescate:
+    'Hay rehenes en dos complejos enemigos al norte. Despeja el camino de las tropas y la zona de recogida: el Black Hawk irá a por ellos.',
+  refinery: 'Una refinería alimenta al enemigo. Destrúyela entre sus defensas.',
+  hq: 'El puesto de mando enemigo dirige el frente. Destrúyelo.',
+  convoy: 'Un convoy blindado lleva suministros al frente. Destrúyelo antes de que llegue.',
+  aire: 'El enemigo quiere el cielo: llegan tres oleadas de cazas y sus helicópteros. Derríbalos.',
+};
+// la misión de la partida: tipo, nombre, grupos enemigos y objetivos, sacados de la semilla
+function randomMission(scenario, seed) {
+  const R = mulberry32(seed ^ 0x5bd1e995),
+    pick = a => a[(R() * a.length) | 0],
+    sea = scenario === 'pacifico',
+    type = pick(MISSION_TYPES),
+    strike = type === 'ataque' ? pick(['refinery', 'hq', 'convoy']) : null,
+    troops = type === 'asalto' || type === 'rescate';
+  // defensas: cada una con su probabilidad (en SUPERIORIDAD AÉREA, menos), sin repetir las del tipo
+  const p = type === 'aire' ? 0.35 : 0.7,
+    defs = ['sam', 'radar', 'aa', 'tanksN', 'tanksW', 'squads', 'helis'].filter(() => R() < p);
+  if (!defs.includes('aa')) defs.push('aa'); // siempre algo que dispare al cielo
+  const main =
+    type === 'asalto' ? ['fortress'] : type === 'rescate' ? ['compoundA', 'compoundB'] : strike ? [strike] : ['helis'];
+  const groups = [...new Set([...main, ...(troops && sea ? ['beach'] : []), ...defs])];
+  const waves =
+    type === 'aire'
+      ? [...SCENARIO_WAVES[scenario], { 'su-35': [1, 2, 2] }]
+      : R() < 0.6
+        ? SCENARIO_WAVES[scenario].slice(0, 1 + ((R() * 2) | 0))
+        : null;
+  const has = g => groups.includes(g),
+    primary = o => ({ ...o, primary: true }),
+    primaries =
+      type === 'asalto'
+        ? [...(sea ? [O.landing] : []), O.capture]
+        : type === 'rescate'
+          ? [O.lz, O.hostages]
+          : type === 'ataque'
+            ? [STRIKE[strike]]
+            : [O.fighters, O.helis];
+  // secundarios: lo que haya en el mapa y no sea ya principal
+  const second = [
+    waves && type !== 'aire' && O.fighters,
+    sea && has('beach') && O.beach,
+    has('sam') && O.sam,
+    has('radar') && O.radar,
+    O.aa,
+    (has('tanksN') || has('tanksW') || has('fortress') || has('compoundA')) && O.tanks,
+    has('helis') && type !== 'aire' && O.helis,
+    (has('squads') || troops || strike === 'hq') && O.troops,
+    (has('fortress') || has('compoundA')) && O.barracks,
+  ].filter(Boolean);
   return {
-    ...m,
-    troops: true, // tropas propias que avanzan (landing.js)
-    joint: true, // misión conjunta: el A-10 apoya al Apache y el Apache al A-10, y un F-14 a los dos (support.js)
-    groups: [
-      ...(m.rescue ? ['compoundA', 'compoundB'] : ['fortress']),
-      ...(sea ? ['beach'] : []),
-      'sam',
-      'radar',
-      'aa',
-      'tanksN',
-      'tanksW',
-      'squads',
-      'helis',
-    ],
-    waves: SCENARIO_WAVES[m.scenario],
-    phases: [
-      { aircraft: 'f14', name: 'Superioridad aérea', order: 'DERRIBA LOS CAZAS ENEMIGOS' },
-      sea
-        ? { aircraft: 'a10', name: 'Desembarco', order: 'CUBRE EL DESEMBARCO: DESTRUYE LAS DEFENSAS' }
-        : { aircraft: 'a10', name: 'Limpieza del terreno', order: 'LIMPIA EL TERRENO: DESTRUYE LAS DEFENSAS' },
-      m.rescue
-        ? { aircraft: 'apache', name: 'Rescate', order: 'APOYA A LAS TROPAS HASTA LOS REHENES' }
-        : { aircraft: 'apache', name: 'Asalto', order: 'APOYA A LAS TROPAS HASTA LA BASE ENEMIGA' },
-    ],
-    objectives: [
-      ph(1, O.fighters),
-      ...(sea ? [ph(2, O.beach), ph(2, O.landing)] : []),
-      ph(2, O.sam),
-      ph(2, O.radar),
-      ph(2, O.aa),
-      ph(2, O.tanks),
-      ...(m.rescue ? [ph(3, O.lz), ph(3, O.hostages)] : [ph(3, O.capture)]),
-      ph(3, O.helis),
-      O.troops,
-      O.barracks,
-    ],
+    id: `op-${scenario}`,
+    scenario,
+    type,
+    strike,
+    random: true,
+    seed,
+    name: `Operación ${pick(OP_NAMES)}`,
+    desc: MISSION_DESC[strike ?? type],
+    rescue: type === 'rescate',
+    troops,
+    joint: true, // el A-10 apoya al Apache y el Apache al A-10, y un F-14 a los dos (support.js)
+    groups,
+    waves,
+    objectives: [...primaries.map(primary), ...second],
   };
 }
+// el id de una misión aleatoria (`op-<escenario>`) y su semilla → la misión; si no lo es, null
+const randomMissionOf = (id, seed) => {
+  const sc = /^op-(\w+)$/.exec(id ?? '')?.[1];
+  return SCENARIO_IDS.includes(sc) ? randomMission(sc, seed) : null;
+};
 const MISSIONS = [
-  coord({
-    id: 'rescate',
-    scenario: 'desierto',
-    rescue: true,
-    name: 'Rescate en el desierto',
-    desc: 'Dos complejos enemigos al norte del valle retienen a civiles. Limpia el cielo y sus defensas, y cubre a las tropas hasta ellos: el Black Hawk irá a por los rehenes.',
-  }),
-  coord({
-    id: 'escorpion',
-    scenario: 'desierto',
-    name: 'Operación Escorpión',
-    desc: 'El enemigo se atrinchera en una base fortificada al norte del desierto. Gana el cielo, rompe sus defensas y lleva a las tropas hasta ella para tomarla.',
-  }),
-  coord({
-    id: 'aldea',
-    scenario: 'selva',
-    rescue: true,
-    name: 'La aldea',
-    desc: 'Cooperantes secuestrados en dos campamentos ocultos bajo los árboles, al otro lado del río. Las tropas cruzan el puente y van a por ellos; vuela bajo para cubrirlas.',
-  }),
-  coord({
-    id: 'rionegro',
-    scenario: 'selva',
-    name: 'Río Negro',
-    desc: 'La guerrilla tiene su base al norte del río, protegida por antiaéreos y blindados. Límpiala y lleva a las tropas por el puente hasta tomarla.',
-  }),
-  coord({
-    id: 'aurora',
-    scenario: 'nieve',
-    rescue: true,
-    name: 'Aurora',
-    desc: 'Una expedición prisionera en el norte de la tundra, vigilada por lanzaderas SAM, helicópteros y blindados. Abre paso a las tropas para que el Black Hawk pueda llegar.',
-  }),
-  coord({
-    id: 'ojopolar',
-    scenario: 'nieve',
-    name: 'Ojo polar',
-    desc: 'La base enemiga del norte vigila la tundra con su radar. Destruye sus defensas entre la nieve y cubre a las tropas hasta que la tomen.',
-  }),
-  coord({
-    id: 'pacifico',
-    scenario: 'pacifico',
-    name: 'Tormenta del Pacífico',
-    desc: 'Desde el portaaviones: el F-14 se hace con el cielo de la isla, el A-10 barre las defensas de la playa mientras desembarcan las tropas y el Apache las apoya hasta tomar la base enemiga del norte.',
-  }),
-  coord({
-    id: 'arrecife',
-    scenario: 'pacifico',
-    rescue: true,
-    name: 'Arrecife',
-    desc: 'Rehenes retenidos en dos campamentos al norte de la isla. Desembarca a las tropas en la playa y cúbrelas hasta ellos: el Black Hawk sale del portaaviones a recogerlos.',
-  }),
   // vuelo libre y entrenamiento: uno por escenario (y en el entrenamiento, por aeronave); no salen en la
   // lista de misiones, sino en sus propios menús
   ...SCENARIO_IDS.map(freeMission),
@@ -340,7 +311,9 @@ const AIRCRAFT = ['a10', 'f14', ...GROUND_TYPES].includes(PARAMS.get('a')) ? PAR
 const GROUND = GROUND_TYPES.includes(AIRCRAFT); // blindado: va por tierra, con torreta (armor.js)
 const PLANE = AIRCRAFT === 'a10' || AIRCRAFT === 'f14'; // avión (A-10 o F-14): despega de la pista y siempre avanza
 const F14 = AIRCRAFT === 'f14'; // caza: combate aéreo (ver fighters.js)
-const MISSION = MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
+// la semilla de la partida: el mapa (genMap), la misión aleatoria y el despliegue salen de ella
+const MAP_SEED = +PARAMS.get('s') || (Math.random() * 2 ** 31) | 0;
+const MISSION = randomMissionOf(PARAMS.get('m'), MAP_SEED) ?? MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
 // → requirements.md §8.6 Modo Mando
 // modo Mando (command.js): en todas las misiones y los entrenamientos (no en el vuelo libre); la fuerza
 // espera en la base hasta que le das órdenes en la vista de mando (Y) o en la ventana del mapa (O)
@@ -363,9 +336,8 @@ const RW = SC.carrier
 // ---- Despliegue enemigo aleatorio ----
 // → requirements.md §9.3 Despliegue enemigo
 // Cada partida coloca los grupos de la misión en sitios distintos, repartidos por todo el frente.
-// El despliegue sale solo de (misión, semilla): la ficha del menú lo dibuja con la misma semilla que
-// luego recibe la partida (#s=), así que el mapa de la ficha coincide con lo que encontrarás.
-const LAYOUT_SEED = +PARAMS.get('s') || (Math.random() * 2 ** 31) | 0;
+// El despliegue sale solo de (misión, semilla): la misma semilla (#s=) del mapa y de la misión.
+const LAYOUT_SEED = MAP_SEED;
 function mulberry32(a) {
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -374,16 +346,21 @@ function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const riverZ = x => 320 + 45 * Math.sin(x / 130) + 18 * Math.sin(x / 47);
+// el río de la selva: su curso lo genera el mapa de cada partida (genMap)
+const RIVER = { z0: 320, a1: 45, p1: 130, f1: 0, a2: 18, p2: 47, f2: 0 };
+const riverZ = x =>
+  RIVER.z0 + RIVER.a1 * Math.sin(x / RIVER.p1 + RIVER.f1) + RIVER.a2 * Math.sin(x / RIVER.p2 + RIVER.f2);
 // → requirements.md §3.2 Escenarios
 // Isla del Pacífico: superelipse algo irregular; la costa sur, casi recta, es la playa del desembarco.
 // m > 0 la agranda (m metros más de tierra), m < 0 la encoge.
-const ISLAND = { x: 0, z: -290, rx: 1180, rz: 760 };
+// (h: la forma de la costa, [amplitud y fase de 5 y de 11 ondas]; la genera el mapa de cada partida)
+const ISLAND = { x: 0, z: -290, rx: 1180, rz: 760, h: [0.035, 0, 0.02, 2] };
 function onIsland(x, z, m = 0) {
   const dx = x - ISLAND.x,
     dz = z - ISLAND.z,
     a = Math.atan2(dz, dx),
-    k = 1 + 0.035 * Math.sin(5 * a) + 0.02 * Math.sin(11 * a + 2) - (dz > 0 ? 0.025 * Math.sin(3 * a) : 0);
+    [a5, f5, a11, f11] = ISLAND.h,
+    k = 1 + a5 * Math.sin(5 * a + f5) + a11 * Math.sin(11 * a + f11) - (dz > 0 ? 0.025 * Math.sin(3 * a) : 0);
   const rx = ISLAND.rx * k + m,
     rz = ISLAND.rz * k + m;
   return rx > 0 && rz > 0 && Math.abs(dx / rx) ** 3 + Math.abs(dz / rz) ** 3 < 1;
@@ -431,6 +408,42 @@ const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m &
 // Parque de blindados: donde salen, se rearman y vuelven los blindados. En tierra, junto a la puerta norte
 // de la base (dentro de su zona segura); en el Pacífico, una cabeza de playa en la costa sur de la isla,
 // al oeste de las defensas de la playa (DEPOT_CLEAR m a su alrededor quedan libres de enemigos).
+// → requirements.md §3.2 Escenarios
+// El mapa de cada partida: sale de su semilla (en el menú, siempre la misma) y nunca es igual. Cambia el
+// curso del río (selva), la forma de la isla (Pacífico) y dónde están los pueblos y cuántos hay; los
+// árboles, las rocas y los bosques también se reparten con ella (terrain.js). La base, la carretera y el
+// portaaviones siguen en su sitio.
+function genMap(sc, seed) {
+  const R = mulberry32(seed ^ 0x2f6b1c3d),
+    rr = (a, b) => a + R() * (b - a);
+  Object.assign(RIVER, { z0: rr(230, 350), a1: rr(25, 60), p1: rr(100, 170), f1: rr(0, 6.28) });
+  Object.assign(RIVER, { a2: rr(8, 24), p2: rr(38, 60), f2: rr(0, 6.28) });
+  Object.assign(ISLAND, {
+    rx: rr(1120, 1200),
+    rz: rr(730, 770),
+    h: [rr(0.02, 0.05), rr(0, 6.28), rr(0.01, 0.03), rr(0, 6.28)],
+  });
+  // pueblos: de 4 a 6, el primero grande; lejos de la base, de la carretera, del agua y entre sí
+  TOWNS = [];
+  const n = 4 + ((R() * 3) | 0);
+  for (let tries = 0; TOWNS.length < n && tries < 400; tries++) {
+    const big = TOWNS.length === 0,
+      hw = big ? rr(50, 62) : rr(34, 50),
+      hd = big ? rr(90, 120) : rr(34, 58),
+      x = rr(-HALF + 160, HALF - 160),
+      z = rr(-HALF + 160, 300),
+      wx = x * sc.mx,
+      ok =
+        Math.abs(x - BASE0.x) > hw + 16 &&
+        Math.hypot(x + 54, z + 150) > hw + hd + 20 && // torre y depósitos
+        !(x > -100 - hw && x < -56 + hw && Math.abs(z - 12) < hd + 8) &&
+        !(sc.river && Math.abs(z - riverZ(wx)) < hd + 40) &&
+        !(sc.island && !onIsland(wx, z, -(Math.max(hw, hd) + 40))) &&
+        TOWNS.every(t => Math.abs(t.x - x) > t.hw + hw + 90 || Math.abs(t.z - z) > t.hd + hd + 90);
+    if (ok) TOWNS.push({ x, z, hw, hd, n: Math.round((hw * hd) / (big ? 170 : 130)) });
+  }
+}
+genMap(SC, MISSION ? MAP_SEED : 7);
 const DEPOT_CLEAR = 170;
 function depotOf(sc) {
   if (!sc.island) return { x: (BASE0.x - 34) * sc.mx, z: BASE0.z - 72 };
@@ -653,5 +666,6 @@ function layoutMission(m, seed) {
 }
 // en el menú principal (sin misión) se ve una ofensiva completa en el desierto, siempre la misma
 const LAYOUT = layoutMission(MISSION ?? { scenario: 'desierto', groups: ALL_GROUPS }, MISSION ? LAYOUT_SEED : 7);
-let seed = 7;
+// (árboles, rocas, bosques y casas: con la semilla del mapa de la partida; en el menú, siempre 7)
+let seed = MISSION ? (Math.abs(MAP_SEED) % 2147483646) + 1 : 7;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

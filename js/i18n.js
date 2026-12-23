@@ -159,11 +159,8 @@ const EN = {
   // escenarios, misiones y fases
   Desierto: 'Desert',
   Selva: 'Jungle',
-  'Tundra helada': 'Frozen tundra',
-  'Operación Escorpión': 'Operation Scorpion',
   'Ofensiva total sobre el valle: acaba con los blindados y las defensas antiaéreas.':
     'All-out offensive on the valley: wipe out the armor and the air defenses.',
-  'Rescate en el desierto': 'Desert rescue',
   'Dos complejos enemigos retienen a civiles. Despeja cada complejo y escolta al Black Hawk que irá a por ellos.':
     'Two enemy compounds are holding civilians. Clear each compound and escort the Black Hawk sent to pick them up.',
   'Operación Tenaza': 'Operation Pincer',
@@ -183,16 +180,13 @@ const EN = {
   'Caza del convoy': 'Convoy hunt',
   'Un convoy de suministros cruza el desierto escoltado por blindados. Que ningún camión llegue a su destino.':
     'A supply convoy is crossing the desert under armored escort. Not a single truck may reach its destination.',
-  'Río Negro': 'Black River',
   'La guerrilla ha traído blindados y antiaéreos a la selva. Límpiala antes de que crucen el río.':
     'The guerrillas have brought armor and AA guns into the jungle. Clear it before they cross the river.',
-  'La aldea': 'The village',
   'Cooperantes secuestrados en dos campamentos ocultos bajo los árboles. Ve a por ellos volando bajo.':
     'Aid workers kidnapped and held in two camps hidden under the trees. Fly low and go get them.',
   'Nido de víboras': "Vipers' nest",
   'Arrasa los campamentos de la guerrilla y su radar de alerta. Bombas a discreción.':
     'Raze the guerrilla camps and their early-warning radar. Bombs at will.',
-  'Ojo polar': 'Polar eye',
   'Un radar y una refinería sostienen la base enemiga del norte. Destrúyelos entre la ventisca.':
     "A radar and a refinery keep the enemy's northern base running. Destroy them in the blizzard.",
   Aurora: 'Aurora',
@@ -240,7 +234,6 @@ const EN = {
   'Patrulla de combate': 'Combat air patrol',
   'Cazas Su-27 han cruzado la frontera. Despega, intercéptalos y derríbalos antes de que lleguen a la base.':
     'Su-27 fighters have crossed the border. Take off, intercept them and shoot them down before they reach the base.',
-  'Superioridad aérea': 'Air superiority',
   'Limpia el cielo sobre la selva: llegan Su-27 y, tras ellos, los Su-30 biplaza, más ágiles y con más misiles.':
     'Clear the skies over the jungle: Su-27s first, then the two-seat Su-30s, more agile and carrying more missiles.',
   'Alas rojas': 'Red wings',
@@ -260,7 +253,6 @@ const EN = {
   'Un convoy cruza el paso nevado bajo un paraguas de Su-30 y Su-35. Sin cazas en el aire, el A-10 y el Apache caen sobre el convoy y sus helicópteros.':
     'A convoy crosses the snowy pass under an umbrella of Su-30s and Su-35s. With the fighters gone, the A-10 and the Apache fall on the convoy and its helicopters.',
   'Escolta de cazas': 'Fighter escort',
-  'DERRIBA LOS CAZAS ENEMIGOS': 'SHOOT DOWN THE ENEMY FIGHTERS',
   'DESTRUYE LOS TANQUES': 'DESTROY THE TANKS',
   'DESTRUYE LOS CAMIONES Y LOS TANQUES': 'DESTROY THE TRUCKS AND THE TANKS',
   'DERRIBA LOS HELICÓPTEROS Y LOS ANTIAÉREOS': 'SHOOT DOWN THE HELICOPTERS AND THE AA GUNS',
@@ -364,6 +356,80 @@ const EN = {
   'AYUDA DE MANDO': 'COMMAND HELP',
   CONSOLA: 'CONSOLE',
   'EN SU ZONA': 'IN ITS ZONE',
+  'Operación Escorpión': 'Operation Scorpion',
+  'Operación Tormenta': 'Operation Storm',
+  'Superioridad aérea': 'Air superiority',
+  'Operación Halcón': 'Operation Falcon',
+  'Operación Martillo': 'Operation Hammer',
+  'Operación Relámpago': 'Operation Lightning',
+  'Operación Cóndor': 'Operation Condor',
+  'Operación Tridente': 'Operation Trident',
+  'Operación Centinela': 'Operation Sentinel',
+  'Operación Lanza': 'Operation Spear',
+  'Operación Aurora': 'Operation Aurora',
+  'Operación Cobra': 'Operation Cobra',
+  'Operación Tifón': 'Operation Typhoon',
+  'Operación Yunque': 'Operation Anvil',
+  'Operación Jaguar': 'Operation Jaguar',
+  'Operación Arpón': 'Operation Harpoon',
+  'Operación Vendaval': 'Operation Gale',
+  'MISIÓN ALEATORIA': 'RANDOM MISSION',
+  'Cada misión es nueva: eliges el escenario y, al empezar, se sortean el tipo (asalto, rescate, ataque o superioridad aérea), sus defensas y el mapa.':
+    'Every mission is new: you pick the scenario and, when it starts, the type (assault, rescue, strike or air superiority), its defenses and the map are drawn at random.',
+  'Destruir el convoy': 'Destroy the convoy',
+  'El enemigo se atrinchera en una base al norte. Las tropas avanzan hacia ella: cúbrelas hasta que la tomen.':
+    'The enemy is dug in at a base to the north. The troops advance on it: cover them until they take it.',
+  'Hay rehenes en dos complejos enemigos al norte. Despeja el camino de las tropas y la zona de recogida: el Black Hawk irá a por ellos.':
+    'Hostages are held in two enemy compounds to the north. Clear the way for the troops and the pickup zone: the Black Hawk will get them.',
+  'Una refinería alimenta al enemigo. Destrúyela entre sus defensas.':
+    'A refinery fuels the enemy. Destroy it among its defenses.',
+  'El puesto de mando enemigo dirige el frente. Destrúyelo.': 'The enemy command post runs the front. Destroy it.',
+  'Un convoy blindado lleva suministros al frente. Destrúyelo antes de que llegue.':
+    'An armored convoy is taking supplies to the front. Destroy it before it gets there.',
+  'El enemigo quiere el cielo: llegan tres oleadas de cazas y sus helicópteros. Derríbalos.':
+    'The enemy wants the sky: three waves of fighters and their helicopters are coming. Shoot them down.',
+  Ataque: 'Strike',
+  PANEL: 'PANEL',
+  AHORA: 'NOW',
+  MOVER: 'MOVE',
+  GIRAR: 'TURN',
+  INCLINAR: 'TILT',
+  ZOOM: 'ZOOM',
+  RÁPIDO: 'FAST',
+  '+ UNA DE ESE TIPO': '+ ONE OF THAT TYPE',
+  '− UNA': '− ONE',
+  'OTRO ENEMIGO': 'ANOTHER ENEMY',
+  'LLEVA LA CRUZ': 'MOVES THE CROSS',
+  'EN LA CRUZ': 'AT THE CROSS',
+  COMBATE: 'COMBAT',
+  MOVIMIENTO: 'MOVEMENT',
+  'RADIO DE LA ZONA': 'ZONE RADIUS',
+  'ELEGIR ENEMIGO': 'PICK ENEMY',
+  'GUARDAR GRUPO': 'SAVE GROUP',
+  'ELEGIR UN TIPO': 'PICK A TYPE',
+  'ELEGIR UN GRUPO': 'PICK A GROUP',
+  SIGUIENTE: 'NEXT',
+  ANTERIOR: 'PREVIOUS',
+  SOLTAR: 'RELEASE',
+  ELEGIR: 'PICK',
+  'ELEGIR GRUPO': 'PICK GROUP',
+  'GUARDAR LO ELEGIDO': 'SAVE THE SELECTION',
+  'A {d} DE LA BASE': '{d} FROM BASE',
+  CAPA: 'LAYER',
+  ENEMIGO: 'ENEMY',
+  GRUPOS: 'GROUPS',
+  GUARDAR: 'SAVE',
+  VACÍO: 'EMPTY',
+  'MAYÚS + {k}: GUARDAR': 'SHIFT + {k}: SAVE',
+  'BLINDAJE BAJO': 'LOW ARMOR',
+  AMENAZA: 'THREAT',
+  ANTIAÉREA: 'ANTI-AIR',
+  'NADIE VA': 'NOBODY GOING',
+  ALFA: 'ALPHA',
+  BRAVO: 'BRAVO',
+  CHARLIE: 'CHARLIE',
+  DELTA: 'DELTA',
+  ECO: 'ECHO',
   'OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR': 'TARGETS: 1–7 EACH TYPE · 0 ALL · G: DONE',
   'INTRO: EN LA CRUZ DEL CENTRO': 'ENTER: AT THE CENTER CROSS',
   'SIN BLANCOS A LA VISTA': 'NO TARGETS IN SIGHT',
@@ -486,7 +552,6 @@ const EN = {
   '¡Misil, misil! Bengalas': 'Missile, missile! Flares',
   // ---- Pacífico: portaaviones y desembarco (landing.js)
   Pacífico: 'Pacific',
-  'Tormenta del Pacífico': 'Pacific Storm',
   'Desde el portaaviones: el F-14 se hace con el cielo de la isla, el A-10 barre las defensas de la playa mientras desembarcan las tropas y el Apache las apoya en su avance hasta tomar el puesto de mando enemigo.':
     'From the carrier: the F-14 takes the skies over the island, the A-10 sweeps the beach defenses while the troops land, and the Apache supports their advance until they take the enemy command post.',
   Desembarco: 'Landing',
@@ -563,30 +628,9 @@ const EN = {
   'VISIÓN NOCTURNA': 'NIGHT VISION',
   LUCES: 'LIGHTS',
   // misiones combinadas, entrenamiento y vuelo libre
-  'Dos complejos enemigos al norte del valle retienen a civiles. Limpia el cielo y sus defensas, y cubre a las tropas hasta ellos: el Black Hawk irá a por los rehenes.':
-    'Two enemy compounds north of the valley hold civilians. Clear the sky and their defenses, and cover the troops all the way there: the Black Hawk will pick up the hostages.',
-  'Limpieza del terreno': 'Ground clearing',
-  'LIMPIA EL TERRENO: DESTRUYE LAS DEFENSAS': 'CLEAR THE GROUND: DESTROY THE DEFENSES',
-  'APOYA A LAS TROPAS HASTA LOS REHENES': 'SUPPORT THE TROOPS TO THE HOSTAGES',
-  'El enemigo se atrinchera en una base fortificada al norte del desierto. Gana el cielo, rompe sus defensas y lleva a las tropas hasta ella para tomarla.':
-    'The enemy is dug in at a fortified base in the north of the desert. Win the sky, break its defenses and bring the troops in to take it.',
   Asalto: 'Assault',
-  'APOYA A LAS TROPAS HASTA LA BASE ENEMIGA': 'SUPPORT THE TROOPS TO THE ENEMY BASE',
   'Tomar la base enemiga': 'Take the enemy base',
-  'Cooperantes secuestrados en dos campamentos ocultos bajo los árboles, al otro lado del río. Las tropas cruzan el puente y van a por ellos; vuela bajo para cubrirlas.':
-    'Aid workers held in two camps hidden under the trees, across the river. The troops cross the bridge to get them; fly low to cover them.',
-  'La guerrilla tiene su base al norte del río, protegida por antiaéreos y blindados. Límpiala y lleva a las tropas por el puente hasta tomarla.':
-    'The guerrillas have their base north of the river, guarded by AA guns and armor. Clear it and lead the troops over the bridge to take it.',
-  'Una expedición prisionera en el norte de la tundra, vigilada por lanzaderas SAM, helicópteros y blindados. Abre paso a las tropas para que el Black Hawk pueda llegar.':
-    'An expedition held prisoner in the north of the tundra, guarded by SAM launchers, helicopters and armor. Open the way for the troops so the Black Hawk can get in.',
-  'La base enemiga del norte vigila la tundra con su radar. Destruye sus defensas entre la nieve y cubre a las tropas hasta que la tomen.':
-    "The enemy's northern base watches the tundra with its radar. Destroy its defenses in the snow and cover the troops until they take it.",
-  'Desde el portaaviones: el F-14 se hace con el cielo de la isla, el A-10 barre las defensas de la playa mientras desembarcan las tropas y el Apache las apoya hasta tomar la base enemiga del norte.':
-    'From the carrier: the F-14 takes the sky over the island, the A-10 sweeps the beach defenses while the troops land, and the Apache supports them until they take the enemy base in the north.',
-  'CUBRE EL DESEMBARCO: DESTRUYE LAS DEFENSAS': 'COVER THE LANDING: DESTROY THE DEFENSES',
   Arrecife: 'Reef',
-  'Rehenes retenidos en dos campamentos al norte de la isla. Desembarca a las tropas en la playa y cúbrelas hasta ellos: el Black Hawk sale del portaaviones a recogerlos.':
-    'Hostages held in two camps in the north of the island. Land the troops on the beach and cover them all the way there: the Black Hawk takes off from the carrier to pick them up.',
   'Sin objetivos ni enemigos: vuela por el escenario a tu aire.':
     'No objectives and no enemies: fly around the theater as you like.',
   'Entrenamiento aire-aire': 'Air-to-air training',

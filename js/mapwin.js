@@ -55,9 +55,7 @@ function drawMapWin() {
 function openMap() {
   if (cmdOpen && !menuMode) {
     // (desde la pausa de la vista de mando: su panel MISIÓN)
-    cw.mis = true;
-    drawCmdMission();
-    return drawCmdWin(true);
+    return cmdPanel('mision');
   }
   if (!MISSION || menuMode || mapOpen || cmdOpen) return;
   // con la fuerza del modo Mando (misiones y entrenamientos), el mapa es la vista de mando: en pausa y con

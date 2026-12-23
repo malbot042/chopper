@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ OBJETIVOS DE LA MISIÓN (tecla O)
-// → requirements.md §13.4 Otros elementos · §9.2 Las tres fases (todas las misiones)
+// → requirements.md §13.4 Otros elementos · §9.2 Tipos de misión
 const OBJ_ICON = {
   sam: '<rect x="1" y="10" width="21" height="3.5" rx="1"/><circle cx="5" cy="14.4" r="1.6"/><circle cx="11" cy="14.4" r="1.6"/><circle cx="18" cy="14.4" r="1.6"/><rect x="18" y="6" width="6" height="5" rx="1"/><path d="M3 9.5 L19 2 L20 3.8 L4.2 11Z"/><path d="M19 2 l4.6 -1.6 l-2.2 3.8z"/>',
   helicóptero:
@@ -72,41 +72,6 @@ function objectiveStatus(o) {
   const dead = list.filter(t => !t.alive).length;
   return { list, total: list.length, count: dead, done: list.length > 0 && dead === list.length };
 }
-// ---- Misiones coordinadas por fases ----
-// → requirements.md §9.2 Las tres fases (todas las misiones)
-// fase en curso (índice 0…): la primera con objetivos sin cumplir; phases.length si están todas
-function phaseNow(m = MISSION) {
-  if (!m?.phases) return -1;
-  for (let i = 0; i < m.phases.length; i++)
-    if (
-      m.objectives
-        .filter(o => o.phase === i + 1)
-        .some(o => {
-          const st = objectiveStatus(o);
-          return st.total && !st.done;
-        })
-    )
-      return i;
-  return m.phases.length;
-}
-// la fase más avanzada alcanzada (no retrocede si, por ejemplo, un helicóptero vuelve a la zona)
-let phaseReached = MISSION?.phases ? phaseNow() : -1;
-const phaseOf = () => MISSION?.phases?.[Math.min(phaseReached, MISSION.phases.length - 1)];
-// aeronave recomendada para la fase actual (null: cualquiera); es una recomendación, no obligatoria
-const phaseAircraft = () => (phaseReached < MISSION.phases.length ? phaseOf().aircraft : null);
-function phaseMsg() {
-  const p = phaseOf(),
-    n = Math.min(phaseReached, MISSION.phases.length - 1) + 1;
-  return `FASE ${n} · ${p.order}${p.aircraft && p.aircraft !== AIRCRAFT ? ` · RECOMENDADO EL ${AC_SHORT[p.aircraft]}` : ''}`;
-}
-// en la base, si la fase recomienda la otra aeronave, lo sugiere (el relevo es opcional)
-function relayMsg() {
-  if (!MISSION?.phases || missionDone || !atBase || !canSwap()) return '';
-  const a = phaseAircraft();
-  if (!a || a === AIRCRAFT) return '';
-  return `FASE ${phaseReached + 1} · RECOMENDADO EL ${AC_SHORT[a]} · ${keyLabel('swap')} CAMBIA`;
-}
-
 // misión conjunta (support.js): en la ficha, quién apoya a quién; en partida, qué hace tu apoyo
 function jointHtml(m, live) {
   if (!m.joint || (live && !supportsNow().length)) return '';
@@ -157,32 +122,17 @@ function briefText(m, a, live) {
     return `<div class="obj ${st.done ? 'done' : ''} ${o.primary ? '' : 'sec'}"><svg viewBox="0 0 26 16">${OBJ_ICON[o.icon ?? o.kinds[0]]}</svg>
     <span>${tr(o.label)}</span><b>${st.done ? '✓' : live ? `${st.count}/${st.total}` : `×${st.total}`}</b>${live ? `<div class="icons">${pips}</div>` : ''}</div>`;
   };
-  // misión coordinada: los principales, agrupados por fases (la actual resaltada, las cumplidas en verde)
-  const cur = live ? phaseNow(m) : 0;
-  const primaries = m.phases
-    ? m.phases
-        .map((p, i) => {
-          const cls = live && i < cur ? 'ok' : live && i === cur ? 'cur' : '';
-          const who = p.aircraft
-            ? tr('{a} RECOMENDADO', { a: AIRCRAFT_INFO[p.aircraft].short })
-            : tr('CUALQUIER AERONAVE');
-          return `<div class="objhead ${cls}">${tr('FASE {n}', { n: i + 1 })} · ${who} · ${tr(p.name).toUpperCase()}${cls === 'ok' ? ' ✓' : ''}</div>${objs
-            .filter(o => o.phase === i + 1)
-            .map(row)
-            .join('')}`;
-        })
-        .join('')
-    : `<div class="objhead">${tr('PRINCIPALES')}</div>${objs
-        .filter(o => o.primary)
-        .map(row)
-        .join('')}`;
+  const primaries = `<div class="objhead">${tr('PRINCIPALES')}</div>${objs
+    .filter(o => o.primary)
+    .map(row)
+    .join('')}`;
   // en partida, la aeronave que vuela; en la ficha, las que pueden despegar
   const ac = live
     ? AIRCRAFT_INFO[a].name
     : aircraftOf(m)
         .map(x => AIRCRAFT_INFO[x].short)
         .join(' / ');
-  const who = m.phases ? `${tr('COORDINADA · ')}${ac}` : ac;
+  const who = m.type ? `${tr(MISSION_TYPE_NAME[m.type])} · ${ac}` : ac;
   return `<div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)} · ${who}${live ? ` · ${fmtTime(missionTime)}` : ''}</div>
   <p class="bdesc">${tr(m.desc)}</p>
   ${jointHtml(m, live)}
@@ -583,21 +533,6 @@ function placeMark(el, p) {
   el.firstChild.style.transform = off ? `rotate(${Math.atan2(-sy, sx) + Math.PI / 2}rad)` : '';
   return off;
 }
-// clic en el mapa de la ficha del menú: elige el preferente con el que se despegará
-menuBody.addEventListener('pointerdown', e => {
-  const cv = e.target.closest('canvas.mmap');
-  if (!cv || !briefMission) return;
-  const r = cv.getBoundingClientRect(),
-    x = ((e.clientX - r.left) * cv.width) / r.width,
-    y = ((e.clientY - r.top) * cv.height) / r.height;
-  const hit = mapHits.find(h => Math.hypot(h.x - x, h.y - y) < 26);
-  if (!hit) return;
-  briefPref = hit.site === briefPref ? null : hit.site;
-  beep(880, 0.06, 'triangle', 0.04, 1100);
-  drawMissionMap(cv, briefMission, menuAircraft, false);
-});
-
-let briefMission = null;
 let newRecord = false,
   rating = null;
 // → requirements.md §9.6 Valoración y progreso
@@ -619,24 +554,6 @@ const starsTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function checkMission(dt) {
   if (!MISSION) return;
   missionTime += dt;
-  // misión coordinada: al cumplir una fase, aviso y orden de la siguiente
-  if (MISSION.phases && !missionDone) {
-    const now = phaseNow();
-    if (now > phaseReached) {
-      phaseReached = now;
-      if (now < MISSION.phases.length) {
-        const next = phaseOf().aircraft;
-        flashMsg(
-          next && next !== AIRCRAFT
-            ? `FASE ${now} CUMPLIDA · RECOMENDADO EL ${AC_SHORT[next]} · ${keyLabel('swap')} CAMBIA`
-            : `FASE ${now} CUMPLIDA · ${phaseMsg()}`,
-          C.grn,
-          5,
-        );
-        [659, 784].forEach((f, i) => setTimeout(() => beep(f, 0.25, 'triangle', 0.05), i * 110));
-      }
-    }
-  }
   if (!missionDone && livesLeft() <= 0) {
     missionDone = missionFailed = true;
     endTimer = 4.5;
@@ -656,7 +573,7 @@ function checkMission(dt) {
     missionDone = true;
     endTimer = 3.5;
     rating = missionRating();
-    newRecord = recordMission(MISSION.id, MISSION.phases ? 'coop' : AIRCRAFT, missionTime, settings.diff, rating.stars);
+    newRecord = recordMission(MISSION.id, AIRCRAFT, missionTime, settings.diff, rating.stars);
     flashMsg('MISIÓN CUMPLIDA', C.grn, 3.5);
     [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'triangle', 0.05), i * 120));
   }
@@ -947,9 +864,20 @@ heli.traverse(o => {
 applySettings();
 if (!MISSION) openMenu('title');
 else if (!handedOver) flashMsg(MISSION.name.toUpperCase(), C.yel, 3);
-// misión coordinada: fase alcanzada ya con el estado restaurado tras un relevo, y su orden al despegar
-if (MISSION?.phases) phaseReached = phaseNow();
-if (MISSION?.phases) setTimeout(() => flashMsg(phaseMsg(), C.yel, 5), handedOver ? 3200 : 3000);
+// misión aleatoria: su tipo y lo que hay que hacer, al despegar
+if (MISSION?.random && !handedOver)
+  setTimeout(
+    () =>
+      flashMsg(
+        `${MISSION_TYPE_NAME[MISSION.type]} · ${MISSION.objectives
+          .filter(o => o.primary)
+          .map(o => o.label.toUpperCase())
+          .join(' · ')}`,
+        C.yel,
+        5,
+      ),
+    3000,
+  );
 
 let titleT = 0,
   titleFrame = 0;
