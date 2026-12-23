@@ -51,25 +51,6 @@
 <!-- → requirements.md §8.6 Modo Mando -->
 <div id="cmdWin">
   <canvas class="cw-view"></canvas>
-  <div class="cw-top">
-    <b class="mw-title">MANDO</b><span class="cw-hint"></span>
-    <button data-cw="panel"><span>PANEL</span><kbd>O</kbd></button><button data-cw="layer"><span>CAPA</span><kbd>⇧º</kbd></button><button data-cw="help"><span>AYUDA</span><kbd>H</kbd></button>
-    <button data-cw="bar"><span>CONSOLA</span><kbd>Tab</kbd></button><button data-cw="pause"><span>PAUSA</span><kbd>␣</kbd></button><button data-cw="menu"><span>MENÚ</span><kbd>X</kbd></button>
-    <button data-cw="close" class="go"><span>VOLVER A MI UNIDAD</span><kbd>Y</kbd></button>
-  </div>
-  <!-- el panel, en pestañas: MISIÓN (la ficha con el estado real y los ajustes de vuelo), ENEMIGO (los complejos a
-       la vista, con ATACAR) y GRUPOS; la fuerza está en la consola (sus fichas) -->
-  <div class="cw-side" hidden>
-    <div class="cw-tac-head"><button data-tac="mision"><span>MISIÓN</span></button><button data-tac="enemigo"><span>ENEMIGO</span></button><button data-tac="grupos"><span>GRUPOS</span></button></div>
-    <div class="cw-mis">
-      <div class="cw-mis-obj"><div></div></div>
-      <div class="cw-mis-btns">
-        <button data-mis="Tab">ARMA</button><button data-mis="KeyC">CÁMARA</button><button data-mis="KeyZ">ZOOM</button><button data-mis="KeyB" hidden>MIRA</button>
-        <button data-mis="KeyV">FLIR</button><button data-mis="KeyN">NVG</button><button data-mis="KeyH">LUCES</button>
-      </div>
-    </div>
-    <div class="cw-tac-body"><div></div></div>
-  </div>
   <!-- la ayuda: cada acción explicada y el tutorial guiado (el entrenamiento de mando) -->
   <div class="cw-help" hidden>
     <div class="cw-help-box">
@@ -79,9 +60,19 @@
       <div class="cw-help-foot"><button data-help="tut" class="go"></button></div>
     </div>
   </div>
-  <!-- qué tecla hace qué: la cámara y lo que se puede hacer ahora (sin teclado, no se ve) -->
-  <div class="cw-keys"></div>
+  <!-- todo el cuadro de mando, abajo: arriba de la consola, el título, sus pestañas (FUERZA: lo elegido y las
+       órdenes; MISIÓN; ENEMIGO: los complejos, con ATACAR; GRUPOS), el mensaje y los botones; debajo, la
+       leyenda de teclas y el minimapa, las fichas y la pestaña abierta -->
   <div class="cw-bar">
+    <div class="cw-head">
+      <b class="mw-title">MANDO</b>
+      <div class="cw-tabs"><button data-tac=""><span>FUERZA</span></button><button data-tac="mision"><span>MISIÓN</span></button><button data-tac="enemigo"><span>ENEMIGO</span></button><button data-tac="grupos"><span>GRUPOS</span></button></div>
+      <span class="cw-hint"></span>
+      <button data-cw="layer"><span>CAPA</span><kbd>⇧º</kbd></button><button data-cw="help"><span>AYUDA</span><kbd>H</kbd></button>
+      <button data-cw="bar"><span>CONSOLA</span><kbd>Tab</kbd></button><button data-cw="pause"><span>PAUSA</span><kbd>␣</kbd></button><button data-cw="menu"><span>MENÚ</span><kbd>X</kbd></button>
+      <button data-cw="close" class="go"><span>VOLVER A MI UNIDAD</span><kbd>Y</kbd></button>
+    </div>
+    <div class="cw-keys"></div>
     <div class="mw-map"><canvas class="mmap"></canvas></div>
     <div class="cw-units"></div>
     <div class="cw-sel"></div>
@@ -93,6 +84,16 @@
       <button data-cw="mantener" class="g-move"><span>MANTENER</span><kbd>M</kbd></button><button data-cw="base" class="g-move"><span>BASE</span><kbd>B</kbd></button>
       <button data-cw="tipo" class="wide"><span>TAREAS POR TIPO</span><kbd>P</kbd></button><button data-cw="ver"><span>CENTRAR</span><kbd>F</kbd></button>
       <button data-cw="take" class="go"><span>TOMAR EL MANDO</span><kbd>↵</kbd></button>
+    </div>
+    <div class="cw-side" hidden>
+      <div class="cw-mis">
+        <div class="cw-mis-obj"><div></div></div>
+        <div class="cw-mis-btns">
+          <button data-mis="Tab">ARMA</button><button data-mis="KeyC">CÁMARA</button><button data-mis="KeyZ">ZOOM</button><button data-mis="KeyB" hidden>MIRA</button>
+          <button data-mis="KeyV">FLIR</button><button data-mis="KeyN">NVG</button><button data-mis="KeyH">LUCES</button>
+        </div>
+      </div>
+      <div class="cw-tac-body"><div></div></div>
     </div>
   </div>
 </div>

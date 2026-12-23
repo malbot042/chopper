@@ -32,7 +32,7 @@ function drawMapWin() {
   );
   // la misma ficha que antes de despegar, con el estado real (objectives.js)
   const sc = mwObj.scrollTop;
-  mwObj.innerHTML = briefText(MISSION, AIRCRAFT, true);
+  mwObj.innerHTML = briefText(MISSION, AIRCRAFT);
   mwObj.scrollTop = sc;
   mapWin.querySelector('[data-mw="Tab"]').textContent = `${tr('ARMA')} · ${weaponShort()}`;
   const tBtn = mapWin.querySelector('[data-mw="KeyT"]');

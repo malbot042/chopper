@@ -392,6 +392,8 @@ const EN = {
     'The enemy wants the sky: three waves of fighters and their helicopters are coming. Shoot them down.',
   Ataque: 'Strike',
   PANEL: 'PANEL',
+  FUERZA: 'FORCE',
+  PESTAÑAS: 'TABS',
   AHORA: 'NOW',
   MOVER: 'MOVE',
   GIRAR: 'TURN',

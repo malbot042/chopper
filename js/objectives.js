@@ -81,7 +81,9 @@ function jointHtml(m) {
 }
 // la ficha de la misión en partida, con el estado real: el panel MISIÓN de la vista de mando y la ventana
 // del mapa (tecla O, mapwin.js)
-function briefText(m, a) {
+// brief: la versión corta de la vista de mando (sin descripción, aeronave, tiempo ni leyenda de colores:
+// solo lo imprescindible)
+function briefText(m, a, brief = false) {
   const sc = SCENARIOS[m.scenario],
     objs = objectivesOf(m, a);
   const row = o => {
@@ -99,20 +101,29 @@ function briefText(m, a) {
     return `<div class="obj ${st.done ? 'done' : ''} ${o.primary ? '' : 'sec'}"><svg viewBox="0 0 26 16">${OBJ_ICON[o.icon ?? o.kinds[0]]}</svg>
     <span>${tr(o.label)}</span><b>${st.done ? '✓' : `${st.count}/${st.total}`}</b><div class="icons">${pips}</div></div>`;
   };
-  const primaries = `<div class="objhead">${tr('PRINCIPALES')}</div>${objs
-    .filter(o => o.primary)
-    .map(row)
-    .join('')}`;
+  // cada lista, con su rótulo solo si tiene algo
+  const list = (head, oo) => {
+    const rows = oo.map(row).join('');
+    return rows ? `<div class="objhead">${tr(head)}</div>${rows}` : '';
+  };
+  const primaries = list(
+      'PRINCIPALES',
+      objs.filter(o => o.primary),
+    ),
+    secondaries = list(
+      'SECUNDARIOS',
+      objs.filter(o => !o.primary),
+    );
   const ac = AIRCRAFT_INFO[a].name; // (la que vuelas)
   const who = m.type ? `${tr(MISSION_TYPE_NAME[m.type])} · ${ac}` : ac;
+  if (brief)
+    return `<div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)}${m.type ? ` · ${tr(MISSION_TYPE_NAME[m.type])}` : ''}</div>
+  ${jointHtml(m)}${primaries}${secondaries}`;
   return `<div class="mname">${tr(m.name)}</div><div class="mdesc">${tr(sc.name)} · ${who} · ${fmtTime(missionTime)}</div>
   <p class="bdesc">${tr(m.desc)}</p>
   ${jointHtml(m)}
   ${primaries}
-  <div class="objhead">${tr('SECUNDARIOS')}</div>${objs
-    .filter(o => !o.primary)
-    .map(row)
-    .join('')}
+  ${secondaries}
   <div class="legend"><i style="background:#ff5a4a"></i>${tr('principal')} <i style="background:#ffb84a"></i>${tr('secundario')} ${objectivesOf(m).some(o => o.rescue) ? `<i style="background:#6fe3ff"></i>${tr('rehenes')} <i style="background:#e8f4ff"></i>UH-60 ` : ''}<i style="background:#8fe07a"></i>${tr(objectivesOf(m).some(o => o.landing) ? 'propios' : 'base')}</div>`;
 }
 // El minimapa de la vista de mando y de la ventana del mapa (command.js): todo el frente con el agua, los

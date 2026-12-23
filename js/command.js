@@ -989,7 +989,7 @@ function cmdKey(code, shift = false) {
 // el enemigo o la unidad propia más cerca de ella, a menos de 70 px)
 const cwCenterPt = () => ({
   x: innerWidth / 2,
-  y: (innerHeight - (cmdWin.classList.contains('bar-off') ? 0 : Math.min(cwBarH(), innerHeight * 0.6))) / 2,
+  y: (innerHeight - Math.min(cwBarH(), innerHeight * 0.6)) / 2, // (plegada, la consola es solo su cabecera)
 });
 function cmdKbApply() {
   const c = cwCenterPt(),
@@ -1448,22 +1448,21 @@ function drawCmdCards() {
       'on',
       cw.tool === id ||
         (id === 'pause' && paused) ||
-        (id === 'panel' && !!cw.panel) ||
         (id === 'layer' && cw.layer) ||
         (id === 'bar' && !cmdWin.classList.contains('bar-off')),
     );
     if (id === 'take') {
       const u = sel.length === 1 && sel[0];
       b.disabled = !u || u.state === 'down' || !(u.type === AIRCRAFT || swapAllowed());
-    } else if (!['pause', 'menu', 'close', 'panel', 'help', 'bar', 'layer'].includes(id))
+    } else if (!['pause', 'menu', 'close', 'help', 'bar', 'layer'].includes(id))
       b.disabled = !sel.length && id !== 'ver';
   }
   drawCmdTac();
   if (MISSION.cmdTrain) tutHighlight(); // (la consola se ha rehecho: lo que toca, otra vez resaltado)
 }
 // → requirements.md §8.6 Modo Mando
-// la leyenda de teclas, abajo a la izquierda del campo: la cámara siempre y, debajo, lo que se puede hacer
-// ahora (con un objetivo elegido, una orden a medias, unidades elegidas o nada)
+// la leyenda de teclas, una línea en la consola bajo su cabecera: lo que se puede hacer ahora (con un
+// objetivo elegido, una orden a medias, unidades elegidas o nada) y, detrás, la cámara
 const CMD_KEYS_CAM = [
   ['W A S D', 'MOVER'],
   ['Q E', 'GIRAR'],
@@ -1503,7 +1502,7 @@ function drawCmdKeys(sel, obj) {
             ['1–5', 'ELEGIR UN TIPO'],
             ['6–0', 'ELEGIR UN GRUPO'],
             ['N', 'ELEGIR ENEMIGO'],
-            ['O', 'PANEL'],
+            ['O', 'PESTAÑAS'],
             ['H', 'AYUDA'],
           ];
   // con el PANEL en ENEMIGO o GRUPOS, primero sus teclas
@@ -1524,8 +1523,8 @@ function drawCmdKeys(sel, obj) {
   if (al) panel.unshift(['⌫', `${al.name} ${tr('A LA BASE')}`]);
   const seen = new Set(panel.map(x => x[0]));
   cwKeysBox.innerHTML =
-    `<div><em>${tr('CÁMARA')}</em>${cmdKeysHtml(CMD_KEYS_CAM)}</div>` +
-    `<div><em>${tr('AHORA')}</em>${cmdKeysHtml([...panel, ...now.filter(x => !seen.has(x[0]))])}</div>`;
+    `<div><em>${tr('AHORA')}</em>${cmdKeysHtml([...panel, ...now.filter(x => !seen.has(x[0]))])}</div>` +
+    `<div><em>${tr('CÁMARA')}</em>${cmdKeysHtml(CMD_KEYS_CAM)}</div>`;
 }
 // → requirements.md §8.6 Modo Mando
 // aviso con acción: cuando una unidad en el campo pasa a tener el blindaje bajo o poco combustible (antes
@@ -2363,7 +2362,12 @@ function cmdGroupPick(i) {
 // todas, flechas y líneas de fuego.
 const CMD_TABS = ['mision', 'enemigo', 'grupos'];
 const cwSide = cmdWin.querySelector('.cw-side'),
+  cwTabs = cmdWin.querySelector('.cw-tabs'),
   cwTacBody = cwSide.querySelector('.cw-tac-body');
+cwTabs.addEventListener('click', e => {
+  const t = e.target.closest('[data-tac]');
+  if (t) cmdPanel(t.dataset.tac || null);
+});
 function cmdPanel(tab) {
   cw.panel = tab;
   if (tab) cw.panelLast = tab;
@@ -2371,31 +2375,37 @@ function cmdPanel(tab) {
   drawCmdSide();
   return drawCmdWin(true);
 }
+// las pestañas de la consola: FUERZA (lo elegido y las órdenes; el panel cerrado), MISIÓN, ENEMIGO y GRUPOS
+// (el panel, en el sitio de las órdenes; MISIÓN, también en el de lo elegido)
 function drawCmdSide() {
   cwSide.hidden = !cw.panel || !cmdOpen;
-  if (cwSide.hidden) return;
-  // la pestaña a la que lleva º, con la tecla
-  const next = CMD_TABS[(CMD_TABS.indexOf(cw.panel) + 1) % CMD_TABS.length];
-  for (const b of cwSide.querySelectorAll('[data-tac]')) {
-    b.classList.toggle('on', b.dataset.tac === cw.panel);
+  cmdWin.classList.toggle('tab-on', !cwSide.hidden);
+  cmdWin.classList.toggle('tab-mision', !cwSide.hidden && cw.panel === 'mision');
+  // las teclas: O alterna FUERZA y la última pestaña del panel; º, la siguiente del panel
+  const next = cw.panel ? CMD_TABS[(CMD_TABS.indexOf(cw.panel) + 1) % CMD_TABS.length] : null;
+  for (const b of cwTabs.querySelectorAll('[data-tac]')) {
+    const tab = b.dataset.tac || null;
+    b.classList.toggle('on', tab === cw.panel);
     const lab = b.querySelector('span');
     lab.textContent = tr((lab.dataset.es ??= lab.textContent));
     b.querySelector('kbd')?.remove();
-    if (b.dataset.tac === next) b.insertAdjacentHTML('beforeend', '<kbd>º</kbd>');
+    const k = cw.panel ? (!tab ? 'O' : tab === next ? 'º' : '') : tab === cw.panelLast ? 'O' : '';
+    if (k) b.insertAdjacentHTML('beforeend', `<kbd>${k}</kbd>`);
   }
+  if (cwSide.hidden) return;
   cwMis.hidden = cw.panel !== 'mision';
   cwTacBody.hidden = cw.panel === 'mision';
   drawCmdMission();
   drawCmdTac();
 }
 // sin barra de desplazamiento: el contenido (su primer hijo) se encoge hasta caber (hasta el 60 %) y,
-// si aun así no cabe, se oculta lo de menos (clase tight)
+// si aun así no cabe, se oculta lo de menos (clase tight). Va en columnas: lo que no cabe sale por la derecha
 function cmdFit(box) {
   const inner = box.firstElementChild;
   box.classList.remove('tight');
   for (let z = 1; z >= 0.6; z -= 0.05) {
     inner.style.zoom = z;
-    if (box.scrollHeight <= box.clientHeight + 1) return;
+    if (box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1) return;
   }
   box.classList.add('tight');
 }
@@ -2529,8 +2539,7 @@ function tacEnemyHtml() {
     .join('')}${cleared}`;
 }
 cwSide.addEventListener('click', e => {
-  const t = e.target.closest('[data-tac]'),
-    gp = e.target.closest('[data-gpick]'),
+  const gp = e.target.closest('[data-gpick]'),
     gs = e.target.closest('[data-gsave]'),
     atk = e.target.closest('[data-atk]'),
     done = e.target.closest('[data-done]'),
@@ -2542,7 +2551,6 @@ cwSide.addEventListener('click', e => {
     cmdCam.tz = l.z;
     return;
   }
-  if (t) return cmdPanel(t.dataset.tac);
   if (gp && !gp.disabled) return cmdGroupPick(+gp.dataset.gpick);
   if (gs && !gs.disabled) return cmdGroupSave(+gs.dataset.gsave);
   if (!site) return;
@@ -2582,7 +2590,7 @@ const cwMis = cwSide.querySelector('.cw-mis'),
   cwMisObj = cwMis.querySelector('.cw-mis-obj');
 function drawCmdMission() {
   if (!cmdOpen || cw.panel !== 'mision' || !MISSION) return;
-  cwMisObj.firstElementChild.innerHTML = briefText(MISSION, AIRCRAFT, true);
+  cwMisObj.firstElementChild.innerHTML = briefText(MISSION, AIRCRAFT, true); // (la versión corta)
   cmdFit(cwMisObj);
   const lb = (code, txt) =>
     (cwMis.querySelector(`[data-mis="${code}"]`).innerHTML = `${txt}<kbd>⇧${code.replace('Key', '')}</kbd>`);
@@ -2708,8 +2716,8 @@ const CMD_HELP = [
         ['Pantalla completa', 'Full screen'],
         ['Tab · CONSOLA', 'Tab · CONSOLE'],
         [
-          'Pliega la consola de abajo; las órdenes siguen con sus teclas y el clic derecho.',
-          'Folds the console below; orders still work with their keys and right-click.',
+          'Pliega la consola de abajo hasta dejar solo su cabecera (pestañas y botones); las órdenes siguen con sus teclas y el clic derecho.',
+          'Folds the console below down to its header (tabs and buttons); orders still work with their keys and right-click.',
         ],
       ],
     ],
@@ -2893,14 +2901,14 @@ const CMD_HELP = [
     ],
   ],
   [
-    ['PANEL Y GRUPOS', 'PANEL AND GROUPS'],
+    ['PESTAÑAS Y GRUPOS', 'TABS AND GROUPS'],
     [
       [
-        ['Panel', 'Panel'],
-        ['PANEL · O · º', 'PANEL · O · º'],
+        ['Pestañas', 'Tabs'],
+        ['FUERZA · MISIÓN · ENEMIGO · GRUPOS · O · º', 'FORCE · MISSION · ENEMY · GROUPS · O · º'],
         [
-          'A la derecha, con tres pestañas: MISIÓN, ENEMIGO y GRUPOS. O lo abre y lo cierra; º pasa a la pestaña siguiente. Tu fuerza está en la consola: cada ficha, con su barra de blindaje y un ! en rojo si va baja de blindaje, sin munición o con poco combustible.',
-          'On the right, with three tabs: MISSION, ENEMY and GROUPS. O opens and closes it; º goes to the next tab. Your force is in the console: each card with its armor bar and a red ! if it is low on armor, out of ammo or low on fuel.',
+          'Todo está en la consola de abajo. Su cabecera tiene las pestañas: FUERZA (lo elegido y las órdenes), MISIÓN, ENEMIGO y GRUPOS, que ocupan el sitio de las órdenes (MISIÓN, también el de lo elegido). O alterna FUERZA y la última pestaña; º pasa a la siguiente. Las fichas de tu fuerza se ven siempre: cada una con su barra de blindaje y un ! en rojo si va baja de blindaje, sin munición o con poco combustible.',
+          'Everything is in the console below. Its header has the tabs: FORCE (selection and orders), MISSION, ENEMY and GROUPS, which take the place of the orders (MISSION, also of the selection). O toggles FORCE and the last tab; º goes to the next one. Your force cards are always visible: each with its armor bar and a red ! if it is low on armor, out of ammo or low on fuel.',
         ],
       ],
       [
@@ -2915,8 +2923,8 @@ const CMD_HELP = [
         ['Avisos', 'Alerts'],
         ['⌫ (Retroceso)', '⌫ (Backspace)'],
         [
-          'Cuando una unidad en el campo se queda con el blindaje bajo o poco combustible, se avisa una vez arriba («A-10·2: COMBUSTIBLE BAJO · ⌫ A LA BASE») y en la leyenda; ⌫ la manda a la base sin cambiar lo que tengas elegido. Sin munición ya vuelve sola.',
-          'When a unit in the field gets low armor or low fuel, you are told once at the top («A-10·2: LOW FUEL · ⌫ TO BASE») and in the legend; ⌫ sends it to base without changing your selection. Out of ammo, it already returns by itself.',
+          'Cuando una unidad en el campo se queda con el blindaje bajo o poco combustible, se avisa una vez en la cabecera de la consola («A-10·2: COMBUSTIBLE BAJO · ⌫ A LA BASE») y en la leyenda; ⌫ la manda a la base sin cambiar lo que tengas elegido. Sin munición ya vuelve sola.',
+          'When a unit in the field gets low armor or low fuel, you are told once in the console header («A-10·2: LOW FUEL · ⌫ TO BASE») and in the legend; ⌫ sends it to base without changing your selection. Out of ammo, it already returns by itself.',
         ],
       ],
       [
@@ -2995,7 +3003,7 @@ const CMD_HELP = [
     [
       [
         ['Misión', 'Mission'],
-        ['PANEL › MISIÓN', 'PANEL › MISSION'],
+        ['MISIÓN · O', 'MISSION · O'],
         [
           'La ficha con los objetivos y su estado, y los ajustes de vuelo; Mayús + su tecla (Tab, C, Z, B, V, N, H) los cambia. Desde el juego, O abre esta vista en pausa con esta pestaña abierta.',
           'The briefing with the objectives and their state, and the flight settings; Shift + their key (Tab, C, Z, B, V, N, H) changes them. From the game, O opens this view paused with this tab open.',
