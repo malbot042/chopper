@@ -41,6 +41,7 @@ function cmdNewUnit(type, n) {
     name: CMD_FORCE[type] > 1 ? `${AC_SHORT[type]}·${n}` : AC_SHORT[type],
     state: type === AIRCRAFT && n === 1 ? 'you' : 'base',
     order: { k: 'base' }, // en reserva
+    stance: 'agresiva', // actitud (CMD_STANCES)
     armor: 100,
     msls: CMD_MSLS[type],
     time: CMD_TIME[type] ?? Infinity,
@@ -333,6 +334,11 @@ function cmdThink(u) {
     u.tgt = cmdPick(u, u.pos.x, u.pos.z, u.wp.air ? 1e5 : 2500);
     const f = u.wp.air && !S.dead && !atBase ? S.pos : cmdFront();
     u.station = cmdStation(u, f.x, f.z);
+  }
+  // la actitud (salvo con ATACAR, que es atacar): defensiva, solo lo que tiene encima; sin disparar, nada
+  if (o.k !== 'atacar') {
+    if (u.stance === 'callada') u.tgt = null;
+    else if (u.stance === 'defensiva') u.tgt = self();
   }
   cmdFormation(u);
   if (u.tgt && u.tgt !== u.said && msgT <= 0 && o.k !== 'libre') {
@@ -654,6 +660,7 @@ function cmdState() {
       type: u.type,
       state: you ? (atBase ? 'base' : 'out') : u.state,
       order: u.order,
+      stance: u.stance,
       pos: you ? S.pos.toArray() : u.pos?.toArray(),
       yaw: you ? S.yaw : u.yaw,
       speed: you ? (PLANE ? S.speed : GROUND ? Math.abs(S.speed) : Math.hypot(S.vel.x, S.vel.z)) : u.speed,
@@ -705,6 +712,7 @@ function cmdRestore(st) {
     const u = cmdById(s.id);
     if (!u) continue;
     Object.assign(u, { order: s.order, wait: s.wait ?? 0, downT: s.downT ?? 0, armor: s.armor ?? 100 });
+    u.stance = s.stance ?? 'agresiva';
     u.msls = s.msls ?? CMD_MSLS[u.type];
     u.time = s.time ?? Infinity;
     u.state = s.take ? 'you' : s.state === 'you' ? 'out' : s.state;
@@ -976,6 +984,23 @@ function cmdFogBack() {
   cw.fog = null;
 }
 const cmdSay = m => ((cw.msg = m), beep(300, 0.08, 'square', 0.03), drawCmdWin(true));
+// → requirements.md §8.6 Modo Mando
+// la actitud de cada unidad: AGRESIVA (busca blancos según su orden), DEFENSIVA (solo responde a lo que
+// tiene encima y, los blindados, no salen de su sitio a buscar ángulo) o NO DISPARAR (no se delata)
+const CMD_STANCES = ['agresiva', 'defensiva', 'callada'],
+  CMD_STANCE_NAME = { agresiva: 'AGRESIVA', defensiva: 'DEFENSIVA', callada: 'NO DISPARAR' };
+function cmdStance(st) {
+  const sel = cmdSelected().filter(u => u.state !== 'you');
+  if (!sel.length) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
+  st ??= CMD_STANCES[(CMD_STANCES.indexOf(sel[0].stance) + 1) % CMD_STANCES.length]; // J: la siguiente
+  for (const u of sel) {
+    u.stance = st;
+    if (u.state === 'out') cmdThink(u);
+  }
+  cw.msg = `${cmdNames(sel)}: ${tr(CMD_STANCE_NAME[st])}`;
+  beep(800, 0.05, 'triangle', 0.04);
+  drawCmdWin(true);
+}
 function cmdPause(on = !paused) {
   paused = on;
   beep(on ? 500 : 800, 0.05, 'triangle', 0.04);
@@ -1044,6 +1069,7 @@ function cmdKey(code, shift = false) {
   if (code === 'Tab') return cmdTabStep(shift ? -1 : 1); // la pestaña siguiente (Mayús: la anterior)
   if (code === 'KeyN') return cmdNextSite(shift ? -1 : 1);
   if (code === 'Comma' || code === 'Period') return cmdZoneResize(code === 'Period' ? 1 : -1);
+  if (code === 'KeyJ' && !cmdObjOk()) return cmdStance();
   if (cmdObjOk() && (code === 'KeyJ' || code === 'KeyK'))
     return cwSel
       .querySelector(code === 'KeyJ' ? '[data-after]' : '[data-pref]')
@@ -1462,6 +1488,13 @@ function drawCmdCards() {
       const rs = [...new Set(zoned.map(cmdZoneR))];
       html += `<div class="cw-zone"><em>${tr('ZONA')}</em><button data-zr="-1">−<kbd>,</kbd></button><b>${rs.length === 1 ? `${rs[0]} m` : tr('VARIOS')}</b><button data-zr="1">+<kbd>.</kbd></button></div>`;
     }
+    // la actitud: la de todas (resaltada) o ninguna, si difieren
+    const sts = new Set(sel.filter(u => u.state !== 'you').map(u => u.stance));
+    if (sts.size)
+      html += `<div class="cw-tasks"><em>${tr('ACTITUD')}<kbd>J</kbd></em>${CMD_STANCES.map(
+        st =>
+          `<button data-stance="${st}" class="${sts.size === 1 && sts.has(st) ? 'on' : ''}">${tr(CMD_STANCE_NAME[st])}</button>`,
+      ).join('')}</div>`;
     // (con G, cada objetivo lleva su número: 1–7, y TODOS el 0)
     cw.taskIds = cats.map(c => c.id);
     const kt = cw.kbTask;
@@ -1565,6 +1598,7 @@ function drawCmdKeys(sel, obj) {
             ['I Z M B', 'MOVIMIENTO'],
             [', .', 'RADIO DE LA ZONA'],
             ['G', 'OBJETIVOS'],
+            ['J', 'ACTITUD'],
             ['N', 'ELEGIR ENEMIGO'],
             ...(sel.length === 1 ? [['Intro', 'TOMAR EL MANDO']] : []),
             ['Mayús 6–0', 'GUARDAR GRUPO'],
@@ -1682,6 +1716,7 @@ cwSel.addEventListener('pointerdown', e => {
     drawCmdWin(true);
   }
   if (b.dataset.zr) return cmdZoneResize(+b.dataset.zr);
+  if (b.dataset.stance) return cmdStance(b.dataset.stance);
   if ('zall' in b.dataset) return cmdZoneAll();
 });
 // el radio de la zona de las elegidas que la tienen: + (×1,25) o − (×0,8), entre 40 y 2500 m

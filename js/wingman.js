@@ -341,6 +341,7 @@ function groundFirePos(u, t, dt) {
     }
   }
   u.hiding = false;
+  if (u.stance === 'defensiva') return (u.fp = { x: u.pos.x, z: u.pos.z }); // (defensiva: no sale a buscar ángulo)
   if (seen && d < R * 1.15 && !u.slotN) return (u.fp = { x: u.pos.x, z: u.pos.z });
   const spread = u.slotN > 1 ? (u.slotI - (u.slotN - 1) / 2) * 0.35 : 0,
     a0 = Math.atan2(dx, dz) + spread;
