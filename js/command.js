@@ -2282,7 +2282,7 @@ setInterval(() => {
 // Se guardan en la sesión, por misión: siguen tras un relevo.
 const CMD_GROUPS = ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECO'],
   CMD_GROUP_KEYS = ['6', '7', '8', '9', '0'],
-  CMD_GROUPS_KEY = `apache-a10:cmd-groups:${MISSION?.id}`;
+  CMD_GROUPS_KEY = `apache-a10:cmd-groups:${MISSION?.id}:${MAP_SEED}`; // (otra misión aleatoria, sin ellos)
 cw.groups = (() => {
   try {
     const g = JSON.parse(sessionStorage.getItem(CMD_GROUPS_KEY));
@@ -2426,6 +2426,45 @@ function cmdWarn(u) {
 // a las elegidas que pueden o, sin ninguna elegida, a las que se proponen (cmdObjSet)
 // el orden de la lista (y de N con ella abierta): del más cercano a la base al más lejano
 const tacOrder = () => tacSites().sort((a, b) => a.d - b.d);
+// los complejos que ha habido y, de los despejados (sin nada vivo), cuándo: la lista los conserva en gris.
+// Se apunta cada segundo, con el panel abierto o no, y se guarda en la sesión (sigue tras un relevo)
+const TAC_LOG_KEY = `apache-a10:cmd-sites:${MISSION?.id}:${MAP_SEED}`;
+cw.siteLog = (() => {
+  try {
+    return JSON.parse(sessionStorage.getItem(TAC_LOG_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+})();
+function tacLogStep() {
+  if (!CMD || !MISSION) return;
+  const live = new Set();
+  for (const t of targets)
+    if (t.alive && t.site != null && !t.host && t.kind !== 'rehén' && t.group.visible) live.add(String(t.site));
+  let changed = false;
+  for (const site of live) {
+    const k = String(site),
+      e = cw.siteLog[k];
+    if (e && e.clearT == null) continue;
+    const t = targets.find(t => String(t.site) === k && t.alive),
+      c = siteCenterOf(t.site);
+    cw.siteLog[k] = { grp: t.grp, x: c?.x ?? 0, z: c?.z ?? 0 }; // (nuevo, o vuelto a ocupar)
+    changed = true;
+  }
+  for (const [k, e] of Object.entries(cw.siteLog))
+    if (e.clearT == null && !live.has(k)) {
+      e.clearT = missionTime;
+      changed = true;
+    }
+  if (changed) sessionStorage.setItem(TAC_LOG_KEY, JSON.stringify(cw.siteLog));
+}
+setInterval(tacLogStep, 1000);
+// los despejados, el último primero (como mucho 5)
+const tacCleared = () =>
+  Object.entries(cw.siteLog)
+    .filter(([, e]) => e.clearT != null)
+    .sort((a, b) => b[1].clearT - a[1].clearT)
+    .slice(0, 5);
 function tacEnemyHtml() {
   const sites = tacOrder(),
     keys = `<p class="tac-keys">${cmdKeysHtml([
@@ -2434,7 +2473,13 @@ function tacEnemyHtml() {
       ['Intro', 'ATACAR'],
       ...(cw.obj ? [['Esc', 'SOLTAR']] : []),
     ])}</p>`;
-  if (!sites.length) return `${keys}<p class="tac-none">${tr('SIN BLANCOS A LA VISTA')}</p>`;
+  const cleared = tacCleared()
+    .map(
+      ([k, e]) =>
+        `<div class="tac-site done" data-done="${k}"><div><span><b>✓ ${objName(e.grp)}</b></span><span>${tr('DESPEJADO HACE {t}', { t: fmtTime(Math.max(0, missionTime - e.clearT)) })}</span></div></div>`,
+    )
+    .join('');
+  if (!sites.length) return `${keys}<p class="tac-none">${tr('SIN BLANCOS A LA VISTA')}</p>${cleared}`;
   const sel = cmdSelected();
   return `${keys}${sites
     .map(x => {
@@ -2448,14 +2493,22 @@ function tacEnemyHtml() {
         <span>${x.going.length ? `${tr('YA VAN')}: ${cmdNames(x.going)}` : tr('NADIE VA')} · ${tr('A {d} DE LA BASE', { d: x.d >= 1000 ? `${(x.d / 1000).toFixed(1)} km` : `${Math.round(x.d)} m` })}</span></div>
         <button data-atk="${x.site}">${tr('ATACAR')}${n ? ` · ${n}` : ''}${on ? cmdKeysHtml([['Intro', '']]) : ''}</button></div>`;
     })
-    .join('')}`;
+    .join('')}${cleared}`;
 }
 cwSide.addEventListener('click', e => {
   const t = e.target.closest('[data-tac]'),
     gp = e.target.closest('[data-gpick]'),
     gs = e.target.closest('[data-gsave]'),
     atk = e.target.closest('[data-atk]'),
+    done = e.target.closest('[data-done]'),
     site = e.target.closest('[data-site]');
+  if (done) {
+    // un despejado: solo lleva la vista allí
+    const l = cw.siteLog[done.dataset.done];
+    cmdCam.tx = l.x;
+    cmdCam.tz = l.z;
+    return;
+  }
   if (t) return cmdPanel(t.dataset.tac);
   if (gp && !gp.disabled) return cmdGroupPick(+gp.dataset.gpick);
   if (gs && !gs.disabled) return cmdGroupSave(+gs.dataset.gsave);
