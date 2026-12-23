@@ -53,8 +53,8 @@ function updateCamera(dt) {
   // (desde el TADS o la cabina no se ve el propio vehículo)
   // (en cabina el modelo se ve por fuera, salvo el caminante, cuyo cuerpo taparía la vista)
   body.visible =
-    view3d() || (!(TADS && gunner.on) && !(camMode === 3 && !gunner.on && !S.dead && (mechOn() || mechAiming())));
-  for (const m of camDecals()) m.visible = camMode !== 3 || gunner.on || view3d() || S.dead;
+    view3d() || (!(TADS && gunner.on) && !(camMode >= 3 && !gunner.on && !S.dead && (mechOn() || mechAiming())));
+  for (const m of camDecals()) m.visible = camMode < 3 || gunner.on || view3d() || S.dead;
   if (pitG) pitG.visible = false; // (el marco de la cabina, solo en ella: cockpitCamera)
   if (cmdOpen || mapOpen) return cmdCamera(dt); // vista de mando o ventana del mapa: cámara libre sobre el campo (command.js)
   if (gunner.on) return GROUND ? gunnerCamera() : tadsCamera(); // la mira del tirador (armor.js, tads.js)
@@ -73,8 +73,8 @@ function updateCamera(dt) {
   const look = pressed ?? lookLatch ?? 0;
   if (look !== 'down') lookOff += shortTurn(lookOff, look) * (1 - Math.exp(-6 * dt));
   lookDown = THREE.MathUtils.damp(lookDown, look === 'down' ? 1 : 0, 5, dt);
-  if (camMode === 3 && !S.dead) return cockpitCamera(look);
-  if (camMode === 2 || camMode === 3) {
+  if (camMode >= 3 && !S.dead) return cockpitCamera(look);
+  if (camMode >= 2) {
     // persecución: detrás y algo por encima, mirando por delante y un poco hacia abajo (o hacia donde
     // se mire con el teclado numérico: la cámara se pone al otro lado de la aeronave)
     const dirX = -Math.sin(camYaw + lookOff),
@@ -135,6 +135,9 @@ function updateCamera(dt) {
 // delantero, el del artillero, que ve más); blindados: la cúpula del jefe, sobre la torreta, mirando por
 // la línea de mira; el caminante, su cabina, hacia su mira. El modelo se ve por fuera (desde dentro sus
 // caras no se dibujan): el morro, las alas, el rotor, la torreta; el del caminante, no
+// (blindados: la escotilla del conductor, en el casco: el M1A1, en el centro de delante; el M2, a la
+// izquierda, junto al motor)
+const DRIVER_EYE = { m1a1: new THREE.Vector3(0, 1.4, -2.05), m2: new THREE.Vector3(-0.62, 1.92, -1.15) };
 const COCKPIT_EYE = {
   apache: new THREE.Vector3(0, 0.62, -2.2), // (dentro de la cabina delantera, bajo su techo)
   a10: new THREE.Vector3(0, 0.78, -2.75),
@@ -154,6 +157,13 @@ function cockpitCamera(look) {
     _cf.set(-Math.sin(y) * Math.cos(maim.el), Math.sin(maim.el), -Math.cos(y) * Math.cos(maim.el));
     _cu.set(0, 1, 0);
     _cq.setFromAxisAngle(_cu, y);
+  } else if (GROUND && camMode === 3) {
+    // el conductor: asomado por su escotilla, en la parte delantera del casco, mirando al frente del
+    // casco (con su cabeceo y su alabeo)
+    AV.localToWorld(_ce.copy(DRIVER_EYE[AIRCRAFT]));
+    body.getWorldQuaternion(_cq);
+    _cf.set(0, 0, -1).applyQuaternion(_cq);
+    _cu.set(0, 1, 0).applyQuaternion(_cq);
   } else if (GROUND) {
     // la cúpula del jefe, sobre la torreta, mirando por donde la línea de mira
     AV.userData.turret.localToWorld(_ce.copy(SIGHT_AT[AIRCRAFT]).add(_cu.set(0, 0.45, 0.3)));

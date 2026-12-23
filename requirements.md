@@ -1328,7 +1328,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 
 ## 11. Cámara
 
-> Código: `js/camera.js` (`LOOK_KEYS`, `COCKPIT_EYE`, `_decals`), `js/input.js` (`capsOn`)
+> Código: `js/camera.js` (`LOOK_KEYS`, `DRIVER_EYE`, `_decals`), `js/input.js` (`capsOn`)
 
 En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§8.6).
 
@@ -1340,7 +1340,8 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - **Vista del tirador** (blindados, B): en el visor de la torreta, con aumento (§6.4).
   - **Cenital con el norte fijo.**
   - **Cenital orientada al rumbo.**
-  - **Cabina** (la cuarta: C pasa por cenital, orientada, persecución y cabina): la cámara en el puesto de quien conduce, con su actitud (cabeceo y alabeo incluidos), campo de visión el de siempre y plano lejano a 3000 m; el propio modelo se ve por fuera (desde dentro sus caras no se dibujan): el morro, las alas, el rotor o la torreta, al mirar a los lados o atrás; sus calcomanías y la llama de la postcombustión, no; el del caminante, tampoco (taparía la vista). El HUD, con sus miras proyectadas desde ahí. Aeronaves: el piloto (Apache, el puesto delantero, a 0,62 m de alto y 2,2 m por delante del centro; A-10, 0,78 y 2,75; F-14, 0,78 y 4,35). Blindados: la cúpula del jefe (sobre el visor del tirador, 0,45 m más arriba), mirando por la línea de mira de la torreta. El caminante (mech): su cabina, 1,6 m sobre él, hacia su mira. Las armas apuntan como en persecución. Muerto, como la persecución.
+  - **Cabina** (la cuarta: C pasa por cenital, orientada, persecución y cabina): la cámara en el puesto de quien conduce, con su actitud (cabeceo y alabeo incluidos), campo de visión el de siempre y plano lejano a 3000 m; el propio modelo se ve por fuera (desde dentro sus caras no se dibujan): el morro, las alas, el rotor o la torreta, al mirar a los lados o atrás; sus calcomanías y la llama de la postcombustión, no; el del caminante, tampoco (taparía la vista). El HUD, con sus miras proyectadas desde ahí. Aeronaves: el piloto (Apache, el puesto delantero, a 0,62 m de alto y 2,2 m por delante del centro; A-10, 0,78 y 2,75; F-14, 0,78 y 4,35). Blindados: ver abajo (conductor y jefe). El caminante (mech): su cabina, 1,6 m sobre él, hacia su mira. Las armas apuntan como en persecución. Muerto, como la persecución.
+    - **Blindados: dos cabinas** (C pasa por cenital, orientada, persecución, **conductor** y **jefe**): CONDUCTOR, asomado por su escotilla del casco (M1A1: en el centro de delante, a 1,4 m; M2: a la izquierda, a 1,92 m, 1,15 m por delante del centro), mirando al frente del casco con su cabeceo y alabeo (la torreta y el cañón, si giran por encima, se ven); JEFE, la cúpula de la torreta, por la línea de mira (lo de arriba).
     - **Marco de la cabina:** unas piezas oscuras, fijas al vehículo (no giran al mirar alrededor), que dan la sensación de ir dentro sin tapar el centro: se dibujan encima de todo, sin luz ni niebla.
       - A-10 y F-14: el panel de instrumentos solo delante (1,2 m de ancho, unos 10 % del alto) con el cubre-reflejos y cuatro relojes; el cristal del HUD, casi transparente y con su marco; dos montantes finos del parabrisas que suben hacia atrás hasta el arco de la cúpula (por encima de la vista al frente); a cada lado, la consola y el borde de la cabina hasta detrás del asiento; detrás, el respaldo y el reposacabezas; el F-14, el retrovisor del arco.
       - Apache: el mismo panel, consolas, borde y respaldo; montantes rectos de los paneles planos, el marco de arriba y el de la puerta a cada lado; en medio, la visera de la mira del TADS con su pantalla.
