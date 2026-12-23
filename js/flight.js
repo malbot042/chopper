@@ -144,8 +144,11 @@ function step(dt) {
   if (S.dead) return;
   if (PLANE && !(MECH && mech.on)) return stepPlane(dt); // (transformado en mech, como el Apache: mech.js)
   if (GROUND) return stepGround(dt); // blindados (armor.js)
-  let thr = axis((held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
-  let turn = axis((held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
+  // (en mech, las flechas no mueven: apuntan, mech.js)
+  const ar = !mechAiming(),
+    k = (key, arrow) => held(key) || (ar && held(arrow));
+  let thr = axis((k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
+  let turn = axis((k('KeyA', 'ArrowLeft') ? 1 : 0) - (k('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
   const side = axis((held('KeyE') ? 1 : 0) - (held('KeyQ') ? 1 : 0), analog.side);
   let lift = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.lift);
   // control manual: el avance, el giro y la subida o bajada se mantienen al soltar (heliHold)
@@ -168,7 +171,7 @@ function step(dt) {
   if (tadsOn()) {
     tadsAim(dt);
     thr = turn = 0;
-  }
+  } else if (mechAiming()) mechAimStep(dt);
   throttleIn = thr; // la palanca del panel (POT): el avance pedido
 
   // giro con inercia
@@ -209,10 +212,20 @@ function step(dt) {
   // colisión: si el nuevo punto está dentro de un obstáculo más alto que nosotros, rebote
   // (entrar de lado en algo más alto que los patines = choque y destrucción; si venimos por encima, se
   // posa en un tejado, pero sobre un árbol también se estrella)
-  const under = obstacleAt(next.x, next.z),
+  // (el mech, §5.7: pasa entre los árboles; contra lo duro se sube a lo bajo y se para ante lo alto)
+  const mw = MECH && mech.on;
+  let under = obstacleAt(next.x, next.z, 2.5, mw),
     floorNext = under?.h ?? 0;
-  const wasAbove = S.pos.y - P.minAlt >= floorNext - 0.05;
-  if (floorNext > 0 && !wasAbove) return collide();
+  let wasAbove = S.pos.y - P.minAlt >= floorNext - 0.05;
+  if (floorNext > 0 && !wasAbove && mw && floorNext - (S.pos.y - P.minAlt) > MECH_STEP) {
+    next.x = S.pos.x;
+    next.z = S.pos.z;
+    S.vel.x = S.vel.z = 0;
+    under = obstacleAt(next.x, next.z, 2.5, true);
+    floorNext = under?.h ?? 0;
+    wasAbove = true;
+  }
+  if (floorNext > 0 && !wasAbove && !mw) return collide();
   const floor = floorNext + P.minAlt;
   if (next.y < floor) {
     if (under?.tree) return collide();

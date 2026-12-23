@@ -312,8 +312,8 @@ const EN = {
   '¡COLISIÓN!': 'COLLISION!',
   'CONTROL MANUAL': 'MANUAL CONTROL',
   ESTABILIZANDO: 'STEADYING',
-  'Control manual: nivelar o estabilizar · blindados: torreta al frente':
-    'Manual control: level or steady · armor: turret to the front',
+  'Control manual: nivelar o estabilizar · blindados y mech: torreta o torso al frente':
+    'Manual control: level or steady · armor and mech: turret or torso to the front',
   'Girar a la derecha': 'Turn right',
   'Apache: subir · aviones: más gas · blindados: subir el cañón':
     'Apache: climb · jets: throttle up · armor: raise the gun',

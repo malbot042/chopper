@@ -66,7 +66,7 @@ renderer.setAnimationLoop(() => {
   S.rotorSpin += dt * 28;
   rotor.rotation.y = S.rotorSpin;
   tailRotor.rotation.x = S.rotorSpin * 1.6;
-  const lit = navLightsOn(); // de noche, a oscuras: apagadas (H)
+  const lit = navLightsOn() && !(MECH && mech.k > 0); // de noche, a oscuras: apagadas (H); en mech, sin ellas
   beacon.visible = !GROUND && lit && Math.sin(performance.now() / 160) > 0.6;
   navLights[0].visible = navLights[1].visible = lit && (!GROUND || isNight());
   navLights[2].visible = GROUND ? lit && isNight() : lit && performance.now() % 1200 < 90;

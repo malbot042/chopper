@@ -13,9 +13,10 @@
 //   la torreta es girar el torso). El cañón pasa al brazo derecho, y la ametralladora a un brazo izquierdo;
 //   encima sale la cabina (la cabeza). El M1A1 abre en los hombros dos lanzamisiles (LRM); el M2 sube el
 //   lanzador del TOW al hombro izquierdo.
-// - Aeronaves: el aparato entero se pliega a la espalda (la mochila) y se despliega un cuerpo: cadera,
-//   torso, cabeza con la cabina, brazos (el cañón, en la mano derecha; cohetes y misiles, del lanzador del
-//   brazo izquierdo) y piernas. Vuela como el Apache, se posa y camina.
+// - Aeronaves: también con sus piezas (AIR_REGIONS): el fuselaje es el torso, con la cabina en el pecho;
+//   alas, derivas o estabilizadores, los brazos; lanzadores y cargas, los antebrazos; motores, cajones o
+//   góndolas, las piernas; lo que sobra (rotor, cola, ala), la espalda. El cañón va en la mano derecha y
+//   los cohetes y misiles salen del antebrazo izquierdo. Vuela como el Apache, se posa y camina.
 // Las piernas, al andar, ponen cada pie en el suelo (cinemática inversa de dos tramos: muslo y espinilla).
 // Los parámetros de la física (P) se cambian por los del mech y se devuelven al volver (P0).
 const MECH = !!MISSION?.mech;
@@ -29,9 +30,12 @@ const MECH_TIME = 2.4,
   MECH_AIR_UP = 12, // altura sobre el suelo para volver a avión en vuelo
   MECH_FOOT = 0.25; // altura del tobillo sobre el suelo
 // on: forma pedida; k: 0 vehículo … 1 mech (la animación); ph: fase de la marcha; said: la fase que ya sonó
-const mech = { on: false, k: 0, ph: 0, rig: null, said: -1 };
+// back: anda hacia atrás; hipT: el giro de la cadera hacia donde anda
+const mech = { on: false, k: 0, ph: 0, rig: null, said: -1, back: false, hipT: 0 };
 const mechBusy = () => MECH && mech.k > 0 && mech.k < 1;
 const mechOn = () => MECH && mech.on && mech.k >= 1;
+// aeronave en mech: las flechas apuntan (la mira del mech, más abajo)
+const mechAiming = () => MECH && !GROUND && mech.on;
 const mechEase = k => k * k * (3 - 2 * k);
 const mechPh = i => mechEase(THREE.MathUtils.clamp((mech.k - MECH_PH[i][0]) / (MECH_PH[i][1] - MECH_PH[i][0]), 0, 1));
 const P0 = { ...P };
@@ -61,9 +65,47 @@ const MS = {
     armL: [-1.25, 0.0, -0.45],
     towTo: [-0.75, 0.85, 0.4],
   },
-  apache: { sc: 1, T: 1.5, S: 1.6, veh: { r: 1.35, s: 0.5, p: [0, 1.5, 1.35] } },
-  a10: { sc: 1.15, T: 1.5, S: 1.6, veh: { r: 1.4, s: 0.42, p: [0, 1.6, 1.5] } },
-  f14: { sc: 1.25, T: 1.5, S: 1.6, veh: { r: 1.4, s: 0.38, p: [0, 1.7, 1.6] } },
+  // aeronaves: sc, tamaño del cuerpo; esqueleto (en sus unidades): cadera (hipX, hipY), muslo T y espinilla S,
+  // hombros (shX, shY), brazo LA, torso (torsoY), cabeza (headY) y espalda (pack)
+  apache: {
+    sc: 1,
+    T: 1.5,
+    S: 1.6,
+    hipX: 0.55,
+    hipY: -0.9,
+    shX: 1.2,
+    shY: 1.35,
+    LA: 1.2,
+    torsoY: 0.3,
+    headY: 1.8,
+    pack: [0, 1.0, 0.75],
+  },
+  a10: {
+    sc: 1.1,
+    T: 1.5,
+    S: 1.6,
+    hipX: 0.75,
+    hipY: -0.9,
+    shX: 1.5,
+    shY: 1.45,
+    LA: 1.35,
+    torsoY: 0.45,
+    headY: 2.35,
+    pack: [0, 0.8, 0.95],
+  },
+  f14: {
+    sc: 1.15,
+    T: 1.5,
+    S: 1.7,
+    hipX: 0.7,
+    hipY: -0.9,
+    shX: 1.35,
+    shY: 1.45,
+    LA: 1.35,
+    torsoY: 0.4,
+    headY: 1.8,
+    pack: [0, 0.6, 0.85],
+  },
 }[AIRCRAFT];
 const MECH_STAND = 0.92; // de pie, la cadera a este tanto del largo de la pierna
 // blindados: cuánto sube el casco (de pie)
@@ -71,10 +113,8 @@ if (GROUND) {
   MS.S = MS.len * MS.sZ;
   MS.lift = MECH_STAND * (MS.T + MS.S) + MECH_FOOT - MS.hip.y;
 }
-// aeronaves: el cuerpo (en sus unidades, ×sc): cadera a −0,9 y hombros a 0,8 del centro
-const HUM = { hipX: 0.5, hipY: -0.9, shX: 1.05, shY: 0.8 };
 // aeronaves: la altura del centro sobre el suelo, de pie
-const standAlt = () => (GROUND ? 0 : MS.sc * (-HUM.hipY + MECH_STAND * (MS.T + MS.S) + MECH_FOOT));
+const standAlt = () => (GROUND ? 0 : MS.sc * (-MS.hipY + MECH_STAND * (MS.T + MS.S) + MECH_FOOT));
 MS.p = GROUND
   ? {
       m1a1: {
@@ -250,73 +290,346 @@ function mechBuildArmor() {
   return rig;
 }
 
-// ---- Aeronaves: la mochila (el aparato) y el cuerpo ----
+// ---- Aeronaves: las piezas del aparato pasan a ser el cuerpo ----
+// Cada pieza del modelo (aircraft.js) se asigna, por dónde está (el centro de su caja), a una región; la
+// región gira sobre su pivote y, en el mech, va a un hueso del esqueleto (torso, espalda, cabeza, y por
+// lado: brazo, antebrazo, muslo, espinilla y pie) con su sitio (at), su giro (rot: [eje, ángulo]…, en
+// orden) y su escala (sc, en los ejes de la pieza). Las regiones de lado (side) se definen para la
+// derecha (+x) y se reflejan para la izquierda; bs fija el lado del hueso. La última, sin test, se queda
+// con lo que no encaje en otra. Entre medias, cada región va de su sitio en el aparato al del mech.
+const PI2 = Math.PI / 2,
+  UP_BACK = [
+    ['x', -PI2],
+    ['y', Math.PI],
+  ], // de pie en la espalda: lo de atrás, arriba; lo de arriba, atrás
+  NOSE_UP = [
+    ['x', PI2],
+    ['y', Math.PI],
+  ]; // de pie con el morro arriba y la cabina delante
+const AIR_REGIONS = {
+  apache: [
+    // el rotor, sobre la viga de cola, en la espalda; la viga sube por la espalda con la deriva atrás
+    {
+      test: (c, b, o) => o === rotor || (Math.abs(c.x) < 0.3 && c.y > 1.15 && c.z > -0.1 && c.z < 0.4),
+      pivot: [0, 1.6, 0.1],
+      bone: 'pack',
+      at: [0, 1.8, 0.25],
+      sc: [0.45, 0.45, 0.45],
+      ph: 2,
+    },
+    {
+      test: (c, b, o) => o === tailRotor || c.z > 2.6,
+      pivot: [0, 0.25, 2.7],
+      bone: 'pack',
+      at: [0, -0.5, 0.2],
+      rot: UP_BACK,
+      sc: [0.5, 0.5, 0.5],
+      ph: 2,
+    },
+    // el TADS del morro (dos ojos y el PNVS encima) es la cabeza
+    {
+      test: c => c.z < -3.2 && c.y < 0.1 && Math.abs(c.x) < 0.5,
+      pivot: [0, -0.42, -3.55],
+      bone: 'head',
+      at: [0, 0.3, 0],
+      sc: [1.5, 1.5, 1.5],
+      ph: 2,
+    },
+    // el cañón M230, bajo el antebrazo derecho
+    {
+      test: c => Math.abs(c.x) < 0.2 && c.y < -0.8 && c.z < -1.5 && c.z > -3,
+      pivot: [0, -0.9, -2.2],
+      bone: 'fore',
+      bs: 1,
+      at: [0, -0.45, -0.55],
+      ph: 1,
+    },
+    // el tren principal, en el talón
+    {
+      side: true,
+      test: c => Math.abs(c.x) > 0.6 && c.y < -0.9 && c.z < -0.8 && c.z > -1.8,
+      pivot: [0.84, -1.15, -1.4],
+      bone: 'foot',
+      at: [0, 0.1, 0.45],
+      sc: [0.9, 0.9, 0.9],
+      ph: 0,
+    },
+    // lanzadores (Hellfire e Hydra) y pilones: el antebrazo, apuntando adelante
+    {
+      side: true,
+      test: c => Math.abs(c.x) > 0.9 && c.y < 0.05 && c.z > -0.5 && c.z < 1,
+      pivot: [1.3, -0.3, 0.25],
+      bone: 'fore',
+      at: [0, -0.1, -0.35],
+      sc: [0.9, 0.9, 1],
+      ph: 1,
+    },
+    // el ala corta, colgando del hombro: el brazo
+    {
+      side: true,
+      test: c => Math.abs(c.x) > 0.9 && c.y < 0.3 && c.z > -0.5 && c.z < 1,
+      pivot: [0.45, 0.12, 0.25],
+      bone: 'up',
+      rot: [['z', -PI2]],
+      sc: [0.75, 3, 1],
+      ph: 1,
+    },
+    // los motores, sobre los hombros
+    {
+      side: true,
+      test: c => Math.abs(c.x) > 0.4 && c.y > 0.45 && c.z > -0.4 && c.z < 2.6,
+      pivot: [0.78, 0.72, 0.85],
+      bone: 'torso',
+      at: [1.1, 1.15, 0.15],
+      sc: [0.9, 0.9, 0.9],
+      ph: 1,
+    },
+    // los cajones de los costados, de pie: las espinillas (el extremo trasero, en la rodilla)
+    {
+      side: true,
+      test: (c, b) => Math.abs(c.x) > 0.45 && Math.abs(c.x) < 0.75 && c.y < 0.05 && c.y > -0.8 && b.z > 3,
+      pivot: [0.6, -0.3, 1.65],
+      bone: 'shin',
+      rot: [['x', -PI2]],
+      sc: [1.5, 1.1, 0.4],
+      ph: 0,
+    },
+    // el fuselaje con la cabina, de pie con el morro arriba: el torso, con el cristal en el pecho
+    { pivot: [0, 0, -0.3], bone: 'torso', rot: NOSE_UP, sc: [1.6, 0.6, 0.45], ph: 1 },
+  ],
+  a10: [
+    // el GAU-8, en la mano derecha
+    {
+      test: c => Math.abs(c.x) < 0.2 && c.z < -4.2 && c.y < -0.2,
+      pivot: [0, -0.42, -4.6],
+      bone: 'fore',
+      bs: 1,
+      at: [0, -0.45, -0.55],
+      sc: [1.3, 1.3, 1.3],
+      ph: 1,
+    },
+    // los motores, de pie (la toma en la rodilla, la tobera abajo): las espinillas
+    {
+      side: true,
+      test: c => Math.abs(c.x) > 0.55 && Math.abs(c.x) < 2 && c.y > 0.4 && c.z > 0.9 && c.z < 4.5,
+      pivot: [1.2, 0.98, 1.0],
+      bone: 'shin',
+      rot: [['x', PI2]],
+      sc: [0.85, 0.85, 0.58],
+      ph: 0,
+    },
+    // las cargas de bajo el ala, juntas: el antebrazo
+    {
+      side: true,
+      test: c => Math.abs(c.x) > 2.3 && Math.abs(c.x) < 5 && c.y < -0.4,
+      pivot: [3.6, -0.7, -0.25],
+      bone: 'fore',
+      at: [0, -0.2, -0.35],
+      sc: [0.35, 1, 0.9],
+      ph: 1,
+    },
+    // las góndolas del tren: los muslos
+    {
+      side: true,
+      test: c => Math.abs(c.x) > 1.4 && Math.abs(c.x) < 2.1 && c.y < -0.3 && c.z < 0.5,
+      pivot: [1.75, -0.55, -1.53],
+      bone: 'thigh',
+      rot: [['x', PI2]],
+      sc: [1, 1, 0.75],
+      ph: 0,
+    },
+    // las derivas, colgando del hombro (la punta, la hombrera): los brazos
+    {
+      side: true,
+      test: c => Math.abs(c.x) > 2 && Math.abs(c.x) < 2.6 && c.z > 4.4,
+      pivot: [2.3, 1.95, 5.1],
+      bone: 'up',
+      at: [0, 0.25, 0],
+      sc: [2.5, 0.7, 0.7],
+      ph: 1,
+    },
+    // el ala, la cola y el estabilizador, de pie en la espalda
+    {
+      test: (c, b) => c.z > 3 || Math.abs(c.x) > 0.8 || b.x > 3,
+      pivot: [0, -0.2, -0.3],
+      bone: 'pack',
+      at: [0, -0.2, 0],
+      rot: UP_BACK,
+      sc: [0.45, 0.45, 0.45],
+      ph: 2,
+    },
+    // el fuselaje con la cabina, de pie con el morro arriba: el torso, con la cabina en el pecho
+    { pivot: [0, 0, -1.2], bone: 'torso', at: [0, 0.4, 0], rot: NOSE_UP, sc: [1.5, 0.9, 0.36], ph: 1 },
+  ],
+  f14: [
+    // las góndolas de los motores, de pie (la toma en la rodilla, la tobera abajo): las piernas
+    {
+      side: true,
+      test: c =>
+        Math.abs(c.x) > 1 && Math.abs(c.x) < 1.9 && c.z > -2.6 && c.z < 6 && (c.y < 0.05 || (c.y < 0.2 && c.z < -2.2)),
+      pivot: [1.3, -0.3, -2.42],
+      bone: 'shin',
+      rot: [['x', PI2]],
+      sc: [1, 1, 0.22],
+      ph: 0,
+    },
+    // Sparrow, Phoenix y Sidewinder, juntos: el antebrazo
+    {
+      side: true,
+      test: (c, b) => c.y < -0.33 && c.z > -2.3 && c.z < 2.2 && (Math.abs(c.x) < 0.6 || Math.abs(c.x) > 2.1) && b.z > 1,
+      pivot: [1.3, -0.4, -0.3],
+      bone: 'fore',
+      at: [0.15, -0.3, -0.35],
+      sc: [0.25, 1, 0.55],
+      ph: 1,
+    },
+    // los estabilizadores, colgando del hombro: los brazos
+    {
+      side: true,
+      test: c => c.y < -0.2 && Math.abs(c.x) > 2.3 && c.z > 3.3,
+      pivot: [1.6, -0.25, 4.65],
+      bone: 'up',
+      rot: [['z', -PI2]],
+      sc: [0.5, 3, 0.55],
+      ph: 1,
+    },
+    // el morro con la cabina, de pie con el radomo abajo: el pecho
+    {
+      test: c => c.z < -1.85 && Math.abs(c.x) < 0.75,
+      pivot: [0, 0.1, -3.7],
+      bone: 'torso',
+      at: [0, 0.6, 0],
+      rot: [['x', -PI2]],
+      sc: [1.7, 1.1, 0.38],
+      ph: 1,
+    },
+    // el fuselaje plano con las alas (que siguen abriéndose y cerrándose) y las derivas: la espalda
+    { pivot: [0, 0, -1.5], bone: 'pack', rot: UP_BACK, sc: [0.42, 0.42, 0.42], ph: 2 },
+  ],
+}[AIRCRAFT];
+// piezas nuevas: antebrazo blindado (fore), cañón en la mano derecha (gun), cabeza (head); y de dónde
+// salen la ráfaga (muzR) y los cohetes y misiles (muzL), en el antebrazo
+const AIR_GEN = {
+  apache: { muzR: [0, -0.5, -1.65], muzL: [0, -0.1, -0.9] },
+  a10: { fore: true, head: true, muzR: [0, -0.45, -1.25], muzL: [0, -0.2, -1.2] },
+  f14: { fore: true, gun: true, head: true, muzR: [0, -0.15, -1.85], muzL: [0, -0.3, -1.5] },
+}[AIRCRAFT];
+
+const _bb = new THREE.Box3(),
+  _c = new THREE.Vector3(),
+  _b = new THREE.Vector3();
 function mechBuildAir() {
   const mt = mechMats(),
-    rig = { legs: [], arms: [] };
-  // el aparato entero, a un grupo (veh) que se pliega a la espalda
-  const veh = new THREE.Group();
-  for (const o of [...body.children]) veh.add(o);
-  body.add(veh);
-  rig.veh = veh;
-  const hum = new THREE.Group();
+    root = PLANE ? body.children[0] : body, // (los aviones: su grupo, sin mover ni girar)
+    parts = [...root.children], // (antes de añadir el cuerpo)
+    rig = { legs: [], arms: [], regions: [], bones: {} },
+    hum = new THREE.Group(),
+    bone = (name, parent = hum) => {
+      const o = new THREE.Object3D();
+      parent.add(o);
+      if (name) rig.bones[name] = o;
+      return o;
+    };
   hum.scale.setScalar(MS.sc);
   body.add(hum);
   rig.hum = hum;
-  // cadera, torso (pecho con placa y toberas en la espalda) y cabeza
-  rig.pelvis = mBox(1.1, 0.5, 0.7, mt.plate2, 0, -0.65, 0, hum);
-  rig.torso = new THREE.Group();
-  hum.add(rig.torso);
-  mBox(1.7, 1.2, 0.95, mt.plate, 0, 0.35, 0, rig.torso);
-  mBox(1.2, 0.5, 0.25, mt.plate2, 0, 0.55, -0.55, rig.torso); // placa del pecho
-  mBox(0.6, 0.55, 0.6, mt.joint, 0, -0.3, 0, rig.torso); // cintura
-  for (const s of [-1, 1]) mCyl(0.2, 0.4, mt.joint, s * 0.45, 0.2, 0.6, rig.torso);
-  rig.head = mHead(mt, hum, 0.85);
-  rig.head.position.set(0, 1.0, -0.05);
-  // brazos: hombro (gira), brazo y antebrazo hacia delante; a la derecha el cañón, a la izquierda el lanzador
+  // el esqueleto: la cadera (hips) gira hacia donde se anda; el cuerpo de arriba (upper), hacia donde se
+  // apunta (el giro del torso)
+  const hips = bone('hips'),
+    upper = bone('upper');
+  rig.gen = new THREE.Group(); // las piezas nuevas que no van en un hueso (muslos)
+  hips.add(rig.gen);
+  bone('torso', upper).position.set(0, MS.torsoY, 0);
+  bone('pack', upper).position.fromArray(MS.pack);
+  bone('head', upper).position.set(0, MS.headY, -0.05);
   for (const s of [-1, 1]) {
-    const sh = new THREE.Group();
-    sh.position.set(s * HUM.shX, HUM.shY, 0);
-    mBall(0.3, mt.joint, 0, 0, 0, sh);
-    mBox(0.65, 0.5, 0.75, mt.plate, s * 0.12, 0.15, 0, sh); // hombrera
-    mBox(0.34, 0.34, 0.9, mt.plate2, 0, -0.1, -0.45, sh);
-    mBall(0.22, mt.joint, 0, -0.1, -0.95, sh);
-    mBox(0.4, 0.4, 1.0, mt.plate, 0, -0.1, -1.4, sh);
-    const muz = new THREE.Object3D();
-    if (s > 0) {
-      mCyl(0.08, 1.1, mt.joint, 0, -0.15, -2.2, sh); // cañón
-      muz.position.set(0, -0.15, -2.8);
-    } else {
-      mBox(0.55, 0.45, 0.8, mt.plate2, 0, 0.25, -1.5, sh); // lanzador de cohetes y misiles
-      for (let i = 0; i < 4; i++)
-        mCyl(0.07, 0.05, mt.tube, ((i % 2) - 0.5) * 0.22, 0.25 + (((i / 2) | 0) - 0.5) * 0.2, -1.91, sh);
-      muz.position.set(0, 0.25, -2.0);
-    }
-    sh.add(muz);
-    hum.add(sh);
-    rig.arms.push({ s, sh, muz });
+    const up = bone('up' + s, upper);
+    up.position.set(s * MS.shX, MS.shY, 0);
+    bone('fore' + s, up).position.set(0, -MS.LA, 0);
+    bone('thigh' + s, hips);
+    bone('shin' + s, hips);
+    bone('foot' + s, hips);
   }
-  // piernas: muslo, rodilla, espinilla y pie; tobera bajo el pie (para en el aire)
+  const B = rig.bones;
+  // las piezas del aparato, a sus regiones
+  const regs = new Map();
+  for (const o of parts) {
+    o.updateMatrix();
+    if (o.geometry) {
+      o.geometry.computeBoundingBox();
+      _bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrix);
+      _bb.getCenter(_c);
+      _bb.getSize(_b);
+    } else {
+      _c.copy(o.position); // (grupos: rotores, derivas, alas, tren, llamas)
+      _b.set(0, 0, 0);
+    }
+    const i = AIR_REGIONS.findIndex(r => !r.test || r.test(_c, _b, o)),
+      R = AIR_REGIONS[i],
+      s = R.side ? (_c.x < 0 ? -1 : 1) : 1,
+      key = i + ':' + s;
+    if (!regs.has(key)) {
+      const g = new THREE.Group(),
+        m = s < 0 ? -1 : 1,
+        pivot = new THREE.Vector3(...R.pivot);
+      pivot.x *= m;
+      g.position.copy(pivot);
+      root.add(g);
+      const q = new THREE.Quaternion(),
+        qa = new THREE.Quaternion();
+      for (const [ax, a] of R.rot ?? [])
+        q.premultiply(
+          qa.setFromAxisAngle(new THREE.Vector3(+(ax === 'x'), +(ax === 'y'), +(ax === 'z')), ax === 'x' ? a : a * m),
+        );
+      const at = new THREE.Vector3(...(R.at ?? [0, 0, 0]));
+      at.x *= m;
+      const sc = new THREE.Vector3(...(R.sc ?? [1, 1, 1])),
+        bn = ['up', 'fore', 'thigh', 'shin', 'foot'].includes(R.bone) ? R.bone + (R.bs ?? s) : R.bone;
+      regs.set(key, { g, pivot, bone: B[bn], m: new THREE.Matrix4().compose(at, q, sc), ph: R.ph });
+    }
+    const rg = regs.get(key);
+    rg.g.add(o);
+    o.position.sub(rg.pivot);
+  }
+  rig.regions = [...regs.values()];
+  // piezas nuevas: cadera, cintura y, en el A-10 y el F-14, cabeza con la cabina
+  rig.pelvis = mBox(1.0, 0.45, 0.7, mt.joint, 0, MS.hipY + 0.2, 0.05, hips);
+  rig.waist = mBox(0.7, 0.6, 0.6, mt.joint, 0, MS.hipY + 0.6, 0.05, hum);
+  rig.neck = mBall(0.28, mt.joint, 0, 0, 0, B.head);
+  if (AIR_GEN.head) mHead(mt, B.head, 0.8);
+  // brazos: rótulas, antebrazo blindado y, en el F-14, el cañón de la mano derecha; las bocas
   for (const s of [-1, 1]) {
-    const hip = new THREE.Vector3(s * HUM.hipX, HUM.hipY, 0.05),
+    const up = B['up' + s],
+      fo = B['fore' + s],
+      a = { s, up, fore: fo, gen: [mBall(0.3, mt.joint, 0, 0, 0, up), mBall(0.24, mt.joint, 0, 0, 0, fo)] };
+    if (AIR_GEN.fore) a.gen.push(mBox(0.42, 0.42, 1.0, mt.plate, 0, 0, -0.4, fo));
+    if (AIR_GEN.gun && s > 0) a.gen.push(mCyl(0.08, 1.1, mt.joint, 0, -0.15, -1.25, fo));
+    a.muz = new THREE.Object3D();
+    a.muz.position.fromArray(s > 0 ? AIR_GEN.muzR : AIR_GEN.muzL);
+    fo.add(a.muz);
+    rig.arms.push(a);
+  }
+  // piernas: rótula de la cadera, muslo (si no es pieza del aparato), rodilla y pie con su tobera
+  const ownThigh = AIR_REGIONS.some(r => r.bone === 'thigh');
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Vector3(s * MS.hipX, MS.hipY, 0.05),
+      foot = B['foot' + s],
       leg = {
         s,
         hip,
-        thigh: mLink(0.45, 0.5, mt.plate, hum),
-        shin: mLink(0.38, 0.45, mt.plate2, hum),
-        hipBall: mBall(0.3, mt.joint, hip.x, hip.y, hip.z, hum),
-        knee: mBall(0.27, mt.joint, 0, 0, 0, hum),
-        foot: new THREE.Group(),
+        thigh: ownThigh ? null : mLink(0.45, 0.5, mt.plate, rig.gen),
+        hipBall: mBall(0.3, mt.joint, hip.x, hip.y, hip.z, rig.gen),
+        knee: mBall(0.27, mt.joint, 0, 0, 0, B['shin' + s]),
+        foot: mBox(0.6, 0.22, 1.05, mt.plate, 0, -0.14, -0.25, foot),
       };
-    mBox(0.55, 0.22, 1.0, mt.plate, 0, -0.12, -0.25, leg.foot);
     leg.jet = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.2, 10, 1, true), mt.glow);
     leg.jet.rotation.x = Math.PI;
     leg.jet.position.y = -0.85;
     leg.jet.visible = false;
-    leg.foot.add(leg.jet);
-    hum.add(leg.foot);
+    foot.add(leg.jet);
     rig.legs.push(leg);
   }
+  rig.head = B.head; // (el TADS mira desde aquí: tads.js)
   return rig;
 }
 if (MECH) mech.rig = GROUND ? mechBuildArmor() : mechBuildAir();
@@ -375,6 +688,7 @@ function toggleMech() {
     mech.on = to;
     if (to) {
       Object.assign(P, MS.p);
+      Object.assign(maim, { yaw: 0, el: -0.08 }); // la mira, al frente
       if (PLANE) {
         // de avión a mech: frena poco a poco (la velocidad máxima baja en mechStep)
         P.maxSpeed = Math.max(MS.p.maxSpeed, S.speed);
@@ -447,7 +761,7 @@ function mechGait(dt, ground) {
   const v = (Math.abs(S.speed) + Math.abs(S.yawVel) * 2) * (mech.k >= 1 ? ground : 0),
     walk = THREE.MathUtils.clamp(v / 3, 0, 1),
     prev = Math.sin(mech.ph);
-  mech.ph += ((S.speed < -0.2 ? -1 : 1) * v * dt) / (GROUND ? 2.2 : 1.6);
+  mech.ph += (((GROUND ? S.speed < -0.2 : mech.back) ? -1 : 1) * v * dt) / (GROUND ? 2.2 : 1.6);
   if (walk > 0.2 && Math.sign(Math.sin(mech.ph)) !== Math.sign(prev)) {
     noise(0.12, 0.07 + 0.06 * walk, 140, 50);
     if (GROUND) shake = Math.max(shake, 0.08);
@@ -537,32 +851,50 @@ function mechPoseArmor(dt) {
   body.rotation.z *= 1 - 0.6 * e0;
 }
 const GUN_M0 = [];
+const _m4 = new THREE.Matrix4(),
+  _mp = new THREE.Vector3(),
+  _mq = new THREE.Quaternion(),
+  _ms = new THREE.Vector3(),
+  _Q0 = new THREE.Quaternion(),
+  _S1 = new THREE.Vector3(1, 1, 1);
+// la matriz de un hueso respecto al cuerpo (body)
+function boneMat(b, out) {
+  out.copy(b.matrix);
+  for (let p = b.parent; p; p = p.parent) {
+    out.premultiply(p.matrix);
+    if (p === mech.rig.hum) break;
+  }
+  return out;
+}
 function mechPoseAir(dt) {
   const rig = mech.rig,
+    B = rig.bones,
     e0 = mechPh(0),
     e1 = mechPh(1),
     e2 = mechPh(2),
     sc = MS.sc,
     on = mech.k > 0.001;
   // a ras de suelo (1) o en el aire (0)
-  const gH = groundHeightAt(S.pos.x, S.pos.z, 1),
+  const gH = obstacleAt(S.pos.x, S.pos.z, 1, true)?.h ?? 0, // (los árboles no se pisan: se atraviesan)
     ground = THREE.MathUtils.clamp(1 - (S.pos.y - gH - standAlt()) / 1.5, 0, 1),
     walk = mechGait(dt, ground);
   rig.hum.visible = on;
-  // la mochila: el aparato se pliega a la espalda
-  const v = MS.veh;
-  rig.veh.rotation.x = v.r * e1;
-  rig.veh.scale.setScalar(_lerp(1, v.s, e1));
-  rig.veh.position.set(0, v.p[1] * sc * e1, v.p[2] * sc * e1);
-  if (AIRCRAFT === 'apache') {
-    rotor.scale.setScalar(_lerp(1, 0.45, e1));
-    tailRotor.scale.setScalar(_lerp(1, 0.4, e1));
-  }
-  // el cuerpo crece: cadera y piernas, torso y brazos, cabeza
-  rig.pelvis.scale.setScalar(grow(e0));
-  rig.torso.scale.setScalar(grow(e1));
-  rig.head.scale.setScalar(grow(e2));
-  rig.head.position.y = _lerp(0.4, 1.0, e2);
+  if (mech.on) mechMeasure();
+  // torso (sube y baja un poco al andar) y cabeza (con el TADS, mira de lado)
+  B.torso.position.y = MS.torsoY + 0.06 * walk * Math.abs(Math.sin(mech.ph));
+  // giro del torso (la mira) y cadera hacia donde se anda: de lado, las piernas de lado; hacia atrás, de
+  // frente y andando al revés
+  B.upper.rotation.y = maim.yaw * e1;
+  const vf = S.vel.dot(fwd),
+    vs = S.vel.dot(right);
+  if (Math.hypot(vf, vs) > 0.6) {
+    let a = Math.atan2(-vs, vf);
+    mech.back = Math.abs(a) > Math.PI / 2 + 0.15;
+    if (mech.back) a -= Math.sign(a) * Math.PI;
+    mech.hipT = THREE.MathUtils.clamp(a, -PI2, PI2) * ground;
+  } else mech.hipT = 0;
+  B.hips.rotation.y += shortTurn(B.hips.rotation.y, mech.hipT) * (1 - Math.exp(-6 * dt));
+  B.head.rotation.y = tadsOn() ? tadsRel() - maim.yaw : 0;
   // piernas: el tobillo en el suelo (en el aire, colgando casi rectas); el suelo, en unidades del cuerpo
   const floorY = -(S.pos.y - gH) / sc + MECH_FOOT,
     reach = MS.T + MS.S;
@@ -571,27 +903,56 @@ function mechPoseAir(dt) {
       hang = L.hip.y - reach * 0.97,
       fy = _lerp(hang, Math.max(hang, floorY + 0.5 * walk * Math.max(0, Math.cos(p))), ground);
     legIK(L.hip, L.hip.z - 0.7 * walk * Math.sin(p), fy, MS.T, MS.S, _ik);
-    // plegadas (vehículo): muslo y espinilla recogidos hacia arriba
-    const a1 = _lerp(Math.PI * 0.95, _ik.a1, e0),
-      a2 = _lerp(-Math.PI * 0.05, _ik.a2, e0),
-      K = _k.copy(L.hip).addScaledVector(dirOf(a1, _q), MS.T),
-      F = _ft.copy(K).addScaledVector(dirOf(a2, _q), MS.S);
-    setLink(L.thigh, L.hip, K);
-    setLink(L.shin, K, F);
-    L.knee.position.copy(K);
-    L.foot.position.copy(F);
-    for (const o of [L.thigh, L.shin]) o.scale.x = o.scale.z = grow(e0);
-    for (const o of [L.knee, L.foot, L.hipBall]) o.scale.setScalar(grow(e0));
+    const K = _k.copy(L.hip).addScaledVector(dirOf(_ik.a1, _q), MS.T),
+      F = _ft.copy(K).addScaledVector(dirOf(_ik.a2, _q), MS.S),
+      th = B['thigh' + L.s],
+      sh = B['shin' + L.s],
+      ft = B['foot' + L.s];
+    th.position.copy(L.hip);
+    th.rotation.x = _ik.a1;
+    sh.position.copy(K);
+    sh.rotation.x = _ik.a2;
+    ft.position.copy(F);
+    if (L.thigh) {
+      setLink(L.thigh, L.hip, K);
+      L.thigh.scale.x = L.thigh.scale.z = grow(e0);
+    }
+    L.hipBall.scale.setScalar(grow(e0));
+    L.knee.scale.setScalar(grow(e0));
+    L.foot.scale.setScalar(grow(e0));
     L.jet.visible = on && mech.k >= 1 && ground < 0.95;
     L.jet.scale.y = 0.7 + Math.random() * 0.5;
   }
-  // brazos: apuntan adonde va el arma (aimDir, weapons.js; con el TADS, también de lado); plegados, colgando
+  // brazos: el antebrazo apunta adonde va el arma (aimDir, weapons.js; con el TADS, también de lado);
+  // el brazo cuelga algo adelantado
   const aim = mech.k >= 1 ? aimDir(_mw.copy(S.pos), true, _mv) : null,
     pitch = aim ? Math.asin(THREE.MathUtils.clamp(aim.y, -1, 1)) - body.rotation.x : 0,
-    yaw = tadsOn() ? tadsRel() : 0;
+    yaw = tadsOn() ? tadsRel() - maim.yaw : 0;
   for (const a of rig.arms) {
-    a.sh.scale.setScalar(grow(e1));
-    a.sh.rotation.set(_lerp(-1.4, pitch, e1), yaw * e1, 0, 'YXZ');
+    const ux = 0.2 + 0.25 * pitch;
+    a.up.rotation.set(ux, yaw, a.s * 0.06, 'YXZ');
+    a.fore.rotation.x = pitch - ux;
+    for (const o of a.gen) o.scale.setScalar(grow(e1));
+  }
+  rig.pelvis.scale.setScalar(grow(e0));
+  rig.waist.scale.setScalar(grow(e1));
+  rig.neck.scale.setScalar(grow(e2));
+  for (const o of B.head.children) if (o !== rig.neck && o.isGroup) o.scale.setScalar(grow(e2));
+  // cada región del aparato, de su sitio en el aparato (e = 0) al de su hueso en el mech (e = 1)
+  rig.hum.updateMatrix();
+  rig.hum.traverse(o => o.updateMatrix());
+  for (const r of rig.regions) {
+    const e = mechPh(r.ph);
+    if (e <= 0) {
+      r.g.position.copy(r.pivot);
+      r.g.quaternion.identity();
+      r.g.scale.set(1, 1, 1);
+      continue;
+    }
+    boneMat(r.bone, _m4).multiply(r.m).decompose(_mp, _mq, _ms);
+    r.g.position.lerpVectors(r.pivot, _mp, e);
+    r.g.quaternion.slerpQuaternions(_Q0, _mq, e);
+    r.g.scale.lerpVectors(_S1, _ms, e);
   }
   // el cañón dispara desde la mano derecha (GUN.muzzle, en el cuerpo)
   if (!GUN_M0.length) GUN_M0.push(...GUN.muzzle);
@@ -602,7 +963,115 @@ function mechPoseAir(dt) {
     GUN.muzzle[1] = m.y;
     GUN.muzzle[2] = m.z;
   } else for (let i = 0; i < 3; i++) GUN.muzzle[i] = GUN_M0[i];
-  body.rotation.x *= 1 - 0.7 * e0;
+  // en el suelo, de pie: sin cabecear ni ladearse como un helicóptero
+  body.rotation.x *= 1 - e0 * (0.7 + 0.3 * ground);
+  body.rotation.z *= 1 - e0 * (0.4 + 0.6 * ground);
+}
+
+// ---- Mira del mech (aeronaves) ----
+// → requirements.md §5.7 Transformación en mech (prototipo)
+// Las flechas apuntan: ←/→ giran el torso (hasta MAIM_TWIST a cada lado, sin mover las piernas) y ↑/↓
+// suben o bajan los brazos; L pone el torso al frente. W/S/A/D, Q/E y R/F siguen moviendo el mech. Un
+// telémetro mide la distancia a lo que hay en la línea de mira (un blanco o lo duro: atraviesa el
+// follaje); el cañón apunta allí con la caída compensada, los cohetes van al mismo punto, los guiados
+// fijan el blanco más cercano a la mira y el racimo y las bombas se lanzan en parábola sobre ese punto.
+const MAIM_TWIST = 1.5,
+  MAIM_EL_MIN = -0.9,
+  MAIM_EL_MAX = 0.75,
+  MAIM_RATE = 1.3, // rad/s a fondo
+  MAIM_RANGE = 1500,
+  MAIM_FREE = 500, // m a los que apunta sin nada en la mira
+  MAIM_LOB = 350; // alcance del lanzamiento en parábola
+// yaw: giro del torso respecto a las piernas (positivo, a la izquierda); el: elevación; range: distancia
+// medida (null: nada); t: el blanco en la mira
+const maim = { yaw: 0, el: -0.08, range: null, t: null };
+const _ma = new THREE.Vector3(),
+  _mb = new THREE.Vector3();
+// puntería con las flechas (desde step, flight.js)
+function mechAimStep(dt) {
+  const trav = aimAxis('mtrav', (held('ArrowLeft') ? 1 : 0) - (held('ArrowRight') ? 1 : 0), 0, dt),
+    elev = aimAxis('melev', (held('ArrowUp') ? 1 : 0) - (held('ArrowDown') ? 1 : 0), 0, dt);
+  maim.yaw = THREE.MathUtils.clamp(maim.yaw + trav * MAIM_RATE * dt, -MAIM_TWIST, MAIM_TWIST);
+  maim.el = THREE.MathUtils.clamp(maim.el + elev * MAIM_RATE * 0.7 * dt, MAIM_EL_MIN, MAIM_EL_MAX);
+  if (held('KeyL')) maim.yaw = THREE.MathUtils.damp(maim.yaw, 0, 6, dt);
+}
+// desde dónde y hacia dónde se mira (la cabeza; la dirección del torso y la elevación)
+function mechEye(out) {
+  heli.updateMatrixWorld(true);
+  return mech.rig.head.localToWorld(out.set(0, 0.3, -0.7));
+}
+function mechLook(out) {
+  const a = S.yaw + maim.yaw,
+    c = Math.cos(maim.el);
+  return out.set(-Math.sin(a) * c, Math.sin(maim.el), -Math.cos(a) * c);
+}
+// telémetro: lo primero que toca la línea de mira (un blanco, lo duro o el suelo), cada 3 m
+function mechMeasure() {
+  const p = mechEye(_ma),
+    d = mechLook(_mb);
+  maim.t = null;
+  maim.range = null;
+  for (let r = 6; r < MAIM_RANGE; r += 3) {
+    p.addScaledVector(d, 3);
+    const t = hitTarget(p, 0.4);
+    if (t && (t.air || p.y - t.group.position.y < 6)) {
+      maim.t = t;
+      maim.range = r;
+      return;
+    }
+    if (p.y <= hardHeightAt(p.x, p.z)) {
+      maim.range = r;
+      return;
+    }
+  }
+}
+// el punto de la mira: lo medido (sin medir, a MAIM_FREE m)
+const mechAimPoint = out => mechEye(out).addScaledVector(mechLook(_mb), maim.range ?? MAIM_FREE);
+// dirección de tiro (aimDir, weapons.js): al punto de la mira y, el cañón, con la caída y la velocidad propia
+function mechAimDir(from, gun, out) {
+  const p = mechAimPoint(_ma);
+  if (gun) {
+    const t = p.distanceTo(from) / BULLET_SPEED;
+    p.y += 0.5 * BULLET_DROP * t * t;
+    p.addScaledVector(S.vel, -t);
+  }
+  return out.copy(p).sub(from).normalize();
+}
+// fijado: el blanco más cercano a la mira (hasta 0,08 rad); aam: el misil aire-aire elegido (solo aéreos,
+// a su alcance) o null (solo de tierra, hasta 1500 m)
+function mechLock(aam) {
+  const air = !!aam,
+    max = aam ? AAM[aam].range : 1500;
+  if (maim.t?.alive && !!maim.t.air === air) return maim.t;
+  const p = mechEye(_ma),
+    d = mechLook(_mb);
+  let best = null,
+    bestA = 0.08;
+  for (const t of targets) {
+    if (!t.alive || !!t.air !== air || t.kind === 'soldado' || t.kind === 'rehén') continue;
+    _w.copy(t.group.position).sub(p);
+    if (_w.length() > max) continue;
+    const a = _w.normalize().angleTo(d);
+    if (a < bestA) ((bestA = a), (best = t));
+  }
+  return best;
+}
+// lanzamiento en parábola (racimo y bombas) desde from hasta el punto de la mira (up m por encima), con
+// la gravedad de las bombas (22): deja en out la velocidad de salida
+function mechLob(from, out, up = 0) {
+  const p = mechAimPoint(_ma);
+  p.y += up;
+  const h = Math.hypot(p.x - from.x, p.z - from.z);
+  if (h > MAIM_LOB) {
+    const k = MAIM_LOB / h;
+    p.x = from.x + (p.x - from.x) * k;
+    p.z = from.z + (p.z - from.z) * k;
+    p.y = Math.max(p.y, groundHeightAt(p.x, p.z, 0) + up);
+  }
+  const tt = THREE.MathUtils.clamp(0.6 + Math.min(h, MAIM_LOB) / 70, 0.6, 5.6);
+  out.copy(p).sub(from).divideScalar(tt);
+  out.y += 0.5 * 22 * tt;
+  return out;
 }
 
 // ---- Armas reorganizadas ----

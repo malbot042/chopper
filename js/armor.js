@@ -617,7 +617,7 @@ const AIM_TAP = 0.06,
   AIM_ELEV_RATE = 0.25, // rad/s de la mira con R/F a fondo
   BATTLESIGHT = 500, // m: distancia de la mira de combate (sin medir)
   LASER_MAX = 4000; // m: alcance del telémetro láser
-const aimHold = { trav: 0, elev: 0 };
+const aimHold = { trav: 0, elev: 0, mtrav: 0, melev: 0 }; // (mtrav y melev: la mira del mech, mech.js)
 function aimAxis(id, k, a, dt) {
   aimHold[id] = k ? aimHold[id] + dt : 0;
   const h = aimHold[id],

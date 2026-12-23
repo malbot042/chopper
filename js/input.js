@@ -36,7 +36,7 @@ const ACTIONS = [
     'vuelo',
     'Apache: desplazarse a la derecha · aviones: tonel a la derecha · blindados: torreta a la derecha',
   ],
-  ['level', 'KeyL', 'vuelo', 'Control manual: nivelar o estabilizar · blindados: torreta al frente'],
+  ['level', 'KeyL', 'vuelo', 'Control manual: nivelar o estabilizar · blindados y mech: torreta o torso al frente'],
   ['fire', 'Space', 'armas', 'Disparar'],
   ['next', 'Tab', 'armas', 'Siguiente arma (Mayús: anterior)'],
   ['gun', 'Digit0', 'armas', 'Cañón'],

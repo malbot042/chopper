@@ -54,7 +54,10 @@ function updateCamera(dt) {
   if (gunner.on) return GROUND ? gunnerCamera() : tadsCamera(); // la mira del tirador (armor.js, tads.js)
   // (blindados: la persecución sigue a la torreta, no al casco)
   camYaw +=
-    shortTurn(camYaw, camMode ? (GROUND && camMode === 2 ? S.tyaw : S.yaw) : 0) *
+    shortTurn(
+      camYaw,
+      camMode ? (GROUND && camMode === 2 ? S.tyaw : S.yaw + (camMode === 2 && mechAiming() ? maim.yaw : 0)) : 0,
+    ) *
     (1 - Math.exp(-(camMode === 2 ? 2.2 : camMode ? 2 : 3) * dt));
   let desired, target, k, viewFar;
   const pressed = LOOK_KEYS.find(([k]) => held(k))?.[1];
@@ -76,7 +79,10 @@ function updateCamera(dt) {
     // F-14: mira casi al horizonte (el combate es en el aire); los blindados, por encima de la torreta
     target = new THREE.Vector3(
       S.pos.x + dirX * 45,
-      S.pos.y + mechLift() - (F14 ? (touch ? 8 : 3) : GROUND ? (touch ? 1 : -2) : touch ? 20 : 9),
+      S.pos.y +
+        mechLift() -
+        (F14 ? (touch ? 8 : 3) : GROUND ? (touch ? 1 : -2) : touch ? 20 : 9) +
+        (mechAiming() ? 2 + 45 * Math.tan(maim.el) * 0.6 : 0), // (en mech, la persecución sigue al torso y a la mira)
       S.pos.z + dirZ * 45,
     ); // en táctil, más suelo y menos cielo
     viewFar = 3000; // se ve hasta el horizonte

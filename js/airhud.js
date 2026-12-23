@@ -229,6 +229,37 @@ function bombSight(ctx, x, y, c) {
   ctx.fillStyle = c;
   ctx.fillRect(x - 2, y - 2, 4, 4);
 }
+// → requirements.md §5.7 Transformación en mech (prototipo)
+// mira del mech: cuatro esquinas sobre el punto de la mira, la distancia medida y, si el torso está girado,
+// cuánto y hacia dónde (en rojo, con un blanco en la mira)
+function drawMechSight(ctx) {
+  const s = toScreen(mechAimPoint(_ah2));
+  if (s.behind) return;
+  const c = maim.t ? HUD_RED : HUD_OWN,
+    R = 26,
+    L = 9;
+  hudStroke(
+    ctx,
+    c,
+    2,
+    () => {
+      for (const [sx, sy] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        ctx.moveTo(s.x + sx * R, s.y + sy * (R - L));
+        ctx.lineTo(s.x + sx * R, s.y + sy * R);
+        ctx.lineTo(s.x + sx * (R - L), s.y + sy * R);
+      }
+    },
+    5,
+  );
+  hudText(ctx, maim.range ? `${Math.round(maim.range)} m` : '— m', s.x, s.y + R + 12, c);
+  const tw = Math.round((maim.yaw * 180) / Math.PI);
+  if (Math.abs(tw) >= 3) hudText(ctx, `TORSO ${tw > 0 ? '◀' : '▶'} ${Math.abs(tw)}°`, s.x, s.y - R - 12, c);
+}
 // pipper de adelanto del cañón contra un blanco aéreo (air: gunAirTarget, punto en _ah2)
 function drawLeadPipper(ctx, air) {
   const s = toScreen(_ah2);
@@ -294,6 +325,7 @@ function drawAirHud() {
 
   if (gunner.on) drawGunnerSight(ctx, AH.w, AH.h); // vista del tirador (armor.js; el Apache, tads.js)
   drawSpikeCue(ctx);
+  if (mechAiming() && !gunner.on) drawMechSight(ctx); // la mira del mech (mech.js)
   // blancos: los aéreos y, en ataque a tierra, el objetivo preferente y el fijado por el guiado
   for (const t of targets) if (t.alive && t.air) drawTargetBox(ctx, targetCenter(t), t === lockTarget);
   if (!F14) {

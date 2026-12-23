@@ -163,6 +163,7 @@ function aimDir(from, gun, out) {
     return out.set(fwd.x * c, Math.sin(S.gunEl), fwd.z * c);
   }
   if (tadsOn()) return tadsAimDir(from, gun, out); // Apache con la mira del TADS (tads.js)
+  if (mechAiming()) return mechAimDir(from, gun, out); // en mech, a la mira de las flechas (mech.js)
   if (F14)
     return out
       .copy(fwd)
@@ -235,7 +236,8 @@ function gunAirTarget(out) {
 }
 // lo mismo para los cohetes (misma aceleración y caída que en weaponsStep)
 function predictRocket(out) {
-  const p = body.localToWorld(_sp.set(0, PLANE ? -0.8 : -0.38, PLANE ? -0.25 : -0.35));
+  const m = mechPod(), // (en mech, del antebrazo izquierdo)
+    p = m ? _sp.copy(m) : body.localToWorld(_sp.set(0, PLANE ? -0.8 : -0.38, PLANE ? -0.25 : -0.35));
   const dir = aimDir(p, false, _sv);
   let speed = 25 + Math.max(0, S.vel.dot(fwd));
   for (let t = 0; t < 7; t += SIM_DT) {
@@ -450,7 +452,7 @@ function fireGun() {
       .sub(muzzle)
       .normalize();
   }
-  const sp = tadsOn() ? TADS_SPREAD : 1; // (con el TADS, más agrupada)
+  const sp = tadsOn() ? TADS_SPREAD : mechAiming() ? 0.5 : 1; // (con el TADS o en mech, más agrupada)
   _v.x += rv(0.018 * sp);
   _v.y += rv(0.012 * sp);
   _v.z += rv(0.018 * sp);
@@ -524,9 +526,10 @@ function fireRocket() {
             : new THREE.Vector3(podSide * 1.6, -0.38, -0.35),
     );
   if (type === 'bomb') {
-    // la bomba cae con la inercia del avión
+    // la bomba cae con la inercia del avión; en mech, se lanza en parábola a la mira (mech.js)
     const b = launch('bomb', pod, fwd, S.speed);
-    b.vel.copy(S.vel).add(_v.set(0, -2, 0));
+    if (mechAiming()) mechLob(pod, b.vel);
+    else b.vel.copy(S.vel).add(_v.set(0, -2, 0));
     ammo.bomb--;
     trainShot();
     rocketCd = ROCKETS[rocketSel].cooldown;
@@ -536,14 +539,19 @@ function fireRocket() {
   const dir = aimDir(pod, false, new THREE.Vector3());
   const vf = S.vel.dot(fwd);
   // aire-aire: sale en la dirección del avión (con su velocidad) hacia el blanco fijado, si lo hay
-  if (AAM[type]) dir.copy(fwd).setY(Math.sin(S.pitch)).normalize();
-  launch(
+  if (AAM[type] && !mechAiming()) dir.copy(fwd).setY(Math.sin(S.pitch)).normalize();
+  const r = launch(
     type,
     pod,
     dir,
     AAM[type] ? S.speed + 20 : 25 + Math.max(0, vf),
     type === 'hellfire' || AAM[type] ? lockTarget : null,
   );
+  // en mech, el racimo se lanza en parábola y se abre sobre la mira (mech.js)
+  if (type === 'cluster' && mechAiming()) {
+    r.lob = true;
+    mechLob(pod, r.vel, 10);
+  }
   ammo[type]--;
   trainShot();
   rocketCd = ROCKETS[rocketSel].cooldown;
@@ -638,6 +646,9 @@ function findAirLock(type) {
   return best;
 }
 function findLock() {
+  // en mech, el blanco más cercano a la mira (mech.js)
+  if (mechAiming() && !tadsOn())
+    return gunSel ? null : mechLock(AAM[ROCKETS[rocketSel].id] ? ROCKETS[rocketSel].id : null);
   if (F14) return gunSel ? null : findAirLock(ROCKETS[rocketSel].id);
   if (tadsOn()) return tadsLock(); // el del centro de la mira del TADS (tads.js)
   let best = null,
@@ -752,7 +763,7 @@ function weaponsStep(dt) {
   for (let i = rockets.length - 1; i >= 0; i--) {
     const r = rockets[i];
     r.age += dt;
-    if (r.type === 'bomblet' || r.type === 'bomb') {
+    if (r.type === 'bomblet' || r.type === 'bomb' || r.lob) {
       r.vel.y -= 22 * dt;
       r.pos.addScaledVector(r.vel, dt).addScaledVector(wind, WIND_DRIFT * dt); // el viento arrastra
       if (r.type === 'bomb') r.obj.lookAt(r.pos.x + r.vel.x, r.pos.y + r.vel.y, r.pos.z + r.vel.z);
@@ -813,7 +824,11 @@ function weaponsStep(dt) {
     }
     // el racimo se abre sobre el objetivo
     const ground = groundHeightAt(r.pos.x, r.pos.z, 0);
-    if (r.type === 'cluster' && r.age > 0.35 && (r.pos.y - ground < 9 || r.age > 1.1)) {
+    // (lanzado en parábola desde el mech: al bajar, a 12 m del suelo)
+    if (
+      r.type === 'cluster' &&
+      (r.lob ? r.vel.y < 0 && r.pos.y - ground < 12 : r.age > 0.35 && (r.pos.y - ground < 9 || r.age > 1.1))
+    ) {
       for (let k = 0; k < 14; k++) {
         const v = r.vel
           .clone()
@@ -949,10 +964,15 @@ function updateFX(dt) {
   const selId = ROCKETS[rocketSel].id;
   aim.guided = !gunSel && (GUIDED.has(selId) || !!AAM[selId]); // guiados: Hellfire/Maverick, TOW y aire-aire
   aim.gun = S.dead ? null : GROUND ? predictShot(GUN, _aimG) : predictGun(_aimG);
-  aim.bomb = selId === 'bomb';
+  aim.bomb = selId === 'bomb' || (mechAiming() && selId === 'cluster');
   aim.wpn = null;
   if (GROUND) {
     if (!S.dead && !gunSel && !aim.guided) aim.wpn = predictShot(shotBallistics(), _aimW);
+  } else if (!S.dead && !gunSel && !aim.guided && aim.bomb && mechAiming()) {
+    // en mech, el racimo y las bombas caen en la mira (mech.js)
+    mechAimPoint(_aimW);
+    _aimW.y = Math.max(_aimW.y, groundHeightAt(_aimW.x, _aimW.z, 0));
+    aim.wpn = _aimW;
   } else if (!S.dead && !gunSel && !aim.guided) {
     if (aim.bomb) {
       // caída libre: t = √(2h/g)
