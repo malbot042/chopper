@@ -80,12 +80,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Base propia:** en (36, 920), al sur. Nada enemigo se despliega al sur de z = 400 (`ENEMY_MAX_Z`).
 - **Zona segura:** dentro de 150 m de la base el enemigo no dispara.
 - **Suelo visible:** un plano de 8000 m (más allá del mapa) con textura repetida.
-- **Pueblos:** cinco, decorados y con colisión. Centro, semiancho, semifondo y número de casas:
-  - (89, −60), 61 × 118, 40 casas.
-  - (−520, −560), 48 × 48, 18 casas.
-  - (610, −780), 44 × 56, 16 casas.
-  - (−700, 180), 40 × 40, 12 casas.
-  - (420, 250), 36 × 36, 10 casas.
+- **Pueblos:** de 4 a 6, decorados y con colisión; su sitio y tamaño los genera el mapa de cada partida (§3.2).
 - **Decorado fijo:** una torre alta (6 × 6 × 22 m) en (−54, −150) y cuatro depósitos cilíndricos.
 - **Carretera:**
   - Va de norte a sur por x = base, hasta la base, con líneas centrales discontinuas.
@@ -106,7 +101,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 - **Colores propios de cada escenario:** cielo, color del suelo de la luz hemisférica, motas y manchas de la textura del suelo, rocas, colores de las casas y colores del minimapa.
 - **Mapa aleatorio** (`genMap`): cada partida genera su mapa con su semilla (la del hash, §9.1; en el menú principal, siempre la 7), así que nunca es igual y el relevo (T) recarga el mismo. Cambian el curso del río, la forma de la isla, los pueblos y el reparto de árboles, bosques, rocas y casas; la base, la carretera, la torre, los depósitos y el portaaviones siguen en su sitio.
-- **Pueblos:** de 4 a 6; el primero, grande (semiancho 50–62 m, semifondo 90–120), los demás de 34–50 × 34–58 m, con una casa por cada 130 m² (el grande, 170). Entre x ±1040 y z −1040…300, a más de su semiancho + 16 m de la carretera, lejos de la torre y los depósitos, a más de su semifondo + 40 m del río, en la isla a más de 40 m de la costa, y a más de 90 m uno de otro.
+- **Pueblos:** de 4 a 6; el primero, grande (semiancho 50–62 m, semifondo 90–120), los demás de 34–50 × 34–58 m, con una casa por cada 130 m² (el grande, 170). Entre x ±1040 y z −1040…300, a más de su semiancho + 16 m de la carretera, lejos de la torre y los depósitos, a más de su semifondo + 40 m del río (medido en sus dos bordes y en el centro, porque entre ellos el río se curva), en la isla a más de 40 m de la costa, y a más de 90 m uno de otro.
 - **Río (selva):**
   - Recorrido `z = z0 + a1·sin(x/p1 + f1) + a2·sin(x/p2 + f2)`, con 13 m de semiancho: z0 de 230 a 350, a1 de 25 a 60, p1 de 100 a 170, a2 de 8 a 24, p2 de 38 a 60 y las fases al azar.
   - Se cruza por el puente de la carretera.
@@ -1160,6 +1155,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 - **Restricciones de colocación:**
   - Dentro del frente y al norte de z = 400.
   - Fuera de los pueblos, la carretera, la torre, los depósitos y el agua.
+  - Cada sitio reserva un radio que abarca todas sus unidades (así ninguna cae en un pueblo o el agua): cuña de 3 tanques 22 m, convoy 34 m (su antiaéreo de escolta va 30 m por delante), radar 38 m (con su antiaéreo), antiaéreo y escuadra de la playa 16 m. Lo comprueba `tools/maps-check.mjs` (§20).
   - Con separación entre sitios, que se relaja si el frente está lleno.
 - **Grupos de cada misión:** los de su tipo y sus defensas (§9.2).
 
@@ -1777,6 +1773,9 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - `npm run refs` reescribe las líneas `> Código:` de este documento a partir de los comentarios `// → requirements.md §N Título` del código; el nombre entre paréntesis es la función o constante que sigue al comentario.
   - Avisa (y falla) si un comentario cita una sección que no existe o con un título distinto del de aquí.
   - `npm run check` incluye `--check`: falla si este documento no está al día con el código.
+- **Prueba de los mapas (`tools/maps-check.mjs`, `npm run maps`; también dentro de `npm run check`):**
+  - Sin navegador: carga `js/missions.js` en un contexto de Node y, para 300 semillas por escenario (`MAPS_N` cambia cuántas), genera el mapa, la misión aleatoria y su despliegue.
+  - Falla si hay menos de 4 pueblos, un pueblo sobre la carretera o en el agua (en el centro o las esquinas), dos pueblos a menos de 20 m, una unidad enemiga (salvo los camiones de carretera) fuera del mapa, al sur del frente, en un pueblo o en el agua, un grupo de la misión sin desplegar o un objetivo principal sin su grupo; dice la semilla y qué falla.
 - **Hook `pre-commit`:** `tools/sw-version.mjs` calcula un hash del contenido, lo pone como `VERSION` en `sw.js` y actualiza la lista de ficheros.
 - **CI (`.github/workflows/ci.yml`):**
   - Comprueba el formato, ESLint, que `sw.js` esté al día y una prueba de humo (`tools/smoke.mjs`).

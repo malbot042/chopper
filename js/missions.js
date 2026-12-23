@@ -437,7 +437,8 @@ function genMap(sc, seed) {
         Math.abs(x - BASE0.x) > hw + 16 &&
         Math.hypot(x + 54, z + 150) > hw + hd + 20 && // torre y depósitos
         !(x > -100 - hw && x < -56 + hw && Math.abs(z - 12) < hd + 8) &&
-        !(sc.river && Math.abs(z - riverZ(wx)) < hd + 40) &&
+        // (el río, medido en los dos bordes y el centro del pueblo: entre ellos se curva)
+        !(sc.river && [-hw, 0, hw].some(d => Math.abs(z - riverZ((x + d) * sc.mx)) < hd + 40)) &&
         !(sc.island && !onIsland(wx, z, -(Math.max(hw, hd) + 40))) &&
         TOWNS.every(t => Math.abs(t.x - x) > t.hw + hw + 90 || Math.abs(t.z - z) > t.hd + hd + 90);
     if (ok) TOWNS.push({ x, z, hw, hd, n: Math.round((hw * hd) / (big ? 170 : 130)) });
@@ -526,7 +527,7 @@ function layoutMission(m, seed) {
   const rot2 = (h, dx, dz) => [dx * Math.cos(h) + dz * Math.sin(h), -dx * Math.sin(h) + dz * Math.cos(h)];
   for (const grp of groups) {
     if (grp === 'tanksN' || grp === 'tanksW') {
-      const s = site(grp, 18, 150),
+      const s = site(grp, 22, 150), // (22: la cuña llega a 18,4 m del centro)
         h = rr(0, 6.28);
       const form =
         grp === 'tanksN'
@@ -545,7 +546,7 @@ function layoutMission(m, seed) {
       }
     } else if (grp === 'convoy') {
       // recorre una ruta recta de ida y vuelta por terreno libre (sin agua, pueblos ni carretera)
-      const s = site(grp, 26, 150);
+      const s = site(grp, 34, 150); // (34: el antiaéreo de escolta va 30 m por delante)
       let h = rr(0, 6.28),
         len = 0;
       for (const L of [380, 260, 160])
@@ -640,7 +641,7 @@ function layoutMission(m, seed) {
         const [dx, dz] = rot2(h, fx, 0);
         add(s1, 'tank', 'tanque', dx, dz, { rot: h });
       }
-      const s2 = site(grp, 10, 110, zone);
+      const s2 = site(grp, 16, 110, zone); // (16: con su escuadra, a 14,4 m)
       add(s2, 'aa', 'antiaéreo', 0, 0, { rot: rr(0, 6.28) });
       add(s2, 'squad', 'soldado', 12, -8, { n: 3 });
       for (let i = 0; i < 2; i++) {
@@ -657,7 +658,7 @@ function layoutMission(m, seed) {
       const s = site(grp, 30, 170);
       add(s, 'refinery', 'refinería', 0, 0, { n: 4 });
     } else if (grp === 'radar') {
-      const s = site(grp, 30, 160);
+      const s = site(grp, 38, 160); // (38: con su antiaéreo, a 36 m del centro)
       add(s, 'radar', 'radar', 0, 0);
       add(s, 'aa', 'antiaéreo', 23, -27, { rot: rr(0, 6.28) });
     }

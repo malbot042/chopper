@@ -12,7 +12,8 @@ No hay compilación: el juego se ejecuta abriendo `index.html` (también con `fi
 npm install          # ESLint, Prettier, Playwright y activa el hook (.githooks)
 npm run format       # Prettier sobre main.css, js, sw.js, tools
 npm run lint         # ESLint
-npm run check        # formato + ESLint + que requirements.md esté al día (no cambia nada)
+npm run check        # formato + ESLint + que requirements.md esté al día + prueba de los mapas (no cambia nada)
+npm run maps         # prueba de los mapas aleatorios en Node, sin navegador (MAPS_N semillas por escenario)
 npm run refs         # regenera las líneas «> Código:» de requirements.md
 npm run sw           # recalcula VERSION y FILES de sw.js (lo hace el pre-commit)
 npm run smoke        # prueba de humo: cada misión × aeronave en Chromium sin ventana (pesada; la pasa la CI)
