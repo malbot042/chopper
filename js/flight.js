@@ -68,7 +68,7 @@ const S = {
 };
 // 0 = cenital con el norte fijo, 1 = cenital orientada al rumbo, 2 = persecución (detrás, con horizonte)
 let camMode = 2; // persecución por defecto en las dos aeronaves
-const CAM_NAMES = ['CÁMARA CENITAL', 'CÁMARA CENITAL ORIENTADA', 'CÁMARA DE PERSECUCIÓN'];
+const CAM_NAMES = ['CÁMARA CENITAL', 'CÁMARA CENITAL ORIENTADA', 'CÁMARA DE PERSECUCIÓN', 'CÁMARA DE CABINA'];
 const ZOOMS = [1, 1.45, 2, 2.7];
 let zoomIdx = 1,
   zoom = ZOOMS[zoomIdx]; // empieza lejos; Z o la rueda del ratón lo cambian

@@ -172,8 +172,8 @@ const HELP = () =>
         [
           'Cámara',
           'Camera',
-          `${keyLabel('cam')} cambia de cámara: cenital con el norte arriba, cenital orientada al rumbo y persecución (detrás de la aeronave). ${keyLabel('zoom')}, + − o la rueda: zoom. En persecución, el <b>teclado numérico</b> mira alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales, 5 al suelo): con <b>Bloq Num</b> activo la vista se queda hasta volver al frente con 8; sin él, solo mientras mantienes la tecla.`,
-          `${keyLabel('cam')} switches camera: top-down with north up, top-down aligned with your heading, and chase (behind the aircraft). ${keyLabel('zoom')}, + − or the wheel: zoom. In chase view the <b>numeric keypad</b> looks around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals, 5 down): with <b>Num Lock</b> on the view stays until you go back to the front with 8; with it off, only while you hold the key.`,
+          `${keyLabel('cam')} cambia de cámara: cenital con el norte arriba, cenital orientada al rumbo, persecución (detrás de la aeronave) y <b>cabina</b> (desde el puesto del piloto o, en los blindados, la cúpula del jefe; sin ver el propio vehículo, solo el HUD). ${keyLabel('zoom')}, + − o la rueda: zoom. En persecución y en cabina, el <b>teclado numérico</b> mira alrededor (8 delante, 2 atrás, 4 / 6 lados, 7 / 9 / 1 / 3 diagonales, 5 al suelo): con <b>Bloq Num</b> activo la vista se queda hasta volver al frente con 8; sin él, solo mientras mantienes la tecla.`,
+          `${keyLabel('cam')} switches camera: top-down with north up, top-down aligned with your heading, chase (behind the aircraft) and <b>cockpit</b> (from the pilot's seat or, on armor, the commander's cupola; your own vehicle is not drawn, only the HUD). ${keyLabel('zoom')}, + − or the wheel: zoom. In chase and cockpit views the <b>numeric keypad</b> looks around (8 ahead, 2 behind, 4 / 6 sides, 7 / 9 / 1 / 3 diagonals, 5 down): with <b>Num Lock</b> on the view stays until you go back to the front with 8; with it off, only while you hold the key.`,
           false,
         ],
         [

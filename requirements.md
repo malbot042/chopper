@@ -1328,7 +1328,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 
 ## 11. Cámara
 
-> Código: `js/camera.js` (`LOOK_KEYS`), `js/input.js` (`capsOn`)
+> Código: `js/camera.js` (`LOOK_KEYS`, `COCKPIT_EYE`), `js/input.js` (`capsOn`)
 
 En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§8.6).
 
@@ -1340,10 +1340,11 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - **Vista del tirador** (blindados, B): en el visor de la torreta, con aumento (§6.4).
   - **Cenital con el norte fijo.**
   - **Cenital orientada al rumbo.**
+  - **Cabina** (la cuarta: C pasa por cenital, orientada, persecución y cabina): la cámara en el puesto de quien conduce, con su actitud (cabeceo y alabeo incluidos), campo de visión el de siempre y plano lejano a 3000 m; el propio vehículo no se dibuja (solo el HUD, con sus miras proyectadas desde ahí). Aeronaves: el piloto (Apache, el puesto delantero, a 0,95 m de alto y 2,2 m por delante del centro; A-10, 0,78 y 2,75; F-14, 0,78 y 4,35). Blindados: la cúpula del jefe (sobre el visor del tirador, 0,45 m más arriba), mirando por la línea de mira de la torreta. El caminante (mech): su cabina, 1,6 m sobre él, hacia su mira. Las armas apuntan como en persecución. Muerto, como la persecución.
 - **Zoom:** ×1, ×1,45, ×2 y ×2,7. Empieza en ×1,45; se cambia con Z, + − y la rueda.
-- **Mirar alrededor (teclado numérico, en persecución):**
+- **Mirar alrededor (teclado numérico, en persecución y en cabina):**
   - 8 delante, 2 atrás, 4 / 6 a los lados, 7 / 9 en diagonal delante, 1 / 3 en diagonal detrás.
-  - 5 mira al suelo desde encima de la aeronave.
+  - 5 mira al suelo desde encima de la aeronave (en cabina, inclina la mirada 1,1 rad hacia abajo; los demás giran la mirada alrededor del techo del vehículo).
   - Con **Bloq Num activo**, la vista elegida se queda hasta volver al frente con 8; con Bloq Num apagado, solo mientras se mantiene la tecla. No depende del modo de pilotaje (asistido o manual).
   - El estado de Bloq Num se deduce de cada pulsación del bloque (cifra = activo; flechas, Inicio… = apagado), no de `getModifierState`. Pulsar Bloq Num vuelve al frente.
 - **Táctil:** campo de visión de 72° (88° en vertical) y la cámara ×1,2 más lejos.

@@ -223,7 +223,7 @@ function act(code, shift = false) {
   // M acerca el minimapa un paso; Mayús + M lo aleja (los dos dan la vuelta: del más cerca al mapa entero y al revés)
   if (e.code === 'KeyM') mapZoomIdx = (mapZoomIdx + (e.shiftKey ? MAP_ZOOMS.length - 1 : 1)) % MAP_ZOOMS.length;
   if (e.code === 'KeyC') {
-    camMode = (camMode + 1) % 3;
+    camMode = (camMode + 1) % CAM_NAMES.length;
     flashMsg(CAM_NAMES[camMode], C.yel, 1.2);
   }
   // (en la vista del tirador de los blindados, el aumento de la mira: armor.js)

@@ -169,7 +169,8 @@ function aimDir(from, gun, out) {
       .copy(fwd)
       .setY(Math.sin(S.pitch) * 2)
       .normalize(); // caza: por donde apunta el morro
-  if (camMode !== 2) {
+  if (camMode < 2) {
+    // (vistas cenitales: a un punto del suelo por delante; persecución y cabina, al frente y algo abajo)
     const d = aimAheadDist(gun);
     return out
       .set(S.pos.x + fwd.x * d, 0, S.pos.z + fwd.z * d)

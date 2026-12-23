@@ -44,7 +44,7 @@ function drawMapWin() {
   tBtn.disabled = !canSwap();
   tBtn.textContent = `T · ${tr('AERONAVE')}`;
   mapWin.querySelector('[data-mw="KeyC"]').textContent =
-    `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN'][camMode])}`;
+    `${tr('CÁMARA')} · ${tr(['CENITAL', 'ORIENTADA', 'PERSECUCIÓN', 'CABINA'][camMode])}`;
   mapWin.querySelector('[data-mw="KeyZ"]').textContent =
     `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`;
   // blindados: vista del tirador (armor.js)

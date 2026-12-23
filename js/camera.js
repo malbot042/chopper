@@ -5,8 +5,9 @@
 // ================================================================ CÁMARA
 // → requirements.md §11 Cámara
 // Cenital con algo de inclinación; mira por delante de la aeronave, sube con la altitud y el zoom.
-// C alterna: cenital con norte fijo, cenital orientada al rumbo y persecución (detrás de la aeronave,
-// viendo el horizonte; la de inicio). El plano lejano se ajusta a cada vista.
+// C alterna: cenital con norte fijo, cenital orientada al rumbo, persecución (detrás de la aeronave,
+// viendo el horizonte; la de inicio) y cabina (desde el puesto del piloto o del jefe de carro). El plano
+// lejano se ajusta a cada vista.
 const camPos = new THREE.Vector3(START.x, 60, START.z + 20),
   camLook = START.clone();
 let camYaw = 0;
@@ -49,7 +50,8 @@ function updateCamera(dt) {
     camera.updateProjectionMatrix();
   }
   zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
-  if (TADS) body.visible = !gunner.on || cmdOpen || mapOpen; // (desde el TADS no se ve el propio helicóptero)
+  // (desde el TADS o la cabina no se ve el propio vehículo)
+  body.visible = view3d() || (!(TADS && gunner.on) && !(camMode === 3 && !gunner.on && !S.dead));
   if (cmdOpen || mapOpen) return cmdCamera(dt); // vista de mando o ventana del mapa: cámara libre sobre el campo (command.js)
   if (gunner.on) return GROUND ? gunnerCamera() : tadsCamera(); // la mira del tirador (armor.js, tads.js)
   // (blindados: la persecución sigue a la torreta, no al casco)
@@ -67,7 +69,8 @@ function updateCamera(dt) {
   const look = pressed ?? lookLatch ?? 0;
   if (look !== 'down') lookOff += shortTurn(lookOff, look) * (1 - Math.exp(-6 * dt));
   lookDown = THREE.MathUtils.damp(lookDown, look === 'down' ? 1 : 0, 5, dt);
-  if (camMode === 2) {
+  if (camMode === 3 && !S.dead) return cockpitCamera(look);
+  if (camMode === 2 || camMode === 3) {
     // persecución: detrás y algo por encima, mirando por delante y un poco hacia abajo (o hacia donde
     // se mire con el teclado numérico: la cámara se pone al otro lado de la aeronave)
     const dirX = -Math.sin(camYaw + lookOff),
@@ -121,3 +124,55 @@ function updateCamera(dt) {
     );
   camera.lookAt(camLook);
 }
+
+// → requirements.md §11 Cámara
+// CABINA: la cámara en el puesto de quien conduce, con la actitud del vehículo (cabeceo y alabeo incluidos)
+// y el teclado numérico para mirar a los lados o hacia abajo. Aeronaves: el piloto (el Apache, el puesto
+// delantero, el del artillero, que ve más); blindados: la cúpula del jefe, sobre la torreta, mirando por
+// la línea de mira; el caminante, su cabina, hacia su mira. El propio modelo no se dibuja (solo el HUD)
+const COCKPIT_EYE = {
+  apache: new THREE.Vector3(0, 0.95, -2.2),
+  a10: new THREE.Vector3(0, 0.78, -2.75),
+  f14: new THREE.Vector3(0, 0.78, -4.35),
+};
+const _ce = new THREE.Vector3(),
+  _cf = new THREE.Vector3(),
+  _cu = new THREE.Vector3(),
+  _cq = new THREE.Quaternion();
+function cockpitCamera(look) {
+  heli.updateMatrixWorld(true);
+  if (mechOn() || mechAiming()) {
+    // el caminante: su cabina (la cabeza), hacia la mira
+    const y = S.yaw + maim.yaw;
+    _ce.set(S.pos.x, S.pos.y + mechLift() + 1.6, S.pos.z);
+    _cf.set(-Math.sin(y) * Math.cos(maim.el), Math.sin(maim.el), -Math.cos(y) * Math.cos(maim.el));
+    _cu.set(0, 1, 0);
+  } else if (GROUND) {
+    // la cúpula del jefe, sobre la torreta, mirando por donde la línea de mira
+    AV.userData.turret.localToWorld(_ce.copy(SIGHT_AT[AIRCRAFT]).add(_cu.set(0, 0.45, 0.3)));
+    losDir(_cf);
+    _cu.set(0, 1, 0);
+  } else {
+    body.localToWorld(_ce.copy(COCKPIT_EYE[AIRCRAFT]));
+    body.getWorldQuaternion(_cq);
+    _cf.set(0, 0, -1).applyQuaternion(_cq);
+    _cu.set(0, 1, 0).applyQuaternion(_cq);
+  }
+  // mirar alrededor (teclado numérico): gira alrededor del techo; hacia abajo, hasta 1,1 rad
+  if (lookOff) _cf.applyAxisAngle(_cu, lookOff);
+  if (lookDown > 0.001) _cf.applyAxisAngle(_cw.crossVectors(_cf, _cu).normalize(), -1.1 * lookDown);
+  camera.position.copy(_ce);
+  const sh = Math.max(S.crash, shake);
+  if (sh > 0) camera.position.add(_cw.set(rv(sh * 0.3), rv(sh * 0.15), rv(sh * 0.3)));
+  camera.up.copy(_cu);
+  camera.lookAt(_cw.copy(camera.position).add(_cf));
+  camera.up.set(0, 1, 0);
+  if (camera.far !== 3000) {
+    camera.far = 3000;
+    camera.updateProjectionMatrix();
+  }
+  // al cambiar de vista, la siguiente arranca desde aquí
+  camPos.copy(_ce);
+  camLook.copy(_ce).addScaledVector(_cf, 45);
+}
+const _cw = new THREE.Vector3();
