@@ -2889,7 +2889,7 @@ function drawCmdMission() {
   cmdFit(cwMisObj);
   const lb = (code, txt) =>
     (cwMis.querySelector(`[data-mis="${code}"]`).innerHTML = `${txt}<kbd>⇧${code.replace('Key', '')}</kbd>`);
-  cwMis.querySelector('[data-mis="Tab"]').innerHTML = `${tr('ARMA')} · ${weaponShort()}`; // (sin tecla: Mayús+Tab mueve la consola)
+  cwMis.querySelector('[data-mis="Backquote"]').innerHTML = `${tr('ARMA')} · ${weaponShort()}`; // (sin tecla: Mayús+Tab mueve la consola)
   lb('KeyC', `${tr('CÁMARA')} · ${tr(CAM_SHORT[camMode])}`);
   lb('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`);
   cwMis.querySelector('[data-mis="KeyB"]').hidden = !GROUND && !TADS;

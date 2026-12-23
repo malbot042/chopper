@@ -38,13 +38,15 @@ const ACTIONS = [
   ],
   ['level', 'KeyL', 'vuelo', 'Control manual: nivelar o estabilizar · blindados y mech: torreta o torso al frente'],
   ['fire', 'Space', 'armas', 'Disparar'],
-  ['next', 'Tab', 'armas', 'Siguiente arma (Mayús: anterior)'],
+  ['next', 'Backquote', 'armas', 'Siguiente arma (Mayús: anterior)'],
+  ['target', 'Tab', 'armas', 'Objetivo preferente: el siguiente (Mayús: el anterior)'],
   ['gun', 'Digit0', 'armas', 'Cañón'],
   ['w1', 'Digit1', 'armas', 'Arma 1 del soporte'],
   ['w2', 'Digit2', 'armas', 'Arma 2 del soporte'],
   ['w3', 'Digit3', 'armas', 'Arma 3 del soporte'],
   ['flares', 'KeyX', 'armas', 'Bengalas (blindados: humo)'],
-  ['cam', 'KeyC', 'vista', 'Cambiar de cámara'],
+  ['cam', 'KeyC', 'vista', 'Cambiar de cámara (Mayús: la anterior)'],
+  ['hud', 'KeyJ', 'vista', 'HUD de objetivos y brújula'],
   ['zoom', 'KeyZ', 'vista', 'Zoom de la cámara'],
   ['sight', 'KeyB', 'vista', 'Apache y blindados: vista del tirador (mira)'],
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
@@ -114,6 +116,7 @@ const KEY_NAMES = {
   Quote: '´',
   Backslash: 'Ç',
   IntlBackslash: '<',
+  Backquote: 'º',
 };
 // en inglés, los nombres y los símbolos de un teclado estadounidense
 const KEY_NAMES_EN = {
@@ -216,7 +219,7 @@ function act(code, shift = false) {
   // M acerca el minimapa un paso; Mayús + M lo aleja (los dos dan la vuelta: del más cerca al mapa entero y al revés)
   if (e.code === 'KeyM') mapZoomIdx = (mapZoomIdx + (e.shiftKey ? MAP_ZOOMS.length - 1 : 1)) % MAP_ZOOMS.length;
   if (e.code === 'KeyC') {
-    camMode = (camMode + 1) % CAM_NAMES.length;
+    camMode = (camMode + (e.shiftKey ? CAM_NAMES.length - 1 : 1)) % CAM_NAMES.length; // (Mayús: la anterior)
     flashMsg(CAM_NAMES[camMode], C.yel, 1.2);
   }
   // (en la vista del tirador de los blindados, el aumento de la mira: armor.js)
@@ -231,8 +234,10 @@ function act(code, shift = false) {
   // 0 cañón · 1 2 3 armas del soporte · Tab las recorre todas (cañón incluido)
   if (e.code === 'Digit0' || e.code === 'Numpad0') selectWeapon(0);
   if (/^Digit[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
-  if (e.code === 'Tab')
+  if (e.code === 'Backquote')
     selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
+  if (e.code === 'Tab' && MISSION && !S.dead) prefCycle(e.shiftKey ? -1 : 1); // objetivo preferente (objectives.js)
+  if (e.code === 'KeyJ') toggleTopHud(); // brújula y objetivos (airhud.js)
   // menú para elegir aeronave (objectives.js); con el mech (beta) en el entrenamiento, transformarse (mech.js)
   if (e.code === 'KeyT') MECH ? toggleMech() : openSwapMenu();
   if (e.code === 'KeyI' && MISSION?.training && !S.dead) openMenu('pause', 'train'); // freeflight.js
@@ -423,7 +428,7 @@ function pollPad(dt) {
       Object.assign(analog, { turn: -ax[0], lift: ax[1], thr: -ax[3], side: 0 });
     } else Object.assign(analog, { thr: -ax[1], turn: -ax[0], side: ax[2], lift: -ax[3] });
     for (const i in PAD_BTN) if (down(i)) press(PAD_BTN[i]);
-    if (down(4) || down(5)) press('Tab', down(4));
+    if (down(4) || down(5)) press('Backquote', down(4));
     if (b[7]) vkeys.add('Space');
     else vkeys.delete('Space');
   }

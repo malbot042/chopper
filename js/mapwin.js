@@ -26,7 +26,7 @@ let mapOpen = false,
 // las teclas de los botones (las de vuelo, como estén asignadas; en el botón, a la derecha): con el mapa
 // abierto hacen lo mismo que el botón. Espacio, PAUSA; O, Esc o Intro, SEGUIR; Y, MANDO
 const MW_KEYS = {
-  Tab: 'next',
+  Backquote: 'next',
   KeyT: 'swap',
   KeyC: 'cam',
   KeyZ: 'zoom',
@@ -45,11 +45,12 @@ function mwBtn(code, txt) {
 function mapKey(code, shift = false) {
   if (code === 'Escape' || code === 'KeyO' || code === 'Enter' || code === 'NumpadEnter') return (closeMap(), true);
   if (code === 'Space') return (mapWin.querySelector('[data-mw="Escape"]').click(), true);
+  if (code === 'Tab') return (prefCycle(shift ? -1 : 1), drawMapWin(), true); // el objetivo preferente
   if (code === 'KeyY') return (CMD && !missionDone && mapWin.querySelector('[data-mw="cmd"]').click(), true);
   if (!MW_KEYS[code]) return false;
   const b = mapWin.querySelector(`[data-mw="${code}"]`);
   if (!b || b.hidden || b.disabled) return true;
-  if (code === 'Tab' && shift) act(code, true);
+  if (code === 'Backquote' && shift) act(code, true);
   else b.click();
   return true;
 }
@@ -71,7 +72,7 @@ function drawMapWin() {
   const sc = mwObj.scrollTop;
   mwObj.innerHTML = briefText(MISSION, AIRCRAFT);
   mwObj.scrollTop = sc;
-  mwBtn('Tab', `${tr('ARMA')} · ${weaponShort()}`);
+  mwBtn('Backquote', `${tr('ARMA')} · ${weaponShort()}`);
   mwBtn('KeyT', tr(GROUND ? 'VEHÍCULO' : 'AERONAVE')).disabled = !canSwap();
   mwBtn('KeyC', `${tr('CÁMARA')} · ${tr(CAM_SHORT[camMode])}`);
   mwBtn('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`);

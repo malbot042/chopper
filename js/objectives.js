@@ -357,6 +357,34 @@ function setPref(site) {
   } else if (site !== null) flashMsg('SIN OBJETIVO PREFERENTE', C.yel, 1.5);
   beep(880, 0.06, 'triangle', 0.04, 1100);
 }
+// → requirements.md §9.7 Objetivo preferente
+// Tab: el complejo enemigo de tierra siguiente como preferente, del más cercano a ti al más lejano (Mayús:
+// el anterior). El orden se fija al empezar a recorrerlos y se rehace tras 4 s sin pulsar
+let prefOrder = null,
+  prefOrderT = 0;
+function prefCycle(d) {
+  const sites = [
+    ...new Set(
+      targets
+        .filter(t => t.alive && !t.air && t.site != null && t.kind !== 'rehén' && t.group.visible)
+        .map(t => t.site),
+    ),
+  ];
+  if (!sites.length) return flashMsg('SIN BLANCOS A LA VISTA', C.yel, 1.5);
+  const now = performance.now();
+  if (!prefOrder || now - prefOrderT > 4000) {
+    const dist = s => {
+      const c = siteCenterOf(s);
+      return c ? Math.hypot(c.x - S.pos.x, c.z - S.pos.z) : Infinity;
+    };
+    prefOrder = [...sites].sort((a, b) => dist(a) - dist(b));
+  }
+  prefOrderT = now;
+  const live = [...prefOrder.filter(s => sites.includes(s)), ...sites.filter(s => !prefOrder.includes(s))];
+  const i = live.indexOf(prefSite),
+    j = i < 0 ? (d > 0 ? 0 : live.length - 1) : (i + d + live.length) % live.length;
+  if (live[j] !== prefSite) setPref(live[j]);
+}
 // se anula sola cuando el grupo queda destruido; sin ninguno (y sin haberlo quitado tú), se elige solo
 // el complejo más cercano a ti de los objetivos principales que faltan (cada segundo)
 function checkPref() {

@@ -515,7 +515,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 - **Selección y disparo:**
   - **0** elige el cañón; **1 2 3** las armas del soporte.
-  - **Tab** recorre todas las armas (con Mayús, hacia atrás).
+  - **º** (la tecla a la izquierda del 1) recorre todas las armas (con Mayús, hacia atrás); en el mando, LB y RB. **Tab** es el selector de objetivo preferente (§9.7).
   - **Espacio** dispara la seleccionada.
 - **Sin munición:** pitido grave y aviso «SIN …».
 - **Balas:**
@@ -1226,7 +1226,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 
 ### 9.7 Objetivo preferente
 
-> Código: `js/objectives.js` (`PREF_COL`)
+> Código: `js/objectives.js` (`PREF_COL`, `prefOrder`)
 - **Cómo se elige:** clic en un grupo enemigo en el mapa de la ficha (antes de despegar) o, en la ventana del mapa (tecla O, en el vuelo libre), en su grupo del minimapa o en un enemigo de la vista 3D; con la fuerza del modo Mando, con PREFERENTE en el objetivo elegido de la vista de mando (§8.6). Otro clic lo quita.
 - **Automático:** en las misiones, si no hay ninguno (al empezar, tras un relevo o al destruirse el que había), se elige solo, cada segundo, el complejo más cercano a tu vehículo de los objetivos principales que faltan (sin contar los aéreos ni los rehenes), con el aviso «PREFERENTE: … · RUMBO … · …». Si lo quitas tú, no vuelve a elegirse solo hasta que marques otro. Así siempre sabes adónde ir al salir del mapa.
 - **Efectos:**
@@ -1236,6 +1236,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
   - Marca azul en la brújula.
   - Los guiados lo fijan antes que otros blancos.
 - **Solo tuyo:** ni el apoyo (§8.5), ni la pareja del entrenamiento, ni las unidades del modo Mando van a por él por ser preferente (las del Mando, solo si se lo ordenas).
+- **Selector rápido (Tab):** el complejo enemigo de tierra siguiente (con alguna unidad viva y visible, sin rehenes ni aeronaves) pasa a ser el preferente, del más cercano a ti al más lejano; Mayús + Tab, el anterior. El orden se fija al empezar a recorrerlos y se rehace tras 4 s sin pulsar. También en tu mapa (§13.4). Cada cambio, con su aviso «PREFERENTE: … · RUMBO … · …».
 - **Anulación:** se anula solo cuando el grupo queda destruido: «OBJETIVO PREFERENTE DESTRUIDO» (y, en las misiones, se elige el siguiente).
 
 ---
@@ -1340,7 +1341,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - **Vista del tirador** (blindados, B): en el visor de la torreta, con aumento (§6.4).
   - **Cenital con el norte fijo.**
   - **Cenital orientada al rumbo.**
-  - **Cabina** (la cuarta: C pasa por cenital, orientada, persecución y cabina): la cámara en el puesto de quien conduce, con su actitud (cabeceo y alabeo incluidos), campo de visión el de siempre y plano lejano a 3000 m; el propio modelo se ve por fuera (desde dentro sus caras no se dibujan): el morro, las alas, el rotor o la torreta, al mirar a los lados o atrás; sus calcomanías y la llama de la postcombustión, no; el del caminante, tampoco (taparía la vista). El HUD, con sus miras proyectadas desde ahí. Aeronaves: el piloto (Apache, el del piloto, en la cabina trasera, a 0,98 m de alto y 0,75 m por delante del centro: el del copiloto-artillero, delante, es la mira del TADS, B; A-10, 0,78 y 2,75; F-14, 0,78 y 4,35). Blindados: ver abajo (conductor y jefe). El caminante (mech): su cabina, 1,6 m sobre él, hacia su mira. Las armas apuntan como en persecución. Muerto, como la persecución.
+  - **Cabina: PILOTO** (la cuarta: C pasa por cenital, orientada, persecución y piloto; Mayús + C, hacia atrás): la cámara en el puesto de quien conduce, con su actitud (cabeceo y alabeo incluidos), campo de visión el de siempre y plano lejano a 3000 m; el propio modelo se ve por fuera (desde dentro sus caras no se dibujan): el morro, las alas, el rotor o la torreta, al mirar a los lados o atrás; sus calcomanías y la llama de la postcombustión, no; el del caminante, tampoco (taparía la vista). El HUD, con sus miras proyectadas desde ahí. Aeronaves: el piloto (Apache, el del piloto, en la cabina trasera, a 0,98 m de alto y 0,75 m por delante del centro: el del copiloto-artillero, delante, es la mira del TADS, B; A-10, 0,78 y 2,75; F-14, 0,78 y 4,35). Blindados: ver abajo (conductor y jefe). El caminante (mech): su cabina, 1,6 m sobre él, hacia su mira. Las armas apuntan como en persecución. Muerto, como la persecución.
     - **Blindados: dos cabinas** (C pasa por cenital, orientada, persecución, **conductor** y **jefe**): CONDUCTOR, asomado por su escotilla del casco (M1A1: en el centro de delante, a 1,4 m; M2: a la izquierda, a 1,92 m, 1,15 m por delante del centro), mirando al frente del casco con su cabeceo y alabeo (la torreta y el cañón, si giran por encima, se ven); JEFE, la cúpula de la torreta, por la línea de mira (lo de arriba).
     - **Marco de la cabina:** unas piezas oscuras, fijas al vehículo (no giran al mirar alrededor), que dan la sensación de ir dentro sin tapar el centro: se dibujan encima de todo, sin luz ni niebla.
       - A-10 y F-14: el panel de instrumentos solo delante (1,2 m de ancho, unos 10 % del alto) con el cubre-reflejos y cuatro relojes; el cristal del HUD, casi transparente y con su marco; dos montantes finos del parabrisas que suben hacia atrás hasta el arco de la cúpula (por encima de la vista al frente); a cada lado, la consola y el borde de la cabina hasta detrás del asiento; detrás, el respaldo y el reposacabezas; el F-14, el retrovisor del arco.
@@ -1550,6 +1551,12 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 ### 13.4 Otros elementos
 
 > Código: `js/command.js` (`view3d`), `js/mapwin.js` (`MW_KEYS`), `js/objectives.js`
+
+- **HUD de arriba (J lo enciende y lo apaga; se guarda; encendido por defecto; solo en misiones y entrenamientos, con la aeronave viva y fuera de los mapas y menús):**
+  - **Brújula horizontal**, arriba en el centro (la mitad del ancho, hasta 560 px; fondo oscuro semitransparente): 120° alrededor de hacia donde mira la cámara, con marcas cada 5° (más largas cada 15°, con los grados) y N, NE, E, SE, S, SO, O, NO (en inglés SW, W, NW; el N en rojo, los cardinales más grandes); más tenues hacia los bordes. En el centro, un triángulo y el rumbo con tres cifras debajo. Marcas: la **base** (con un blindado, su parque), «⌂» verde, y el **objetivo preferente**, «◆» azul, cada una con su distancia debajo; fuera de los 120°, en el borde con una flecha («◀◆»).
+  - **La vista**, a la izquierda de la brújula: «VISTA · C» y su nombre: CENITAL, ORIENTADA, PERSECUCIÓN, PILOTO (aeronaves) o CONDUCTOR y JEFE (blindados); con la mira, ARTILLERO (Apache) o TIRADOR (blindados). C pasa a la siguiente y Mayús + C a la anterior.
+  - **Objetivos**, arriba a la derecha (fondo oscuro, hasta 300 px): «OBJETIVOS · J · TAB: SIGUIENTE» y una línea por objetivo de la misión con unidades (▸ y su cuenta, «2/5»; los principales en amarillo, los secundarios más tenues; cumplidos, ✓ en verde); debajo, el preferente: «◆ BATERÍA SAM» y «1,2 km · 045° · 3 UNIDADES», en azul. En el vuelo libre, solo la brújula.
+  - Con él encendido, los avisos (§13.2) bajan a 74 px del borde.
 - **Ventana del mapa: tu mapa** (tecla **O**, OBJETIVOS en la pausa, o al tocar el minimapa o, en el móvil, la línea de datos; en pausa solo con «Pausa en el mapa» en Opciones; Esc, O o SEGUIR la cierran y vuelven al juego):
   - **Es tu mapa**, pilotes lo que pilotes y en todos los modos (también con la fuerza del modo Mando): un clic en un enemigo (o en su complejo del minimapa) lo marca como **tu** objetivo preferente (§9.7), que las demás unidades no toman por eso (si tienen otra orden, la cumplen). El juego sigue mientras está abierta (en pausa solo con «Pausa en el mapa»); lo que pilotas sigue sin mandos (las teclas mueven la vista o son las de los botones, no pilotan). Se redibuja cada segundo. Con la fuerza del modo Mando, el botón **MANDO · Y** (a todo el ancho; o la tecla Y) la cierra y abre la vista de mando.
   - El **mismo mapa que la vista de mando** (§8.6), en todos los dispositivos: el **campo de batalla real, en 3D**, a pantalla completa, con la misma cámara libre (empieza sobre tu aeronave, a 420 m; sin ella, 220 m al norte de la base; WASD o arrastrar con cualquier botón desplazan, Mayús más rápido; la rueda o pellizcar acercan, de 45 a 1700 m; Q y E giran; la niebla se aparta) y la misma capa de marcas (enemigos en rojo, con su nombre bajo el ratón). Además, tu aeronave con un aro amarillo y su nombre y el objetivo preferente con un aro azul en cada unidad y «◆ <grupo>». Arriba, centrada, una línea con los gestos y «CLIC EN UN ENEMIGO: PREFERENTE». El HUD de puntería (§13.1) no se ve. El centro de la imagen va al centro de lo que deja a la vista el panel.
@@ -1603,10 +1610,12 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Foco y luces de navegación | H | Vuelo |
 | Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro) | G | Vuelo |
 | Disparar | Espacio | Armas |
-| Siguiente arma (Mayús: anterior) | Tab | Armas |
+| Siguiente arma (Mayús: anterior) | º | Armas |
+| Objetivo preferente: el siguiente (Mayús: el anterior) | Tab | Armas |
 | Cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 | Armas |
 | Bengalas (blindados: humo) | X | Armas |
-| Cambiar de cámara | C | Vista |
+| Cambiar de cámara (Mayús: la anterior) | C | Vista |
+| HUD de objetivos y brújula | J | Vista |
 | Zoom de la cámara (vista del tirador: aumento) | Z | Vista |
 | Blindados: vista del tirador (mira) | B | Vista |
 | Cámara térmica | V | Vista |

@@ -318,6 +318,7 @@ function drawAirHud() {
   const ctx = AH.ctx;
   ctx.setTransform(r, 0, 0, r, 0, 0);
   ctx.clearRect(0, 0, AH.w, AH.h);
+  drawTopHud(ctx); // brújula, vista y objetivos (J)
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -396,4 +397,156 @@ function drawSeeker(ctx) {
   hudStroke(ctx, lockTarget ? HUD_RED : HUD_OWN, 1.5, () => ctx.arc(s.x, s.y, R, 0, Math.PI * 2));
   ctx.setLineDash([]);
   hudText(ctx, ROCKETS[rocketSel].name.split(' ')[0], s.x, s.y + R + 12, lockTarget ? HUD_RED : HUD_OWN);
+}
+
+// ---- HUD de arriba: brújula y objetivos (J) ----
+// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
+// Arriba en el centro, una brújula horizontal como la de muchos juegos: 120° alrededor de hacia donde mira
+// la cámara, con N, NE, E… y los grados cada 15°, el rumbo en el centro y dos marcas: la base (o el parque
+// de los blindados), verde, y el objetivo preferente, azul, cada una con su distancia (fuera de la
+// brújula, en su borde, con una flecha). Arriba a la derecha, los objetivos de la misión con su cuenta y
+// el preferente (nombre, distancia, rumbo y lo que le queda). J lo enciende y lo apaga (se guarda);
+// con él, los avisos bajan un poco (body.top-hud)
+settings.topHud ??= true;
+const COMPASS_SPAN = 120, // grados que se ven
+  COMPASS_ES = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'],
+  COMPASS_EN = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const _thd = new THREE.Vector3();
+const bearingTo = (x, z) => ((Math.atan2(x - S.pos.x, -(z - S.pos.z)) * 180) / Math.PI + 360) % 360;
+function toggleTopHud() {
+  settings.topHud = !settings.topHud;
+  saveSettings();
+  flashMsg(settings.topHud ? 'HUD DE OBJETIVOS' : 'HUD DE OBJETIVOS APAGADO', C.yel, 1.2, false);
+}
+function drawTopHud(ctx) {
+  const on = settings.topHud && !!MISSION;
+  document.body.classList.toggle('top-hud', on);
+  if (!on) return;
+  ctx.save();
+  const W = Math.min(560, AH.w * 0.5),
+    cx = AH.w / 2,
+    x0 = cx - W / 2,
+    y0 = 6,
+    H = 30,
+    k = W / COMPASS_SPAN;
+  camera.getWorldDirection(_thd);
+  const hdg = ((Math.atan2(_thd.x, -_thd.z) * 180) / Math.PI + 360) % 360;
+  const rel = a => ((a - hdg + 540) % 360) - 180; // −180…180 respecto al centro
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath();
+  ctx.roundRect(x0 - 8, y0, W + 16, H, 8);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.rect(x0 - 8, y0, W + 16, H + 40);
+  ctx.clip();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const names = isEN() ? COMPASS_EN : COMPASS_ES;
+  for (let a = Math.ceil((hdg - COMPASS_SPAN / 2) / 5) * 5; a <= hdg + COMPASS_SPAN / 2; a += 5) {
+    const x = cx + (a - hdg) * k,
+      n = ((a % 360) + 360) % 360,
+      card = n % 45 === 0,
+      fade = 1 - Math.abs(a - hdg) / (COMPASS_SPAN / 2);
+    ctx.globalAlpha = 0.35 + 0.65 * fade;
+    ctx.fillStyle = card ? '#ffd76a' : '#e8f0e8';
+    ctx.fillRect(x - 0.5, y0 + 2, 1, card ? 9 : n % 15 === 0 ? 6 : 3);
+    if (card) {
+      ctx.font = `bold ${n % 90 === 0 ? 14 : 11}px ui-monospace, monospace`;
+      hudText(ctx, names[n / 45], x, y0 + 20, n === 0 ? '#ff6a5a' : '#ffd76a');
+    } else if (n % 15 === 0) {
+      ctx.font = '10px ui-monospace, monospace';
+      hudText(ctx, String(n), x, y0 + 20, '#cfd8cf');
+    }
+  }
+  ctx.globalAlpha = 1;
+  // marcas: la base (o el parque) y el preferente; fuera de la vista, en el borde con una flecha
+  const mark = (x, z, col, sym) => {
+    const r = rel(bearingTo(x, z)),
+      out = Math.abs(r) > COMPASS_SPAN / 2,
+      mx = cx + THREE.MathUtils.clamp(r, -COMPASS_SPAN / 2, COMPASS_SPAN / 2) * k,
+      d = Math.hypot(x - S.pos.x, z - S.pos.z);
+    ctx.font = 'bold 13px ui-monospace, monospace';
+    hudText(ctx, out ? (r < 0 ? `◀${sym}` : `${sym}▶`) : sym, mx, y0 + 9, col);
+    ctx.font = 'bold 10px ui-monospace, monospace';
+    hudText(ctx, fmtDist(d), mx, y0 + H + 8, col);
+  };
+  const home = GROUND ? DEPOT : BASE;
+  mark(home.x, home.z, '#7ee07e', '⌂');
+  const pp = prefPoint();
+  if (pp) mark(pp.x, pp.z, PREF_COL, '◆');
+  // el rumbo, en el centro
+  ctx.fillStyle = '#ffd76a';
+  ctx.beginPath();
+  ctx.moveTo(cx - 6, y0 + H);
+  ctx.lineTo(cx + 6, y0 + H);
+  ctx.lineTo(cx, y0 + H - 7);
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 12px ui-monospace, monospace';
+  hudText(ctx, String(Math.round(hdg) % 360).padStart(3, '0'), cx, y0 + H + 22, '#ffd76a');
+  // la vista en la que estás, a la izquierda de la brújula (C la cambia; Mayús, hacia atrás)
+  ctx.textAlign = 'right';
+  ctx.font = 'bold 10px ui-monospace, monospace';
+  hudText(ctx, `${tr('VISTA')} · ${keyLabel('cam')}`, x0 - 16, y0 + 9, '#cfd8cf');
+  ctx.font = 'bold 13px ui-monospace, monospace';
+  hudText(ctx, tr(viewName()), x0 - 16, y0 + 23, '#ffd76a');
+  ctx.restore();
+  drawObjHud(ctx);
+}
+// los objetivos, arriba a la derecha: los principales (y los secundarios, más tenues) con su cuenta y,
+// debajo, el preferente
+function drawObjHud(ctx) {
+  if (MISSION.free) return;
+  const objs = objectivesOf(MISSION, AIRCRAFT)
+    .map(o => ({ o, st: objectiveStatus(o) }))
+    .filter(x => x.st.total);
+  const lines = objs.map(({ o, st }) => ({
+    t: `${st.done ? '✓' : '▸'} ${tr(o.label)}`,
+    n: st.done ? '' : `${st.count}/${st.total}`,
+    col: st.done ? '#7ee07e' : o.primary ? '#ffd76a' : 'rgba(232,240,232,.7)',
+  }));
+  const pu = prefUnits();
+  if (pu.length) {
+    const pp = prefPoint();
+    lines.push({ t: '', n: '', col: '' });
+    lines.push({ t: `◆ ${tr(GROUP_INFO[pu[0].grp] ?? 'OBJETIVO').toUpperCase()}`, n: '', col: PREF_COL });
+    lines.push({
+      t: `  ${fmtDist(pp.dist)} · ${String(Math.round(pp.brg) % 360).padStart(3, '0')}° · ${pu.length} ${tr(pu.length === 1 ? 'UNIDAD' : 'UNIDADES')}`,
+      n: '',
+      col: PREF_COL,
+    });
+  }
+  if (!lines.length) return;
+  ctx.save();
+  ctx.font = 'bold 12px ui-monospace, monospace';
+  ctx.textBaseline = 'middle';
+  const lh = 17,
+    w = Math.min(300, Math.max(...lines.map(l => ctx.measureText(l.t).width + ctx.measureText(l.n).width)) + 40),
+    x = AH.w - w - 12,
+    y = 60;
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, lines.length * lh + 22, 8);
+  ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 10px ui-monospace, monospace';
+  hudText(
+    ctx,
+    `${tr('OBJETIVOS')} · ${keyLabel('hud')} · ${keyLabel('target')}: ${tr('SIGUIENTE')}`,
+    x + 10,
+    y + 11,
+    '#cfd8cf',
+  );
+  ctx.font = 'bold 12px ui-monospace, monospace';
+  lines.forEach((l, i) => {
+    const ly = y + 28 + i * lh;
+    ctx.textAlign = 'left';
+    hudText(ctx, l.t, x + 10, ly, l.col);
+    ctx.textAlign = 'right';
+    if (l.n) hudText(ctx, l.n, x + w - 10, ly, l.col);
+  });
+  ctx.restore();
 }

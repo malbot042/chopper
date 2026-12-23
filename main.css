@@ -146,6 +146,10 @@ body.lowq #panelBg {
   pointer-events: none;
   white-space: nowrap;
 }
+/* con la brújula de arriba (J), los avisos bajan */
+body.top-hud #toast {
+  top: 74px;
+}
 #toast.show {
   opacity: 1;
 }

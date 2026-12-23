@@ -73,9 +73,11 @@ const CAM_NAMES = [
   'CÁMARA CENITAL',
   'CÁMARA CENITAL ORIENTADA',
   'CÁMARA DE PERSECUCIÓN',
-  ...(GROUND ? ['CÁMARA DEL CONDUCTOR', 'CÁMARA DEL JEFE'] : ['CÁMARA DE CABINA']),
+  ...(GROUND ? ['CÁMARA DEL CONDUCTOR', 'CÁMARA DEL JEFE'] : ['CÁMARA DEL PILOTO']),
 ];
-const CAM_SHORT = ['CENITAL', 'ORIENTADA', 'PERSECUCIÓN', ...(GROUND ? ['CONDUCTOR', 'JEFE'] : ['CABINA'])];
+const CAM_SHORT = ['CENITAL', 'ORIENTADA', 'PERSECUCIÓN', ...(GROUND ? ['CONDUCTOR', 'JEFE'] : ['PILOTO'])];
+// la vista en la que estás (el HUD de arriba): con la mira, ARTILLERO (Apache) o TIRADOR (blindados)
+const viewName = () => (gunner.on ? (GROUND ? 'TIRADOR' : 'ARTILLERO') : CAM_SHORT[camMode]);
 const ZOOMS = [1, 1.45, 2, 2.7];
 let zoomIdx = 1,
   zoom = ZOOMS[zoomIdx]; // empieza lejos; Z o la rueda del ratón lo cambian
