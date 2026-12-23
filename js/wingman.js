@@ -300,18 +300,21 @@ const groundFree = (x, z) =>
 // ¿hay una cobertura (roca o edificio de más de 2 m) a menos de 14 m?
 const nearCover = (x, z) => obstacles.some(o => !o.tree && o.h > 2 && o.h < 30 && Math.hypot(o.x - x, o.z - z) < 14);
 // su hueco en una cuña hacia (x, z): la primera en punta, las demás detrás a cada lado (16 m de lado, 14 atrás)
-function groundWedge(u, p) {
+function groundWedge(u, p, back = 14, side = 16) {
   const dx = p.x - u.pos.x,
     dz = p.z - u.pos.z,
     d = Math.hypot(dx, dz) || 1,
     fx = dx / d,
     fz = dz / d,
     row = Math.ceil(u.slotI / 2),
-    side = u.slotI % 2 ? 1 : -1;
+    sgn = u.slotI % 2 ? 1 : -1;
   // (cerca del destino, la cuña se mantiene orientada como llegó)
   if (d > 40 || !u.wedgeDir) u.wedgeDir = { fx, fz };
   const w = u.wedgeDir;
-  return { x: p.x - w.fx * row * 14 - w.fz * side * row * 16, z: p.z - w.fz * row * 14 + w.fx * side * row * 16 };
+  return {
+    x: p.x - w.fx * row * back - w.fz * sgn * row * side,
+    z: p.z - w.fz * row * back + w.fx * sgn * row * side,
+  };
 }
 // el sitio de tiro contra t, cada segundo: si desde donde está ya lo ve a su distancia, se queda; si no,
 // busca alrededor del blanco (a su distancia de ataque o un 25 % más cerca) un punto con línea libre,
@@ -358,30 +361,58 @@ function groundFirePos(u, t, dt) {
   return (u.fp = best ?? { x: p.x + Math.sin(a0) * R, z: p.z + Math.cos(a0) * R });
 }
 
+// → requirements.md §8.4 Pareja (wingman)
+// los helicópteros propios en el campo (la pareja, el apoyo y los del modo Mando)
+const heliAllies = () =>
+  [wing, ...supports, ...(CMD ? squad : [])].filter(
+    o => o?.on && o.pos && !o.ground && !o.plane && o.state !== 'you' && !o.takeoff,
+  );
+// el ángulo de ataque de cada una de las que van juntas (slotI de slotN, modo Mando), alrededor del de
+// todo el grupo, fijado al empezar el ataque (no gira con ellas)
+function heliFan(u, p) {
+  if (!(u.slotN > 1)) return 0;
+  if (u.fanTgt !== p) {
+    u.fanTgt = p;
+    u.fanA = Math.atan2(u.pos.x - p.x, u.pos.z - p.z);
+  }
+  return u.fanA + (u.slotI - (u.slotN - 1) / 2) * 0.6;
+}
 function heliWing(u, dt) {
   let tx, tz, ty, face;
   const gh = (x, z) => groundHeightAt(x, z, 6);
   const t = u.tgt;
   if (t) {
-    // a distancia de tiro del blanco, por el lado en que esté, encarándolo
+    // a distancia de tiro del blanco, encarándolo: contra lo de tierra, al alcance de sus misiles (fuera del
+    // de los tanques y la infantería); varias, en abanico (0,6 rad entre ellas) y, tras cada misil, unos
+    // metros de lado (dispara y cambia de posición)
     const p = t.group.position,
       dx = u.pos.x - p.x,
       dz = u.pos.z - p.z,
-      d = Math.hypot(dx, dz) || 1;
-    tx = p.x + (dx / d) * u.wp.standoff;
-    tz = p.z + (dz / d) * u.wp.standoff;
+      R = t.air ? u.wp.standoff : u.wp.range * 0.85,
+      a = Math.atan2(dx, dz) * (u.slotN > 1 ? 0 : 1) + heliFan(u, p) + (u.hopA ?? 0);
+    tx = p.x + Math.sin(a) * R;
+    tz = p.z + Math.cos(a) * R;
     ty = Math.max(gh(tx, tz), gh(u.pos.x, u.pos.z)) + (t.air ? Math.max(18, p.y - gh(p.x, p.z) + 4) : u.wp.alt);
     face = Math.atan2(-(p.x - u.pos.x), -(p.z - u.pos.z));
   } else if (u.station) {
-    // sin blanco: hacia su zona (si lidera, hacia ti), despacio
-    tx = u.station.x;
-    tz = u.station.z;
+    // sin blanco: hacia su zona (si lidera, hacia ti), despacio; varias con IR o ATACAR, en cuña
+    const w = u.wedge && u.slotN > 1 ? groundWedge(u, u.station, 35, 45) : u.station;
+    tx = w.x;
+    tz = w.z;
     ty = gh(tx, tz) + u.wp.alt;
   } else {
     const f = formationPoint();
     tx = f.x;
     tz = f.z;
     ty = Math.max(S.pos.y, gh(tx, tz) + 6);
+  }
+  // sin amontonarse: se apartan de los otros helicópteros propios a menos de 45 m
+  for (const o of heliAllies()) {
+    if (o === u) continue;
+    const ox = tx - o.pos.x,
+      oz = tz - o.pos.z,
+      od = Math.hypot(ox, oz);
+    if (od < 45 && od > 0.01) ((tx += (ox / od) * (45 - od)), (tz += (oz / od) * (45 - od)));
   }
   const dx = tx - u.pos.x,
     dz = tz - u.pos.z,
@@ -422,9 +453,11 @@ function planeWing(u, dt) {
       ty = p.y;
       spWant = u.wp.max;
     } else if (u.run === 'run') {
-      // pasada de ataque: de cara al blanco, bajando hacia él; a menos de 220 m, sale
-      tx = p.x;
-      tz = p.z;
+      // pasada de ataque: de cara al blanco, bajando hacia él; a menos de 220 m, sale. Varios: lejos,
+      // cada uno apunta a un lado del blanco (250 m entre ellos), para llegar por rumbos distintos
+      const off = u.slotN > 1 && d > 700 ? (u.slotI - (u.slotN - 1) / 2) * 250 : 0;
+      tx = p.x + ((p.z - u.pos.z) / (d || 1)) * off;
+      tz = p.z - ((p.x - u.pos.x) / (d || 1)) * off;
       ty = d < u.wp.range * 0.7 ? p.y + 2 : groundHeightAt(p.x, p.z, 4) + u.wp.alt * 0.6;
       spWant = u.wp.cruise;
       if (d < 220) ((u.run = 'extend'), (u.extT = 6));
@@ -438,7 +471,7 @@ function planeWing(u, dt) {
     }
   } else if (u.station) {
     // sin blanco: un círculo amplio alrededor de su zona (si lidera, de ti)
-    const a = performance.now() / 1000 / 18;
+    const a = performance.now() / 1000 / 18 + (u.slotN > 1 ? (u.slotI / u.slotN) * Math.PI * 2 : 0); // (varios, repartidos)
     tx = u.station.x + Math.cos(a) * 600;
     tz = u.station.z + Math.sin(a) * 600;
     ty = groundHeightAt(tx, tz, 4) + u.wp.alt;
@@ -521,6 +554,13 @@ function wingWeapons(u, dt) {
   if (d < u.wp.range && u.mslCd <= 0 && u.msls > 0 && (u.msls === Infinity || t.kind !== 'soldado')) {
     u.msls--;
     u.mslCd = u.wp.msl.cd * (0.8 + Math.random() * 0.4);
+    // el helicóptero, tras el misil, se desplaza de lado (0,15–0,3 rad, hasta 0,5 de su sitio)
+    if (!u.plane && !u.ground)
+      u.hopA = THREE.MathUtils.clamp(
+        (u.hopA ?? 0) + (Math.random() < 0.5 ? -1 : 1) * (0.15 + Math.random() * 0.15),
+        -0.5,
+        0.5,
+      );
     const m = new THREE.Mesh(wingMslGeo, wingMslMat);
     m.position.set(u.pos.x, u.pos.y + (u.ground ? 1.8 : -0.8), u.pos.z);
     scene.add(m);

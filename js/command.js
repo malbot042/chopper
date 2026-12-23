@@ -184,13 +184,15 @@ const cmdSameZone = o => x =>
 // el frente por defecto: las tropas propias o, si no, al norte de la base
 const cmdFront = () => troopsCenter() ?? { x: BASE.x, z: ENEMY_MAX_Z + 70 };
 
-// los blindados con la misma orden (al mismo sitio): su puesto entre ellos (slotI de slotN), para ir en
-// cuña (IR y ATACAR: wedge) y repartirse en abanico al atacar (groundWing, wingman.js)
+// las del mismo tipo de vehículo (blindados, helicópteros, aviones) con la misma orden: su puesto entre
+// ellas (slotI de slotN), para ir en cuña (IR y ATACAR: wedge) y repartirse al atacar (wingman.js)
 const cmdOrderKey = o =>
   `${o.k}:${o.site ?? ''}:${o.refs?.join() ?? ''}:${o.x != null ? `${Math.round(o.x)},${Math.round(o.z)}` : ''}`;
 function cmdFormation(u) {
   const k = cmdOrderKey(u.order),
-    mates = squad.filter(x => x.ground && x.state === 'out' && cmdOrderKey(x.order) === k);
+    mates = squad.filter(
+      x => x.ground === u.ground && x.plane === u.plane && x.state === 'out' && cmdOrderKey(x.order) === k,
+    );
   u.slotI = Math.max(0, mates.indexOf(u));
   u.slotN = mates.length;
   u.wedge = u.order.k === 'ir' || u.order.k === 'atacar';
@@ -273,7 +275,7 @@ function cmdThink(u) {
     const f = u.wp.air && !S.dead && !atBase ? S.pos : cmdFront();
     u.station = cmdStation(u, f.x, f.z);
   }
-  if (u.ground) cmdFormation(u);
+  cmdFormation(u);
   if (u.tgt && u.tgt !== u.said && msgT <= 0 && o.k !== 'libre') {
     u.said = u.tgt;
     flashMsg(`${u.name}: ATACO ${tr(SINGULAR[u.tgt.kind] ?? u.tgt.kind).toUpperCase()}`, CMD_COL, 1.8, false);
