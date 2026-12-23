@@ -587,6 +587,10 @@ body.map-open .wingMark {
 #mapWin button:disabled {
   opacity: 0.3;
 }
+/* MANDO (con la fuerza del modo Mando): a todo el ancho */
+#mapWin button[data-mw='cmd'] {
+  grid-column: 1 / -1;
+}
 #mapWin button.go {
   grid-column: 1 / -1;
   color: #0b0f0a;

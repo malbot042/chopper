@@ -190,7 +190,7 @@ addEventListener('keydown', e => {
   }
   const code = e.code === 'Escape' ? 'Escape' : canon(e.code);
   if (!code) return;
-  if (code !== 'Escape') keys.add(code);
+  if (code !== 'Escape' && !mapOpen) keys.add(code); // (en tu mapa, las teclas mueven la vista, no pilotan)
   if (!e.repeat) press(code, e.shiftKey);
 });
 // una pulsación (teclado, mando o pantalla): navega el menú o ejecuta la acción en vuelo
@@ -202,6 +202,10 @@ function press(code, shift = false) {
   }
   if (mapOpen) {
     if (code === 'Escape' || code === 'KeyO') closeMap(); // con la ventana del mapa abierta, solo se cierra
+    if (code === 'KeyY') {
+      closeMap(); // o se pasa a la vista de mando
+      openCmd();
+    }
     return;
   }
   if (cmdOpen) return cmdKey(code, shift); // vista de mando (command.js)

@@ -4,10 +4,11 @@
 
 // ================================================================ VENTANA DEL MAPA
 // → requirements.md §13.4 Otros elementos
-// Se abre con O (u OBJETIVOS en la pausa) o tocando el minimapa (en el móvil, la línea de datos) y pone el
-// juego en pausa. Con la fuerza del modo Mando (misiones y entrenamientos) abre la vista de mando
-// (command.js, en pausa y con el panel MISIÓN); esta ventana queda para el vuelo libre y la misión acabada.
-// Es el mismo mapa que la vista de mando: el campo de batalla real, en 3D,
+// TU MAPA: se abre con O (u OBJETIVOS en la pausa) o tocando el minimapa (en el móvil, la línea de datos),
+// pilotes lo que pilotes y en todos los modos; el juego sigue (en pausa solo con «PAUSA EN EL MAPA» en
+// Opciones) y lo que pilotas sigue sin mandos mientras tanto. Es para ti: un clic en un enemigo lo marca
+// como TU objetivo preferente (las demás unidades no lo toman por eso). MANDO (o Y) pasa a la vista de
+// mando (command.js). Es el mismo mapa que la vista de mando: el campo de batalla real, en 3D,
 // con la cámara libre (arrastrar o WASD desplaza, la rueda o pellizcar acerca, Q y E giran) y las marcas
 // encima; al lado, el minimapa (lleva la vista a otro sitio), la ficha con el estado real (briefText,
 // objectives.js) y los botones que en vuelo sobrarían: cambiar de arma, cambiar de aeronave (T), cámara,
@@ -19,9 +20,13 @@ const mapWin = document.getElementById('mapWin'),
   mwArea = mapWin.querySelector('.mw-map'), // lo que la ficha deja a la vista
   mwObj = mapWin.querySelector('.mw-obj'),
   mwTitle = mapWin.querySelector('.mw-title');
-let mapOpen = false;
+let mapOpen = false,
+  mwDrawT = 0;
 function drawMapWin() {
   if (!mapOpen || !MISSION) return;
+  mwDrawT = performance.now();
+  const cb = mapWin.querySelector('[data-mw="cmd"]');
+  if (cb) ((cb.hidden = !CMD || missionDone), (cb.textContent = `${tr('MANDO')} · Y`));
   drawCmdMini(mwCanvas);
   mwTitle.textContent = tr(MISSION.name).toUpperCase();
   const touch = document.body.classList.contains('touch');
@@ -58,16 +63,16 @@ function openMap() {
     return cmdPanel('mision');
   }
   if (!MISSION || menuMode || mapOpen || cmdOpen) return;
-  // con la fuerza del modo Mando (misiones y entrenamientos), el mapa es la vista de mando: en pausa y con
-  // el panel MISIÓN abierto (command.js); esta ventana queda para el vuelo libre (y la misión acabada)
-  if (openCmd(true)) return;
   mapOpen = true;
-  paused = true;
+  // en pausa solo si así está en Opciones («PAUSA EN EL MAPA»; por defecto, no: el juego sigue)
+  if (settings.mapPause) {
+    paused = true;
+    radioStop();
+  }
   keys.clear();
   vkeys.clear();
   Object.assign(analog, { thr: 0, turn: 0, side: 0, lift: 0 });
   document.body.classList.add('map-open');
-  radioStop();
   // la vista empieza sobre tu aeronave (sin ella, algo al norte de la base: hacia el frente)
   cmdCamStart(S.dead ? { x: BASE.x, z: BASE.z - 220 } : S.pos);
   drawMapWin();
@@ -95,6 +100,11 @@ for (const b of mapWin.querySelectorAll('[data-mw]'))
   b.addEventListener('click', () => {
     const code = b.dataset.mw;
     if (code === 'close') return closeMap();
+    if (code === 'cmd') {
+      closeMap(); // a la vista de mando
+      openCmd();
+      return;
+    }
     if (code === 'Escape') {
       closeMap();
       openMenu('pause');

@@ -975,9 +975,8 @@ function cmdTakeBack(u) {
   return true;
 }
 
-// abre la vista de mando (fromMap: desde la tecla O, el minimapa u OBJETIVOS: con el panel
-// MISIÓN abierto, como era la ventana del mapa); true si se ha abierto
-function openCmd(fromMap = false) {
+// abre la vista de mando; true si se ha abierto
+function openCmd() {
   if (!CMD || !MISSION || menuMode || mapOpen || cmdOpen || missionDone) return false;
   cmdLeave();
   cmdOpen = true;
@@ -990,15 +989,6 @@ function openCmd(fromMap = false) {
   cmdCamStart(p);
   if (!squad.some(u => u.state === 'out' || u.state === 'rtb'))
     cw.msg = tr('TU FUERZA ESTÁ EN LA BASE: ELIGE UNIDADES Y DALES UNA ORDEN PARA DESPLEGARLAS');
-  cw.fromMap = fromMap;
-  if (fromMap) {
-    // en pausa solo si así está en Opciones («PAUSA EN EL MAPA»; por defecto, no)
-    if (settings.mapPause) {
-      paused = true;
-      radioStop();
-    }
-    cw.panel = 'mision';
-  }
   drawCmdSide();
   drawCmdWin(true);
   return true;
@@ -2604,7 +2594,11 @@ function cmdButton(id) {
 addEventListener('resize', () => drawCmdWin(true));
 // en vivo: la consola cada medio segundo (y el minimapa de la ventana del mapa, 10 veces por segundo)
 setInterval(() => {
-  if (mapOpen && !menuMode) return drawCmdMini(mwCanvas);
+  if (mapOpen && !menuMode) {
+    // (con el juego en marcha, la ficha y el minimapa de la ventana del mapa, cada segundo)
+    if (!paused && performance.now() - (mwDrawT ?? 0) > 1000) return drawMapWin();
+    return drawCmdMini(mwCanvas);
+  }
   if (!cmdOpen || menuMode) return;
   const cards = (cw.cardsT = (cw.cardsT + 1) % 5) === 0;
   drawCmdWin(cards);
