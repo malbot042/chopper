@@ -287,6 +287,17 @@ const SAM_R = 480,
   TANK_GUN_R = GROUND ? 380 : 75,
   RPG_R = 110, // los soldados con lanzacohetes, contra los blindados
   DEPOT_SAFE = 60; // radio sin fuego enemigo alrededor del parque de blindados
+// el alcance de cada enemigo contra lo que llevas ahora, en m (0: no dispara), con la dificultad y la
+// noche (sightR): el que usa enemiesStep. Para las etiquetas del HUD (airhud.js) y tu mapa (command.js)
+function enemyRange(t) {
+  const k = sightR();
+  if (t.kind === 'sam') return (radarUp() ? SAM_R_RADAR : SAM_R) * k;
+  if (t.kind === 'antiaéreo') return (radarUp() ? 115 : 70) * k;
+  if (t.kind === 'tanque') return TANK_GUN_R * k;
+  if (t.kind === 'helicóptero') return (GROUND ? 450 : 230) * k;
+  if (t.kind === 'soldado') return (GROUND && t.rpg ? RPG_R : 48) * k;
+  return 0;
+}
 const playerAgl = () => S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0);
 // 0 a LOW_AGL o más, 1 pegado al suelo (a 5 m)
 const lowK = () => THREE.MathUtils.clamp((LOW_AGL - playerAgl()) / (LOW_AGL - 5), 0, 1);
