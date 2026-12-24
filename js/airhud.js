@@ -538,6 +538,11 @@ function drawObjHud(ctx) {
       n: '',
       col: PREF_COL,
     });
+    // la cola (Mayús + clic en tu mapa): los siguientes, numerados
+    prefQueue.filter(siteAlive).forEach((s, i) => {
+      const t = targets.find(u => u.site === s);
+      lines.push({ t: `  ${i + 2}. ${tr(GROUP_INFO[t.grp] ?? 'OBJETIVO').toUpperCase()}`, n: '', col: PREF_COL });
+    });
   }
   if (!lines.length) return;
   ctx.save();

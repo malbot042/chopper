@@ -66,7 +66,7 @@ function drawMapWin() {
   mapWin.querySelector('.mw-hint').textContent = trMsg(
     touch
       ? 'ARRASTRA PARA MOVER · PELLIZCA PARA ACERCAR · TOCA UN ENEMIGO: PREFERENTE'
-      : 'WASD O ARRASTRAR: MOVER · RUEDA: ACERCAR · Q E: GIRAR · R F: INCLINAR · CLIC EN UN ENEMIGO: PREFERENTE',
+      : 'WASD O ARRASTRAR: MOVER · RUEDA: ACERCAR · Q E: GIRAR · R F: INCLINAR · CLIC EN UN ENEMIGO: PREFERENTE · MAYÚS + CLIC: A LA COLA',
   );
   // la misma ficha que antes de despegar, con el estado real (objectives.js)
   const sc = mwObj.scrollTop;
@@ -148,12 +148,12 @@ for (const b of mapWin.querySelectorAll('[data-mw]'))
     drawMapWin();
   });
 // la vista 3D: los mismos gestos que en la vista de mando (command.js); un toque en un enemigo lo marca
-// como objetivo preferente (otro toque lo quita)
+// como objetivo preferente (otro toque lo quita); con Mayús, lo pone en la cola (objectives.js)
 cwBind(mwView);
-function mapTap(x, y) {
+function mapTap(x, y, shift = false) {
   const f = cmdNear(cw.foes, x, y, 26);
   if (!f) return;
-  setPref(f.t.site);
+  shift ? prefEnqueue(f.t.site) : setPref(f.t.site);
   drawMapWin();
 }
 
@@ -170,7 +170,7 @@ mwCanvas.addEventListener('pointerdown', e => {
     if (d < bestD) ((bestD = d), (best = h));
   }
   if (best) {
-    setPref(best.site);
+    e.shiftKey ? prefEnqueue(best.site) : setPref(best.site);
     drawMapWin();
   }
 });

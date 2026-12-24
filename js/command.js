@@ -2102,6 +2102,20 @@ function drawMapMarks(g) {
   const c = siteCenterOf(prefSite),
     cs = c && cwScreen(c.x, groundHeightAt(c.x, c.z, 0) + 1, c.z);
   if (cs) cwLabel(g, `◆ ${tr('PREFERENTE')}: ${objName(pu[0].grp)}`, cs.x, cs.y - 22, PREF_COL);
+  // la cola (objectives.js): cada complejo con su número, 2, 3…, con un anillo discontinuo
+  g.setLineDash([3, 3]);
+  prefQueue.forEach((s, i) => {
+    for (const f of cw.foes)
+      if (f.t.site === s) {
+        g.beginPath();
+        g.arc(f.x, f.y, 8, 0, 7);
+        g.stroke();
+      }
+    const q = siteCenterOf(s),
+      qs = q && cwScreen(q.x, groundHeightAt(q.x, q.z, 0) + 1, q.z);
+    if (qs) cwLabel(g, `◆ ${i + 2}`, qs.x, qs.y - 22, PREF_COL);
+  });
+  g.setLineDash([]);
 }
 // la capa sobre la vista 3D, a cada fotograma (loop.js): marcas, órdenes, recuadro y rótulos
 function drawCmdView() {
@@ -2532,7 +2546,7 @@ function cwBind(cv) {
       return drawCmdWin(true);
     }
     if (d.moved || d.orbit) return; // se desplazó o giró la vista
-    if (!cmdOpen) return mapTap(d.x0, d.y0);
+    if (!cmdOpen) return mapTap(d.x0, d.y0, d.shift);
     // doble clic (o toque) en una marca: tomar el mando
     const own = cmdNear(cw.hits, d.x0, d.y0, 26),
       now = performance.now();

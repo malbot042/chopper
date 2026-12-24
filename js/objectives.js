@@ -325,6 +325,7 @@ const prefRingMat = new THREE.MeshBasicMaterial({
   depthWrite: false,
 });
 let prefSite = null,
+  prefQueue = [], // los siguientes en la cola (Mayús + clic en tu mapa): al destruir el preferente, el primero
   prefOff = false, // lo quitaste tú: no se elige solo hasta que marques otro
   prefScanT = 0,
   mapHits = [];
@@ -385,11 +386,37 @@ function prefCycle(d) {
     j = i < 0 ? (d > 0 ? 0 : live.length - 1) : (i + d + live.length) % live.length;
   if (live[j] !== prefSite) setPref(live[j]);
 }
-// se anula sola cuando el grupo queda destruido; sin ninguno (y sin haberlo quitado tú), se elige solo
-// el complejo más cercano a ti de los objetivos principales que faltan (cada segundo)
+// → requirements.md §9.7 Objetivo preferente
+// Cola: Mayús + clic en un enemigo de tu mapa lo añade (o lo quita) de la cola; sin preferente, pasa a
+// serlo. Al destruir el preferente, el primero de la cola que siga vivo lo releva
+const siteAlive = s => targets.some(t => t.site === s && t.alive && t.kind !== 'rehén');
+function prefEnqueue(site) {
+  if (site == null) return;
+  if (prefSite === null || !prefUnits().length) return setPref(site);
+  if (site === prefSite) return setPref(site); // (sobre el preferente: lo quita, como un clic)
+  const i = prefQueue.indexOf(site);
+  if (i >= 0) {
+    prefQueue.splice(i, 1);
+    flashMsg(`FUERA DE LA COLA · ${prefQueue.length} EN COLA`, C.yel, 1.5);
+  } else {
+    prefQueue.push(site);
+    const t = targets.find(u => u.site === site);
+    flashMsg(`EN COLA ${prefQueue.length + 1}: ${GROUP_INFO[t.grp].toUpperCase()}`, PREF_COL, 2);
+  }
+  beep(1100, 0.05, 'triangle', 0.035, 1300);
+}
+// se anula sola cuando el grupo queda destruido (y entra el siguiente de la cola); sin ninguno (y sin
+// haberlo quitado tú), se elige solo el complejo más cercano a ti de los objetivos principales que faltan
+// (cada segundo)
 function checkPref() {
   if (prefSite !== null && !prefUnits().length) {
     prefSite = null;
+    prefQueue = prefQueue.filter(siteAlive);
+    if (prefQueue.length) {
+      flashMsg('OBJETIVO PREFERENTE DESTRUIDO · SIGUIENTE DE LA COLA', C.grn, 2.5);
+      setPref(prefQueue.shift());
+      return;
+    }
     flashMsg('OBJETIVO PREFERENTE DESTRUIDO', C.grn, 2.5);
   }
   if (prefSite !== null || prefOff || !MISSION || MISSION.free || missionDone || S.dead) return;
@@ -584,6 +611,7 @@ function handOver() {
     id: MISSION.id,
     seed: LAYOUT_SEED,
     prefSite,
+    prefQueue,
     missionTime,
     kills,
     rescued,
@@ -696,6 +724,7 @@ function handOver() {
     }
     if (st.allies) alliesRestore(st.allies);
     if (st.prefSite != null && targets.some(t => t.site === st.prefSite)) setPref(st.prefSite);
+    prefQueue = (st.prefQueue ?? []).filter(siteAlive);
     flashMsg(
       `${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}${
         st.fleet?.[st.left]?.where === 'rtb' ? ` · EL ${AC_SHORT[st.left]} VUELVE A LA BASE` : ''
