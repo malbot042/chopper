@@ -46,7 +46,7 @@ const ACTIONS = [
   ['w3', 'Digit3', 'armas', 'Arma 3 del soporte'],
   ['flares', 'KeyX', 'armas', 'Bengalas (blindados: humo)'],
   ['cam', 'KeyC', 'vista', 'Cambiar de cámara (Mayús: la anterior)'],
-  ['hud', 'KeyJ', 'vista', 'HUD de objetivos y brújula'],
+  ['hud', 'KeyJ', 'vista', 'HUD de objetivos y brújula (Mayús: etiquetas de enemigos)'],
   ['zoom', 'KeyZ', 'vista', 'Zoom de la cámara: acercar (Mayús: alejar)'],
   ['sight', 'KeyB', 'vista', 'Apache y blindados: vista del tirador (mira)'],
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
@@ -236,7 +236,7 @@ function act(code, shift = false) {
   if (e.code === 'Backquote')
     selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
   if (e.code === 'Tab' && MISSION && !S.dead) prefCycle(e.shiftKey ? -1 : 1); // objetivo preferente (objectives.js)
-  if (e.code === 'KeyJ') toggleTopHud(); // brújula y objetivos (airhud.js)
+  if (e.code === 'KeyJ') e.shiftKey ? cycleTags() : toggleTopHud(); // brújula y objetivos; Mayús, etiquetas (airhud.js)
   // menú para elegir aeronave (objectives.js); con el mech (beta) en el entrenamiento, transformarse (mech.js)
   if (e.code === 'KeyT') MECH ? toggleMech() : openSwapMenu();
   if (e.code === 'KeyI' && MISSION?.training && !S.dead) openMenu('pause', 'train'); // freeflight.js

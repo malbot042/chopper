@@ -1554,13 +1554,14 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ### 13.4 Otros elementos
 
-> Código: `js/command.js` (`view3d`), `js/mapwin.js` (`MW_KEYS`), `js/objectives.js`
+> Código: `js/airhud.js`, `js/command.js` (`view3d`), `js/mapwin.js` (`MW_KEYS`), `js/objectives.js`
 
 - **HUD de arriba (J lo enciende y lo apaga; se guarda; encendido por defecto; solo en misiones y entrenamientos, con la aeronave viva y fuera de los mapas y menús):**
   - **Brújula horizontal**, arriba en el centro (la mitad del ancho, hasta 560 px; fondo oscuro semitransparente): 120° alrededor de hacia donde mira la cámara, con marcas cada 5° (más largas cada 15°, con los grados) y N, NE, E, SE, S, SO, O, NO (en inglés SW, W, NW; el N en rojo, los cardinales más grandes); más tenues hacia los bordes. En el centro, un triángulo y el rumbo con tres cifras debajo. Marcas: la **base** (con un blindado, su parque), «⌂» verde, y el **objetivo preferente**, «◆» azul, cada una con su distancia debajo; fuera de los 120°, en el borde con una flecha («◀◆»).
   - **La vista**, a la izquierda de la brújula: «VISTA · C» y su nombre: CENITAL, ORIENTADA, PERSECUCIÓN, PILOTO (aeronaves) o CONDUCTOR y JEFE (blindados); con la mira, ARTILLERO (Apache) o TIRADOR (blindados). C pasa a la siguiente y Mayús + C a la anterior.
   - **Objetivos**, arriba a la derecha (fondo oscuro, hasta 300 px): «OBJETIVOS · J · TAB: SIGUIENTE» y una línea por objetivo de la misión con unidades (▸ y su cuenta, «2/5»; los principales en amarillo, los secundarios más tenues; cumplidos, ✓ en verde); debajo, el preferente: «◆ BATERÍA SAM» y «1,2 km · 045° · 3 UNIDADES», en azul. En el vuelo libre, solo la brújula.
   - Con él encendido, los avisos (§13.2) bajan a 74 px del borde.
+  - **Etiquetas de los enemigos** (con el HUD encendido; **Mayús + J** cambia el filtro: TODOS, PELIGROSOS o NINGUNO, con su aviso; se guarda; empieza en TODOS): sobre cada enemigo vivo a la vista (sin los rehenes), a menos de 2500 m en los aviones o 1300 m en el Apache y los blindados (los soldados, 500 m), una marca «▾» y su nombre con la distancia («TANQUE 640 m»; los cazas, su modelo), como mucho los 14 más cercanos. Los peligrosos (lanzaderas SAM, antiaéreos, tanques, helicópteros y cazas) en rojo anaranjado, los demás en ámbar y los del objetivo preferente en azul; más tenues con la distancia (del 100 % al 45 %).
 - **Ventana del mapa: tu mapa** (tecla **O**, OBJETIVOS en la pausa, o al tocar el minimapa o, en el móvil, la línea de datos; en pausa solo con «Pausa en el mapa» en Opciones; Esc, O o SEGUIR la cierran y vuelven al juego):
   - **Es tu mapa**, pilotes lo que pilotes y en todos los modos (también con la fuerza del modo Mando): un clic en un enemigo (o en su complejo del minimapa) lo marca como **tu** objetivo preferente (§9.7), que las demás unidades no toman por eso (si tienen otra orden, la cumplen). El juego sigue mientras está abierta (en pausa solo con «Pausa en el mapa»); lo que pilotas sigue sin mandos (las teclas mueven la vista o son las de los botones, no pilotan). Se redibuja cada segundo. Con la fuerza del modo Mando, el botón **MANDO · Y** (a todo el ancho; o la tecla Y) la cierra y abre la vista de mando.
   - El **mismo mapa que la vista de mando** (§8.6), en todos los dispositivos: el **campo de batalla real, en 3D**, a pantalla completa, con la misma cámara libre (empieza sobre tu aeronave, a 420 m; sin ella, 220 m al norte de la base; WASD o arrastrar con cualquier botón desplazan, Mayús más rápido; la rueda o pellizcar acercan, de 45 a 1700 m; Q y E giran; la niebla se aparta) y la misma capa de marcas (enemigos en rojo, con su nombre bajo el ratón). Además, tu aeronave con un aro amarillo y su nombre y el objetivo preferente con un aro azul en cada unidad y «◆ <grupo>». Arriba, centrada, una línea con los gestos y «CLIC EN UN ENEMIGO: PREFERENTE». El HUD de puntería (§13.1) no se ve. El centro de la imagen va al centro de lo que deja a la vista el panel.
@@ -1619,7 +1620,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 | Armas |
 | Bengalas (blindados: humo) | X | Armas |
 | Cambiar de cámara (Mayús: la anterior) | C | Vista |
-| HUD de objetivos y brújula | J | Vista |
+| HUD de objetivos y brújula (Mayús: etiquetas de enemigos) | J | Vista |
 | Zoom de la cámara: acercar (Mayús: alejar; vista del tirador: aumento) | Z | Vista |
 | Blindados: vista del tirador (mira) | B | Vista |
 | Cámara térmica | V | Vista |

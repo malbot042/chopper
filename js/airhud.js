@@ -319,6 +319,7 @@ function drawAirHud() {
   ctx.setTransform(r, 0, 0, r, 0, 0);
   ctx.clearRect(0, 0, AH.w, AH.h);
   drawTopHud(ctx); // brújula, vista y objetivos (J)
+  drawTags(ctx); // etiquetas de los enemigos (J; Mayús + J, el filtro)
   drawHitMarks(ctx); // impacto confirmado
   drawMissileWarn(ctx); // misiles contra ti
   ctx.textAlign = 'center';
@@ -665,6 +666,60 @@ function drawMissileWarn(ctx) {
     ctx.fill();
     ctx.restore();
     hudText(ctx, `${tr('MISIL')} ${fmtDist(d)}`, x - Math.sin(rel) * 26, y + Math.cos(rel) * 26, HUD_RED);
+  }
+  ctx.restore();
+}
+
+// ---- Etiquetas de los enemigos ----
+// → requirements.md §13.4 Otros elementos
+// Con el HUD de arriba (J), sobre cada enemigo vivo a la vista y a su alcance, una marca ▾ y su nombre con
+// la distancia: los peligrosos (SAM, antiaéreos, tanques, helicópteros y cazas) en rojo anaranjado, los
+// demás en ámbar, los del objetivo preferente en azul. Mayús + J cambia el filtro: TODOS, PELIGROSOS o
+// NINGUNO (se guarda). Como mucho los 14 más cercanos
+settings.tags ??= 0; // 0 todos, 1 peligrosos, 2 ninguno
+const TAG_MODES = ['TODOS', 'PELIGROSOS', 'NINGUNO'],
+  TAG_DANGER = new Set(['sam', 'antiaéreo', 'aa', 'tanque', 'helicóptero']),
+  TAG_MAX = 14;
+const tagDanger = t => !!t.fighter || TAG_DANGER.has(t.kind);
+function cycleTags() {
+  settings.tags = (settings.tags + 1) % TAG_MODES.length;
+  saveSettings();
+  flashMsg(`${tr('ETIQUETAS')} · ${tr(TAG_MODES[settings.tags])}`, C.yel, 1.2, false);
+}
+const _tg = new THREE.Vector3();
+function drawTags(ctx) {
+  if (!settings.topHud || settings.tags === 2 || !MISSION) return;
+  const range = PLANE ? 2500 : 1300,
+    pref = new Set(prefUnits()),
+    list = [];
+  for (const t of targets) {
+    if (!t.alive || !t.group.visible || t.kind === 'rehén') continue;
+    if (settings.tags === 1 && !tagDanger(t)) continue;
+    const d = t.group.position.distanceTo(S.pos);
+    if (d > (t.kind === 'soldado' ? 500 : range) || d < 8) continue;
+    list.push({ t, d });
+  }
+  list.sort((a, b) => a.d - b.d);
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.font = 'bold 10px ui-monospace, monospace';
+  let n = 0;
+  for (const { t, d } of list) {
+    if (n >= TAG_MAX) break;
+    const s = toScreen(_tg.copy(t.group.position).setY(t.group.position.y + (t.h ?? 2) + 1));
+    if (s.behind || s.x < 20 || s.x > AH.w - 20 || s.y < 60 || s.y > AH.h - 20) continue;
+    n++;
+    const col = pref.has(t) ? PREF_COL : tagDanger(t) ? '#ff7a45' : '#ffd76a';
+    ctx.globalAlpha = THREE.MathUtils.clamp(1.3 - d / range, 0.45, 1);
+    hudText(ctx, '▾', s.x, s.y, col);
+    hudText(
+      ctx,
+      `${tr(t.fighter?.name ?? SINGULAR[t.kind] ?? t.kind).toUpperCase()} ${fmtDist(d)}`,
+      s.x,
+      s.y - 11,
+      col,
+    );
   }
   ctx.restore();
 }
