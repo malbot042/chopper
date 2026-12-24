@@ -2609,9 +2609,9 @@ addEventListener('resize', () => drawCmdWin(true));
 // en vivo: la consola cada medio segundo (y el minimapa de la ventana del mapa, 10 veces por segundo)
 setInterval(() => {
   if (mapOpen && !menuMode) {
-    // (con el juego en marcha, la ficha y el minimapa de la ventana del mapa, cada segundo)
-    if (!paused && performance.now() - (mwDrawT ?? 0) > 1000) return drawMapWin();
-    return drawCmdMini(mwCanvas);
+    // (con el juego en marcha, la línea de ayuda de la ventana del mapa, cada segundo)
+    if (!paused && performance.now() - (mwDrawT ?? 0) > 1000) drawMapWin();
+    return;
   }
   if (!cmdOpen || menuMode) return;
   const cards = (cw.cardsT = (cw.cardsT + 1) % 5) === 0;

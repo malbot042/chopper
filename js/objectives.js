@@ -245,7 +245,6 @@ function drawMissionMap(cv, m) {
       host,
     });
   }
-  mapHits = [];
   const pp = prefPoint();
   if (pp && !S.dead) {
     // rumbo hacia el objetivo preferente
@@ -277,7 +276,6 @@ function drawMissionMap(cv, m) {
     g.lineWidth = pref ? 3 : 1.5;
     g.strokeStyle = pref ? PREF_COL : hasHost ? MAPCOL.host : col;
     g.stroke();
-    if (alive.some(u => !u.host)) mapHits.push({ site, x: cx, y: cy });
   }
   // aeronaves que vuelven solas a la base (ferry.js) y, en azul, el apoyo (support.js)
   for (const f of [...ferries, ...supportsUp()]) {
@@ -327,8 +325,7 @@ const prefRingMat = new THREE.MeshBasicMaterial({
 let prefSite = null,
   prefQueue = [], // los siguientes en la cola (Mayús + clic en tu mapa): al destruir el preferente, el primero
   prefOff = false, // lo quitaste tú: no se elige solo hasta que marques otro
-  prefScanT = 0,
-  mapHits = [];
+  prefScanT = 0;
 const prefUnits = () =>
   prefSite === null ? [] : targets.filter(t => t.site === prefSite && t.alive && t.kind !== 'rehén');
 // centro de lo que queda del grupo preferente, con rumbo (grados, 0 = norte) y distancia desde la aeronave
