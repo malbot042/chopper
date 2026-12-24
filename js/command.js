@@ -2077,16 +2077,19 @@ function cwLabel(g, txt, x, y, col) {
 // también en la vista de mando: tu objetivo preferente, con su aro y su nombre en azul
 function drawMapMarks(g) {
   // → requirements.md §13.4 Otros elementos
-  // en tu mapa, el alcance de cada enemigo contra lo que llevas (enemies.js): un círculo rojo discontinuo
-  // en el suelo (más marcado si estás dentro) con su valor en el borde de arriba
+  // en tu mapa, el alcance contra lo que llevas (enemies.js) solo de los enemigos elegidos: los del
+  // objetivo preferente y los de la cola, y el que está bajo el ratón. Un círculo rojo discontinuo en el
+  // suelo (más marcado si estás dentro) con su valor en el borde de arriba
   if (mapOpen && !S.dead) {
+    const hover = cw.mouse && cmdNear(cw.foes, cw.mouse.x, cw.mouse.y, 22),
+      chosen = f => f === hover || (f.t.site != null && (f.t.site === prefSite || prefQueue.includes(f.t.site)));
     g.save();
     g.font = 'bold 11px ui-monospace, monospace';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     for (const f of cw.foes) {
       const t = f.t,
-        r = t.alive ? enemyRange(t) : 0;
+        r = t.alive && chosen(f) ? enemyRange(t) : 0;
       if (!r) continue;
       const p = t.group.position,
         y = groundHeightAt(p.x, p.z, 0) + 0.5,
