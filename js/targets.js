@@ -452,6 +452,7 @@ function damage(t, amount) {
   t.hp -= amount;
   if (t.hp <= 0) destroyTarget(t);
   else underAttack(t); // se alerta y pide apoyo (tactics.js)
+  if (playerFire && !baseKill && t.kind !== 'rehén') hitConfirm(t, !t.alive); // aviso de impacto (airhud.js)
 }
 // devuelve cuántos blancos alcanza (marcador del entrenamiento)
 function damageArea(p, radius, amount) {

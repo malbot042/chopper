@@ -319,6 +319,7 @@ function drawAirHud() {
   ctx.setTransform(r, 0, 0, r, 0, 0);
   ctx.clearRect(0, 0, AH.w, AH.h);
   drawTopHud(ctx); // brújula, vista y objetivos (J)
+  drawHitMarks(ctx); // impacto confirmado
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -549,4 +550,65 @@ function drawObjHud(ctx) {
     if (l.n) hudText(ctx, l.n, x + w - 10, ly, l.col);
   });
   ctx.restore();
+}
+
+// ---- Impacto confirmado ----
+// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
+// Cada acierto de tus armas: un clic seco (como mucho cada 0,07 s) y cuatro marcas en aspa blancas
+// alrededor del blanco durante 0,25 s. Al destruirlo, las marcas en rojo, más grandes, 0,8 s, un tono
+// que sube y, debajo, su nombre y DESTRUIDO (DERRIBADO si volaba, ABATIDO si es un soldado)
+const hitMarks = [];
+let hitSndT = 0;
+function hitConfirm(t, kill) {
+  const now = performance.now() / 1000,
+    m = hitMarks.find(h => h.t === t);
+  const name = t.fighter?.name ?? SINGULAR[t.kind] ?? t.kind,
+    verb =
+      t.kind === 'soldado' ? 'ABATIDO' : t.air || t.fighter || t.kind === 'helicóptero' ? 'DERRIBADO' : 'DESTRUIDO';
+  if (m) Object.assign(m, { at: now, kill: m.kill || kill });
+  else hitMarks.push({ t, at: now, kill, name, verb });
+  if (hitMarks.length > 12) hitMarks.shift();
+  if (kill) beep(700, 0.16, 'triangle', 0.06, 1500);
+  else if (now - hitSndT > 0.07) {
+    hitSndT = now;
+    beep(2200, 0.025, 'square', 0.025, 1600);
+  }
+}
+const _hm = new THREE.Vector3();
+function drawHitMarks(ctx) {
+  const now = performance.now() / 1000;
+  for (let i = hitMarks.length - 1; i >= 0; i--) {
+    const h = hitMarks[i],
+      life = h.kill ? 0.8 : 0.25,
+      a = 1 - (now - h.at) / life;
+    if (a <= 0) {
+      hitMarks.splice(i, 1);
+      continue;
+    }
+    const s = toScreen(_hm.copy(h.t.group.position).setY(h.t.group.position.y + (h.t.h ?? 2) * 0.5));
+    if (s.behind) continue;
+    const r = h.kill ? 16 : 10,
+      g = h.kill ? 9 : 6,
+      col = h.kill ? HUD_RED : '#ffffff';
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, a * 1.5);
+    hudStroke(ctx, col, h.kill ? 3 : 2, () => {
+      for (const [dx, dy] of [
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ]) {
+        ctx.moveTo(s.x + dx * g, s.y + dy * g);
+        ctx.lineTo(s.x + dx * (g + r * 0.6), s.y + dy * (g + r * 0.6));
+      }
+    });
+    if (h.kill) {
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      hudText(ctx, `${tr(h.name).toUpperCase()} ${tr(h.verb)}`, s.x, s.y + g + r * 0.6 + 6, HUD_RED);
+    }
+    ctx.restore();
+  }
 }

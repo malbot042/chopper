@@ -1529,7 +1529,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ### 13.3 HUD de puntería (las tres aeronaves)
 
-> Código: `js/airhud.js`, `js/weapons.js` (`predictGun`)
+> Código: `js/airhud.js` (`hitMarks`), `js/weapons.js` (`predictGun`)
 - **Estilo:** simbología 2D de tamaño fijo en un lienzo aparte, en rojo con contorno negro y brillo; nada se proyecta en el suelo.
 - **Blancos:**
   - Cuadrado rojo con la distancia sobre los blancos aéreos y, en ataque a tierra, sobre el objetivo preferente y el blanco fijado.
@@ -1547,6 +1547,9 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - El F-14 añade el círculo del buscador, más amplio cuanto más abierto es el cono del misil.
 - **Aviso de radar:** arco ámbar (seguimiento) o rojo con **LOCK** (fijado) alrededor del centro, en la dirección de la amenaza (§7.5).
 - **En el punto de mira:** la mira **parpadea** (unos 7 Hz) y suena un pitido, repetido cada 0,5 s.
+- **Impacto confirmado** (todos los vehículos; solo el daño de tus armas: balas, cohetes, misiles, bombas y su metralla, no el de la base, los aliados ni a los rehenes):
+  - Cada acierto: un clic seco (2200 → 1600 Hz, 25 ms; como mucho cada 0,07 s) y cuatro marcas blancas en aspa alrededor del blanco (a media altura) durante 0,25 s, que se desvanecen.
+  - Al destruirlo: las marcas en rojo, más grandes y gruesas, durante 0,8 s, un tono que sube (700 → 1500 Hz, 0,16 s) y, debajo, su nombre y **DESTRUIDO** («TANQUE DESTRUIDO»; **DERRIBADO** si vuela, **ABATIDO** si es un soldado; los cazas, con su modelo: «SU-27 DERRIBADO»).
 
 ### 13.4 Otros elementos
 

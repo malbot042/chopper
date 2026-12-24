@@ -91,6 +91,7 @@ let gunSel = true,
   podSide = 1,
   shake = 0,
   kills = 0,
+  playerFire = false, // el daño que se hace ahora es de tus armas (weaponsStep)
   lockTarget = null,
   rearming = false,
   rearmAcc = 0,
@@ -728,7 +729,8 @@ function weaponsStep(dt) {
     if (t.group.position.z < -HALF + 10) t.group.position.z = ENEMY_MAX_Z;
   }
 
-  // balas
+  // balas (de aquí al final de los cohetes, el daño es tuyo: playerFire, para el aviso de impacto, airhud.js)
+  playerFire = true;
   for (const b of bullets) {
     if (b.life <= 0) continue;
     b.life -= dt;
@@ -872,6 +874,7 @@ function weaponsStep(dt) {
       rockets.splice(i, 1);
     }
   }
+  playerFire = false;
 
   // → requirements.md §6.2 Rearme
   // rearme en el helipuerto
