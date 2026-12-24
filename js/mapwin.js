@@ -15,26 +15,15 @@
 const mapWin = document.getElementById('mapWin'),
   mwView = mapWin.querySelector('canvas.cw-view'), // la capa sobre la vista 3D
   mwArea = mapWin.querySelector('.mw-map'); // la vista (toda la ventana)
-let mapOpen = false,
-  mwDrawT = 0;
+let mapOpen = false;
 // → requirements.md §13.4 Otros elementos
 // una tecla con el mapa abierto (input.js): O, Esc o Intro vuelven; Tab, el objetivo preferente; Y, la
 // vista de mando. Las demás solo mueven la vista
 function mapKey(code, shift = false) {
   if (code === 'Escape' || code === 'KeyO' || code === 'Enter' || code === 'NumpadEnter') return (closeMap(), true);
-  if (code === 'Tab') return (prefCycle(shift ? -1 : 1), drawMapWin(), true); // el objetivo preferente
+  if (code === 'Tab') return (prefCycle(shift ? -1 : 1), true); // el objetivo preferente
   if (code === 'KeyY' && CMD && !missionDone) return (closeMap(), openCmd(), true);
   return false;
-}
-function drawMapWin() {
-  if (!mapOpen || !MISSION) return;
-  mwDrawT = performance.now();
-  const touch = document.body.classList.contains('touch');
-  mapWin.querySelector('.mw-hint').textContent = trMsg(
-    touch
-      ? 'ARRASTRA PARA MOVER · PELLIZCA PARA ACERCAR · TOCA UN ENEMIGO: PREFERENTE'
-      : 'WASD O ARRASTRAR: MOVER · RUEDA: ACERCAR · Q E: GIRAR · R F: INCLINAR · CLIC EN UN ENEMIGO: PREFERENTE · MAYÚS + CLIC: A LA COLA · O / ESC: VOLVER',
-  );
 }
 function openMap() {
   if (cmdOpen && !menuMode) {
@@ -54,7 +43,6 @@ function openMap() {
   document.body.classList.add('map-open');
   // la vista empieza sobre tu aeronave (sin ella, algo al norte de la base: hacia el frente)
   cmdCamStart(S.dead ? { x: BASE.x, z: BASE.z - 220 } : S.pos);
-  drawMapWin();
 }
 function closeMap() {
   if (!mapOpen) return;
@@ -83,7 +71,4 @@ function mapTap(x, y, shift = false) {
   const f = cmdNear(cw.foes, x, y, 26);
   if (!f) return;
   shift ? prefEnqueue(f.t.site) : setPref(f.t.site);
-  drawMapWin();
 }
-
-addEventListener('resize', drawMapWin);

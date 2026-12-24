@@ -2606,13 +2606,8 @@ function cmdButton(id) {
   if (id === 'take') closeCmd([...cw.sel][0]);
 }
 addEventListener('resize', () => drawCmdWin(true));
-// en vivo: la consola cada medio segundo (y el minimapa de la ventana del mapa, 10 veces por segundo)
+// en vivo: la consola cada medio segundo
 setInterval(() => {
-  if (mapOpen && !menuMode) {
-    // (con el juego en marcha, la línea de ayuda de la ventana del mapa, cada segundo)
-    if (!paused && performance.now() - (mwDrawT ?? 0) > 1000) drawMapWin();
-    return;
-  }
   if (!cmdOpen || menuMode) return;
   const cards = (cw.cardsT = (cw.cardsT + 1) % 5) === 0;
   drawCmdWin(cards);
