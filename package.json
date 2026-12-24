@@ -11,6 +11,7 @@
     "maps": "node tools/maps-check.mjs",
     "sw": "node tools/sw-version.mjs",
     "smoke": "node tools/smoke.mjs",
+    "capturas": "node tools/capturas.mjs",
     "refs": "node tools/req-refs.mjs"
   },
   "devDependencies": {

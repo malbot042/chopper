@@ -1748,7 +1748,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ## 20. Herramientas de desarrollo
 
-> Código: `tools/maps-check.mjs`, `tools/req-refs.mjs`, `tools/smoke.mjs`, `tools/sw-version.mjs`
+> Código: `tools/capturas.mjs`, `tools/maps-check.mjs`, `tools/req-refs.mjs`, `tools/smoke.mjs`, `tools/sw-version.mjs`
 
 - **Formato y lint:**
   - Node.js con ESLint y Prettier (`npm run format`, `lint` y `check`).
@@ -1760,6 +1760,10 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 - **Prueba de los mapas (`tools/maps-check.mjs`, `npm run maps`; también dentro de `npm run check`):**
   - Sin navegador: carga `js/missions.js` en un contexto de Node y, para 300 semillas por escenario (`MAPS_N` cambia cuántas), genera el mapa, la misión aleatoria y su despliegue.
   - Falla si hay menos de 4 pueblos, un pueblo sobre la carretera o en el agua (en el centro o las esquinas), dos pueblos a menos de 20 m, una unidad enemiga (salvo los camiones de carretera) fuera del mapa, al sur del frente, en un pueblo o en el agua, un grupo de la misión sin desplegar o un objetivo principal sin su grupo; dice la semilla y qué falla.
+- **Capturas de pantalla (`tools/capturas.mjs`, `npm run capturas`):**
+  - En un Chromium sin ventana (WebGL por software), a 1280 × 720, en dificultad normal, de día (salvo las de noche), en español y sin calidad automática.
+  - Fotografía los menús, cada vehículo (en marcha y desde la cabina), las cámaras, cada arma de cada vehículo disparando hacia el objetivo, las miras del tirador, los cuatro tipos de misión (en vuelo y en tu mapa), la vista de mando, el entrenamiento, la noche (visión nocturna y FLIR) y la pausa.
+  - Escribe las imágenes en `docs/capturas/` y `docs/CAPTURAS.md`, con un índice por secciones. Pesado (varios minutos): no lo pasa la CI.
 - **Hook `pre-commit`:** `tools/sw-version.mjs` calcula un hash del contenido, lo pone como `VERSION` en `sw.js` y actualiza la lista de ficheros.
 - **CI (`.github/workflows/ci.yml`):**
   - Comprueba el formato, ESLint, que `sw.js` esté al día y una prueba de humo (`tools/smoke.mjs`).

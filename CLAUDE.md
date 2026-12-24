@@ -17,6 +17,7 @@ npm run maps         # prueba de los mapas aleatorios en Node, sin navegador (MA
 npm run refs         # regenera las líneas «> Código:» de requirements.md
 npm run sw           # recalcula VERSION y FILES de sw.js (lo hace el pre-commit)
 npm run smoke        # prueba de humo: cada misión × aeronave en Chromium sin ventana (pesada; la pasa la CI)
+npm run capturas     # regenera docs/CAPTURAS.md y docs/capturas/ en Chromium sin ventana (pesado)
 ```
 
 No hay tests unitarios. Para la prueba de humo con otro Chromium: `CHROME_PATH=/usr/bin/chromium npm run smoke`; `SMOKE_WAIT` (ms por misión) acorta o alarga cada carga.
