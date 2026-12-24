@@ -166,21 +166,6 @@ const trainingMission = (scenario, a) => ({
   groups: [],
   objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
 });
-// → requirements.md §10.1 Entrenamiento de mando
-// entrenamiento de mando: uno por escenario; la fuerza del modo Mando contra grupos que aparecen en el
-// frente, primero en lecciones y luego en oleadas (freeflight.js). Empiezas con la vista de mando abierta
-// y con el Apache como tu unidad.
-const cmdTrainMission = scenario => ({
-  id: `mando-${scenario}`,
-  scenario,
-  free: true,
-  cmdTrain: true,
-  name: 'Entrenamiento de mando',
-  desc: 'Un tutorial guiado paso a paso: la vista, elegir unidades, mandarlas a un sitio, atacar, el objetivo primero, fuerzas mixtas, escoltar y cubrir, las tareas, tomar el mando y el mapa; cada paso espera a que lo hagas. Después, oleadas sin fin.',
-  aircraft: ['apache', 'a10', 'f14', 'm1a1', 'm2'],
-  groups: [],
-  objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
-});
 // → requirements.md §9.1 Misiones aleatorias
 // Las misiones ya no son fijas: en MISIONES eliges el escenario y cada partida sortea, con la semilla de
 // la partida (#s=), un tipo de misión, su nombre, sus defensas y el mapa (genMap): nunca son iguales.
@@ -303,7 +288,6 @@ const MISSIONS = [
   // lista de misiones, sino en sus propios menús
   ...SCENARIO_IDS.map(freeMission),
   ...SCENARIO_IDS.flatMap(sc => TRAINING_AIRCRAFT.map(a => trainingMission(sc, a))),
-  ...SCENARIO_IDS.map(cmdTrainMission),
 ];
 // los récords de misiones que ya no existen (las 8 fijas y las de la tundra, de antes de las aleatorias)
 // se borran al cargar: la lista ya no los enseña
@@ -333,7 +317,7 @@ const MISSION = randomMissionOf(PARAMS.get('m'), MAP_SEED) ?? MISSIONS.find(m =>
 // modo Mando (command.js): en todas las misiones y los entrenamientos (no en el vuelo libre); la fuerza
 // espera en la base hasta que le das órdenes en la vista de mando (Y) o en la ventana del mapa (O)
 delete settings.cmd; // (antes se elegía en la ficha de la misión)
-const CMD = !!MISSION && (!!MISSION.cmdTrain || !!MISSION.training || !MISSION.free);
+const CMD = !!MISSION && (!!MISSION.training || !MISSION.free);
 const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
   MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste
 // objetivos que cuentan para una aeronave (hoy, todos: el rescate lo hace el Black Hawk aliado)

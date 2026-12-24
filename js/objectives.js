@@ -649,8 +649,6 @@ function handOver() {
     allies: LANDING ? alliesState() : null,
     // árboles caídos (terrain.js): índice, rumbo de la caída y si están quemados
     trees: fallenTrees,
-    // entrenamiento de mando (freeflight.js): el paso del tutorial o la oleada en curso
-    ctrI: MISSION.cmdTrain ? tutHandI() : null,
   };
   sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
   startMission(MISSION.id, swapTo, LAYOUT_SEED);
@@ -710,7 +708,6 @@ function handOver() {
       if (b.state === 'down') bh.body.rotation.z = 1.3;
     }
     ({ missionTime, kills, rescued, losses } = st);
-    if (st.ctrI != null) ctr.i = st.ctrI;
     for (const [i, yaw, burnt] of st.trees ?? []) if (trees[i]) fellTree(trees[i], yaw, !!burnt);
     dmgTaken = st.dmgTaken ?? 0;
     collateral = st.collateral ?? 0;

@@ -1077,7 +1077,6 @@ function cmdKey(code, shift = false) {
     digit = /^(Digit|Numpad)([0-9])$/.exec(code)?.[2];
   if (!cwHelp.hidden) {
     if (code === 'Escape' || code === 'KeyH') cmdHelpClose();
-    else if (enter) cwHelp.querySelector('[data-help="tut"]:not([hidden])')?.click();
     else if (code === 'ArrowLeft' || code === 'ArrowRight') cmdHelpTab(cw.helpTab + (code === 'ArrowLeft' ? -1 : 1));
     else if (digit >= '1' && +digit <= CMD_HELP.length) cmdHelpTab(+digit - 1);
     return;
@@ -1677,7 +1676,6 @@ function drawCmdCards() {
   }
   drawCmdTac();
   cmdDockApply();
-  if (MISSION.cmdTrain) tutHighlight(); // (la consola se ha rehecho: lo que toca, otra vez resaltado)
 }
 // → requirements.md §8.6 Modo Mando
 // la leyenda de teclas, una línea en la consola bajo su cabecera: lo que se puede hacer ahora (con un
@@ -1862,7 +1860,6 @@ function cwMini(e, cv) {
     z = ((e.clientY - r.top) * cv.height) / r.height / k - HALF;
   cmdCam.tx = cmdCam.x = THREE.MathUtils.clamp(x, -HALF, HALF);
   cmdCam.tz = cmdCam.z = THREE.MathUtils.clamp(z, -HALF, HALF);
-  cw.miniT = performance.now(); // (el tutorial lo comprueba, freeflight.js)
   drawCmdMini(cv);
 }
 function cwMiniBind(cv) {
@@ -2499,25 +2496,10 @@ function drawCmdView() {
     g.fillRect(x, y, w, h);
     g.strokeRect(x, y, w, h);
   }
-  // en el tutorial del entrenamiento de mando, adónde ir: un aro amarillo que late y «AQUÍ» (freeflight.js)
-  const tm = tutMark();
-  if (tm) {
-    const c = cwScreen(tm.x, groundHeightAt(tm.x, tm.z, 0) + 0.5, tm.z);
-    if (c) {
-      const k = 1 + 0.25 * Math.sin(performance.now() / 180),
-        R = Math.max(10, Math.min(40, 6000 / cmdCam.dist)) * k;
-      g.strokeStyle = '#ffd76a';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.ellipse(c.x, c.y, R, R * 0.55, 0, 0, 7);
-      g.stroke();
-      cwLabel(g, tr('AQUÍ'), c.x, c.y - R * 0.55 - 8, '#ffd76a');
-    }
-  }
   // en pausa, un rótulo
   if (paused && cmdOpen) {
     const txt = tr('EN PAUSA'),
-      y = MISSION.cmdTrain ? 92 : 80;
+      y = 80;
     g.font = 'bold 18px ui-monospace, monospace';
     g.lineWidth = 4;
     g.strokeStyle = 'rgba(0,0,0,.85)';
@@ -2995,10 +2977,8 @@ function cmdMisAct(code) {
 for (const b of cwMis.querySelectorAll('[data-mis]')) b.addEventListener('click', () => cmdMisAct(b.dataset.mis));
 setInterval(() => cmdOpen && !menuMode && drawCmdMission(), 1000);
 
-// ---- la ayuda: una ventana con cada acción explicada y el tutorial guiado ----
+// ---- la ayuda: una ventana con cada acción explicada ----
 // Pausa el juego mientras está abierta (vuelve como estaba). H o AYUDA la abren; Esc, H o CERRAR la cierran.
-// TUTORIAL GUIADO empieza el entrenamiento de mando (§10.1) en este escenario; desde una misión pide un
-// segundo toque (se sale de ella).
 const cwHelp = cmdWin.querySelector('.cw-help');
 // [título de la pestaña, [[acción, teclas (ratón · teclado · táctil), explicación] …]], en español y en
 // inglés; las pestañas, en el orden en que se aprende: empezar, ver, elegir, ordenar, zonas, objetivos,
@@ -3419,10 +3399,7 @@ const CMD_HELP = [
       [
         ['Ayuda y menú', 'Help and menu'],
         ['AYUDA · H · MENÚ · X', 'HELP · H · MENU · X'],
-        [
-          'En la ayuda, ← → o 1–9 cambian de pestaña e Intro empieza el tutorial guiado.',
-          'In help, ← → or 1–9 switch tabs and Enter starts the guided tutorial.',
-        ],
+        ['En la ayuda, ← → o 1–9 cambian de pestaña.', 'In help, ← → or 1–9 switch tabs.'],
       ],
       [
         ['Volver a tu unidad', 'Back to your unit'],
@@ -3436,10 +3413,6 @@ function cmdHelpOpen() {
   cwHelp.querySelector('.cw-help-title').textContent = tr('AYUDA DE MANDO');
   cmdHelpTab(cw.helpTab ?? 0);
   cwHelp.querySelector('[data-help="close"]').textContent = tr('CERRAR');
-  const tut = cwHelp.querySelector('[data-help="tut"]');
-  tut.hidden = !!MISSION.cmdTrain; // (ya estás en él)
-  tut.textContent = tr('TUTORIAL GUIADO PASO A PASO');
-  cw.tutAsk = false;
   cwHelp.hidden = false;
   cwHelp.querySelector('.cw-help-body').scrollTop = 0;
   // en pausa mientras se lee
@@ -3472,15 +3445,4 @@ cwHelp.addEventListener('click', e => {
   const b = e.target.closest('[data-help]');
   if (!b) return e.target === cwHelp && cmdHelpClose(); // tocar fuera la cierra
   if (b.dataset.help === 'close') return cmdHelpClose();
-  // el tutorial: desde una misión, un segundo toque (se sale de ella)
-  if (!cw.tutAsk && !MISSION.training) {
-    cw.tutAsk = true;
-    b.textContent = tr('SE SALE DE LA MISIÓN: TOCA OTRA VEZ');
-    return beep(500, 0.06, 'triangle', 0.04);
-  }
-  startMission(`mando-${MISSION.scenario}`, 'apache');
 });
-
-// ---- empezar mandando ----
-// en el entrenamiento de mando (su tutorial guiado), la vista se abre al empezar; tras un relevo, no
-if (CMD && MISSION.cmdTrain) addEventListener('load', () => setTimeout(() => !handedOver && openCmd(), 500));
