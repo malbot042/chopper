@@ -1248,7 +1248,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 > Código: `js/fighters.js` (`trainingFighter`), `js/freeflight.js`, `js/missions.js`
 
 - **Entrenamiento** (menú › ENTRENAMIENTO › aeronave › escenario; id `entreno-<aeronave>-<escenario>`):
-  - Funcionamiento: aparece un blanco o grupo y, al destruirlo, otro (a los 2,5 s, entre 380 y 850 m de la aeronave; con un blindado, entre 300 y 600 m), marcado como objetivo preferente.
+  - Funcionamiento: desde el principio, sin esperar a nada, hay siempre en el mapa tantos grupos enemigos como diga **Activos a la vez** (uno por defecto; en el F-14, un caza o los bandidos): al destruir uno, aparece otro enseguida (0,4 s entre uno y el siguiente), entre 380 y 850 m de la aeronave (con un blindado, entre 300 y 600 m). El que aparece pasa a ser el objetivo preferente si no tienes otro.
   - No se acaba: se sale desde la pausa.
   - El único objetivo es «Blancos destruidos».
   - Variantes:
@@ -1269,6 +1269,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
     - **Aviso de maniobras** (solo F-14): SÍ (por defecto) / NO: el nombre de cada maniobra del caza al empezarla (§7.3).
     - **Blancos** (A-10, Apache y blindados): AL AZAR (por defecto) o un tipo. A-10: BLINDADOS (tanques y camiones) o DEFENSAS ANTIAÉREAS (antiaéreos y SAM). Apache: HELICÓPTEROS, INFANTERÍA o VEHÍCULOS (camiones y tanques). Blindados: CARROS, INFANTERÍA o HELICÓPTEROS.
     - **Tamaño del grupo** (A-10 y Apache): PEQUEÑO, NORMAL o GRANDE: ×0,5, ×1 o ×1,6 las unidades de la tabla (al menos una).
+    - **Activos a la vez** (A-10, Apache y blindados): de 1 (por defecto) a 6 grupos enemigos en el mapa a la vez; al subirlo, los que faltan aparecen enseguida; al bajarlo, los que hay siguen hasta destruirlos. Cada grupo cuenta en el marcador por separado.
     - **Distancia** de aparición: CERCA, NORMAL o LEJOS: ×0,5, ×1 o ×1,7 (grupos de tierra: 380–850 m; cazas: 1300–1700 m).
     - **Munición infinita:** la munición, cohetes, misiles, bombas y bengalas, siempre al máximo.
     - **Blindaje infinito:** los impactos se notan (destello, temblor) pero el blindaje no baja. Los choques siguen destruyendo la aeronave.

@@ -145,8 +145,8 @@ const HELP = () =>
         [
           'Entrenamiento',
           'Training',
-          `Menú › ENTRENAMIENTO: aparece un blanco y, al destruirlo, otro; no se acaba (se sale desde la pausa). En vuelo, <b>I</b> abre sus opciones, que se aplican al momento: <b>dificultad</b>, <b>bandidos</b> a la vez con el F-14 (uno o dos), <b>actitud</b> del enemigo (agresiva, o pasiva: no dispara), <b>defensa de la base</b> (sí o no) y <b>pareja</b> (no; en defensa: solo ataca lo que se te acerca; activa: va a por lo más cercano a ti), tipo de <b>caza</b> (con el F-14, también el <b>inicio</b>: de frente, a su cola o a tu cola, y el <b>aviso de maniobras</b> del caza) o de <b>blancos</b>, <b>tamaño</b> del grupo, <b>distancia</b> de aparición y <b>munición</b> o <b>blindaje</b> infinitos. El <b>marcador</b> (blancos, precisión y tiempo medio por blanco) se ve en ese menú y se pone a cero allí.`,
-          `Menu › TRAINING: a target appears and, once destroyed, another; it never ends (leave from the pause menu). In flight, <b>I</b> opens its options, applied at once: <b>difficulty</b>, <b>bandits</b> at a time with the F-14 (one or two), enemy <b>attitude</b> (aggressive, or passive: it does not fire), <b>base defense</b> (on or off) and <b>wingman</b> (off; defensive: only attacks what comes near you; active: goes after whatever is nearest you), <b>fighter</b> type (with the F-14, also the <b>start</b>: head-on, on its tail or on your tail, and the fighter <b>maneuver callouts</b>) or <b>target</b> type, group <b>size</b>, spawn <b>distance</b> and infinite <b>ammo</b> or <b>armor</b>. The <b>scoreboard</b> (targets, accuracy and average time per target) is shown in that menu and reset there.`,
+          `Menú › ENTRENAMIENTO: hay siempre blancos en el mapa y, al destruir uno, aparece otro enseguida; no se acaba (se sale desde la pausa). En vuelo, <b>I</b> abre sus opciones, que se aplican al momento: <b>dificultad</b>, <b>bandidos</b> a la vez con el F-14 (uno o dos), <b>actitud</b> del enemigo (agresiva, o pasiva: no dispara), <b>defensa de la base</b> (sí o no) y <b>pareja</b> (no; en defensa: solo ataca lo que se te acerca; activa: va a por lo más cercano a ti), tipo de <b>caza</b> (con el F-14, también el <b>inicio</b>: de frente, a su cola o a tu cola, y el <b>aviso de maniobras</b> del caza) o de <b>blancos</b>, <b>tamaño</b> del grupo, cuántos grupos hay <b>activos a la vez</b> (1–6), <b>distancia</b> de aparición y <b>munición</b> o <b>blindaje</b> infinitos. El <b>marcador</b> (blancos, precisión y tiempo medio por blanco) se ve en ese menú y se pone a cero allí.`,
+          `Menu › TRAINING: there are always targets on the map and, when you destroy one, another appears right away; it never ends (leave from the pause menu). In flight, <b>I</b> opens its options, applied at once: <b>difficulty</b>, <b>bandits</b> at a time with the F-14 (one or two), enemy <b>attitude</b> (aggressive, or passive: it does not fire), <b>base defense</b> (on or off) and <b>wingman</b> (off; defensive: only attacks what comes near you; active: goes after whatever is nearest you), <b>fighter</b> type (with the F-14, also the <b>start</b>: head-on, on its tail or on your tail, and the fighter <b>maneuver callouts</b>) or <b>target</b> type, group <b>size</b>, how many groups are <b>active at once</b> (1–6), spawn <b>distance</b> and infinite <b>ammo</b> or <b>armor</b>. The <b>scoreboard</b> (targets, accuracy and average time per target) is shown in that menu and reset there.`,
           false,
         ],
       ],
@@ -627,6 +627,9 @@ function pages() {
                   setTrain('kind', ((T.kind % kinds.length) + d + kinds.length) % kinds.length),
                 ),
                 trainItem('TAMAÑO DEL GRUPO', tr(TRAIN_SIZE[T.size]), cyc('size', 3)),
+                trainItem('ACTIVOS A LA VEZ', String(T.active), d =>
+                  setTrain('active', ((T.active - 1 + d + TRAIN_ACTIVE_MAX) % TRAIN_ACTIVE_MAX) + 1),
+                ),
               ]),
           trainItem('DISTANCIA', tr(TRAIN_DIST[T.dist]), cyc('dist', 3)),
           trainItem('ACTITUD', tr(T.passive ? 'PASIVA' : 'AGRESIVA'), () => setTrain('passive', !T.passive)),
@@ -644,7 +647,7 @@ function pages() {
           ],
           [tr('CONTINUAR'), closeMenu],
         ],
-        html: `${MISSION?.training ? `<p class="bdesc"><b>${trainStatsHtml()}</b></p>` : ''}<p class="bdesc">${tr('Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Pasiva: el enemigo no dispara. Pareja en defensa: solo ataca lo que se te acerca; activa: va a por lo más cercano a ti.')}</p>`,
+        html: `${MISSION?.training ? `<p class="bdesc"><b>${trainStatsHtml()}</b></p>` : ''}<p class="bdesc">${tr('Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Activos a la vez: cuántos grupos enemigos hay siempre en el mapa (al destruir uno, aparece otro enseguida). Pasiva: el enemigo no dispara. Pareja en defensa: solo ataca lo que se te acerca; activa: va a por lo más cercano a ti.')}</p>`,
       };
     })(),
     // → requirements.md §8.3 Flota y relevo de aeronave (tecla T)

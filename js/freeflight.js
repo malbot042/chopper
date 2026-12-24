@@ -44,7 +44,8 @@ FREE_TYPES.m2 = FREE_TYPES.m1a1;
 //  · caza (F-14): progresivo o siempre el mismo tipo · blancos (A-10, Apache): al azar o de un tipo
 //  · inicio (F-14): de frente, a su cola (ventaja), a tu cola (desventaja) o al azar
 //  · aviso de maniobras (F-14): el nombre de cada maniobra del caza al empezarla
-//  · tamaño del grupo (A-10, Apache) · distancia de aparición · munición y blindaje infinitos
+//  · tamaño del grupo (A-10, Apache) · grupos activos a la vez (1–6; no F-14) · distancia de aparición
+//  · munición y blindaje infinitos
 //  · marcador por aeronave: blancos, precisión y tiempo medio por blanco (se pone a cero en el menú)
 settings.train = Object.assign(
   {
@@ -57,6 +58,7 @@ settings.train = Object.assign(
     calls: true,
     kind: 0,
     size: 1,
+    active: 1, // grupos enemigos activos a la vez (salvo el F-14)
     dist: 1,
     infAmmo: false,
     infArmor: false,
@@ -128,8 +130,12 @@ function setTrain(key, v) {
 
 const FREE_MIN = GROUND ? 300 : 380, // m desde la aeronave a los que aparece el siguiente grupo (blindados: algo más cerca)
   FREE_MAX = GROUND ? 600 : 850,
-  FREE_DELAY = 2.5; // s entre destruir un grupo y que aparezca el siguiente
-const free = { site: null, t: 3 };
+  FREE_DELAY = 0.4, // s entre que falta un grupo y aparece el siguiente (sin esperas: siempre los activos)
+  TRAIN_ACTIVE_MAX = 6;
+// los grupos en curso (site → cuándo apareció; null tras un relevo, que no cuenta en el marcador)
+const free = { sites: new Map(), t: 0.3 };
+const trainActive = () =>
+  MISSION?.training === 'f14' ? 1 : THREE.MathUtils.clamp(settings.train.active, 1, TRAIN_ACTIVE_MAX);
 function freePoint() {
   const lim = HALF - 90;
   for (let i = 0; i < 40; i++) {
@@ -145,8 +151,7 @@ function freePoint() {
 function spawnFree() {
   if (MISSION.training === 'f14') {
     // entrenamiento del F-14: un caza enemigo cada vez (fighters.js)
-    free.site = trainingFighter().site;
-    free.t0 = missionTime;
+    free.sites.set(trainingFighter().site, missionTime);
     beep(660, 0.12, 'triangle', 0.04, 880);
     return;
   }
@@ -177,9 +182,8 @@ function spawnFree() {
       }
       spawnSpec(spec);
     }
-  free.site = site;
-  free.t0 = missionTime;
-  setPref(site); // aviso «PREFERENTE: …» con rumbo y distancia, y flecha en el HUD
+  free.sites.set(site, missionTime);
+  if (prefSite === null || !prefUnits().length) setPref(site); // aviso «PREFERENTE: …» con rumbo y distancia
   beep(660, 0.12, 'triangle', 0.04, 880);
 }
 function freeStep(dt) {
@@ -187,23 +191,26 @@ function freeStep(dt) {
   if (!MISSION?.training || S.dead) return;
   if (settings.train.infAmmo) Object.assign(ammo, AMMO_MAX);
   if (settings.train.infArmor) S.armor = 100;
-  // tras un cambio de aeronave el grupo en curso se ha recreado desde su spec: se retoma
-  if (free.site === null) free.site = targets.find(t => t.alive && t.spec)?.site ?? null;
-  const alive = free.site !== null && targets.some(t => t.site === free.site && t.alive);
-  if (alive) return;
-  if (free.site !== null) {
+  // tras un cambio de aeronave los grupos en curso se han recreado desde su spec: se retoman
+  if (!free.sites.size)
+    for (const t of targets) if (t.alive && t.spec && !free.sites.has(t.site)) free.sites.set(t.site, null);
+  for (const [site, t0] of free.sites) {
+    if (targets.some(t => t.site === site && t.alive)) continue;
     // grupo destruido: al marcador (si se sabe cuándo apareció; tras un relevo, no)
-    if (free.t0 != null) {
+    if (t0 != null) {
       const s = trainStats();
       s.n++;
-      s.time += missionTime - free.t0;
+      s.time += missionTime - t0;
       saveSettings();
     }
-    free.t0 = null;
-    free.site = null;
+    free.sites.delete(site);
+  }
+  // siempre los activos que elegiste (opción ACTIVOS A LA VEZ): el que falta aparece enseguida
+  if (free.sites.size >= trainActive()) return void (free.t = FREE_DELAY);
+  if ((free.t -= dt) <= 0) {
+    spawnFree();
     free.t = FREE_DELAY;
   }
-  if ((free.t -= dt) <= 0) spawnFree();
 }
 
 // ================================================================ ENTRENAMIENTO DE MANDO
