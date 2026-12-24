@@ -1,6 +1,9 @@
 // Service worker: guarda el juego en caché para poder jugar sin conexión.
-// Responde desde la caché al instante y, si hay red, la actualiza por detrás: los cambios publicados
-// se ven en la siguiente visita. VERSION y FILES los pone tools/sw-version.mjs en cada commit.
+// Cada versión (VERSION) es una caché completa y coherente: al instalarse descarga todos los ficheros de la
+// red, sin pasar por la caché HTTP del navegador (cache: 'reload'), y luego no se toca. Responde desde ella
+// y, lo que no tenga, de la red sin guardarlo. Así nunca se mezclan ficheros de dos versiones (p. ej. un
+// weapons.js viejo con un targets.js nuevo). Una versión nueva se activa sola y se ve en la siguiente
+// visita. VERSION y FILES los pone tools/sw-version.mjs en cada commit.
 // → requirements.md §19 Sin conexión e instalación
 const VERSION = 'apache-a10-948e2403d0';
 const FILES = [
@@ -62,7 +65,7 @@ self.addEventListener('install', e => {
   e.waitUntil(
     caches
       .open(VERSION)
-      .then(c => c.addAll(FILES))
+      .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -80,15 +83,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    caches.open(VERSION).then(async cache => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const fresh = fetch(req)
-        .then(res => {
-          if (res.ok) cache.put(req, res.clone());
-          return res;
-        })
-        .catch(() => cached);
-      return cached || fresh;
-    }),
+    caches
+      .open(VERSION)
+      .then(cache => cache.match(req, { ignoreSearch: true }))
+      .then(cached => cached || fetch(req)),
   );
 });

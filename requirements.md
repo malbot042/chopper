@@ -1791,8 +1791,8 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 > Código: `js/boot.js`, `sw.js`
 
 - **Service worker (`sw.js`):**
-  - Precarga todos los ficheros del juego.
-  - Responde desde la caché al instante y la actualiza por detrás si hay red, así que los cambios se ven en la visita siguiente.
+  - Cada versión (`VERSION`, un hash del contenido) es una caché completa: al instalarse descarga todos los ficheros del juego de la red, sin la caché HTTP del navegador, y después no cambia. Responde desde ella; lo que no tenga lo pide a la red sin guardarlo. Nunca se mezclan ficheros de dos versiones.
+  - Una versión nueva se instala en segundo plano, se activa sola (borra las cachés viejas) y se ve en la visita siguiente.
 - **Manifiesto:** nombre «Apache · A-10», pantalla completa, horizontal, iconos de 192 y 512 px y SVG.
 - **Iconos:** favicon, icono SVG e icono para iOS.
 
