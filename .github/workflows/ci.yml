@@ -1,7 +1,6 @@
-# Comprobaciones y despliegue en GitHub Pages: en cada push y pull request se pasan el formato,
-# ESLint, la versión de sw.js y la prueba de humo (cada misión en un Chromium sin ventana).
-# Solo si todo pasa, un push a main publica el juego en Pages.
-# (Requiere Settings › Pages › Source: «GitHub Actions».)
+# Comprobaciones: en cada push y pull request se pasan el formato, ESLint, la versión de sw.js y la
+# prueba de humo (cada misión en un Chromium sin ventana). No publica nada: GitHub Pages sirve la rama
+# main tal cual (Settings › Pages › Source: «Deploy from a branch», main, /).
 name: CI
 
 on:
@@ -36,21 +35,3 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium-headless-shell
       - run: npm run smoke
-
-  deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, smoke]
-    runs-on: ubuntu-latest
-    permissions: { pages: write, id-token: write }
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Solo los ficheros del juego
-        run: mkdir _site && cp -r index.html sw.js manifest.webmanifest favicon.ico js vendor icons README.md _site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: _site }
-      - id: pages
-        uses: actions/deploy-pages@v4

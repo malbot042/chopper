@@ -1816,7 +1816,8 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 - **CI (`.github/workflows/ci.yml`):**
   - Comprueba el formato, ESLint, que `sw.js` esté al día y una prueba de humo (`tools/smoke.mjs`).
   - La prueba de humo carga cada misión con cada aeronave (Apache, A-10 y los dos blindados; las de una sola, con la suya) en un Chromium sin ventana y falla ante errores de JavaScript.
-  - Si todo pasa, un push a `main` se publica en GitHub Pages.
+  - No publica nada.
+- **Publicación:** GitHub Pages, desplegado por defecto desde la rama `main` (raíz), sin Jekyll (`.nojekyll`): cada push a `main` se publica tal cual.
 
 ---
 

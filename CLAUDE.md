@@ -21,7 +21,7 @@ npm run smoke        # prueba de humo: cada misión × aeronave en Chromium sin 
 
 No hay tests unitarios. Para la prueba de humo con otro Chromium: `CHROME_PATH=/usr/bin/chromium npm run smoke`; `SMOKE_WAIT` (ms por misión) acorta o alarga cada carga.
 
-La CI (`.github/workflows/ci.yml`) pasa `npm run check`, comprueba que `sw.js` esté al día y la prueba de humo; si todo pasa, un push a `main` publica en GitHub Pages.
+La CI (`.github/workflows/ci.yml`) pasa `npm run check`, comprueba que `sw.js` esté al día y la prueba de humo; no publica nada. GitHub Pages sirve la rama `main` tal cual (despliegue por defecto desde la rama, con `.nojekyll`): cada push a `main` se publica aunque la CI falle.
 
 ## requirements.md es la especificación
 
