@@ -752,11 +752,8 @@ const EN = {
   'YA VAN': 'ALREADY GOING',
   'ENTRENAMIENTO DE MANDO': 'COMMAND TRAINING',
   'Entrenamiento de mando': 'Command training',
-  'TUTORIAL GUIADO Y OLEADAS SIN FIN': 'GUIDED TUTORIAL AND ENDLESS WAVES',
   'Un tutorial guiado paso a paso: la vista, elegir unidades, mandarlas a un sitio, atacar, el objetivo primero, fuerzas mixtas, escoltar y cubrir, las tareas, tomar el mando y el mapa; cada paso espera a que lo hagas. Después, oleadas sin fin.':
     'A step-by-step guided tutorial: the view, picking units, sending them somewhere, attacking, target first, mixed forces, escorting and covering, tasks, taking control and the map; each step waits for you to do it. Then endless waves.',
-  'Manda tu fuerza (3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14) desde la vista de mando, sobre el campo de batalla, como en un juego de estrategia; cuando quieras, toma los mandos de cualquiera. La misión empieza en la vista de mando (en el juego, tecla {k}).':
-    'Command your force (3 M1A1, 3 M2, 2 Apache, 2 A-10 and 2 F-14) from the command view, over the battlefield, like a strategy game; take the controls of any of them whenever you like. The mission starts in the command view (in game, key {k}).',
   'TRES GRUPOS: REPARTE TU FUERZA': 'THREE GROUPS: SPLIT YOUR FORCE',
   'OLEADA SUPERADA': 'WAVE CLEARED',
   'EL ENEMIGO REFUERZA LA ZONA ATACADA': 'THE ENEMY REINFORCES THE AREA UNDER ATTACK',
@@ -792,7 +789,6 @@ const EN = {
   'ELIGE UNIDADES: TOCA SU FICHA O SU ICONO (1–5), O ARRASTRA EN EL MAPA · DOBLE TOQUE: TOMAR EL MANDO':
     'PICK UNITS: TAP THEIR CARD OR ICON (1–5), OR DRAG ON THE MAP · DOUBLE TAP: TAKE CONTROL',
   'DESPLEGAR · MODO MANDO': 'DEPLOY · COMMAND MODE',
-  'MODO MANDO': 'COMMAND MODE',
   MANDO: 'COMMAND',
   'Modo Mando: vista de mando': 'Command mode: command view',
   'ESCOLTA A': 'ESCORTS',

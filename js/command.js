@@ -3482,13 +3482,5 @@ cwHelp.addEventListener('click', e => {
 });
 
 // ---- empezar mandando ----
-// desde el menú MODO MANDO (cmdStartNext: la marca que deja en sessionStorage) y en el entrenamiento de
-// mando, la vista se abre al empezar; tras un relevo, no
-const CMD_START_KEY = 'apache-a10:cmd-start';
-const cmdStartNext = () => sessionStorage.setItem(CMD_START_KEY, '1');
-{
-  const start = sessionStorage.getItem(CMD_START_KEY);
-  sessionStorage.removeItem(CMD_START_KEY);
-  if (CMD && (start || MISSION.cmdTrain))
-    addEventListener('load', () => setTimeout(() => !handedOver && openCmd(), 500));
-}
+// en el entrenamiento de mando (su tutorial guiado), la vista se abre al empezar; tras un relevo, no
+if (CMD && MISSION.cmdTrain) addEventListener('load', () => setTimeout(() => !handedOver && openCmd(), 500));
