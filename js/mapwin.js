@@ -75,7 +75,7 @@ function drawMapWin() {
   mwBtn('Backquote', `${tr('ARMA')} · ${weaponShort()}`);
   mwBtn('KeyT', tr(GROUND ? 'VEHÍCULO' : 'AERONAVE')).disabled = !canSwap();
   mwBtn('KeyC', `${tr('CÁMARA')} · ${tr(CAM_SHORT[camMode])}`);
-  mwBtn('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`);
+  mwBtn('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomCur()]}`);
   // blindados: vista del tirador (armor.js)
   mwBtn('KeyB', `${tr('MIRA')} · ${tr(gunner.on ? 'SÍ' : 'NO')}`).hidden = !GROUND && !TADS;
   mwBtn('KeyV', `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`);

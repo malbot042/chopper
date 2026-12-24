@@ -2891,7 +2891,7 @@ function drawCmdMission() {
     (cwMis.querySelector(`[data-mis="${code}"]`).innerHTML = `${txt}<kbd>⇧${code.replace('Key', '')}</kbd>`);
   cwMis.querySelector('[data-mis="Backquote"]').innerHTML = `${tr('ARMA')} · ${weaponShort()}`; // (sin tecla: Mayús+Tab mueve la consola)
   lb('KeyC', `${tr('CÁMARA')} · ${tr(CAM_SHORT[camMode])}`);
-  lb('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomIdx]}`);
+  lb('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomCur()]}`);
   cwMis.querySelector('[data-mis="KeyB"]').hidden = !GROUND && !TADS;
   lb('KeyB', `${tr('MIRA')} · ${tr(gunner.on ? 'SÍ' : 'NO')}`);
   lb('KeyV', `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`);

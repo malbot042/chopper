@@ -78,9 +78,21 @@ const CAM_NAMES = [
 const CAM_SHORT = ['CENITAL', 'ORIENTADA', 'PERSECUCIÓN', ...(GROUND ? ['CONDUCTOR', 'JEFE'] : ['PILOTO'])];
 // la vista en la que estás (el HUD de arriba): con la mira, ARTILLERO (Apache) o TIRADOR (blindados)
 const viewName = () => (gunner.on ? (GROUND ? 'TIRADOR' : 'ARTILLERO') : CAM_SHORT[camMode]);
-const ZOOMS = [1, 1.45, 2, 2.7];
-let zoomIdx = 1,
-  zoom = ZOOMS[zoomIdx]; // empieza lejos; Z o la rueda del ratón lo cambian
+// → requirements.md §11 Cámara
+// distancia de la cámara (×1 la de siempre): en las cenitales, de ×0,3 (muy cerca) a ×7 (muy lejos);
+// en la persecución, de ×1 a ×2,7. Z acerca y Mayús + Z aleja (+ − y la rueda también)
+const ZOOMS = [0.3, 0.45, 0.65, 1, 1.45, 2, 2.7, 3.6, 5, 7],
+  ZOOM_CHASE = [3, 6]; // los pasos de la persecución
+let zoomIdx = 4,
+  zoom = ZOOMS[zoomIdx]; // empieza en ×1,45
+const zoomRange = () => (camMode < 2 ? [0, ZOOMS.length - 1] : ZOOM_CHASE);
+const zoomCur = () => THREE.MathUtils.clamp(zoomIdx, ...zoomRange()); // el paso efectivo en esta vista
+// d < 0 acerca, d > 0 aleja; con wrap (Z, los botones ZOOM), pasado el extremo vuelve al otro
+function zoomStep(d, wrap = false) {
+  const [lo, hi] = zoomRange(),
+    i = zoomCur() + d;
+  zoomIdx = wrap && i < lo ? hi : wrap && i > hi ? lo : THREE.MathUtils.clamp(i, lo, hi);
+}
 
 // obstáculo más alto bajo un punto (o null): sus campos h (altura) y tree (vegetación)
 function obstacleAt(x, z, radius = 2.5, noTrees = false) {

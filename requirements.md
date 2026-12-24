@@ -1329,7 +1329,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 
 ## 11. Cámara
 
-> Código: `js/camera.js` (`LOOK_KEYS`, `DRIVER_EYE`, `_decals`), `js/input.js` (`capsOn`)
+> Código: `js/camera.js` (`LOOK_KEYS`, `DRIVER_EYE`, `_decals`), `js/flight.js` (`ZOOMS`), `js/input.js` (`capsOn`)
 
 En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§8.6).
 
@@ -1348,7 +1348,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
       - Apache: el mismo panel (con dos pantallas en lugar de los relojes del centro), consolas, borde y respaldo; montantes rectos de los paneles planos, el marco de arriba y el de la puerta a cada lado; por delante asoma la cabina del artillero (el modelo).
       - M1A1 y M2: ninguno: desde la cúpula se ve el propio blindado (la torreta, el cañón).
       - Caminante: el marco de su ventana (panel con cuatro pantallas azules, techo y montantes), los costados y el respaldo.
-- **Zoom:** ×1, ×1,45, ×2 y ×2,7. Empieza en ×1,45; se cambia con Z, + − y la rueda.
+- **Zoom** (distancia de la cámara, ×1 la normal): en las cenitales (cenital y orientada), ×0,3, ×0,45, ×0,65, ×1, ×1,45, ×2, ×2,7, ×3,6, ×5 y ×7; en la persecución, de ×1 a ×2,7 (el paso se recorta al cambiar de vista y se recupera al volver). Empieza en ×1,45. **Z** acerca y **Mayús + Z** aleja; pasado el extremo, vuelven al otro (así el botón ZOOM de los mapas y el mando, que solo acercan, recorren todos). + − y la rueda acercan y alejan sin dar la vuelta. En las cenitales, la cámara nunca baja de 6 m por encima de la aeronave ni de 8 m sobre el suelo, y el plano lejano llega al menos a 300 m.
 - **Mirar alrededor (teclado numérico, en persecución y en cabina):**
   - 8 delante, 2 atrás, 4 / 6 a los lados, 7 / 9 en diagonal delante, 1 / 3 en diagonal detrás.
   - 5 mira al suelo desde encima de la aeronave (en cabina, inclina la mirada 1,1 rad hacia abajo; los demás giran la mirada alrededor del techo del vehículo).
@@ -1616,7 +1616,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Bengalas (blindados: humo) | X | Armas |
 | Cambiar de cámara (Mayús: la anterior) | C | Vista |
 | HUD de objetivos y brújula | J | Vista |
-| Zoom de la cámara (vista del tirador: aumento) | Z | Vista |
+| Zoom de la cámara: acercar (Mayús: alejar; vista del tirador: aumento) | Z | Vista |
 | Blindados: vista del tirador (mira) | B | Vista |
 | Cámara térmica | V | Vista |
 | Visión nocturna | N | Vista |

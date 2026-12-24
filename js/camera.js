@@ -49,7 +49,7 @@ function updateCamera(dt) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
-  zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomIdx] * (touch ? TOUCH_ZOOM : 1), 4, dt);
+  zoom = THREE.MathUtils.damp(zoom, ZOOMS[zoomCur()] * (touch ? TOUCH_ZOOM : 1), 4, dt);
   // (desde el TADS o la cabina no se ve el propio vehículo)
   // (en cabina el modelo se ve por fuera, salvo el caminante, cuyo cuerpo taparía la vista)
   body.visible =
@@ -106,7 +106,9 @@ function updateCamera(dt) {
       back = height * 0.38;
     target = new THREE.Vector3(S.pos.x + ahead.x, S.pos.y * 0.5, S.pos.z + ahead.z);
     desired = new THREE.Vector3(target.x + Math.sin(camYaw) * back, height, target.z + Math.cos(camYaw) * back);
-    viewFar = Math.max(420 * zoom, height * 1.8); // mirando hacia abajo basta con menos (salvo muy alto)
+    // muy cerca: nunca por debajo de la aeronave ni a ras del suelo
+    desired.y = Math.max(desired.y, S.pos.y + 6, groundHeightAt(desired.x, desired.z, 1) + 8);
+    viewFar = Math.max(420 * zoom, 300, height * 1.8); // mirando hacia abajo basta con menos (salvo muy alto)
     k = 3;
   }
   const far = Math.round(viewFar); // plano lejano: lo que queda más allá no se dibuja

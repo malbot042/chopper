@@ -47,7 +47,7 @@ const ACTIONS = [
   ['flares', 'KeyX', 'armas', 'Bengalas (blindados: humo)'],
   ['cam', 'KeyC', 'vista', 'Cambiar de cámara (Mayús: la anterior)'],
   ['hud', 'KeyJ', 'vista', 'HUD de objetivos y brújula'],
-  ['zoom', 'KeyZ', 'vista', 'Zoom de la cámara'],
+  ['zoom', 'KeyZ', 'vista', 'Zoom de la cámara: acercar (Mayús: alejar)'],
   ['sight', 'KeyB', 'vista', 'Apache y blindados: vista del tirador (mira)'],
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
   ['nvg', 'KeyN', 'vista', 'Visión nocturna'],
@@ -226,10 +226,9 @@ function act(code, shift = false) {
   const sight = gunner.on;
   if (e.code === 'KeyZ')
     if (sight) gunner.mag = (gunner.mag + 1) % GUNNER_MAGS.length;
-    else zoomIdx = (zoomIdx + 1) % ZOOMS.length;
-  if (e.code === 'Equal' || e.code === 'NumpadAdd') sight ? gunnerZoom(1) : (zoomIdx = Math.max(0, zoomIdx - 1));
-  if (e.code === 'Minus' || e.code === 'NumpadSubtract')
-    sight ? gunnerZoom(-1) : (zoomIdx = Math.min(ZOOMS.length - 1, zoomIdx + 1));
+    else zoomStep(e.shiftKey ? 1 : -1, true); // Z acerca, Mayús + Z aleja (flight.js)
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') sight ? gunnerZoom(1) : zoomStep(-1);
+  if (e.code === 'Minus' || e.code === 'NumpadSubtract') sight ? gunnerZoom(-1) : zoomStep(1);
   if (e.code === 'KeyB') toggleGunner(); // blindados y Apache: vista del tirador
   // 0 cañón · 1 2 3 armas del soporte · Tab las recorre todas (cañón incluido)
   if (e.code === 'Digit0' || e.code === 'Numpad0') selectWeapon(0);
@@ -258,7 +257,7 @@ addEventListener(
     if (paused || cmdOpen) return; // (la vista de mando tiene su rueda, command.js)
     if (gunner.on)
       gunnerZoom(-Math.sign(e.deltaY)); // aumento de la mira (armor.js)
-    else zoomIdx = THREE.MathUtils.clamp(zoomIdx + Math.sign(e.deltaY), 0, ZOOMS.length - 1);
+    else zoomStep(Math.sign(e.deltaY));
   },
   { passive: true },
 );
