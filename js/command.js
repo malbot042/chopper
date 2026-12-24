@@ -2076,6 +2076,45 @@ function cwLabel(g, txt, x, y, col) {
 // aro azul en cada unidad suya y su nombre
 // también en la vista de mando: tu objetivo preferente, con su aro y su nombre en azul
 function drawMapMarks(g) {
+  // → requirements.md §13.4 Otros elementos
+  // en tu mapa, el alcance de cada enemigo contra lo que llevas (enemies.js): un círculo rojo discontinuo
+  // en el suelo (más marcado si estás dentro) con su valor en el borde de arriba
+  if (mapOpen && !S.dead) {
+    g.save();
+    g.font = 'bold 11px ui-monospace, monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (const f of cw.foes) {
+      const t = f.t,
+        r = t.alive ? enemyRange(t) : 0;
+      if (!r) continue;
+      const p = t.group.position,
+        y = groundHeightAt(p.x, p.z, 0) + 0.5,
+        inside = Math.hypot(S.pos.x - p.x, S.pos.z - p.z) < r,
+        col = inside ? 'rgba(255,59,48,.95)' : 'rgba(255,90,60,.6)';
+      g.setLineDash([5, 4]);
+      g.beginPath();
+      let ok = false,
+        top = null;
+      for (let i = 0; i <= 48; i++) {
+        const a = (i / 48) * Math.PI * 2,
+          q = cwScreen(p.x + Math.cos(a) * r, y, p.z + Math.sin(a) * r);
+        if (!q) {
+          ok = false;
+          continue;
+        }
+        if (!top || q.y < top.y) top = q;
+        ok ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y);
+        ok = true;
+      }
+      g.strokeStyle = col;
+      g.lineWidth = inside ? 2 : 1.3;
+      g.stroke();
+      g.setLineDash([]);
+      if (top) cwLabel(g, fmtDist(r), top.x, top.y - 7, col);
+    }
+    g.restore();
+  }
   if (!cmdOpen && !S.dead && !squad.some(u => u.state === 'you')) {
     const gy = groundHeightAt(S.pos.x, S.pos.z, 0),
       top = cwScreen(S.pos.x, Math.max(S.pos.y, gy) + 2, S.pos.z),

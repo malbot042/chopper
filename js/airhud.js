@@ -732,12 +732,15 @@ function drawTags(ctx) {
     const s = toScreen(_tg.copy(t.group.position).setY(t.group.position.y + (t.h ?? 2) + 1));
     if (s.behind || s.x < 20 || s.x > AH.w - 20 || s.y < 60 || s.y > AH.h - 20) continue;
     n++;
-    const col = pref.has(t) ? PREF_COL : tagDanger(t) ? '#ff7a45' : '#ffd76a';
-    ctx.globalAlpha = THREE.MathUtils.clamp(1.3 - d / range, 0.45, 1);
+    // su alcance contra ti (enemies.js); dentro de él, en rojo, con ⚠ y sin atenuar
+    const ar = t.fighter ? 0 : enemyRange(t),
+      inside = ar > 0 && d < ar,
+      col = inside ? HUD_RED : pref.has(t) ? PREF_COL : tagDanger(t) ? '#ff7a45' : '#ffd76a';
+    ctx.globalAlpha = inside ? 1 : THREE.MathUtils.clamp(1.3 - d / range, 0.45, 1);
     hudText(ctx, '▾', s.x, s.y, col);
     hudText(
       ctx,
-      `${tr(t.fighter?.name ?? SINGULAR[t.kind] ?? t.kind).toUpperCase()} ${fmtDist(d)}`,
+      `${inside ? '⚠ ' : ''}${tr(t.fighter?.name ?? SINGULAR[t.kind] ?? t.kind).toUpperCase()} ${fmtDist(d)}${ar ? ` · ${tr('ALC')} ${fmtDist(ar)}` : ''}`,
       s.x,
       s.y - 11,
       col,
