@@ -122,13 +122,6 @@ const HELP = () =>
           false,
         ],
         [
-          'Pareja',
-          'Wingman',
-          `Solo en el entrenamiento (sus opciones, I): otra aeronave de tu tipo vuela en formación contigo; EN DEFENSA ataca lo que se te acerca y ACTIVA va a por lo más cercano a ti. Rombo azul en pantalla, punto azul en el minimapa. En las misiones tienes la fuerza del modo Mando.`,
-          `Training only (its options, I): another aircraft of your type flies in formation with you; DEFENSIVE attacks what comes near you and ACTIVE goes after whatever is nearest you. Blue diamond on screen, blue dot on the minimap. In missions you have the Command mode force.`,
-          false,
-        ],
-        [
           'Civiles',
           'Civilians',
           `Los pueblos están evacuados y no son objetivo: hacer estallar munición dentro de uno te quita la estrella de misión limpia.`,
@@ -634,7 +627,6 @@ function pages() {
           trainItem('DISTANCIA', tr(TRAIN_DIST[T.dist]), cyc('dist', 3)),
           trainItem('ACTITUD', tr(T.passive ? 'PASIVA' : 'AGRESIVA'), () => setTrain('passive', !T.passive)),
           trainItem('DEFENSA DE LA BASE', yn(T.baseDef), () => setTrain('baseDef', !T.baseDef)),
-          trainItem('PAREJA', tr(TRAIN_WING[T.wing]), cyc('wing', 3)),
           trainItem('MUNICIÓN INFINITA', yn(T.infAmmo), () => setTrain('infAmmo', !T.infAmmo)),
           trainItem('BLINDAJE INFINITO', yn(T.infArmor), () => setTrain('infArmor', !T.infArmor)),
           [
@@ -647,7 +639,7 @@ function pages() {
           ],
           [tr('CONTINUAR'), closeMenu],
         ],
-        html: `${MISSION?.training ? `<p class="bdesc"><b>${trainStatsHtml()}</b></p>` : ''}<p class="bdesc">${tr('Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Activos a la vez: cuántos grupos enemigos hay siempre en el mapa (al destruir uno, aparece otro enseguida). Pasiva: el enemigo no dispara. Pareja en defensa: solo ataca lo que se te acerca; activa: va a por lo más cercano a ti.')}</p>`,
+        html: `${MISSION?.training ? `<p class="bdesc"><b>${trainStatsHtml()}</b></p>` : ''}<p class="bdesc">${tr('Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Activos a la vez: cuántos grupos enemigos hay siempre en el mapa (al destruir uno, aparece otro enseguida). Pasiva: el enemigo no dispara.')}</p>`,
       };
     })(),
     // → requirements.md §8.3 Flota y relevo de aeronave (tecla T)

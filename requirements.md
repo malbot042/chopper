@@ -922,7 +922,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 8.4 Pareja (wingman)
 
 > Código: `js/wingman.js` (`groundAllies`, `heliAllies`)
-- **Cuándo:** solo en el entrenamiento, según sus opciones (tecla I, §10): NO, EN DEFENSA o ACTIVA. En las misiones no hay pareja (ni opción en el menú): está la fuerza del modo Mando (§8.6). Las tablas y el vuelo de abajo valen también para el apoyo (§8.5) y el modo Mando.
+- **Cuándo:** ya en ningún modo: no hay opción ni en las misiones ni en el entrenamiento (se quitó PAREJA de sus opciones); está la fuerza del modo Mando (§8.6). Las tablas y el vuelo de abajo valen también para el apoyo (§8.5) y el modo Mando.
 - **Tipo y aparición:**
   - Es del mismo tipo que tu aeronave (con T cambia con ella).
   - Aparece a tu lado al despegar: «PAREJA EN FORMACIÓN». Vuela en formación a tu derecha y algo por detrás; aviso «PAREJA: ATACO …».
@@ -1263,7 +1263,6 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
     - **Bandidos** (solo F-14): UNO o DOS a la vez; el segundo es del mismo nivel que el primero.
     - **Actitud:** AGRESIVA (como en las misiones) o PASIVA: el enemigo no dispara (ni cañón, ni misiles, ni SAM) y los cazas patrullan y esquivan sin atacar.
     - **Defensa de la base:** SÍ / NO (sus SAM y antiaéreos, §3.5). Los cazas siguen sin entrar en su escudo.
-    - **Pareja:** NO (por defecto), EN DEFENSA (solo ataca lo que está a media distancia de ataque de ti) o ACTIVA (va a por lo más cercano a ti que pueda atacar, a menos de 2,5 km). Nunca lidera. Al cambiarla en vuelo aparece (al despegar) o se va.
     - **Caza** (solo F-14): PROGRESIVO (por defecto, la secuencia de arriba) o siempre SU-27, SU-30 o SU-35.
     - **Inicio** (solo F-14): DE FRENTE (por defecto: lejos, como las oleadas), A SU COLA (aparece 300–420 m delante de ti, con tu rumbo), A TU COLA (600–750 m detrás, apuntándote; aviso «BANDIDO A TU COLA · ¡ROMPE!») o AL AZAR entre los tres. Enganchado, aparece a tu altura (entre 60 m sobre el suelo y 460 m) y a tu velocidad (entre 50 m/s y la suya); el segundo bandido, 60 m a un lado. En pista, o si caería fuera del mapa o a menos de 200 m del escudo de la base, sale de frente.
     - **Aviso de maniobras** (solo F-14): SÍ (por defecto) / NO: el nombre de cada maniobra del caza al empezarla (§7.3).
@@ -1277,7 +1276,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
 - **Vuelo libre** (menú › VUELO LIBRE; id `libre-<escenario>`):
   - Los 4 escenarios × las 3 aeronaves y los 2 blindados.
   - Sin objetivos ni enemigos.
-- En los dos modos no hay eventos dinámicos ni fases. En el vuelo libre no hay pareja; en el entrenamiento, según sus opciones.
+- En los dos modos no hay eventos dinámicos ni fases, ni pareja.
 
 ### 10.1 Entrenamiento de mando
 
@@ -1823,7 +1822,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 6. El entrenamiento genera blancos sin fin para cada aeronave; el vuelo libre no tiene enemigos.
 7. De noche las luces salen apagadas y H las alterna; el enemigo detecta según las luces. N y V son excluyentes.
 8. El Apache y el A-10 llevan el camuflaje de cada escenario (el A-10, librea de escuadrón en el Pacífico) y el F-14 su librea, todos con sus calcomanías.
-9. En el entrenamiento, la pareja vuela en formación según su opción, ataca y se ve en el HUD y en el minimapa.
+9. En el entrenamiento, las opciones (I) no tienen PAREJA y nunca aparece una pareja.
 10. Con el Apache sale de la base un A-10 de apoyo y con el A-10, un Apache, y si aparecen Sukhoi o helicópteros, también un F-14; ataca, vuelve a rearmarse, sale otra vez y se puede tomar con T.
 11. El tonel funciona en los dos aviones con sus tiempos.
 12. Todas las teclas se pueden reasignar; el mando y la pantalla táctil funcionan.

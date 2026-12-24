@@ -11,9 +11,11 @@
 // La pareja es del mismo tipo que tu aeronave (con T cambia con ella) y aparece a tu lado cuando
 // despegas. El enemigo no le dispara (te busca a ti). Ataca con el cañón y con misiles guiados; sus
 // derribos no cuentan como tuyos (baseKill). Se ve en el minimapa como un punto azul.
-// settings.train.wing: 0 no · 1 en defensa · 2 activa
+// Ya no aparece en ningún modo (se quitó la opción PAREJA del entrenamiento): su vuelo, sus tablas y sus
+// armas los usan las unidades del modo Mando (command.js)
 delete settings.wing; // (la antigua opción PAREJA de las misiones)
-let WING_ON = !!MISSION?.training && settings.train.wing > 0;
+delete settings.train.wing; // (y la del entrenamiento)
+const WING_ON = false;
 // por aeronave: velocidad de crucero y máxima, giro (rad/s), altura sobre el suelo, hueco en la
 // formación (a la derecha, detrás), alcance de ataque, qué ataca y sus armas
 const WP = {
@@ -121,18 +123,7 @@ function wingSpawn() {
   flashMsg('PAREJA EN FORMACIÓN', '#7fd8ff', 3);
 }
 
-// entrenamiento: al cambiar la opción en vuelo, la pareja aparece (al despegar) o se va
-function wingTrainApply() {
-  WING_ON = settings.train.wing > 0;
-  wing.tgt = null;
-  if (WING_ON || !wing.on) return;
-  scene.remove(wing.g);
-  wing.on = false;
-  for (const w of wing.missiles) scene.remove(w.m);
-  wing.missiles.length = 0;
-}
-// entrenamiento con la pareja activa: va a por lo más cercano a ti que pueda atacar, lejos o cerca
-const wingHunts = () => !!MISSION?.training && settings.train.wing === 2;
+const wingHunts = () => false; // (la pareja activa del entrenamiento, que ya no existe)
 // ¿puede atacarlo esta pareja?
 const wingCan = t => t.alive && t.group.visible && (WPA.air ? !!t.fighter : !t.fighter && WPA.kinds.includes(t.kind));
 // el más cercano a (x, z) dentro de r, de los que puede atacar (y, si se da, de esos tipos)

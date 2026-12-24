@@ -40,7 +40,7 @@ FREE_TYPES.m2 = FREE_TYPES.m1a1;
 // Se guardan (settings.train) y se cambian en vuelo con la tecla I (menús: página «train»):
 //  · dificultad (la general, settings.diff) · bandidos (F-14): uno o una pareja
 //  · actitud: agresiva (como en las misiones) o pasiva (no disparan: blancos para practicar)
-//  · defensa de la base: sí o no · pareja: no, en defensa (solo lo que se te acerca) o activa (caza)
+//  · defensa de la base: sí o no
 //  · caza (F-14): progresivo o siempre el mismo tipo · blancos (A-10, Apache): al azar o de un tipo
 //  · inicio (F-14): de frente, a su cola (ventaja), a tu cola (desventaja) o al azar
 //  · aviso de maniobras (F-14): el nombre de cada maniobra del caza al empezarla
@@ -52,7 +52,6 @@ settings.train = Object.assign(
     bandits: 1,
     passive: false,
     baseDef: true,
-    wing: 0,
     fighter: 0,
     start: 0,
     calls: true,
@@ -66,7 +65,6 @@ settings.train = Object.assign(
   settings.train,
 );
 settings.trainStats ??= {};
-const TRAIN_WING = ['NO', 'DEFENSA', 'ACTIVA'];
 const TRAIN_FIGHTER = ['PROGRESIVO', 'SU-27', 'SU-30', 'SU-35'];
 const TRAIN_START = ['DE FRENTE', 'A SU COLA', 'A TU COLA', 'AL AZAR']; // fighters.js, trainingFighter
 const TRAIN_SIZE = ['PEQUEÑO', 'NORMAL', 'GRANDE'],
@@ -125,7 +123,6 @@ function trainStatsHtml() {
 function setTrain(key, v) {
   settings.train[key] = v;
   saveSettings();
-  if (key === 'wing') wingTrainApply(); // la pareja aparece o se va ya (wingman.js)
 }
 
 const FREE_MIN = GROUND ? 300 : 380, // m desde la aeronave a los que aparece el siguiente grupo (blindados: algo más cerca)
