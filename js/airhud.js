@@ -463,18 +463,20 @@ function drawTopHud(ctx) {
   }
   ctx.globalAlpha = 1;
   // marcas: la base (o el parque) y el preferente; fuera de la vista, en el borde con una flecha
-  const mark = (x, z, col, sym) => {
+  const mark = (x, z, col, sym, big = false) => {
     const r = rel(bearingTo(x, z)),
       out = Math.abs(r) > COMPASS_SPAN / 2,
       mx = cx + THREE.MathUtils.clamp(r, -COMPASS_SPAN / 2, COMPASS_SPAN / 2) * k,
       d = Math.hypot(x - S.pos.x, z - S.pos.z);
-    ctx.font = 'bold 13px ui-monospace, monospace';
+    ctx.font = `bold ${big ? 17 : 13}px ui-monospace, monospace`;
     hudText(ctx, out ? (r < 0 ? `◀${sym}` : `${sym}▶`) : sym, mx, y0 + 9, col);
     ctx.font = 'bold 10px ui-monospace, monospace';
     hudText(ctx, fmtDist(d), mx, y0 + H + 8, col);
   };
-  const home = GROUND ? DEPOT : BASE;
-  mark(home.x, home.z, '#7ee07e', '⌂');
+  const home = GROUND ? DEPOT : BASE,
+    back = needHome(),
+    pulse = back && Math.floor(performance.now() / 350) % 2;
+  mark(home.x, home.z, pulse ? '#ffffff' : '#7ee07e', '⌂', back);
   const pp = prefPoint();
   if (pp) mark(pp.x, pp.z, PREF_COL, '◆');
   // el rumbo, en el centro
@@ -490,6 +492,21 @@ function drawTopHud(ctx) {
   ctx.textBaseline = 'middle';
   ctx.font = 'bold 12px ui-monospace, monospace';
   hudText(ctx, String(Math.round(hdg) % 360).padStart(3, '0'), cx, y0 + H + 22, '#ffd76a');
+  // vuelta a la base: por qué, a cuánto, el rumbo y el tiempo a la velocidad de ahora
+  if (back) {
+    const d = Math.hypot(home.x - S.pos.x, home.z - S.pos.z),
+      v = Math.hypot(S.vel.x, S.vel.z),
+      eta = v > 3 ? Math.round(d / v) : null,
+      brg = String(Math.round(bearingTo(home.x, home.z)) % 360).padStart(3, '0');
+    ctx.font = 'bold 12px ui-monospace, monospace';
+    hudText(
+      ctx,
+      `⌂ ${tr(back)} · ${fmtDist(d)} · ${tr('RUMBO')} ${brg}°${eta != null ? ` · ${Math.floor(eta / 60)}:${String(eta % 60).padStart(2, '0')}` : ''}`,
+      cx,
+      y0 + H + 40,
+      '#7ee07e',
+    );
+  }
   // la vista en la que estás, a la izquierda de la brújula (C la cambia; Mayús, hacia atrás)
   ctx.textAlign = 'right';
   ctx.font = 'bold 10px ui-monospace, monospace';
@@ -722,4 +739,15 @@ function drawTags(ctx) {
     );
   }
   ctx.restore();
+}
+
+// ---- Vuelta a la base ----
+// → requirements.md §13.4 Otros elementos
+// por qué hay que volver (null: no hace falta): sin munición, con poco combustible o con el blindaje crítico
+function needHome() {
+  if (S.dead || atBase || !MISSION) return null;
+  if (S.fuel < FUEL_LOW) return 'POCO COMBUSTIBLE';
+  if (S.armor < 30) return 'BLINDAJE CRÍTICO';
+  if (ammo.gun <= 0 && ROCKETS.every(w => ammo[w.id] <= 0)) return 'SIN MUNICIÓN';
+  return null;
 }
