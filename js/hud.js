@@ -486,6 +486,19 @@ function drawMinimap() {
     ctx.fillText(`${Math.round(pp.brg).toString().padStart(3, '0')}° ${fmtDist(pp.dist)}`, MM - 3, MM - 14);
     ctx.textAlign = 'left';
   }
+  // el punto de referencia (M en tu mapa, mapwin.js): anillo turquesa (en el borde si queda fuera)
+  if (waypoint && !S.dead) {
+    let [wx, wy] = toMM(waypoint.x, waypoint.z);
+    const dx = wx - ax,
+      dy = wy - ay,
+      dl = Math.hypot(dx, dy);
+    if (!full && dl > MM / 2 - 6) ((wx = ax + (dx / dl) * (MM / 2 - 6)), (wy = ay + (dy / dl) * (MM / 2 - 6)));
+    ctx.strokeStyle = WP_COL;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(wx, wy, 4, 0, 7);
+    ctx.stroke();
+  }
   // Black Hawk aliado: rombo blanco (solo en misiones con rehenes)
   if (bh.alive && bh.state !== 'base') {
     const [x, y] = toMM(bh.pos.x, bh.pos.z);

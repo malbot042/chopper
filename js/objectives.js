@@ -609,6 +609,7 @@ function handOver() {
     seed: LAYOUT_SEED,
     prefSite,
     prefQueue,
+    waypoint,
     missionTime,
     kills,
     rescued,
@@ -722,6 +723,7 @@ function handOver() {
     if (st.allies) alliesRestore(st.allies);
     if (st.prefSite != null && targets.some(t => t.site === st.prefSite)) setPref(st.prefSite);
     prefQueue = (st.prefQueue ?? []).filter(siteAlive);
+    waypoint = st.waypoint ?? null;
     flashMsg(
       `${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}${
         st.fleet?.[st.left]?.where === 'rtb' ? ` · EL ${AC_SHORT[st.left]} VUELVE A LA BASE` : ''

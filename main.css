@@ -516,6 +516,16 @@ body.map-open .wingMark {
   align-items: flex-start;
   justify-content: center;
 }
+/* ◎ (solo en táctil): punto de referencia en el centro de la vista, bajo el ✕ */
+#mapWin .mw-wp {
+  display: none;
+  top: calc(max(10px, env(safe-area-inset-top)) + 54px);
+  color: #5ff0e0;
+  border-color: rgba(95, 240, 224, 0.5);
+}
+body.touch #mapWin .mw-wp {
+  display: block;
+}
 /* ✕: cerrar el mapa (sobre todo en táctil, sin teclado) */
 #mapWin .mw-x {
   position: absolute;

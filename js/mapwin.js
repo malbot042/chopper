@@ -17,11 +17,41 @@ const mapWin = document.getElementById('mapWin'),
   mwArea = mapWin.querySelector('.mw-map'); // la vista (toda la ventana)
 let mapOpen = false;
 // → requirements.md §13.4 Otros elementos
+// PUNTO DE REFERENCIA: en tu mapa, M lo pone en el suelo bajo el ratón (sin ratón, o con el botón ◎ en
+// táctil, en el centro de la vista); M otra vez cerca de él (a 30 px) lo quita. Te guía en las demás
+// vistas (airhud.js: brújula y marca en pantalla; hud.js: minimapa) y se borra solo al llegar
+let waypoint = null;
+const WP_COL = '#5ff0e0',
+  WP_ARRIVE = PLANE ? 150 : GROUND ? 25 : 40; // m: al llegar, se quita
+function setWaypoint(x, y) {
+  const p = cwPick(x, y);
+  if (!p) return;
+  const cur = waypoint && cwScreen(waypoint.x, groundHeightAt(waypoint.x, waypoint.z, 0), waypoint.z);
+  if (cur && Math.hypot(cur.x - x, cur.y - y) < 30) {
+    waypoint = null;
+    flashMsg('PUNTO DE REFERENCIA QUITADO', C.yel, 1.5);
+  } else {
+    waypoint = { x: p.x, z: p.z };
+    flashMsg('PUNTO DE REFERENCIA', WP_COL, 1.5);
+  }
+  beep(1000, 0.05, 'triangle', 0.035, 1400);
+}
+function waypointStep() {
+  if (!waypoint || S.dead || mapOpen || cmdOpen) return;
+  if (Math.hypot(waypoint.x - S.pos.x, waypoint.z - S.pos.z) < WP_ARRIVE) {
+    waypoint = null;
+    flashMsg('PUNTO DE REFERENCIA ALCANZADO', C.grn, 2);
+    beep(880, 0.15, 'triangle', 0.05, 1320);
+  }
+}
+// → requirements.md §13.4 Otros elementos
 // una tecla con el mapa abierto (input.js): O, Esc o Intro vuelven; Tab, el objetivo preferente; Y, la
 // vista de mando. Las demás solo mueven la vista
 function mapKey(code, shift = false) {
   if (code === 'Escape' || code === 'KeyO' || code === 'Enter' || code === 'NumpadEnter') return (closeMap(), true);
   if (code === 'Tab') return (prefCycle(shift ? -1 : 1), true); // el objetivo preferente
+  if (code === 'KeyM')
+    return (cw.mouse ? setWaypoint(cw.mouse.x, cw.mouse.y) : setWaypoint(innerWidth / 2, innerHeight / 2), true);
   if (code === 'KeyY' && CMD && !missionDone) return (closeMap(), openCmd(), true);
   return false;
 }
@@ -64,6 +94,7 @@ for (const el of [document.getElementById('minimap'), document.getElementById('m
     openMap();
   });
 mapWin.querySelector('[data-mw="close"]').addEventListener('click', closeMap);
+mapWin.querySelector('[data-mw="wp"]').addEventListener('click', () => setWaypoint(innerWidth / 2, innerHeight / 2));
 // la vista 3D: los mismos gestos que en la vista de mando (command.js); un toque en un enemigo lo marca
 // como objetivo preferente (otro toque lo quita); con Mayús, lo pone en la cola (objectives.js)
 cwBind(mwView);

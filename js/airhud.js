@@ -322,6 +322,7 @@ function drawAirHud() {
   drawTags(ctx); // etiquetas de los enemigos (J; Mayús + J, el filtro)
   drawHitMarks(ctx); // impacto confirmado
   drawMissileWarn(ctx); // misiles contra ti
+  drawWaypoint(ctx); // el punto de referencia (M en tu mapa)
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -479,6 +480,7 @@ function drawTopHud(ctx) {
   mark(home.x, home.z, pulse ? '#ffffff' : '#7ee07e', '⌂', back);
   const pp = prefPoint();
   if (pp) mark(pp.x, pp.z, PREF_COL, '◆');
+  if (waypoint) mark(waypoint.x, waypoint.z, WP_COL, '◎'); // el punto de referencia (mapwin.js)
   // el rumbo, en el centro
   ctx.fillStyle = '#ffd76a';
   ctx.beginPath();
@@ -758,4 +760,52 @@ function needHome() {
   if (S.armor < 30) return 'BLINDAJE CRÍTICO';
   if (ammo.gun <= 0 && ROCKETS.every(w => ammo[w.id] <= 0)) return 'SIN MUNICIÓN';
   return null;
+}
+
+// ---- Punto de referencia (M en tu mapa, mapwin.js) ----
+// → requirements.md §13.4 Otros elementos
+// a la vista, un rombo turquesa en el suelo con «◎» y la distancia; fuera de ella, una flecha turquesa en
+// el borde de la pantalla en su dirección (como la de los misiles) con la distancia
+const _wp = new THREE.Vector3();
+function drawWaypoint(ctx) {
+  if (!waypoint) return;
+  const gy = groundHeightAt(waypoint.x, waypoint.z, 0),
+    d = Math.hypot(waypoint.x - S.pos.x, waypoint.z - S.pos.z),
+    sp = toScreen(_wp.set(waypoint.x, gy + 1, waypoint.z)),
+    on = !sp.behind && sp.x > 30 && sp.x < AH.w - 30 && sp.y > 60 && sp.y < AH.h - 30;
+  ctx.save();
+  ctx.font = 'bold 11px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (on) {
+    hudStroke(ctx, WP_COL, 2, () => {
+      ctx.moveTo(sp.x, sp.y - 12);
+      ctx.lineTo(sp.x + 12, sp.y);
+      ctx.lineTo(sp.x, sp.y + 12);
+      ctx.lineTo(sp.x - 12, sp.y);
+      ctx.closePath();
+    });
+    hudText(ctx, `◎ ${fmtDist(d)}`, sp.x, sp.y - 22, WP_COL);
+  } else {
+    camera.getWorldDirection(_thd);
+    const rel = Math.atan2(waypoint.x - S.pos.x, -(waypoint.z - S.pos.z)) - Math.atan2(_thd.x, -_thd.z),
+      x = AH.w / 2 + Math.sin(rel) * (AH.w / 2 - 46),
+      y = AH.h / 2 - Math.cos(rel) * (AH.h / 2 - 70);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rel);
+    ctx.fillStyle = WP_COL;
+    ctx.strokeStyle = 'rgba(0,0,0,.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -14);
+    ctx.lineTo(10, 5);
+    ctx.lineTo(-10, 5);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+    hudText(ctx, `◎ ${fmtDist(d)}`, x - Math.sin(rel) * 24, y + Math.cos(rel) * 24, WP_COL);
+  }
+  ctx.restore();
 }

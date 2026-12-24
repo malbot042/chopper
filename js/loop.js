@@ -114,6 +114,7 @@ renderer.setAnimationLoop(() => {
   updateWingMark();
   updateSupMark();
   updateCmdMarks();
+  waypointStep(); // al llegar al punto de referencia, se quita (mapwin.js)
   renderFrame();
   drawCmdView();
   renderTgp();

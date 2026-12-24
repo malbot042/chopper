@@ -2080,6 +2080,32 @@ function drawMapMarks(g) {
   // en tu mapa, el alcance contra lo que llevas (enemies.js) solo de los enemigos elegidos: los del
   // objetivo preferente y los de la cola, y el que está bajo el ratón. Un círculo rojo discontinuo en el
   // suelo (más marcado si estás dentro) con su valor en el borde de arriba
+  // el punto de referencia (mapwin.js): rombo turquesa en el suelo con su distancia
+  if (waypoint) {
+    const q = cwScreen(waypoint.x, groundHeightAt(waypoint.x, waypoint.z, 0) + 1, waypoint.z);
+    if (q) {
+      g.save();
+      g.strokeStyle = WP_COL;
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(q.x, q.y - 10);
+      g.lineTo(q.x + 10, q.y);
+      g.lineTo(q.x, q.y + 10);
+      g.lineTo(q.x - 10, q.y);
+      g.closePath();
+      g.stroke();
+      g.font = 'bold 11px ui-monospace, monospace';
+      g.textAlign = 'center';
+      cwLabel(
+        g,
+        `◎ ${tr('PUNTO')} · ${fmtDist(Math.hypot(waypoint.x - S.pos.x, waypoint.z - S.pos.z))}`,
+        q.x,
+        q.y - 18,
+        WP_COL,
+      );
+      g.restore();
+    }
+  }
   if (mapOpen && !S.dead) {
     const hover = cw.mouse && cmdNear(cw.foes, cw.mouse.x, cw.mouse.y, 22),
       chosen = f => f === hover || (f.t.site != null && (f.t.site === prefSite || prefQueue.includes(f.t.site)));
