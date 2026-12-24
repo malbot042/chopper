@@ -700,13 +700,14 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 7.2 Misiles enemigos y bengalas
 
-> Código: `js/enemies.js` (`LOW_AGL`, `samMissiles`)
+> Código: `js/airhud.js` (`drawMissileWarn`), `js/enemies.js` (`LOW_AGL`, `samMissiles`, `near`)
 - **Misil SAM:**
   - Sale a 30 m/s y acelera hasta 110 m/s.
   - Gira 1,9/s; vida 11 s; daño 32.
   - Deja estela de humo y fuego.
 - **Aviso de misil:**
-  - Pitido rápido mientras te persigue (tono suave en el F-14).
+  - Pitido mientras te persigue, más rápido y agudo cuanto más cerca está el más próximo: cada 0,36 s a 1200 m o más y cada 0,06 s encima, de 1600 a 2500 Hz (en el F-14, tono suave cada 0,55 a 0,15 s, de 900 a 1400 Hz).
+  - **En pantalla** (HUD, todos los vehículos): cada misil que te persigue, si está a la vista, con un rombo rojo encima y su distancia; si no, una flecha roja en el borde de la pantalla (una elipse a 46 px de los lados y 70 px de arriba y abajo) en su dirección respecto a la cámara (arriba, delante; abajo, detrás), con «MISIL» y la distancia. A menos de 400 m parpadea.
   - Toast «¡MISIL! · X BENGALAS» (o «SIN BENGALAS · ESQUIVA»); en los blindados, «¡MISIL! · X HUMO» (o «SIN HUMO · CÚBRETE»).
   - Por radio, «¡Misil, misil! Bengalas».
 - **Bengalas (X):** (en los blindados, X lanza humo, §6.3)

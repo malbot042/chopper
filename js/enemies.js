@@ -445,15 +445,19 @@ function samStep(dt) {
       samMissiles.splice(i, 1);
     }
   }
-  // aviso: pitido rápido mientras un misil te persigue
-  if (samMissiles.some(m => !m.decoy && !m.lost && !m.tgt) && !S.dead && (samWarnT -= dt) <= 0) {
+  // → requirements.md §7.2 Misiles enemigos y bengalas
+  // aviso: pitido mientras un misil te persigue, más rápido y agudo cuanto más cerca está el más próximo
+  const near = samIncoming() ? Math.min(...samMissiles.filter(threatMissile).map(m => m.pos.distanceTo(S.pos))) : 0;
+  if (near && (samWarnT -= dt) <= 0) {
     // en el F-14, donde los misiles de los cazas son continuos, un tono suave en vez del pitido metálico
-    samWarnT = F14 ? 0.5 : 0.22;
-    if (F14) beep(900, 0.08, 'sine', 0.02);
-    else beep(1600, 0.06, 'square', 0.035);
+    const c = THREE.MathUtils.clamp(near / 1200, 0, 1); // 0 encima, 1 lejos
+    samWarnT = F14 ? 0.15 + 0.4 * c : 0.06 + 0.3 * c;
+    if (F14) beep(900 + 500 * (1 - c), 0.07, 'sine', 0.02);
+    else beep(1600 + 900 * (1 - c), 0.05, 'square', 0.035);
   }
 }
-const samIncoming = () => !S.dead && samMissiles.some(m => !m.decoy && !m.lost && !m.tgt);
+const threatMissile = m => !m.decoy && !m.lost && !m.tgt; // un misil que te persigue a ti
+const samIncoming = () => !S.dead && samMissiles.some(threatMissile);
 
 function enemiesStep(dt) {
   // (S.away: en la vista de mando del modo Mando no estás en el campo, command.js)

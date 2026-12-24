@@ -320,6 +320,7 @@ function drawAirHud() {
   ctx.clearRect(0, 0, AH.w, AH.h);
   drawTopHud(ctx); // brújula, vista y objetivos (J)
   drawHitMarks(ctx); // impacto confirmado
+  drawMissileWarn(ctx); // misiles contra ti
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -611,4 +612,59 @@ function drawHitMarks(ctx) {
     }
     ctx.restore();
   }
+}
+
+// ---- Misiles contra ti, en pantalla ----
+// → requirements.md §7.2 Misiles enemigos y bengalas
+// Cada misil que te persigue: a la vista, un rombo rojo encima con su distancia; fuera de la vista, una
+// flecha roja en el borde de la pantalla en su dirección (arriba, delante de la cámara; abajo, detrás),
+// con la distancia. A menos de 400 m parpadea
+function drawMissileWarn(ctx) {
+  if (!samIncoming()) return;
+  camera.getWorldDirection(_thd);
+  const camHdg = Math.atan2(_thd.x, -_thd.z),
+    blink = Math.floor(performance.now() / 110) % 2;
+  ctx.save();
+  ctx.font = 'bold 11px ui-monospace, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const m of samMissiles) {
+    if (!threatMissile(m)) continue;
+    const d = m.pos.distanceTo(S.pos);
+    if (d < 400 && blink) continue;
+    const sp = toScreen(m.pos),
+      on = !sp.behind && sp.x > 30 && sp.x < AH.w - 30 && sp.y > 60 && sp.y < AH.h - 30;
+    if (on) {
+      hudStroke(ctx, HUD_RED, 2, () => {
+        ctx.moveTo(sp.x, sp.y - 11);
+        ctx.lineTo(sp.x + 11, sp.y);
+        ctx.lineTo(sp.x, sp.y + 11);
+        ctx.lineTo(sp.x - 11, sp.y);
+        ctx.closePath();
+      });
+      hudText(ctx, fmtDist(d), sp.x, sp.y + 22, HUD_RED);
+      continue;
+    }
+    const rel = Math.atan2(m.pos.x - S.pos.x, -(m.pos.z - S.pos.z)) - camHdg,
+      rx = AH.w / 2 - 46,
+      ry = AH.h / 2 - 70,
+      x = AH.w / 2 + Math.sin(rel) * rx,
+      y = AH.h / 2 - Math.cos(rel) * ry;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rel);
+    ctx.fillStyle = HUD_RED;
+    ctx.strokeStyle = 'rgba(0,0,0,.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -16);
+    ctx.lineTo(11, 6);
+    ctx.lineTo(-11, 6);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+    hudText(ctx, `${tr('MISIL')} ${fmtDist(d)}`, x - Math.sin(rel) * 26, y + Math.cos(rel) * 26, HUD_RED);
+  }
+  ctx.restore();
 }
