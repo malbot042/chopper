@@ -802,6 +802,14 @@ function cmdAmmo(frac) {
 
 // ---- textos ----
 const cmdRefsTxt = refs => refs.map(r => cmdById(r)?.name ?? '?').join(' · ');
+// el botón de la orden que lleva (para resaltarlo con ella elegida): IR con espera es IR AHÍ; sin
+// ella, MANTENER; TAREAS sin ninguna, LIBRE, y con alguna, TAREAS POR TIPO
+function cmdOrderBtn(u) {
+  const o = u.order;
+  if (o.k === 'ir') return o.wait ? 'ir' : 'mantener';
+  if (o.k === 'tareas') return o.cats.length ? 'tipo' : 'libre';
+  return o.k;
+}
 function cmdOrderTxt(u) {
   const o = u.order;
   switch (o.k) {
@@ -1674,8 +1682,11 @@ function drawCmdCards() {
   cmdWin.querySelector('.mw-title').textContent =
     `${tr('MANDO')} · ${fmtTime(missionTime)}${cw.fast ? ' · ×2' : ''}` +
     (POS_ON ? ` · ${tr('SUMINISTROS')} ${Math.floor(supply.own)}` : '');
+  // las órdenes que llevan las elegidas (menos tú): sus botones, iluminados
+  const cur = new Set(sel.filter(u => u.state !== 'you').map(cmdOrderBtn));
   for (const b of cmdWin.querySelectorAll('[data-cw]')) {
     const id = b.dataset.cw;
+    b.classList.toggle('cur', cur.has(id));
     const lab = b.querySelector('span') ?? b; // (los de órdenes: el texto en un span y la tecla en kbd)
     const kb = b.querySelector('kbd[data-k]'); // (una tecla escrita con Mayús: en inglés, «Shift»)
     if (kb) kb.textContent = kb.dataset.k.replace(/Mayús/, isEN() ? 'Shift' : 'Mayús');
@@ -3145,6 +3156,14 @@ const CMD_HELP = [
   [
     ['ÓRDENES', 'ORDERS'],
     [
+      [
+        ['La orden que llevan', 'Their current order'],
+        ['', ''],
+        [
+          'Con unidades elegidas, el botón de la orden que llevan se ilumina (BASE si vuelven a la base, ZONA si defienden una zona…); con órdenes distintas, todos los suyos.',
+          'With units picked, the button of their current order lights up (BASE if they are heading home, ZONE if they defend an area…); with different orders, all of theirs.',
+        ],
+      ],
       [
         ['En el terreno', 'On the ground'],
         ['clic derecho · tocar', 'right-click · tap'],
