@@ -5,9 +5,9 @@
 // ================================================================ MIRA DEL APACHE (TADS)
 // → requirements.md §6.5 Mira del Apache (TADS)
 // B, como en los blindados (gunner, armor.js): la cámara en la torreta del morro, con aumento ×3, ×6 o
-// ×12 (Z, + −, la rueda), y la retícula de la mira del tirador. El helicóptero se queda en estacionario:
-// W/S suben o bajan la mira y A/D la giran (Mayús, al 20 %; con más aumento, más despacio); Q/E y R/F
-// siguen desplazándolo y subiéndolo. La mira está estabilizada (no se mueve con el helicóptero) y gira
+// ×12 (Z, + −, la rueda), y la retícula de la mira del tirador. Las flechas ↑/↓ suben o bajan la mira y
+// ←/→ la giran (Mayús, al 20 %; con más aumento, más despacio; en el mando, el stick izquierdo); W A S D,
+// Q E y R F siguen pilotando el helicóptero. La mira está estabilizada (no se mueve con el helicóptero) y gira
 // hasta TADS_AZ a cada lado. El telémetro mide solo la distancia a lo que hay en el centro (un blanco o
 // el suelo, sin contar el follaje) y el cañón, esclavo de la mira, apunta allí con la caída de la bala
 // compensada y menos dispersión; los cohetes van al mismo punto y el Hellfire fija el blanco más cercano
@@ -42,11 +42,11 @@ function tadsStart() {
   tads.yaw = S.yaw;
   tads.el = -0.15;
 }
-// puntería con W/S/A/D (desde step, flight.js, que deja el helicóptero en estacionario)
+// puntería con las flechas (desde step, flight.js; W A S D siguen pilotando)
 function tadsAim(dt) {
   const k = ((held('ShiftLeft', 'ShiftRight') ? AIM_FINE : 1) * 3) / GUNNER_MAGS[gunner.mag],
-    trav = aimAxis('trav', (held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0), analog.turn, dt),
-    elev = aimAxis('elev', (held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0), analog.thr, dt);
+    trav = aimAxis('trav', (held('ArrowLeft') ? 1 : 0) - (held('ArrowRight') ? 1 : 0), analog.turn, dt),
+    elev = aimAxis('elev', (held('ArrowUp') ? 1 : 0) - (held('ArrowDown') ? 1 : 0), analog.thr, dt);
   tads.yaw += trav * TADS_RATE * k * dt;
   tads.yaw = S.yaw + THREE.MathUtils.clamp(tadsRel(), -TADS_AZ, TADS_AZ);
   tads.el = THREE.MathUtils.clamp(tads.el + elev * TADS_RATE * 0.7 * k * dt, TADS_EL_MIN, TADS_EL_MAX);

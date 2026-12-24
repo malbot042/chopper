@@ -165,11 +165,13 @@ function step(dt) {
   if (S.dead) return;
   if (PLANE && !(MECH && mech.on)) return stepPlane(dt); // (transformado en mech, como el Apache: mech.js)
   if (GROUND) return stepGround(dt); // blindados (armor.js)
-  // (en mech, las flechas no mueven: apuntan, mech.js)
-  const ar = !mechAiming(),
-    k = (key, arrow) => held(key) || (ar && held(arrow));
-  let thr = axis((k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0), analog.thr);
-  let turn = axis((k('KeyA', 'ArrowLeft') ? 1 : 0) - (k('KeyD', 'ArrowRight') ? 1 : 0), analog.turn);
+  // (en mech o con la mira del TADS, las flechas no mueven: apuntan, mech.js y tads.js; con el TADS, el
+  // stick izquierdo del mando también apunta)
+  const ar = !mechAiming() && !tadsOn(),
+    k = (key, arrow) => held(key) || (ar && held(arrow)),
+    an = tadsOn() ? 0 : 1;
+  let thr = axis((k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0), analog.thr * an);
+  let turn = axis((k('KeyA', 'ArrowLeft') ? 1 : 0) - (k('KeyD', 'ArrowRight') ? 1 : 0), analog.turn * an);
   const side = axis((held('KeyE') ? 1 : 0) - (held('KeyQ') ? 1 : 0), analog.side);
   let lift = axis((held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0), analog.lift);
   // control manual: el avance, el giro y la subida o bajada se mantienen al soltar (heliHold)
@@ -188,11 +190,9 @@ function step(dt) {
   }
   manualOn = man;
   if (man) ({ thr, turn, lift } = heliHold(dt));
-  // con la mira del TADS (B), W/S/A/D mueven la mira y el helicóptero se queda en estacionario (tads.js)
-  if (tadsOn()) {
-    tadsAim(dt);
-    thr = turn = 0;
-  } else if (mechAiming()) mechAimStep(dt);
+  // con la mira del TADS (B), las flechas mueven la mira y W A S D, Q E y R F siguen pilotando (tads.js)
+  if (tadsOn()) tadsAim(dt);
+  else if (mechAiming()) mechAimStep(dt);
   throttleIn = thr; // la palanca del panel (POT): el avance pedido
 
   // giro con inercia
@@ -455,8 +455,9 @@ function levelKey(any) {
   levelPrev = lv;
 }
 function heliHold(dt) {
-  const kThr = (held('KeyW', 'ArrowUp') ? 1 : 0) - (held('KeyS', 'ArrowDown') ? 1 : 0),
-    kTurn = (held('KeyA', 'ArrowLeft') ? 1 : 0) - (held('KeyD', 'ArrowRight') ? 1 : 0),
+  const k = (key, arrow) => held(key) || (!tadsOn() && held(arrow)), // (con el TADS, las flechas apuntan)
+    kThr = (k('KeyW', 'ArrowUp') ? 1 : 0) - (k('KeyS', 'ArrowDown') ? 1 : 0),
+    kTurn = (k('KeyA', 'ArrowLeft') ? 1 : 0) - (k('KeyD', 'ArrowRight') ? 1 : 0),
     kLift = (held('KeyR', 'PageDown') ? 1 : 0) - (held('KeyF', 'PageUp') ? 1 : 0);
   levelKey(HH.thr || HH.turn || HH.lift);
   if (kThr || kTurn || kLift) leveling = false;
