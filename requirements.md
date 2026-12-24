@@ -657,7 +657,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 7.1 Unidades de tierra
 
-> Código: `js/enemies.js` (`LOW_AGL`, `launchAtgm`), `js/secondary.js`, `js/targets.js`, `js/weapons.js` (`simTick`)
+> Código: `js/enemies.js` (`LOW_AGL`, `sees`, `launchAtgm`), `js/secondary.js`, `js/targets.js`, `js/weapons.js` (`simTick`)
 - **Modelos:**
   - Construidos con muchas piezas pequeñas.
   - Las piezas fijas se funden en una malla por material y por grupo móvil (casco, torreta, cañones) para reducir las llamadas de dibujo.
@@ -676,9 +676,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Radar | 160 | Torre de celosía con antena parabólica giratoria y caseta. Avisa a las defensas antiaéreas y da más alcance a los SAM (§7.4). Al destruirlo: «RADAR DESTRUIDO · ANTIAÉREOS SIN GUÍA». |
 | Rehén | 4 | Civil con las manos en alto que agita los brazos; aro verde. |
 
+- **Línea de visión (`sees`):** soldados, tanques, antiaéreos y helicópteros solo te ven (y por tanto se alertan, avisan y disparan) si nada se interpone, como las lanzaderas SAM: ni obstáculos duros (rocas, edificios…) ni bosque (dos árboles o más, §3.2) entre sus ojos y tú. Los ojos: el soldado a 1,5 m, el tanque a 2,2 m (la torreta), el antiaéreo a 2,5 m y el helicóptero a su altura. Se mira cada 0,25 s y solo a menos de su alcance de visión.
 - **Contra los blindados** (§4.7; las misiones son las mismas):
-  - **Tanques:** te ven a 450 m y disparan a menos de **380 m** si tienen línea de tiro libre (sin obstáculos duros, rocas incluidas, ni bosque —dos árboles o más, §3.2— entre su cañón, a 2,2 m, y tu torreta, a 0,5 m sobre el punto de impacto; muestras cada 2 m, se mira cada 0,3 s): proyectil de 30 de daño a 220 m/s, dispersión 0,006, cada 4,5–6,5 s. Alertados, solo buscan cobertura más allá de ese alcance.
-  - **Soldados:** te ven a 160 m. Uno de cada tres (al azar, 35 %) lleva **lanzacohetes (RPG)**: a menos de 110 m y con línea de tiro libre (desde 1,5 m), cada 7–11 s, un cohete que sale a 70 m/s (hasta 75), corrige poco (giro 0,5), dura 3 s y hace 18 de daño.
+  - **Tanques:** te ven a 450 m y disparan a menos de **380 m** si tienen línea de tiro libre (sin obstáculos duros, rocas incluidas, ni bosque —dos árboles o más, §3.2— entre su cañón, a 2,2 m, y tu torreta, a 0,5 m sobre el punto de impacto; muestras cada 2 m, la misma línea de visión de arriba): proyectil de 30 de daño a 220 m/s, dispersión 0,006, cada 4,5–6,5 s. Alertados, solo buscan cobertura más allá de ese alcance.
+  - **Soldados:** te ven a 160 m. Uno de cada tres (al azar, 35 %) lleva **lanzacohetes (RPG)**: a menos de 110 m y si te ve (línea de visión desde 1,5 m), cada 7–11 s, un cohete que sale a 70 m/s (hasta 75), corrige poco (giro 0,5), dura 3 s y hace 18 de daño.
   - **Helicópteros:** además de las ráfagas, un **misil contracarro** cada 10–14 s si estás a menos de 450 m y te ve (si estás a cubierto, lo vuelve a intentar al cabo de 1 s): sale a 40 m/s y acelera hasta 85, giro 2,2, vida 9 s, daño 30.
   - Antiaéreos y helicópteros disparan como siempre (armas ligeras: apenas les hacen daño). Las lanzaderas SAM y el radar no los ven (van pegados al suelo) y los cazas no los atacan.
   - Disparos y misiles apuntan al centro del vehículo (≈ 1 m sobre el suelo); las balas aciertan a menos de 2,6 m de él y los misiles a menos de 2,6 m. Los ecos del suelo no les hacen perder misiles (§7.2).
@@ -1780,7 +1781,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - **Panel inferior:** sus lienzos 2D (instrumentos, armamento y daños, cámara, RWR, radar y minimapa) se redibujan a unos 30 fps; los avisos, en cada fotograma.
   - **Minimapa:** el mapa de fondo se guarda también a la mitad, la cuarta parte… de tamaño, y cada vista copia del más pequeño que aún tenga detalle (con el mapa entero, 250 px en lugar de 2000).
   - El detector de amenazas usa lo que cada lanzadera SAM y antiaéreo calculó en su paso (`tracking`), sin repetirlo.
-  - La línea de vista de cada lanzadera SAM se mira cada 0,25 s y solo a su alcance; la del radar, cada segundo; las coberturas de los tanques, cada 4 s.
+  - La línea de vista de cada lanzadera SAM, soldado, tanque, antiaéreo y helicóptero se mira cada 0,25 s y solo a su alcance; la del radar, cada segundo; las coberturas de los tanques, cada 4 s.
 - **Fondo y capas planas:** sin niebla salvo en las tormentas. Las capas planas superpuestas (isla, ríos, carretera, pista y sus líneas) usan `polygonOffset` para no dar rayas al ganar altura.
 
 ---

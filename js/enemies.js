@@ -192,7 +192,7 @@ function heliStep(t, dt, dist, yawTo, safe) {
   // con la aeronave cerca (y fuera de la base) la rodea a ~110 m (o, con otro helicóptero, se pone
   // delante o detrás de ella: tactics.js); alertado, va a buscarla donde la vieron (sin alejarse más de
   // HELI_HUNT m de su zona); si no, patrulla en círculo
-  const engage = !S.dead && !safe && dist < 320 * sightR();
+  const engage = !S.dead && !safe && dist < 320 * sightR() && sees(t, 0, dt);
   t.engaged = engage;
   if (engage) spotted(t);
   const hunt =
@@ -310,6 +310,16 @@ function lineOfSight(p, h) {
   return GROUND
     ? !sightBlocked(p.x, p.z, h, S.pos.x, S.pos.z, ty, 2, 3, 3)
     : !sightBlocked(p.x, p.z, h, S.pos.x, S.pos.z, ty, 6, 8, 4);
+}
+// → requirements.md §7.1 Unidades de tierra
+// ¿te ve la unidad t, con los ojos a h m sobre su base? Como el SAM, no a través de rocas, edificios ni
+// bosque (lineOfSight). Quien llama solo lo pregunta a menos de su alcance; se mira cada 0,25 s
+function sees(t, h, dt) {
+  if ((t.seeT = (t.seeT ?? 0) - dt) <= 0) {
+    t.seeT = 0.25;
+    t.sees = lineOfSight(t.group.position, t.group.position.y + h);
+  }
+  return t.sees;
 }
 
 // ---- Misiles SAM y bengalas ----
@@ -577,7 +587,7 @@ function enemiesStep(dt) {
       supportMove(t, dt); // acudiendo en apoyo de otra zona, sin dejar de disparar (tactics.js)
       const guided = radarUp(),
         R = (guided ? 115 : 70) * sightR(),
-        seen = !S.dead && dist3 < R;
+        seen = !S.dead && dist3 < R && sees(t, 2.5, dt);
       if (seen) spotted(t);
       if (seen && (dist3 < R * AA_AMBUSH || t.hp < t.maxHp)) t.loud = AA_QUIET;
       else if (!seen && t.loud > 0) t.loud -= dt;
@@ -613,7 +623,8 @@ function enemiesStep(dt) {
         supportMove(t, dt); // emboscada: a su puesto y, allí, quieto y callado (tactics.js)
         continue;
       }
-      if (!S.dead && dist3 < TANK_SEE * sightR()) spotted(t);
+      const seen = !S.dead && dist3 < TANK_SEE * sightR() && sees(t, 2.2, dt); // desde la torreta
+      if (seen) spotted(t);
       tankStep(t, dt, dist); // a cubierto y con humo (tactics.js)
       if (t.alert > 0 && dist3 >= TANK_GUN_R)
         t.turret.rotation.y = angleTo(
@@ -621,12 +632,8 @@ function enemiesStep(dt) {
           Math.atan2(-(t.alertPos.x - gp.x), -(t.alertPos.z - gp.z)) - t.group.rotation.y,
           0.7 * dt,
         );
-      // contra un blindado: con línea de tiro libre (se mira cada 0,3 s)
-      if (GROUND && (t.losT = (t.losT ?? 0) - dt) <= 0 && dist < TANK_GUN_R * sightR()) {
-        t.losT = 0.3;
-        t.los = lineOfSight(gp, 2.2);
-      }
-      const inRange = !S.dead && !safe && dist3 < TANK_GUN_R * sightR() && (GROUND ? t.los : S.pos.y < 14); // a una aeronave, solo si vuela bajo
+      // solo si te ve (línea de tiro libre); a una aeronave, además, solo si vuela bajo
+      const inRange = seen && !safe && dist3 < TANK_GUN_R * sightR() && (GROUND || S.pos.y < 14);
       if (inRange) {
         if (GROUND) threat = true;
         t.turret.rotation.y = angleTo(t.turret.rotation.y, yawTo - t.group.rotation.y, 0.7 * dt);
@@ -647,19 +654,15 @@ function enemiesStep(dt) {
         for (const leg of t.legs) leg.rotation.x = THREE.MathUtils.damp(leg.rotation.x, 0, 10, dt);
         continue;
       }
-      if (!S.dead && !safe && dist3 < SOLDIER_SEE * sightR()) spotted(t);
+      const seen = !S.dead && !safe && dist3 < SOLDIER_SEE * sightR() && sees(t, 1.5, dt);
+      if (seen) spotted(t);
       if (supportMove(t, dt)) continue; // corre a apoyar otra zona (tactics.js)
-      const engaged = !S.dead && !safe && dist3 < 48 * sightR();
+      const engaged = seen && dist3 < 48 * sightR();
       // contra un blindado, uno de cada tres lleva lanzacohetes (RPG): dispara cada 7–11 s a RPG_R m
       // (solo con línea de tiro libre, como los tanques)
-      if (GROUND && (t.rpg ??= Math.random() < 0.35) && !S.dead && !safe && dist3 < RPG_R * sightR()) {
-        spotted(t);
+      if (GROUND && (t.rpg ??= Math.random() < 0.35) && seen && dist3 < RPG_R * sightR()) {
         threat = true;
-        if ((t.losT = (t.losT ?? 0) - dt) <= 0) {
-          t.losT = 0.3;
-          t.los = lineOfSight(gp, 1.5);
-        }
-        if ((t.rpgCd = (t.rpgCd ?? 2 + Math.random() * 3) - dt) <= 0 && t.los && !trainPassive()) {
+        if ((t.rpgCd = (t.rpgCd ?? 2 + Math.random() * 3) - dt) <= 0 && !trainPassive()) {
           t.rpgCd = (7 + Math.random() * 4) * D().rate;
           t.group.rotation.y = yawTo;
           launchAtgm(_w.copy(gp).add(_v.set(0, 1.5, 0)), 70, 75, 0.5, 18, 3);
