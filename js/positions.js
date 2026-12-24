@@ -329,40 +329,68 @@ function posDefend() {
   const p = posSel();
   if (p) cmdZone(p.x, p.z, p.r);
 }
+// en táctil o en pantalla pequeña (móvil), la versión compacta: una línea por posición y los botones solo
+// para la elegida, en una fila arriba
+const posCompact = () =>
+  document.body.classList.contains('touch') ||
+  matchMedia('(max-width: 760px), (max-height: 420px), (orientation: portrait)').matches;
+// lo que pasa en ella (EN DISPUTA, TOMANDO, EL ENEMIGO LA TOMA) y tus defensas (por tipo)
+function posStateTxt(p) {
+  return p.own && p.foe
+    ? tr('EN DISPUTA')
+    : p.own && p.owner !== 'propia'
+      ? tr('TOMANDO')
+      : p.foe && p.owner !== 'enemiga'
+        ? tr('EL ENEMIGO LA TOMA')
+        : '';
+}
+function posDefsTxt(p) {
+  const ds = posDefs(p),
+    cnt = k => ds.filter(x => x === k).length;
+  return [
+    cnt('aa') && `${tr('ANTIAÉREO')} ×${cnt('aa')}`,
+    cnt('peloton') && `${tr('PELOTÓN')} ×${cnt('peloton') / 4}`,
+    cnt('carro') && `${tr('CARRO')} ×${cnt('carro')}`,
+  ].filter(Boolean);
+}
+// DEFENDER (con las elegidas) y, en una tuya, lo que se puede construir
+function posBtnsHtml(p, i, keys) {
+  const nSel = cmdSelected().length,
+    build =
+      p.kind === 'post' && p.owner === 'propia'
+        ? POS_BUILD_IDS.map(
+            (id, j) =>
+              `<button data-pbuild="${id}" data-pn="${i}"${supply.own < POS_BUILD[id].cost ? ' disabled' : ''}>${tr(POS_BUILD[id].name)} · ${POS_BUILD[id].cost}${keys ? cmdKeysHtml([[`Mayús ${j + 1}`, '']]) : ''}</button>`,
+          ).join('')
+        : '';
+  return `<button data-pdef="${i}"${nSel ? '' : ' disabled'}>${tr('DEFENDER')}${nSel ? ` · ${nSel}` : ''}${keys ? cmdKeysHtml([['Intro', '']]) : ''}</button>${build}`;
+}
+function tacPostsCompactHtml() {
+  const sel = posSel(),
+    si = posts.indexOf(sel),
+    nPost = posts.filter(p => p.kind === 'post').length;
+  return `<p class="tac-sup">${tr('SUMINISTROS')} <b>${Math.floor(supply.own)}</b> · +${SUP_BASE + SUP_POST * postsOf('propia').length} · ${postsOf('propia').length}/${nPost}</p>
+    <div class="tac-pact" data-post="${si}"><b style="color:${POS_COL[sel.owner]}">${sel.short}</b>${posBtnsHtml(sel, si, false)}</div>${posts
+      .map((p, i) => {
+        const st = posStateTxt(p),
+          nd = posDefs(p).length;
+        return `<div class="tac-pline${i === si ? ' sel' : ''}" data-post="${i}"><b style="color:${POS_COL[p.owner]}">${p.short}</b><span class="pbar"><i style="width:${Math.round(((p.prog + 1) / 2) * 100)}%"></i></span><span>${st || tr(POS_OWNER[p.owner])}</span><em>${p.own}·${p.foe}${nd ? ` ◆${posDefCount(p)}` : ''}</em></div>`;
+      })
+      .join('')}`;
+}
 function tacPostsHtml() {
   if (!posts.length) return `<p class="tac-none">${tr('SIN POSICIONES EN ESTA MISIÓN')}</p>`;
-  const nSel = cmdSelected().length;
+  if (posCompact()) return tacPostsCompactHtml();
   return `<p class="tac-sup">${tr('SUMINISTROS')} <b>${Math.floor(supply.own)}</b> · +${SUP_BASE + SUP_POST * postsOf('propia').length} / ${SUP_TICK} s · ${tr('POSICIONES')} ${postsOf('propia').length}/${posts.filter(p => p.kind === 'post').length}</p>${posts
     .map((p, i) => {
       const on = i === posAI.sel,
-        ds = posDefs(p),
-        cnt = k => ds.filter(x => x === k).length,
-        defs = [
-          cnt('aa') && `${tr('ANTIAÉREO')} ×${cnt('aa')}`,
-          cnt('peloton') && `${tr('PELOTÓN')} ×${cnt('peloton') / 4}`,
-          cnt('carro') && `${tr('CARRO')} ×${cnt('carro')}`,
-        ].filter(Boolean),
-        state =
-          p.own && p.foe
-            ? tr('EN DISPUTA')
-            : p.own && p.owner !== 'propia'
-              ? tr('TOMANDO')
-              : p.foe && p.owner !== 'enemiga'
-                ? tr('EL ENEMIGO LA TOMA')
-                : '',
-        pct = Math.round(((p.prog + 1) / 2) * 100),
-        build =
-          p.kind === 'post' && p.owner === 'propia'
-            ? POS_BUILD_IDS.map(
-                (id, j) =>
-                  `<button data-pbuild="${id}" data-pn="${i}"${supply.own < POS_BUILD[id].cost ? ' disabled' : ''}>${tr(POS_BUILD[id].name)} · ${POS_BUILD[id].cost}${on ? cmdKeysHtml([[`Mayús ${j + 1}`, '']]) : ''}</button>`,
-              ).join('')
-            : '';
+        defs = posDefsTxt(p),
+        state = posStateTxt(p);
       return `<div class="tac-site tac-post${on ? ' sel' : ''}" data-post="${i}">
         <div><span><b style="color:${POS_COL[p.owner]}">${p.short} ${posName(p)}</b><i>${tr(POS_OWNER[p.owner])}${state ? ' · ' + state : ''}</i></span>
-        <span class="pbar"><i style="width:${pct}%"></i></span>
+        <span class="pbar"><i style="width:${Math.round(((p.prog + 1) / 2) * 100)}%"></i></span>
         <span>${tr('DENTRO')}: ${tr('PROPIAS')} ${p.own} · ${tr('ENEMIGAS')} ${p.foe}${defs.length ? ' · ' + defs.join(', ') : ''}</span></div>
-        <div class="tac-pbtn"><button data-pdef="${i}"${nSel ? '' : ' disabled'}>${tr('DEFENDER')}${nSel ? ` · ${nSel}` : ''}${on ? cmdKeysHtml([['Intro', '']]) : ''}</button>${build}</div></div>`;
+        <div class="tac-pbtn">${posBtnsHtml(p, i, on)}</div></div>`;
     })
     .join('')}`;
 }
