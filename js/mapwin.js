@@ -17,9 +17,11 @@ const mapWin = document.getElementById('mapWin'),
   mwArea = mapWin.querySelector('.mw-map'); // la vista (toda la ventana)
 let mapOpen = false;
 // → requirements.md §13.4 Otros elementos
-// PUNTO DE REFERENCIA: en tu mapa, M lo pone en el suelo bajo el ratón (sin ratón, o con el botón ◎ en
-// táctil, en el centro de la vista); M otra vez cerca de él (a 30 px) lo quita. Te guía en las demás
-// vistas (airhud.js: brújula y marca en pantalla; hud.js: minimapa) y se borra solo al llegar
+// PUNTO DE REFERENCIA, todo con el teclado: en tu mapa, M lo pone en el centro de la vista (o bajo el
+// ratón, si está sobre el mapa; en táctil, el botón ◎, que también lo quita si cae a 30 px de él); con él
+// puesto, las flechas lo mueven (Mayús, más rápido; la vista, con W A S D, command.js) y M lo quita. Te
+// guía en las demás vistas (airhud.js: brújula y marca en pantalla; hud.js: minimapa) y se borra solo al
+// llegar
 let waypoint = null;
 const WP_COL = '#5ff0e0',
   WP_ARRIVE = PLANE ? 150 : GROUND ? 25 : 40; // m: al llegar, se quita
@@ -32,7 +34,7 @@ function setWaypoint(x, y) {
     flashMsg('PUNTO DE REFERENCIA QUITADO', C.yel, 1.5);
   } else {
     waypoint = { x: p.x, z: p.z };
-    flashMsg('PUNTO DE REFERENCIA', WP_COL, 1.5);
+    flashMsg('PUNTO DE REFERENCIA · FLECHAS: MOVER · M: QUITAR', WP_COL, 2.5);
   }
   beep(1000, 0.05, 'triangle', 0.035, 1400);
 }
@@ -50,8 +52,15 @@ function waypointStep() {
 function mapKey(code, shift = false) {
   if (code === 'Escape' || code === 'KeyO' || code === 'Enter' || code === 'NumpadEnter') return (closeMap(), true);
   if (code === 'Tab') return (prefCycle(shift ? -1 : 1), true); // el objetivo preferente
-  if (code === 'KeyM')
-    return (cw.mouse ? setWaypoint(cw.mouse.x, cw.mouse.y) : setWaypoint(innerWidth / 2, innerHeight / 2), true);
+  if (code === 'KeyM') {
+    if (waypoint) {
+      waypoint = null;
+      flashMsg('PUNTO DE REFERENCIA QUITADO', C.yel, 1.5);
+      beep(700, 0.05, 'triangle', 0.035, 500);
+    } else if (cw.mouse) setWaypoint(cw.mouse.x, cw.mouse.y);
+    else setWaypoint(innerWidth / 2, innerHeight / 2);
+    return true;
+  }
   if (code === 'KeyY' && CMD && !missionDone) return (closeMap(), openCmd(), true);
   return false;
 }

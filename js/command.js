@@ -1941,10 +1941,21 @@ function cmdCamera(dt) {
     sp = c.dist * 1.3 * dt * (cwKeys.has('ShiftLeft') || cwKeys.has('ShiftRight') ? 2.5 : 1),
     fx = -Math.sin(c.yaw),
     fz = -Math.cos(c.yaw);
-  const f = (kb('KeyW', 'ArrowUp') ? 1 : 0) - (kb('KeyS', 'ArrowDown') ? 1 : 0),
-    r = (kb('KeyD', 'ArrowRight') ? 1 : 0) - (kb('KeyA', 'ArrowLeft') ? 1 : 0);
+  // en tu mapa con punto de referencia (mapwin.js), las flechas mueven el punto (respecto a la vista) y la
+  // vista, solo W A S D
+  const wpk = mapOpen && waypoint,
+    ar = (k, a) => kb(k) || (!wpk && kb(a)),
+    f = (ar('KeyW', 'ArrowUp') ? 1 : 0) - (ar('KeyS', 'ArrowDown') ? 1 : 0),
+    r = (ar('KeyD', 'ArrowRight') ? 1 : 0) - (ar('KeyA', 'ArrowLeft') ? 1 : 0);
   c.tx += (fx * f - fz * r) * sp;
   c.tz += (fz * f + fx * r) * sp;
+  if (wpk) {
+    const wf = (kb('ArrowUp') ? 1 : 0) - (kb('ArrowDown') ? 1 : 0),
+      wr = (kb('ArrowRight') ? 1 : 0) - (kb('ArrowLeft') ? 1 : 0),
+      ws = sp * 0.5;
+    waypoint.x = THREE.MathUtils.clamp(waypoint.x + (fx * wf - fz * wr) * ws, -HALF, HALF);
+    waypoint.z = THREE.MathUtils.clamp(waypoint.z + (fz * wf + fx * wr) * ws, -HALF, HALF);
+  }
   c.yaw += ((kb('KeyQ') ? 1 : 0) - (kb('KeyE') ? 1 : 0)) * 1.4 * dt;
   // RePág (o + del teclado numérico) acerca y AvPág (o −) aleja, sin soltar: ×4,5 por segundo
   const zk = (kb('PageDown', 'NumpadSubtract') ? 1 : 0) - (kb('PageUp', 'NumpadAdd') ? 1 : 0);
