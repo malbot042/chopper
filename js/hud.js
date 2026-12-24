@@ -486,6 +486,7 @@ function drawMinimap() {
     ctx.fillText(`${Math.round(pp.brg).toString().padStart(3, '0')}° ${fmtDist(pp.dist)}`, MM - 3, MM - 14);
     ctx.textAlign = 'left';
   }
+  drawPostsMini(ctx, toMM); // las posiciones estratégicas (positions.js)
   // el punto de referencia (M en tu mapa, mapwin.js): anillo turquesa (en el borde si queda fuera)
   if (waypoint && !S.dead) {
     let [wx, wy] = toMM(waypoint.x, waypoint.z);

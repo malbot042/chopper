@@ -70,6 +70,7 @@ function moverStep(t, dt) {
     t.mover = null;
     t.speed = 0;
     t.spec.goal = null;
+    t.home?.set(gp.x, t.home.y, gp.z); // se queda allí (sus coberturas y su patrulla, alrededor)
     if (t.spec.unload) unload(t);
     return;
   }
@@ -81,7 +82,8 @@ function moverStep(t, dt) {
 function unload(t) {
   t.spec.unload = false;
   const gp = t.group.position;
-  spawnSpec({ make: 'squad', n: 4, x: gp.x + 6, z: gp.z + 4, grp: t.spec.grp, site: t.spec.site });
+  // (spawnSpec quiere la x sin reflejar: MX la refleja al crearlos)
+  spawnSpec({ make: 'squad', n: 4, x: (gp.x + 6) * MX, z: gp.z + 4, grp: t.spec.grp, site: t.spec.site });
   if (Math.hypot(gp.x - S.pos.x, gp.z - S.pos.z) < 700) flashMsg('LOS REFUERZOS HAN DESEMBARCADO', C.red, 3);
 }
 // punto de salida: al norte del destino, dentro del mapa

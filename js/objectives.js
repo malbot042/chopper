@@ -483,15 +483,25 @@ function checkMission(dt) {
     flashMsg('MISIÓN FALLIDA · SIN AERONAVES', C.red, 4.5);
     [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'sawtooth', 0.05), i * 160));
   }
+  // → requirements.md §8.8 Posiciones estratégicas y suministros
+  // el enemigo ha tomado tu base (positions.js): misión fallida
+  if (!missionDone && posAI.lost) {
+    missionDone = missionFailed = true;
+    endTimer = 4.5;
+    flashMsg('MISIÓN FALLIDA · EL ENEMIGO HA TOMADO TU BASE', C.red, 4.5);
+    [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'sawtooth', 0.05), i * 160));
+  }
+  // (o has tomado la base enemiga, positions.js: también la gana)
   if (
     !missionDone &&
     !MISSION.free &&
-    objectivesOf(MISSION)
-      .filter(o => o.primary)
-      .every(o => {
-        const st = objectiveStatus(o);
-        return st.done || !st.total;
-      })
+    (posAI.won ||
+      objectivesOf(MISSION)
+        .filter(o => o.primary)
+        .every(o => {
+          const st = objectiveStatus(o);
+          return st.done || !st.total;
+        }))
   ) {
     missionDone = true;
     endTimer = 3.5;
@@ -646,7 +656,9 @@ function handOver() {
     // combate aéreo: oleada, derribos y los cazas que siguen en el aire (se recrean en la otra aeronave)
     air: { i: waves.i, down: airDown, alive: targets.filter(t => t.fighter && t.alive).map(t => t.kind) },
     // desembarco: lanchas y tropas propias (landing.js)
-    allies: LANDING ? alliesState() : null,
+    allies: alliesState(), // (sin tropas en la misión, las guarniciones de las posiciones)
+    // posiciones estratégicas y suministros (positions.js)
+    posts: postsState(),
     // árboles caídos (terrain.js): índice, rumbo de la caída y si están quemados
     trees: fallenTrees,
   };
@@ -718,6 +730,7 @@ function handOver() {
       if (st.air.alive.length) waves.site = spawnFighters(st.air.alive)[0].site;
     }
     if (st.allies) alliesRestore(st.allies);
+    postsRestore(st.posts);
     if (st.prefSite != null && targets.some(t => t.site === st.prefSite)) setPref(st.prefSite);
     prefQueue = (st.prefQueue ?? []).filter(siteAlive);
     waypoint = st.waypoint ?? null;

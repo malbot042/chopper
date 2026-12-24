@@ -469,8 +469,20 @@ function cmdUnitStep(u, dt) {
   u.on = u.state === 'out' || u.state === 'rtb';
   if (u.state === 'you') return;
   if (u.state === 'down') {
+    // → requirements.md §8.8 Posiciones estratégicas y suministros
+    // con posiciones (positions.js), reponerla cuesta suministros: sin ellos, espera
+    if (POS_ON && !u.paid) {
+      const cost = CMD_COST[u.type];
+      if (supply.own < cost) {
+        if (!u.broke) flashMsg(`${u.name}: SIN SUMINISTROS PARA REPONERLO (${cost})`, C.yel, 3);
+        u.broke = true;
+        return;
+      }
+      supply.own -= cost;
+      Object.assign(u, { paid: true, broke: false });
+    }
     if ((u.downT -= dt) <= 0) {
-      Object.assign(u, { state: 'base', wait: 0, armor: 100 });
+      Object.assign(u, { state: 'base', wait: 0, armor: 100, paid: false });
       flashMsg(`${u.name} REPARADO EN LA BASE`, CMD_COL, 2.5);
     }
     return;
@@ -1113,6 +1125,8 @@ function cmdKey(code, shift = false) {
     return drawCmdWin(true);
   }
   if (shift && cw.panel === 'mision' && CMD_MIS_KEYS.includes(code)) return cmdMisAct(code);
+  // la pestaña POSICIONES (positions.js): N elige, Intro defiende con lo elegido, Mayús + 1–3 construye
+  if (cw.panel === 'posiciones' && !cw.obj && !cw.tool && posKey(code, shift, enter)) return;
   if (code === 'KeyH') return cmdHelpOpen();
   if (code === 'Backspace' && cw.alert) return cmdAlertBase();
   if (code === 'Backquote') return cmdButton('layer'); // los alcances
@@ -1657,7 +1671,9 @@ function drawCmdCards() {
                   : 'CLIC DERECHO: EN UN ENEMIGO, ATACAR · EN UNA UNIDAD PROPIA, ESCOLTAR · EN EL TERRENO, IR AHÍ · F: CENTRAR',
               )
             : '')) + kbHint;
-  cmdWin.querySelector('.mw-title').textContent = `${tr('MANDO')} · ${fmtTime(missionTime)}${cw.fast ? ' · ×2' : ''}`;
+  cmdWin.querySelector('.mw-title').textContent =
+    `${tr('MANDO')} · ${fmtTime(missionTime)}${cw.fast ? ' · ×2' : ''}` +
+    (POS_ON ? ` · ${tr('SUMINISTROS')} ${Math.floor(supply.own)}` : '');
   for (const b of cmdWin.querySelectorAll('[data-cw]')) {
     const id = b.dataset.cw;
     const lab = b.querySelector('span') ?? b; // (los de órdenes: el texto en un span y la tecla en kbd)
@@ -1736,7 +1752,13 @@ function drawCmdKeys(sel, obj) {
             ['6–0', 'ELEGIR GRUPO'],
             ['Mayús 6–0', 'GUARDAR GRUPO'],
           ]
-        : [];
+        : cw.panel === 'posiciones' && !obj && !cw.tool
+          ? [
+              ['N', 'ELEGIR POSICIÓN'],
+              ['Intro', 'DEFENDERLA'],
+              ['Mayús 1–3', 'CONSTRUIR'],
+            ]
+          : [];
   // el aviso pendiente, lo primero
   const al = cw.alert && cmdById(cw.alert);
   if (al) panel.unshift(['⌫', `${al.name} ${tr('A LA BASE')}`]);
@@ -2084,6 +2106,7 @@ function cwLabel(g, txt, x, y, col) {
 // aro azul en cada unidad suya y su nombre
 // también en la vista de mando: tu objetivo preferente, con su aro y su nombre en azul
 function drawMapMarks(g) {
+  drawPosts(g); // las posiciones estratégicas (positions.js)
   // → requirements.md §13.4 Otros elementos
   // en tu mapa, el alcance contra lo que llevas (enemies.js) solo de los enemigos elegidos: los del
   // objetivo preferente y los de la cola, y el que está bajo el ratón. Un círculo rojo discontinuo en el
@@ -2727,7 +2750,8 @@ function cmdGroupPick(i) {
 // La fuerza no se repite aquí: son las fichas de la consola. Nada se desplaza: lo que no cabe se encoge
 // (cmdFit). Los alcances (ALCANCES o º) dibujan sobre el campo los alcances enemigos, las zonas de
 // todas, flechas y líneas de fuego.
-const CMD_TABS = ['mision', 'enemigo', 'grupos'];
+// (POSICIONES, solo en las misiones aleatorias: las posiciones estratégicas, positions.js)
+const CMD_TABS = ['mision', 'enemigo', 'grupos', ...(MISSION?.random ? ['posiciones'] : [])];
 const cwSide = cmdWin.querySelector('.cw-side'),
   cwTabs = cmdWin.querySelector('.cw-tabs'),
   cwTacBody = cwSide.querySelector('.cw-tac-body');
@@ -2759,6 +2783,7 @@ function drawCmdSide() {
   const next = CMD_ALL_TABS[(CMD_ALL_TABS.indexOf(cw.panel) + 1) % CMD_ALL_TABS.length];
   for (const b of cwTabs.querySelectorAll('[data-tac]')) {
     const tab = b.dataset.tac || null;
+    b.hidden = !!tab && !CMD_TABS.includes(tab);
     b.classList.toggle('on', tab === cw.panel);
     const lab = b.querySelector('span');
     lab.textContent = tr((lab.dataset.es ??= lab.textContent));
@@ -2813,7 +2838,8 @@ function tacSites() {
 const TAC_LV = ['BAJA', 'MEDIA', 'ALTA'];
 function drawCmdTac() {
   if (!cmdOpen || !cw.panel || cw.panel === 'mision') return;
-  cwTacBody.firstElementChild.innerHTML = cw.panel === 'grupos' ? tacGroupsHtml() : tacEnemyHtml();
+  cwTacBody.firstElementChild.innerHTML =
+    cw.panel === 'grupos' ? tacGroupsHtml() : cw.panel === 'posiciones' ? tacPostsHtml() : tacEnemyHtml();
   cmdFit(cwTacBody);
 }
 function tacGroupsHtml() {
@@ -3320,6 +3346,44 @@ const CMD_HELP = [
         [
           'Enciende o apaga unos dibujos de ayuda (no cambian nada del juego). Sobre el campo: el alcance de cada SAM (rojo) y antiaéreo (naranja) y, de cerca, de los tanques; las zonas de todas tus unidades; flechas a su destino y, con el blanco a tiro, línea de fuego continua.',
           'Turns some helper drawings on or off (they change nothing in the game). On the field: the reach of each SAM (red) and AAA (orange) and, close up, of tanks; the zones of all your units; arrows to their destination and, with the target in range, a solid line of fire.',
+        ],
+      ],
+    ],
+  ],
+  // → requirements.md §8.8 Posiciones estratégicas y suministros
+  [
+    ['POSICIONES', 'POSITIONS'],
+    [
+      [
+        ['La guerra de posiciones', 'The war of positions'],
+        ['', ''],
+        [
+          'En las misiones aleatorias, los dos bandos se disputan unas posiciones entre el frente y la base enemiga (P1…P5, con su bandera) y las dos bases. Toma la base enemiga (★) y ganas; si el enemigo toma la tuya, pierdes.',
+          'In random missions both sides fight over positions between the front and the enemy base (P1…P5, with their flag) and both bases. Take the enemy base (★) and you win; if the enemy takes yours, you lose.',
+        ],
+      ],
+      [
+        ['Tomar una posición', 'Taking a position'],
+        ['', ''],
+        [
+          'Con blindados de tu fuerza o tropas propias dentro de su aro y ningún tanque, antiaéreo o soldado enemigo, en 20 s es tuya (las bases, 40 s; con más unidades, antes). Con los dos bandos dentro, está en disputa. Las aeronaves no toman nada.',
+          'With your force’s armor or friendly troops inside its ring and no enemy tank, AA gun or soldier, it is yours in 20 s (bases, 40 s; faster with more units). With both sides inside, it is contested. Aircraft take nothing.',
+        ],
+      ],
+      [
+        ['Suministros', 'Supplies'],
+        ['', ''],
+        [
+          'Cada 10 s llegan 4, más 6 por cada posición tuya. Reponer una unidad destruida cuesta (M2 40, M1A1 60, Apache 70, A-10 y F-14 80): sin suministros, espera en la base. El enemigo también los gana y los gasta en contraatacar tus posiciones y fortificar las suyas.',
+          'Every 10 s you get 4, plus 6 per position you hold. Replacing a destroyed unit costs supplies (M2 40, M1A1 60, Apache 70, A-10 and F-14 80): without them it waits at base. The enemy earns them too and spends them counterattacking your positions and fortifying its own.',
+        ],
+      ],
+      [
+        ['Defender y construir', 'Defend and build'],
+        ['N · Intro · Mayús 1–3', 'N · Enter · Shift 1–3'],
+        [
+          'En la pestaña POSICIONES: N elige una posición (y lleva la vista), Intro manda lo elegido a defenderla y, en una tuya, Mayús + 1, 2, 3 construyen un antiaéreo (50), un pelotón (30) o un carro (70). Deja unidades y defensas en lo que tomas: el enemigo contraataca.',
+          'In the POSITIONS tab: N picks a position (and moves the view), Enter sends what you picked to defend it and, at one you hold, Shift + 1, 2, 3 build an AA gun (50), a squad (30) or a tank (70). Leave units and defenses behind as you advance: the enemy counterattacks.',
         ],
       ],
     ],

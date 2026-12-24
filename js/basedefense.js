@@ -127,6 +127,22 @@ const baseDefs = SC.carrier
       makeBaseAA(132, 110),
     ];
 
+// → requirements.md §8.8 Posiciones estratégicas y suministros
+// antiaéreo propio en una posición tomada (positions.js): como los de la base, en (x, z) del mundo; post,
+// el número de la posición. removeDef lo quita (al perderla)
+function makePostAA(x, z, post) {
+  const d = makeBaseAA((x - BASE.x) / MX, z - BASE.z);
+  Object.assign(d, { post, obs: obstacles[obstacles.length - 1] });
+  baseDefs.push(d);
+  return d;
+}
+function removeDef(d) {
+  scene.remove(d.g);
+  const i = obstacles.indexOf(d.obs);
+  if (i >= 0) obstacles.splice(i, 1);
+  baseDefs.splice(baseDefs.indexOf(d), 1);
+}
+
 // trazadoras del antiaéreo: vuelan recto y dañan solo al blanco al que van dirigidas
 const aaShellGeo = new THREE.BoxGeometry(0.14, 0.14, 3.2);
 const aaShellMat = new THREE.MeshBasicMaterial({ color: '#ffb35a' });

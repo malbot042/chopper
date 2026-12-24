@@ -1698,6 +1698,50 @@ body.touch #cmdWin .cw-keys {
 #cmdWin .tac-site b {
   color: #ff9a8a;
 }
+/* la pestaña POSICIONES (positions.js): los suministros y cada posición, con su barra de control (azul:
+   tuya; rojo: del enemigo), DEFENDER y lo que se puede construir */
+#cmdWin .tac-sup {
+  margin: 2px 0 6px;
+  color: #ffd76a;
+  letter-spacing: 1px;
+}
+#cmdWin .tac-post {
+  border-color: rgba(127, 216, 255, 0.3);
+  background: rgba(127, 216, 255, 0.04);
+}
+#cmdWin .tac-post.sel {
+  outline-color: #7fd8ff;
+}
+#cmdWin .tac-post i {
+  margin-left: 6px;
+  font-style: normal;
+  opacity: 0.8;
+}
+#cmdWin .tac-post .pbar {
+  display: block;
+  height: 4px;
+  margin: 2px 0;
+  background: #ff5a4a;
+}
+#cmdWin .tac-post .pbar i {
+  display: block;
+  height: 100%;
+  margin: 0;
+  background: #7fd8ff;
+}
+#cmdWin .tac-pbtn {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+#cmdWin .tac-pbtn button {
+  min-height: 22px;
+  font-size: 0.9em;
+  color: #cfe9f5;
+  border-color: rgba(127, 216, 255, 0.45);
+  background: rgba(127, 216, 255, 0.1);
+}
 #cmdWin .tac-site em {
   font-style: normal;
   color: #7fd8ff;

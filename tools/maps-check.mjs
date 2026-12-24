@@ -1,7 +1,8 @@
 // Prueba de los mapas aleatorios, sin navegador: carga js/missions.js en un contexto de Node y, para
 // cientos de semillas por escenario, genera el mapa (genMap), la misión (randomMission) y su despliegue
 // (layoutMission) y comprueba que nada se solapa: pueblos entre sí, con la carretera y con el agua;
-// unidades enemigas fuera de pueblos, agua y límites; cada grupo de la misión desplegado.
+// unidades enemigas fuera de pueblos, agua y límites; cada grupo de la misión desplegado; las posiciones
+// estratégicas, al menos cuatro, en tierra y fuera de los pueblos.
 // Uso: node tools/maps-check.mjs (MAPS_N=semillas por escenario; 300 por defecto). Sale con 1 si falla.
 // → requirements.md §20 Herramientas de desarrollo
 import vm from 'node:vm';
@@ -43,6 +44,13 @@ ctx.checkSeed = vm.runInContext(
       if (waterAt(S, e.x * S.mx, e.z, 0)) bad.push(where + ' en el agua');
     }
     for (const g of m.groups) if (!L.entries.some(e => e.grp === g)) bad.push('grupo ' + g + ' sin desplegar');
+    // las posiciones estratégicas (§8.8): al menos cuatro, en tierra y fuera de los pueblos
+    if (L.posts.length < 4) bad.push('solo ' + L.posts.length + ' posiciones');
+    for (const q of L.posts) {
+      const where = 'posición (' + Math.round(q.x) + ', ' + Math.round(q.z) + ')';
+      if (inTown(q.x, q.z, 20)) bad.push(where + ' en un pueblo');
+      if (waterAt(S, q.x * S.mx, q.z, 20)) bad.push(where + ' en el agua');
+    }
     for (const o of m.objectives.filter(o => o.primary && o.grps))
       for (const g of o.grps) if (!m.groups.includes(g)) bad.push('principal sin su grupo ' + g);
     return bad.map(b => m.type + ' · ' + b);

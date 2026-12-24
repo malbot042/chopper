@@ -307,7 +307,12 @@ function launchWave() {
 }
 
 function alliesStep(dt) {
-  if (!LANDING) return;
+  if (!LANDING) {
+    // sin tropas propias en la misión: solo las guarniciones de las posiciones (positions.js)
+    for (const u of allies.units) unitStep(u, dt, null);
+    alliesThreats(dt);
+    return;
+  }
   allies.fireT -= dt;
   // en tierra, la columna se acerca al frente y avanza al empezar
   if (!SEA && !missionDone) {
@@ -338,7 +343,7 @@ function alliesStep(dt) {
   }
   // oleada de reserva si caen todas las tropas antes de tomar el puesto de mando
   const busy = allies.boats.some(b => b.state === 'go' || b.state === 'unload') || allies.replace.length;
-  if (allies.launched && !allies.captured && !busy && !allies.units.some(u => u.alive)) {
+  if (allies.launched && !allies.captured && !busy && !allies.units.some(u => u.alive && !u.hold)) {
     if (!allies.waveT) {
       allies.waveT = WAVE_RESPAWN;
       flashMsg('SIN TROPAS EN TIERRA · NUEVA OLEADA EN PREPARACIÓN', C.red, 4);
@@ -473,7 +478,11 @@ function unitStep(u, dt, goal) {
   } else {
     // a su hueco: en la cabeza de playa (o junto a la base) o, en el avance, al sur de su objetivo
     let gx, gz;
-    if (goal) {
+    if (u.hold) {
+      // de guarnición en una posición (positions.js): a su sitio en ella
+      gx = u.hold.x + u.ox;
+      gz = u.hold.z + u.oz;
+    } else if (goal) {
       gx = goal.x + (u.lane - 1) * 22 + u.ox * 0.6;
       gz = goal.z + 26 + u.oz * 0.6;
     } else {
@@ -498,7 +507,7 @@ function unitStep(u, dt, goal) {
     // → requirements.md §8.7 Coordinación del bando propio
     // bajo fuego, en el avance, por turnos de 6 s: los carriles pares avanzan mientras los impares se paran
     // a cubrirlos, y al revés
-    const cover = goal && allies.fireT > 0 && (Math.floor(missionTime / 6) + u.lane) % 2 === 1;
+    const cover = goal && !u.hold && allies.fireT > 0 && (Math.floor(missionTime / 6) + u.lane) % 2 === 1;
     if (d > 3 && !cover) {
       // rodea edificios y no se mete en el agua (los árboles los atraviesa)
       const base = Math.atan2(-dx, -dz);
@@ -534,7 +543,7 @@ function unitStep(u, dt, goal) {
 
 // fuego enemigo contra las lanchas y las tropas (aparte del que te dispara a ti)
 function alliesThreats(dt) {
-  if (!allies.launched) return;
+  if (!allies.launched && !allies.units.length) return; // (las guarniciones, aunque no haya tropas)
   const list = [
     ...allies.boats.filter(b => b.state === 'go' || b.state === 'unload'),
     ...allies.units.filter(u => u.alive),
@@ -598,26 +607,44 @@ function alliesState() {
       .map(b => ({ lane: b.lane, state: b.state === 'wait' ? 'wait' : 'go', x: b.pos.x, z: b.pos.z, hp: b.hp })),
     units: allies.units
       .filter(u => u.alive)
-      .map(u => ({ type: u.type, lane: u.lane, ox: u.ox, oz: u.oz, x: u.pos.x, z: u.pos.z, hp: u.hp })),
+      .map(u => ({
+        type: u.type,
+        lane: u.lane,
+        ox: u.ox,
+        oz: u.oz,
+        x: u.pos.x,
+        z: u.pos.z,
+        hp: u.hp,
+        hold: u.hold ?? null,
+        post: u.post ?? null,
+        postKind: u.postKind ?? null,
+      })),
   };
 }
 function alliesRestore(st) {
-  if (!LANDING) return;
   for (const b of allies.boats) scene.remove(b.g);
   for (const u of allies.units) scene.remove(u.g);
   allies.boats = [];
   allies.units = [];
-  Object.assign(allies, {
-    unloaded: st.unloaded,
-    captured: st.captured,
-    launched: st.launched,
-    adv: st.adv,
-    goT: st.goT,
-    waveT: st.waveT,
-    replace: st.replace,
-  });
-  for (const b of st.boats) makeBoat(b.lane, b.state, b.x, b.z).hp = b.hp;
-  for (const u of st.units) makeUnit(u.type, u.lane, u.ox, u.oz, u.x, u.z, u.hp);
+  if (LANDING) {
+    Object.assign(allies, {
+      unloaded: st.unloaded,
+      captured: st.captured,
+      launched: st.launched,
+      adv: st.adv,
+      goT: st.goT,
+      waveT: st.waveT,
+      replace: st.replace,
+    });
+    for (const b of st.boats) makeBoat(b.lane, b.state, b.x, b.z).hp = b.hp;
+  }
+  // (las guarniciones de las posiciones, también sin tropas en la misión)
+  for (const u of st.units)
+    Object.assign(makeUnit(u.type, u.lane, u.ox, u.oz, u.x, u.z, u.hp), {
+      hold: u.hold,
+      post: u.post,
+      postKind: u.postKind,
+    });
 }
 
 // las lanchas esperan junto al portaaviones desde el principio; en tierra, la columna junto a la base

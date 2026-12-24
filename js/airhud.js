@@ -530,6 +530,17 @@ function drawObjHud(ctx) {
     n: st.done ? '' : `${st.count}/${st.total}`,
     col: st.done ? '#7ee07e' : o.primary ? '#ffd76a' : 'rgba(232,240,232,.7)',
   }));
+  // → requirements.md §8.8 Posiciones estratégicas y suministros
+  // las posiciones (positions.js): cuántas son tuyas y tus suministros
+  if (POS_ON) {
+    const n = posts.filter(p => p.kind === 'post').length;
+    lines.push({ t: '', n: '', col: '' });
+    lines.push({
+      t: `■ ${tr('POSICIONES')} · ${tr('SUMINISTROS')} ${Math.floor(supply.own)}`,
+      n: `${postsOf('propia').length}/${n}`,
+      col: POS_COL.propia,
+    });
+  }
   const pu = prefUnits();
   if (pu.length) {
     const pp = prefPoint();
