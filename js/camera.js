@@ -4,7 +4,8 @@
 
 // ================================================================ CÁMARA
 // → requirements.md §11 Cámara
-// Cenital con algo de inclinación; mira por delante de la aeronave, sube con la altitud y el zoom.
+// Cenital con algo de inclinación; mira por delante de la aeronave, a una distancia fija (× zoom) por encima
+// de ella: al subir o bajar no se aleja ni se acerca sola.
 // C alterna: cenital con norte fijo, cenital orientada al rumbo, persecución (detrás de la aeronave,
 // viendo el horizonte; la de inicio) y cabina (desde el puesto del piloto o del jefe de carro). El plano
 // lejano se ajusta a cada vista.
@@ -102,13 +103,14 @@ function updateCamera(dt) {
     }
   } else {
     const ahead = S.vel.clone().multiplyScalar(0.35).addScaledVector(fwd, 4); // mirar hacia donde vamos y apuntamos
-    const height = (PLANE ? 46 + S.pos.y * 0.5 : 34 + S.pos.y * 0.7) * zoom,
-      back = height * 0.38;
-    target = new THREE.Vector3(S.pos.x + ahead.x, S.pos.y * 0.5, S.pos.z + ahead.z);
-    desired = new THREE.Vector3(target.x + Math.sin(camYaw) * back, height, target.z + Math.cos(camYaw) * back);
-    // muy cerca: nunca por debajo de la aeronave ni a ras del suelo
-    desired.y = Math.max(desired.y, S.pos.y + 6, groundHeightAt(desired.x, desired.z, 1) + 8);
-    viewFar = Math.max(420 * zoom, 300, height * 1.8); // mirando hacia abajo basta con menos (salvo muy alto)
+    // (antes la altura iba con la altitud y, por debajo de ×1,45, la cámara se acercaba a la aeronave al
+    // subir hasta perderla; ahora la distancia sobre ella es fija)
+    const up = (PLANE ? 46 : 34) * zoom,
+      back = up * 0.38;
+    target = new THREE.Vector3(S.pos.x + ahead.x, S.pos.y, S.pos.z + ahead.z);
+    desired = new THREE.Vector3(target.x + Math.sin(camYaw) * back, S.pos.y + up, target.z + Math.cos(camYaw) * back);
+    desired.y = Math.max(desired.y, groundHeightAt(desired.x, desired.z, 1) + 8); // (nunca a ras del suelo)
+    viewFar = Math.max(420 * zoom, 300, (desired.y - groundHeightAt(S.pos.x, S.pos.z, 0)) * 1.8); // hasta el suelo // mirando hacia abajo basta con menos (salvo muy alto)
     k = 3;
   }
   const far = Math.round(viewFar); // plano lejano: lo que queda más allá no se dibuja
