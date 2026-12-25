@@ -382,6 +382,11 @@ function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+// → requirements.md §3.2 Escenarios
+// el relieve: lomas y montículos {x, z, r, h} (coordenadas de mundo) que genera el mapa de cada partida
+// (genMap). terrain.js los suma, los aplana donde hace falta (base, carreteras, pueblos, agua, complejos
+// enemigos…) y da la altura del suelo en cada punto (terrainH)
+const HILLS = [];
 // el río de la selva: su curso lo genera el mapa de cada partida (genMap)
 const RIVER = { z0: 320, a1: 45, p1: 130, f1: 0, a2: 18, p2: 47, f2: 0 };
 const riverZ = x =>
@@ -400,6 +405,16 @@ function onIsland(x, z, m = 0) {
   const rx = ISLAND.rx * k + m,
     rz = ISLAND.rz * k + m;
   return rx > 0 && rz > 0 && Math.abs(dx / rx) ** 3 + Math.abs(dz / rz) ** 3 < 1;
+}
+// cuánto se mete (x, z) en la isla, en metros aproximados (negativo: en el mar); para aplanar la costa
+function islandDepth(x, z) {
+  const dx = x - ISLAND.x,
+    dz = z - ISLAND.z,
+    a = Math.atan2(dz, dx),
+    [a5, f5, a11, f11] = ISLAND.h,
+    k = 1 + a5 * Math.sin(5 * a + f5) + a11 * Math.sin(11 * a + f11) - (dz > 0 ? 0.025 * Math.sin(3 * a) : 0),
+    q = Math.cbrt(Math.abs(dx / (ISLAND.rx * k)) ** 3 + Math.abs(dz / (ISLAND.rz * k)) ** 3);
+  return (1 - q) * Math.min(ISLAND.rx, ISLAND.rz) * k;
 }
 // contorno de la isla (puntos [x, z]) para dibujarla: m como en onIsland
 function islandOutline(m = 0, n = 240) {
@@ -460,6 +475,20 @@ function genMap(sc, seed) {
     rz: rr(730, 770),
     h: [rr(0.02, 0.05), rr(0, 6.28), rr(0.01, 0.03), rr(0, 6.28)],
   });
+  // relieve: de 10 a 14 lomas anchas (de 140 a 300 m de radio y de 10 a 22 m de alto) y de 50 a 70
+  // montículos (de 25 a 80 m y de 3 a 10 m) por el frente
+  HILLS.length = 0;
+  const nh = 10 + ((R() * 5) | 0),
+    nm = 50 + ((R() * 21) | 0);
+  for (let i = 0; i < nh + nm; i++) {
+    const big = i < nh;
+    HILLS.push({
+      x: rr(-HALF, HALF),
+      z: rr(-HALF, HALF),
+      r: big ? rr(140, 300) : rr(25, 80),
+      h: big ? rr(10, 22) : rr(3, 10),
+    });
+  }
   // lagos helados (Ártico): de 5 a 7, lejos de la base, de la carretera y entre sí
   if (sc.lakes) {
     sc.lakes = [];

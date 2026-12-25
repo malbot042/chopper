@@ -220,7 +220,7 @@ function heliStep(t, dt, dist, yawTo, safe) {
     sideV = t.vx * c - t.vz * sn;
   t.body.rotation.x = THREE.MathUtils.damp(t.body.rotation.x, -fwdV * 0.007, 3, dt);
   t.body.rotation.z = THREE.MathUtils.damp(t.body.rotation.z, -sideV * 0.01, 3, dt);
-  t.mark.position.y = 0.07 - gp.y; // el aro rojo se queda en el suelo, bajo el helicóptero
+  t.mark.position.y = 0.07 + terrainH(gp.x, gp.z) - gp.y; // el aro rojo se queda en el suelo, bajo el helicóptero
   const dist3 = Math.hypot(dist, S.pos.y - gp.y);
   if (engage && dist3 < 230 * sightR()) {
     threat = true;
@@ -492,6 +492,11 @@ function enemiesStep(dt) {
   const safe =
     Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS ||
     (GROUND && Math.hypot(S.pos.x - DEPOT.x, S.pos.z - DEPOT.z) < DEPOT_SAFE);
+  // → requirements.md §3.2 Escenarios
+  // lo que va por tierra, a la altura del suelo (el relieve, terrainH): suben y bajan las lomas
+  for (const t of targets)
+    if (t.alive && !t.air && !t.fighter && t.group.visible)
+      t.group.position.y = terrainH(t.group.position.x, t.group.position.z);
   for (const t of targets) {
     if (!t.alive) continue;
     const gp = t.group.position;
@@ -600,7 +605,12 @@ function enemiesStep(dt) {
           ? Math.atan2(-(t.alertPos.x - gp.x), -(t.alertPos.z - gp.z)) - t.group.rotation.y
           : t.turret.rotation.y + 0.6;
       t.turret.rotation.y = angleTo(t.turret.rotation.y, want, 1.8 * dt);
-      t.guns.rotation.x = THREE.MathUtils.damp(t.guns.rotation.x, seen ? Math.atan2(S.pos.y - 2, dist) : 0.3, 3, dt);
+      t.guns.rotation.x = THREE.MathUtils.damp(
+        t.guns.rotation.x,
+        seen ? Math.atan2(S.pos.y - gp.y - 2, dist) : 0.3,
+        3,
+        dt,
+      );
       if (!t.silent) t.radar.rotation.y += dt * 4;
       if (inRange) {
         threat = true;
@@ -633,7 +643,8 @@ function enemiesStep(dt) {
           0.7 * dt,
         );
       // solo si te ve (línea de tiro libre); a una aeronave, además, solo si vuela bajo
-      const inRange = seen && !safe && dist3 < TANK_GUN_R * sightR() && (GROUND || S.pos.y < 14);
+      const inRange =
+        seen && !safe && dist3 < TANK_GUN_R * sightR() && (GROUND || S.pos.y - terrainH(S.pos.x, S.pos.z) < 14);
       if (inRange) {
         if (GROUND) threat = true;
         t.turret.rotation.y = angleTo(t.turret.rotation.y, yawTo - t.group.rotation.y, 0.7 * dt);

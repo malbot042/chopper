@@ -22,7 +22,7 @@ Todo el menú va con el teclado: **↑ ↓** eligen, **← →** ajustan, **Intr
 
 ![Menú principal](capturas/01-menu-principal.jpg)
 
-**MISIONES** pide dos cosas: el escenario (desierto, selva, Pacífico o Ártico) y el vehículo. La misión se sortea al empezar y no se repite: el tipo, el mapa (río, costa, pueblos, bosques) y las defensas enemigas.
+**MISIONES** pide dos cosas: el escenario (desierto, selva, Pacífico o Ártico) y el vehículo. La misión se sortea al empezar y no se repite: el tipo, el mapa (lomas y montículos, río, lagos, costa, pueblos, bosques) y las defensas enemigas.
 
 ![Misiones: escenario](capturas/02-misiones-escenario.jpg)
 

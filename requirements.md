@@ -91,7 +91,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 3.2 Escenarios
 
-> Código: `js/armor.js` (`BRIDGE_IN`), `js/flight.js` (`hardHeightAt`), `js/missions.js` (`ISLAND`, `genMap`), `js/secondary.js` (`FORT_GRPS`), `js/terrain.js` (`nearBase`, `TRACK_W`, `vegTileMesh`), `js/weapons.js`
+> Código: `js/armor.js` (`BRIDGE_IN`), `js/enemies.js`, `js/flight.js` (`hardHeightAt`), `js/missions.js` (`HILLS`, `ISLAND`, `genMap`), `js/secondary.js` (`FORT_GRPS`), `js/terrain.js` (`TRACK_W`, `TER_MAX`, `nearBase`, `vegTileMesh`), `js/weapons.js`
 | Escenario | Suelo | Vegetación | Agua | Otros |
 |---|---|---|---|---|
 | Desierto | arena `#c9b07a` | 800 palmeras | — | — |
@@ -100,8 +100,12 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Ártico | nieve `#e3e9ec` | 2000 pinos con la punta nevada | de 5 a 7 lagos helados | tormenta: ventisca; cazas Su-30 y Su-35 |
 
 - **Colores propios de cada escenario:** cielo, color del suelo de la luz hemisférica, motas y manchas de la textura del suelo, rocas, colores de las casas y colores del minimapa.
-- **Mapa aleatorio** (`genMap`): cada partida genera su mapa con su semilla (la del hash, §9.1; en el menú principal, siempre la 7), así que nunca es igual y el relevo (T) recarga el mismo. Cambian el curso del río, la forma de la isla, los lagos helados, los pueblos y el reparto de árboles, bosques, rocas y casas; la base, la carretera, la torre, los depósitos y el portaaviones siguen en su sitio.
+- **Mapa aleatorio** (`genMap`): cada partida genera su mapa con su semilla (la del hash, §9.1; en el menú principal, siempre la 7), así que nunca es igual y el relevo (T) recarga el mismo. Cambian el relieve (lomas y montículos), el curso del río, la forma de la isla, los lagos helados, los pueblos y el reparto de árboles, bosques, rocas y casas; la base, la carretera, la torre, los depósitos y el portaaviones siguen en su sitio.
 - **Pueblos:** de 4 a 6; el primero, grande (semiancho 50–62 m, semifondo 90–120), los demás de 34–50 × 34–58 m, con una casa por cada 130 m² (el grande, 170). Entre x ±1040 y z −1040…300, a más de su semiancho + 16 m de la carretera, lejos de la torre y los depósitos, a más de su semifondo + 40 m del río (medido en sus dos bordes y en el centro, porque entre ellos el río se curva), en la isla a más de 40 m de la costa, y a más de 90 m uno de otro.
+- **Relieve** (`HILLS`, `terrainH`): el suelo no es plano. Cada mapa genera con su semilla de 10 a 14 **lomas** anchas (de 140 a 300 m de radio y de 10 a 22 m de alto) y de 50 a 70 **montículos** (de 25 a 80 m y de 3 a 10 m), repartidos por el frente; cada uno es una campana `h·(1 − d²/r²)²` y se suman con un tope suave de 25 m (`25·(1 − e^(−suma/25))`). Quedan **llanos** (altura 0, como antes), con una transición suave: la base (a menos de 320–430 m), la pista (30–100 m), la carretera (12–45 m), las pistas de tierra (5–28 m), los pueblos (10–50 m), el río (28–75 m), los lagos (12–60 m), la costa de la isla (60–170 m tierra adentro), el parque de blindados (110–200 m), la torre y los depósitos, cada complejo enemigo (hasta su unidad más lejana + 24 m, y 55 m de transición) y el borde del frente (de 170 a 30 m antes del borde); fuera del frente, llano. La altura se guarda en una rejilla de 8 m y se interpola (`terrainH`).
+  - **Se ve:** una malla con la textura del suelo (la misma, alineada) solo donde el terreno sube; lo llano sigue siendo el suelo de siempre. Recibe sombras.
+  - **Es suelo para todo:** `groundHeightAt` y `hardHeightAt` suman el relieve bajo los obstáculos; las rocas, los árboles (y los caídos), los cráteres y los soldados caídos se apoyan en él. Los proyectiles chocan con él. Las aeronaves no bajan de su altura mínima sobre él (no es un choque, como el suelo; los obstáculos sí lo son) y el aterrizaje de emergencia del Apache se salva sobre una loma si no hay obstáculo. Las lomas **tapan la vista** (`sightBlocked`): ni los enemigos te ven ni te disparan a través de ellas.
+  - **Lo que va por tierra sube y baja las lomas:** tu blindado (que además se inclina con la pendiente: cabeceo y alabeo, `terrainTilt`), los blindados de la IA, del apoyo y los que vuelven a la base, las tropas propias del desembarco y todos los enemigos de tierra (tanques, camiones, antiaéreos, SAM, infantería, rehenes) a la altura del suelo bajo ellos en cada paso.
 - **Lagos helados (Ártico):** de 5 a 7 elipses de 60–105 × 45–90 m de semiejes, entre x ±1080 y z −1080…ENEMY_MAX_Z + 200, a más de su semieje + 40 m de la carretera, a más de 420 m de la base y separados entre sí (la suma de sus semiejes mayores + 120 m). Son decorado plano a ras de suelo; nada enemigo se despliega en ellos y los pueblos quedan a más de 40 m. Los genera `genMap` con la semilla.
 - **Río (selva):**
   - Recorrido `z = z0 + a1·sin(x/p1 + f1) + a2·sin(x/p2 + f2)`, con 13 m de semiancho: z0 de 230 a 350, a1 de 25 a 60, p1 de 100 a 170, a2 de 8 a 24, p2 de 38 a 60 y las fases al azar.
@@ -131,7 +135,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - No hay vegetación en los pueblos, la base, la carretera, las pistas ni el agua.
 - **Colisiones:**
   - Cajas alineadas `{x, z, hw, hd, h}` indexadas en una rejilla de 16 m.
-  - `groundHeightAt(x, z)` devuelve la altura del obstáculo más alto bajo un punto.
+  - `groundHeightAt(x, z)` devuelve la altura del suelo (el relieve) más la del obstáculo más alto bajo un punto.
 
 ### 3.3 Base propia (en tierra)
 

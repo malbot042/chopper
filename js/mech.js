@@ -717,7 +717,7 @@ const _mw = new THREE.Vector3(),
 // suelo bajo el caminante: lo que pisa (hasta MECH_STEP) o el terreno
 function mechFloor(x, z) {
   const o = obstacleAt(x, z, 1.2, true);
-  return o && o.h <= MECH_STEP ? o.h : 0;
+  return terrainH(x, z) + (o && o.h <= MECH_STEP ? o.h : 0);
 }
 // cuánto sube el caminante (la cámara la usa)
 const mechLift = () => (MECH && GROUND ? (MS.lift + 0.5) * mechPh(0) : 0);

@@ -808,7 +808,7 @@ function cmdRestore(st) {
     cmdModel(u);
     u.pos = new THREE.Vector3(...s.pos);
     Object.assign(u, { vel: new THREE.Vector3(), yaw: s.yaw, roll: 0, speed: s.speed ?? 0, takeoff: false, on: true });
-    if (u.ground) u.pos.y = 0;
+    if (u.ground) u.pos.y = terrainH(u.pos.x, u.pos.z);
     else if (u.plane)
       u.pos.y = Math.max(u.pos.y, groundHeightAt(u.pos.x, u.pos.z, 6) + 30); // en vuelo
     else u.pos.y = Math.max(u.pos.y, groundHeightAt(u.pos.x, u.pos.z, 6) + 9);
@@ -1007,7 +1007,7 @@ function cmdPlaceYou(u) {
     S.vy = 0;
     resetGear();
   } else if (GROUND) {
-    S.pos.y = 0;
+    S.pos.y = terrainH(S.pos.x, S.pos.z);
     S.speed = 0;
     S.tyaw = u.yaw;
   } else S.vel.set(-Math.sin(u.yaw) * u.speed, 0, -Math.cos(u.yaw) * u.speed);

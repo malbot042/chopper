@@ -983,7 +983,7 @@ function updateFX(dt) {
   } else if (!S.dead && !gunSel && !aim.guided) {
     if (aim.bomb) {
       // caída libre: t = √(2h/g)
-      const tf = (2 + Math.sqrt(4 + 44 * Math.max(0, S.pos.y - 0.8))) / 22;
+      const tf = (2 + Math.sqrt(4 + 44 * Math.max(0, S.pos.y - terrainH(S.pos.x, S.pos.z) - 0.8))) / 22;
       _aimW.set(S.pos.x + (S.vel.x + wind.x * WIND_DRIFT) * tf, 0, S.pos.z + (S.vel.z + wind.z * WIND_DRIFT) * tf);
       _aimW.y = groundHeightAt(_aimW.x, _aimW.z, 0);
       aim.wpn = _aimW;

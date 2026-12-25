@@ -596,7 +596,8 @@ function stepGround(dt) {
       );
   }
   // (el caminante sube a lo que pisa: mech.js)
-  S.pos.y = mechOn() ? THREE.MathUtils.damp(S.pos.y, mechFloor(S.pos.x, S.pos.z), 6, dt) : 0;
+  // (sobre el relieve: a la altura del suelo, terrainH)
+  S.pos.y = mechOn() ? THREE.MathUtils.damp(S.pos.y, mechFloor(S.pos.x, S.pos.z), 6, dt) : terrainH(S.pos.x, S.pos.z);
   S.vel.set(hx * S.speed, 0, hz * S.speed);
   S.vy = 0;
 
@@ -636,8 +637,10 @@ function stepGround(dt) {
   // inclinación: el morro sube al acelerar y baja al frenar, se ladea en los giros; el retroceso del cañón
   S.recoil = Math.max(0, S.recoil - dt * 2.2);
   const vib = Math.abs(S.speed) > 1 ? rv(0.004) * Math.min(1, Math.abs(S.speed) / 6) : 0;
-  S.pitch = THREE.MathUtils.damp(S.pitch, THREE.MathUtils.clamp(accel * 0.006, -0.06, 0.05) + vib, 5, dt);
-  S.roll = THREE.MathUtils.damp(S.roll, -S.yawVel * S.speed * 0.004 + vib, 4, dt);
+  // y sigue la pendiente del relieve (terrainTilt)
+  const [tp, tr] = mechOn() ? [0, 0] : terrainTilt(S.pos.x, S.pos.z, S.yaw);
+  S.pitch = THREE.MathUtils.damp(S.pitch, tp + THREE.MathUtils.clamp(accel * 0.006, -0.06, 0.05) + vib, 5, dt);
+  S.roll = THREE.MathUtils.damp(S.roll, tr - S.yawVel * S.speed * 0.004 + vib, 4, dt);
   S.crash = Math.max(0, S.crash - dt);
 }
 
@@ -851,7 +854,7 @@ function driveToward(u, gx, gz, sp, dt, turn = 0.9) {
     u.speed = THREE.MathUtils.damp(u.speed, v * f, 2, dt);
     u.pos.x -= Math.sin(u.yaw) * u.speed * dt;
     u.pos.z -= Math.cos(u.yaw) * u.speed * dt;
-    u.pos.y = 0;
+    u.pos.y = terrainH(u.pos.x, u.pos.z);
     return true;
   }
   u.speed = 0;

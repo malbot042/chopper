@@ -516,6 +516,7 @@ function unitStep(u, dt, goal) {
           continue;
         u.vel.set(-Math.sin(h) * sp, 0, -Math.cos(h) * sp);
         u.pos.addScaledVector(u.vel, dt);
+        u.pos.y = terrainH(u.pos.x, u.pos.z); // (sube y baja el relieve)
         u.g.rotation.y = angleTo(u.g.rotation.y, h, (u.type === 'tank' ? 1.2 : 5) * dt);
         if (u.type === 'tank') u.turret.rotation.y = angleTo(u.turret.rotation.y, 0, 0.8 * dt);
         moving = true;

@@ -76,6 +76,7 @@ scene.add(ground);
 
 // isla (Pacífico): la playa de arena y, dentro, la tierra con la textura del escenario. El plano
 // queda tumbado (rotation.x = -π/2), así que el contorno se da como (x, -z).
+const landTex = SC.island ? groundTexture(1 / 50) : null; // la tierra de la isla (también su relieve)
 if (SC.island) {
   const flat = (pts, mat, y) => {
     const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
@@ -87,11 +88,7 @@ if (SC.island) {
   };
   flat(islandOutline(14), layer(new THREE.MeshStandardMaterial({ color: '#5fa9b8', roughness: 0.3 }), 1), 0.01); // aguas someras
   flat(islandOutline(0), layer(new THREE.MeshStandardMaterial({ color: SC.sand, roughness: 1 }), 2), 0.02);
-  flat(
-    islandOutline(-34),
-    layer(new THREE.MeshStandardMaterial({ map: groundTexture(1 / 50), roughness: 1 }), 3),
-    0.03,
-  );
+  flat(islandOutline(-34), layer(new THREE.MeshStandardMaterial({ map: landTex, roughness: 1 }), 3), 0.03);
 }
 
 // agua: río (selva) y lagos helados (Ártico); son solo decorado
@@ -248,139 +245,6 @@ for (let i = 0; i < 4; i++) {
   obstacles.push({ x: t.position.x, z: 12, hw: 3, hd: 3, h: 6 });
 }
 
-// → requirements.md §3.2 Escenarios · §18 Rendimiento
-// rocas y vegetación (instanciadas: miles de piezas en pocas llamadas de dibujo)
-const nearBase = (x, z, m = 20) =>
-  (Math.abs(x - BASE.x) < 46 + m && Math.abs(z - BASE.z) < 40 + m) ||
-  (Math.abs(x - RW.x) < RW.w / 2 + m && Math.abs(z - RW.z) < RW.len / 2 + m);
-const _o = new THREE.Object3D();
-// Las piezas repetidas se dibujan con InstancedMesh, repartidas en zonas de TILE m: three.js descarta
-// las zonas fuera de cámara y del volumen de sombras, en vez de dibujar siempre todo el mapa.
-const TILE = 400,
-  NT = Math.ceil(WORLD / TILE);
-const instancedAll = []; // todas las piezas repetidas (la calidad automática puede aclararlas)
-const tileOf = (x, z) =>
-  Math.min(NT - 1, Math.floor((x + WORLD / 2) / TILE)) * NT + Math.min(NT - 1, Math.floor((z + WORLD / 2) / TILE));
-function instancedTiles(parts, lists, { castShadow = true, receiveShadow = false } = {}) {
-  const meshes = [],
-    _mm = new THREE.Matrix4();
-  for (const list of lists) {
-    if (!list.length) continue;
-    for (const p of parts) {
-      const m = new THREE.InstancedMesh(p.geo, p.mat, list.length);
-      list.forEach((mat, i) => m.setMatrixAt(i, p.m ? _mm.multiplyMatrices(mat, p.m) : mat));
-      m.computeBoundingSphere();
-      m.castShadow = castShadow;
-      m.receiveShadow = receiveShadow;
-      m.userData.full = list.length;
-      scene.add(m);
-      meshes.push(m);
-      instancedAll.push(m);
-    }
-  }
-  return meshes;
-}
-// reparto de rocas y vegetación: la serie i < n cae en el frente (con su densidad de siempre); el
-// resto, la mitad de piezas, por el espacio aéreo de alrededor, más claro
-function scatter(inner) {
-  if (inner) return [(rnd() - 0.5) * HALF * 2 * 0.97, (rnd() - 0.5) * HALF * 2 * 0.97];
-  for (;;) {
-    const x = (rnd() - 0.5) * WORLD * 0.97,
-      z = (rnd() - 0.5) * WORLD * 0.97;
-    if (Math.abs(x) > HALF || Math.abs(z) > HALF) return [x, z];
-  }
-}
-// Con un blindado (§4.7) las rocas son coberturas: las de más de ROCK_MIN m de alto se registran como
-// obstáculos (paran el paso, los proyectiles y la línea de tiro), las más grandes se agrandan a
-// peñascos (×ROCK_BIG) y ninguna cae en la carretera, los pueblos, el parque de blindados ni sobre las
-// posiciones enemigas del despliegue.
-const ROCK_MIN = 1.2,
-  ROCK_BIG = 1.6;
-const rockLists = Array.from({ length: NT * NT }, () => []);
-for (let i = 0; i < 1650; i++) {
-  const [x, z] = scatter(i < 1100),
-    s0 = 1 + rnd() * 3,
-    sy = 0.5 + rnd() * 0.5,
-    ry = rnd() * 6;
-  if (nearBase(x, z) || inWater(x, z, 4)) continue;
-  const s = GROUND && s0 > 3.2 ? s0 * ROCK_BIG : s0;
-  if (GROUND) {
-    if (
-      Math.abs(x - ROAD_X) < 9 ||
-      inTown(x * MX, z, 8) ||
-      Math.hypot(x - DEPOT.x, z - DEPOT.z) < 70 ||
-      LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < 14 + s && Math.abs(e.z - z) < 14 + s) // ni sobre un enemigo
-    )
-      continue;
-    const top = 0.3 + s * sy * 0.9;
-    if (top > ROCK_MIN) obstacles.push({ x, z, hw: s * 0.75, hd: s * 0.75, h: top, rock: true });
-  }
-  _o.position.set(x, 0.3, z);
-  _o.rotation.set(0, ry, 0);
-  _o.scale.set(s, s * sy, s);
-  _o.updateMatrix();
-  rockLists[tileOf(x, z)].push(_o.matrix.clone());
-}
-const rockMeshes = instancedTiles(
-  [
-    {
-      geo: new THREE.DodecahedronGeometry(1, 0),
-      mat: new THREE.MeshStandardMaterial({ color: SC.rock, roughness: 1, flatShading: true }),
-    },
-  ],
-  rockLists,
-  { receiveShadow: true },
-);
-
-const part = (geo, color, f) => {
-  const o = new THREE.Object3D();
-  f(o);
-  o.updateMatrix();
-  return {
-    geo,
-    mat: new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true }),
-    m: o.matrix.clone(),
-  };
-};
-const VEG = {
-  palm: {
-    hw: 1.2,
-    h: 6.5,
-    parts: [
-      part(new THREE.CylinderGeometry(0.2, 0.35, 6, 6), '#7a5a3a', o => (o.position.y = 3)),
-      ...Array.from({ length: 6 }, (_, k) =>
-        part(new THREE.ConeGeometry(0.6, 4, 4), '#4f7a3a', o => {
-          o.position.y = 6;
-          o.rotation.set(Math.PI / 2.4, (k * Math.PI) / 3, 0, 'YXZ');
-          o.translateY(1.6);
-        }),
-      ),
-    ],
-  },
-  jungle: {
-    hw: 2.4,
-    h: 9.5,
-    parts: [
-      part(new THREE.CylinderGeometry(0.3, 0.5, 7, 6), '#5b4630', o => (o.position.y = 3.5)),
-      part(new THREE.IcosahedronGeometry(3.2, 0), '#2f5a2a', o => {
-        o.position.y = 8;
-        o.scale.set(1, 0.6, 1);
-      }),
-      part(new THREE.IcosahedronGeometry(2.2, 0), '#3d6e2f', o => o.position.set(1.6, 7, 0.9)),
-      part(new THREE.IcosahedronGeometry(2.0, 0), '#28502a', o => o.position.set(-1.4, 6.6, -1.1)),
-    ],
-  },
-  pine: {
-    hw: 1.6,
-    h: 8.6,
-    parts: [
-      part(new THREE.CylinderGeometry(0.22, 0.32, 3, 6), '#5a4634', o => (o.position.y = 1.5)),
-      part(new THREE.ConeGeometry(2.2, 4, 7), '#2d4a38', o => (o.position.y = 4)),
-      part(new THREE.ConeGeometry(1.7, 3.4, 7), '#35543f', o => (o.position.y = 5.8)),
-      part(new THREE.ConeGeometry(1.1, 2.6, 7), '#e4ecef', o => (o.position.y = 7.4)),
-    ],
-  },
-}[SC.veg];
 // → requirements.md §3.2 Escenarios
 // Pistas de tierra: de la carretera a cada complejo enemigo del despliegue (sin cruzar el agua), un
 // tramo de 5 m de ancho que se quiebra a mitad de camino; sin árboles encima. Son decorado (marcan
@@ -449,6 +313,248 @@ function trackDist(x, z) {
   }
   return best;
 }
+// → requirements.md §3.2 Escenarios
+// Relieve: las lomas y montículos del mapa (HILLS, genMap) sumados y suavizados hasta TER_MAX m, y
+// aplanados (a la altura 0 de siempre) en la base y la pista, la carretera, las pistas de tierra, los
+// pueblos, el agua y su orilla, la costa de la isla, el parque de blindados, la torre y los depósitos y
+// cada complejo enemigo del despliegue; fuera del frente, llano. Se guarda en una rejilla de TER_CELL m:
+// terrainH(x, z) la interpola. Una malla con la textura del suelo dibuja solo donde sube (lo llano sigue
+// siendo el suelo de siempre).
+const TER_MAX = 25,
+  TER_CELL = 8,
+  TER_HALF = HALF + 96,
+  TER_N = Math.round((2 * TER_HALF) / TER_CELL) + 1,
+  terH = new Float32Array(TER_N * TER_N);
+{
+  const ss = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b),
+    // los complejos enemigos: su centro y su radio (hasta la unidad más lejana, y un margen)
+    sites = LAYOUT.sites.map(st => {
+      const x = st.x * MX;
+      let r = 30;
+      for (const e of LAYOUT.entries) if (e.site === st.i) r = Math.max(r, Math.hypot(e.x * MX - x, e.z - st.z) + 24);
+      return { x, z: st.z, r };
+    }),
+    rectD = (x, z, cx, cz, hw, hd) =>
+      Math.hypot(Math.max(0, Math.abs(x - cx) - hw), Math.max(0, Math.abs(z - cz) - hd));
+  const flat = (x, z) => {
+    let m = 1 - ss(HALF - 170, HALF - 30, Math.max(Math.abs(x), Math.abs(z)));
+    if (m <= 0) return 0;
+    m *= ss(320, 430, Math.hypot(x - BASE.x, z - BASE.z));
+    m *= ss(30, 100, rectD(x, z, RW.x, RW.z, RW.w / 2, RW.len / 2));
+    if (z > ROAD_START - 30 && z < ROAD_END + 30) m *= ss(12, 45, Math.abs(x - ROAD_X));
+    m *= ss(110, 200, Math.hypot(x - DEPOT.x, z - DEPOT.z));
+    m *= ss(20, 70, rectD(x, z, MX * -54, -150, 6, 6)) * ss(20, 70, rectD(x, z, MX * -78, 12, 18, 6));
+    if (m <= 0) return 0;
+    for (const t of TOWNS) m *= ss(10, 50, rectD(x, z, t.x * MX, t.z, t.hw, t.hd));
+    if (SC.river) m *= ss(28, 75, Math.abs(z - riverZ(x)));
+    for (const [lx, lz, rx, rz] of SC.lakes ?? [])
+      m *= ss(12, 60, (Math.hypot((x - lx) / rx, (z - lz) / rz) - 1) * Math.min(rx, rz));
+    if (SC.island) m *= ss(60, 170, islandDepth(x, z));
+    if (m <= 0) return 0;
+    for (const st of sites) m *= ss(st.r, st.r + 55, Math.hypot(x - st.x, z - st.z));
+    if (m > 0.001) m *= ss(5, 28, trackDist(x, z));
+    return m;
+  };
+  for (let j = 0; j < TER_N; j++)
+    for (let i = 0; i < TER_N; i++) {
+      const x = -TER_HALF + i * TER_CELL,
+        z = -TER_HALF + j * TER_CELL;
+      let raw = 0;
+      for (const h of HILLS) {
+        const q = ((x - h.x) ** 2 + (z - h.z) ** 2) / (h.r * h.r);
+        if (q < 1) raw += h.h * (1 - q) ** 2;
+      }
+      if (raw < 0.05) continue;
+      terH[j * TER_N + i] = TER_MAX * (1 - Math.exp(-raw / TER_MAX)) * flat(x, z);
+    }
+}
+// la altura del suelo en (x, z): 0 en lo llano
+function terrainH(x, z) {
+  const fx = (x + TER_HALF) / TER_CELL,
+    fz = (z + TER_HALF) / TER_CELL;
+  if (fx < 0 || fz < 0 || fx >= TER_N - 1 || fz >= TER_N - 1) return 0;
+  const i = fx | 0,
+    j = fz | 0,
+    u = fx - i,
+    v = fz - j,
+    k = j * TER_N + i;
+  return (terH[k] * (1 - u) + terH[k + 1] * u) * (1 - v) + (terH[k + TER_N] * (1 - u) + terH[k + TER_N + 1] * u) * v;
+}
+// la inclinación del suelo bajo un vehículo de rumbo yaw: [cabeceo (morro arriba +), alabeo (derecha arriba +)]
+function terrainTilt(x, z, yaw, d = 2.5) {
+  const fx = -Math.sin(yaw),
+    fz = -Math.cos(yaw),
+    rx = Math.cos(yaw),
+    rz = -Math.sin(yaw);
+  return [
+    Math.atan2(terrainH(x + fx * d, z + fz * d) - terrainH(x - fx * d, z - fz * d), 2 * d),
+    Math.atan2(terrainH(x + rx * d, z + rz * d) - terrainH(x - rx * d, z - rz * d), 2 * d),
+  ];
+}
+// la malla del relieve: solo las casillas que suben; sus bordes, algo por debajo del suelo llano
+{
+  const pos = new Float32Array(TER_N * TER_N * 3),
+    uv = new Float32Array(TER_N * TER_N * 2),
+    idx = [];
+  for (let j = 0; j < TER_N; j++)
+    for (let i = 0; i < TER_N; i++) {
+      const k = j * TER_N + i,
+        x = -TER_HALF + i * TER_CELL,
+        z = -TER_HALF + j * TER_CELL,
+        h = terH[k];
+      pos.set([x, h > 0.05 ? h : -0.4, z], k * 3);
+      uv.set([x / 50, -z / 50], k * 2);
+      if (i < TER_N - 1 && j < TER_N - 1 && Math.max(h, terH[k + 1], terH[k + TER_N], terH[k + TER_N + 1]) > 0.05)
+        idx.push(k, k + TER_N, k + 1, k + 1, k + TER_N, k + TER_N + 1);
+    }
+  if (idx.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const tex = (SC.island ? landTex : ground.material.map).clone();
+    tex.repeat.set(1, 1);
+    tex.needsUpdate = true;
+    const hills = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+    hills.receiveShadow = true;
+    scene.add(hills);
+  }
+}
+
+// → requirements.md §3.2 Escenarios · §18 Rendimiento
+// rocas y vegetación (instanciadas: miles de piezas en pocas llamadas de dibujo)
+const nearBase = (x, z, m = 20) =>
+  (Math.abs(x - BASE.x) < 46 + m && Math.abs(z - BASE.z) < 40 + m) ||
+  (Math.abs(x - RW.x) < RW.w / 2 + m && Math.abs(z - RW.z) < RW.len / 2 + m);
+const _o = new THREE.Object3D();
+// Las piezas repetidas se dibujan con InstancedMesh, repartidas en zonas de TILE m: three.js descarta
+// las zonas fuera de cámara y del volumen de sombras, en vez de dibujar siempre todo el mapa.
+const TILE = 400,
+  NT = Math.ceil(WORLD / TILE);
+const instancedAll = []; // todas las piezas repetidas (la calidad automática puede aclararlas)
+const tileOf = (x, z) =>
+  Math.min(NT - 1, Math.floor((x + WORLD / 2) / TILE)) * NT + Math.min(NT - 1, Math.floor((z + WORLD / 2) / TILE));
+function instancedTiles(parts, lists, { castShadow = true, receiveShadow = false } = {}) {
+  const meshes = [],
+    _mm = new THREE.Matrix4();
+  for (const list of lists) {
+    if (!list.length) continue;
+    for (const p of parts) {
+      const m = new THREE.InstancedMesh(p.geo, p.mat, list.length);
+      list.forEach((mat, i) => m.setMatrixAt(i, p.m ? _mm.multiplyMatrices(mat, p.m) : mat));
+      m.computeBoundingSphere();
+      m.castShadow = castShadow;
+      m.receiveShadow = receiveShadow;
+      m.userData.full = list.length;
+      scene.add(m);
+      meshes.push(m);
+      instancedAll.push(m);
+    }
+  }
+  return meshes;
+}
+// reparto de rocas y vegetación: la serie i < n cae en el frente (con su densidad de siempre); el
+// resto, la mitad de piezas, por el espacio aéreo de alrededor, más claro
+function scatter(inner) {
+  if (inner) return [(rnd() - 0.5) * HALF * 2 * 0.97, (rnd() - 0.5) * HALF * 2 * 0.97];
+  for (;;) {
+    const x = (rnd() - 0.5) * WORLD * 0.97,
+      z = (rnd() - 0.5) * WORLD * 0.97;
+    if (Math.abs(x) > HALF || Math.abs(z) > HALF) return [x, z];
+  }
+}
+// Con un blindado (§4.7) las rocas son coberturas: las de más de ROCK_MIN m de alto se registran como
+// obstáculos (paran el paso, los proyectiles y la línea de tiro), las más grandes se agrandan a
+// peñascos (×ROCK_BIG) y ninguna cae en la carretera, los pueblos, el parque de blindados ni sobre las
+// posiciones enemigas del despliegue.
+const ROCK_MIN = 1.2,
+  ROCK_BIG = 1.6;
+const rockLists = Array.from({ length: NT * NT }, () => []);
+for (let i = 0; i < 1650; i++) {
+  const [x, z] = scatter(i < 1100),
+    s0 = 1 + rnd() * 3,
+    sy = 0.5 + rnd() * 0.5,
+    ry = rnd() * 6;
+  if (nearBase(x, z) || inWater(x, z, 4)) continue;
+  const s = GROUND && s0 > 3.2 ? s0 * ROCK_BIG : s0;
+  if (GROUND) {
+    if (
+      Math.abs(x - ROAD_X) < 9 ||
+      inTown(x * MX, z, 8) ||
+      Math.hypot(x - DEPOT.x, z - DEPOT.z) < 70 ||
+      LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < 14 + s && Math.abs(e.z - z) < 14 + s) // ni sobre un enemigo
+    )
+      continue;
+    const top = 0.3 + s * sy * 0.9;
+    if (top > ROCK_MIN) obstacles.push({ x, z, hw: s * 0.75, hd: s * 0.75, h: top, rock: true });
+  }
+  _o.position.set(x, terrainH(x, z) + 0.3, z);
+  _o.rotation.set(0, ry, 0);
+  _o.scale.set(s, s * sy, s);
+  _o.updateMatrix();
+  rockLists[tileOf(x, z)].push(_o.matrix.clone());
+}
+const rockMeshes = instancedTiles(
+  [
+    {
+      geo: new THREE.DodecahedronGeometry(1, 0),
+      mat: new THREE.MeshStandardMaterial({ color: SC.rock, roughness: 1, flatShading: true }),
+    },
+  ],
+  rockLists,
+  { receiveShadow: true },
+);
+
+const part = (geo, color, f) => {
+  const o = new THREE.Object3D();
+  f(o);
+  o.updateMatrix();
+  return {
+    geo,
+    mat: new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true }),
+    m: o.matrix.clone(),
+  };
+};
+const VEG = {
+  palm: {
+    hw: 1.2,
+    h: 6.5,
+    parts: [
+      part(new THREE.CylinderGeometry(0.2, 0.35, 6, 6), '#7a5a3a', o => (o.position.y = 3)),
+      ...Array.from({ length: 6 }, (_, k) =>
+        part(new THREE.ConeGeometry(0.6, 4, 4), '#4f7a3a', o => {
+          o.position.y = 6;
+          o.rotation.set(Math.PI / 2.4, (k * Math.PI) / 3, 0, 'YXZ');
+          o.translateY(1.6);
+        }),
+      ),
+    ],
+  },
+  jungle: {
+    hw: 2.4,
+    h: 9.5,
+    parts: [
+      part(new THREE.CylinderGeometry(0.3, 0.5, 7, 6), '#5b4630', o => (o.position.y = 3.5)),
+      part(new THREE.IcosahedronGeometry(3.2, 0), '#2f5a2a', o => {
+        o.position.y = 8;
+        o.scale.set(1, 0.6, 1);
+      }),
+      part(new THREE.IcosahedronGeometry(2.2, 0), '#3d6e2f', o => o.position.set(1.6, 7, 0.9)),
+      part(new THREE.IcosahedronGeometry(2.0, 0), '#28502a', o => o.position.set(-1.4, 6.6, -1.1)),
+    ],
+  },
+  pine: {
+    hw: 1.6,
+    h: 8.6,
+    parts: [
+      part(new THREE.CylinderGeometry(0.22, 0.32, 3, 6), '#5a4634', o => (o.position.y = 1.5)),
+      part(new THREE.ConeGeometry(2.2, 4, 7), '#2d4a38', o => (o.position.y = 4)),
+      part(new THREE.ConeGeometry(1.7, 3.4, 7), '#35543f', o => (o.position.y = 5.8)),
+      part(new THREE.ConeGeometry(1.1, 2.6, 7), '#e4ecef', o => (o.position.y = 7.4)),
+    ],
+  },
+}[SC.veg];
 // Bosques: de los árboles del frente, el 65 % se agrupa en bosques (uno por cada 90 árboles, de 45 a
 // 120 m de radio, más densos en el centro); el resto, sueltos. Ninguno sobre una pista ni sobre una
 // posición enemiga del despliegue.
@@ -476,7 +582,7 @@ for (let i = 0; i < SC.vegN * 3 && nVeg < SC.vegN * 1.5; i++) {
   if (inTown(x * MX, z, 6) || nearBase(x, z) || Math.abs(x - ROAD_X) < 7 || inWater(x, z, 3)) continue;
   if (trackDist(x, z) < TRACK_W / 2 + 2 + VEG.hw * s) continue;
   if (LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < 9 + VEG.hw * s && Math.abs(e.z - z) < 9 + VEG.hw * s)) continue;
-  _o.position.set(x, 0, z);
+  _o.position.set(x, terrainH(x, z), z);
   _o.rotation.set(0, ry, 0);
   _o.scale.setScalar(s);
   _o.updateMatrix();
@@ -541,7 +647,7 @@ function fellTree(o, yaw, burnt = false) {
   o.h = 0; // ya no es obstáculo (la rejilla de obstacleAt lo descarta por su altura)
   const m = vegTileMesh.get(o.tile);
   if (m) {
-    _fo.position.set(o.x, 0.15, o.z);
+    _fo.position.set(o.x, terrainH(o.x, o.z) + 0.15, o.z);
     _fo.rotation.set(-1.45, yaw, 0, 'YXZ');
     _fo.scale.set(o.s, o.s * (burnt ? 0.8 : 1), o.s);
     _fo.updateMatrix();
@@ -571,7 +677,7 @@ function fellTreesAt(x, z, r, burnt) {
 const TREE_HP = 40;
 function shootTree(p, vx, vz, dmg, b) {
   const o = obstacleAt(p.x, p.z, 0.4);
-  if (!o?.tree || o.down || b?.tree === o || p.y > o.h) return false; // (o.h: la copa; el suelo es 0)
+  if (!o?.tree || o.down || b?.tree === o || p.y > terrainH(o.x, o.z) + o.h) return false; // (o.h: la copa, sobre el suelo)
   if (b) b.tree = o; // (una bala, un impacto en cada árbol)
   emit(smoke, p, _fo.position.set(rv(1.5), 1 + Math.random(), rv(1.5)), 0.5, 0.6, 1.4, 0.5, [0.35, 0.45, 0.2]);
   if ((o.dmg = (o.dmg ?? 0) + dmg) >= TREE_HP) fellTree(o, Math.atan2(-vx, -vz) + Math.PI, false);

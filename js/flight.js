@@ -125,15 +125,15 @@ function obstacleAt(x, z, radius = 2.5, noTrees = false) {
     }
   return best;
 }
-// altura del obstáculo más alto bajo un punto (0 si no hay)
+// altura de lo más alto bajo un punto: el suelo (el relieve, terrainH) y, encima, el obstáculo más alto
 function groundHeightAt(x, z, radius = 2.5) {
-  return obstacleAt(x, z, radius)?.h ?? 0;
+  return terrainH(x, z) + (obstacleAt(x, z, radius)?.h ?? 0);
 }
 // → requirements.md §3.2 Escenarios
 // lo mismo sin contar los árboles: las balas atraviesan el follaje (solo las paran el suelo, las rocas,
 // los edificios y demás cobertura dura)
 function hardHeightAt(x, z) {
-  return obstacleAt(x, z, 0, true)?.h ?? 0;
+  return terrainH(x, z) + (obstacleAt(x, z, 0, true)?.h ?? 0);
 }
 // cobertura blanda: ¿la línea de (ax, az) a (bx, bz), que va de la altura ha a la hb, la corta algo? Lo
 // duro (rocas, edificios, barcos…) la corta siempre; los árboles solo ocultan: un árbol suelto no basta,
@@ -145,8 +145,13 @@ function sightBlocked(ax, az, ha, bx, bz, hb, st = 4, s0 = 3, s1 = 3) {
   let tree = null;
   for (let s = s0; s < d - s1; s += st) {
     const k = s / d,
-      o = obstacleAt(ax + dx * k, az + dz * k, 0);
-    if (!o || o.h <= ha + (hb - ha) * k) continue;
+      px = ax + dx * k,
+      pz = az + dz * k,
+      lh = ha + (hb - ha) * k,
+      th = terrainH(px, pz);
+    if (th > lh) return true; // una loma por medio
+    const o = obstacleAt(px, pz, 0);
+    if (!o || th + o.h <= lh) continue;
     if (!o.tree) return true;
     if (tree && tree !== o) return true; // un segundo árbol: espeso
     tree = o;
@@ -235,24 +240,27 @@ function step(dt) {
   // posa en un tejado, pero sobre un árbol también se estrella)
   // (el mech, §5.7: pasa entre los árboles; contra lo duro se sube a lo bajo y se para ante lo alto)
   const mw = MECH && mech.on;
-  let under = obstacleAt(next.x, next.z, 2.5, mw),
+  // (el relieve, terrainH, no es un obstáculo: es el suelo, que sube y baja; sobre él, los obstáculos)
+  let th = terrainH(next.x, next.z),
+    under = obstacleAt(next.x, next.z, 2.5, mw),
     floorNext = under?.h ?? 0;
-  let wasAbove = S.pos.y - P.minAlt >= floorNext - 0.05;
-  if (floorNext > 0 && !wasAbove && mw && floorNext - (S.pos.y - P.minAlt) > MECH_STEP) {
+  let wasAbove = S.pos.y - P.minAlt - th >= floorNext - 0.05;
+  if (floorNext > 0 && !wasAbove && mw && floorNext - (S.pos.y - P.minAlt - th) > MECH_STEP) {
     next.x = S.pos.x;
     next.z = S.pos.z;
     S.vel.x = S.vel.z = 0;
+    th = terrainH(next.x, next.z);
     under = obstacleAt(next.x, next.z, 2.5, true);
     floorNext = under?.h ?? 0;
     wasAbove = true;
   }
   if (floorNext > 0 && !wasAbove && !mw) return collide();
-  const floor = floorNext + P.minAlt;
+  const floor = th + floorNext + P.minAlt;
   if (next.y < floor) {
     if (under?.tree) return collide();
     // autorrotación: toma de tierra; despacio y sobre suelo llano se salva, si no, se estrella
     if (S.autorot) {
-      if (Math.hypot(S.vel.x, S.vel.z) < 9 && groundHeightAt(next.x, next.z, 3) === 0) emergencyLanding();
+      if (Math.hypot(S.vel.x, S.vel.z) < 9 && !obstacleAt(next.x, next.z, 3)) emergencyLanding();
       else playerDown();
     }
     next.y = floor;
@@ -608,9 +616,11 @@ function stepPlane(dt) {
     canLand = overRw && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3 && gear.k >= 1; // sin tren no se toma tierra
   // cualquier contacto con un árbol, un edificio u otro obstáculo destruye el avión (sobre la pista no:
   // en el portaaviones la pista es la propia cubierta, que también es un obstáculo)
-  const top = groundHeightAt(next.x, next.z, 3);
-  if (top > 0 && !overRw && next.y < top + 1.5) return collide();
-  const floor = canLand ? RW.y + GEAR_Y : overRw ? Math.max(P.minAlt, RW.y + GEAR_Y) : P.minAlt;
+  const th = terrainH(next.x, next.z),
+    ob = obstacleAt(next.x, next.z, 3);
+  if (ob?.h > 0 && !overRw && next.y < th + ob.h + 1.5) return collide();
+  // (el relieve es suelo: el avión no baja de P.minAlt sobre él)
+  const floor = canLand ? RW.y + GEAR_Y : overRw ? Math.max(P.minAlt, RW.y + GEAR_Y) : th + P.minAlt;
   if (next.y < floor) {
     // sin combustible, tocar el suelo fuera de la pista es estrellarse
     if (S.fuel <= 0 && !canLand && !(overRw && next.y >= RW.y + GEAR_Y)) {

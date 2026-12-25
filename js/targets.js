@@ -478,7 +478,7 @@ function destroyTarget(t, quiet = false) {
     t.state = 'lost';
     t.mark.visible = false;
     t.group.rotation.x = Math.PI / 2;
-    t.group.position.y = 0.18;
+    t.group.position.y = terrainH(t.group.position.x, t.group.position.z) + 0.18;
     t.group.traverse(o => {
       if (o.isMesh) o.material = deadMat;
     });
@@ -493,12 +493,12 @@ function destroyTarget(t, quiet = false) {
     // cae al suelo
     t.mark.visible = false;
     t.group.rotation.x = Math.random() < 0.5 ? -Math.PI / 2 : Math.PI / 2;
-    t.group.position.y = 0.18;
+    t.group.position.y = terrainH(t.group.position.x, t.group.position.z) + 0.18;
     t.group.traverse(o => {
       if (o.isMesh) o.material = deadMat;
     });
     if (quiet) return;
-    _p.copy(t.group.position).setY(0.5);
+    _p.copy(t.group.position).setY(t.group.position.y + 0.32);
     for (let i = 0; i < 6; i++)
       emit(smoke, _p, _v.set(rv(1.5), 1 + Math.random() * 1.5, rv(1.5)), 0.8, 0.5, 1.6, 0.5, [0.75, 0.66, 0.5]);
     return;

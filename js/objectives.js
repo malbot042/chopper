@@ -621,7 +621,7 @@ function handOver() {
         resetGear();
       } else if (GROUND) {
         // blindados: en el suelo, parado, con la torreta al frente
-        S.pos.y = 0;
+        S.pos.y = terrainH(S.pos.x, S.pos.z);
         S.speed = 0;
         S.tyaw = f.yaw;
       } else S.vel.set(-Math.sin(f.yaw) * f.speed, 0, -Math.cos(f.yaw) * f.speed);

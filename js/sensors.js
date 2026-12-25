@@ -559,7 +559,7 @@ function drawRangeCue(ctx, w, h, t, dist) {
   ctx.textBaseline = 'middle';
   let line = txt;
   if (!gunSel && ROCKETS[rocketSel].id === 'bomb' && !F14) {
-    const tf = (2 + Math.sqrt(4 + 44 * Math.max(0, S.pos.y - 0.8))) / 22; // la misma caída que weapons.js
+    const tf = (2 + Math.sqrt(4 + 44 * Math.max(0, S.pos.y - terrainH(S.pos.x, S.pos.z) - 0.8))) / 22; // la misma caída que weapons.js
     line += ` · ${tr('CAÍDA')} ${tf.toFixed(1).replace('.', ',')} s`;
   }
   tgpText(ctx, line, w / 2, h - 30, col, 'center');
