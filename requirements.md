@@ -124,7 +124,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Fortificaciones** (`js/secondary.js`): en los complejos de SAM, antiaéreos, radar, tanques, infantería, la playa, la escolta del ATAQUE, la base enemiga, los rehenes y el puesto de mando, muros de sacos terreros (7 × 1,6 × 1,2 m; tres, o cuatro en los complejos grandes) en arco por el sur a 16–24 m del centro (los de los lados, de norte a sur); y en la base enemiga, los complejos de los rehenes y el puesto de mando, un búnker de hormigón (7 × 2,6 × 5 m, con tronera al sur) a 26–36 m. No se ponen donde no caben (agua, obstáculos, pueblos o a menos de 5 m de una unidad). Son obstáculos duros (paran disparos y vista, se ven en el minimapa) y no son objetivo; la infantería se cubre tras los sacos (de al menos 1,5 m) y los tanques tras el búnker (de al menos 2,5 m). Dependen de la semilla.
 - **Rocas y vegetación:**
   - Se dibujan con `InstancedMesh`, repartidas en casillas de 400 m (descarte por cámara).
-  - Rocas: 1650 dodecaedros (unos 1100 en el frente, el resto alrededor), de 1 a 4 m de radio y 0,5–1 de alto relativo.
+  - Rocas: 1650 dodecaedros (unos 1100 en el frente, el resto alrededor), de 1 a 4 m de radio y 0,5–1 de alto relativo. Ninguna cae en la carretera (a menos de 5 m más su radio de su centro), en las carreteras secundarias ni en las pistas de tierra.
   - Con las aeronaves las rocas son solo decorado. **Con un blindado** (§4.7) son **coberturas**:
     - Las de radio mayor de 3,2 se agrandan ×1,6 (peñascos de hasta ~6 m de alto).
     - No cae ninguna a menos de 9 m de la carretera, a menos de 8 m de un pueblo, a menos de 70 m del parque de blindados ni a menos de 14 m más su radio de una posición enemiga del despliegue.

@@ -624,6 +624,8 @@ for (let i = 0; i < 1650; i++) {
     ry = rnd() * 6;
   if (nearBase(x, z) || inWater(x, z, 4)) continue;
   const s = GROUND && s0 > 3.2 ? s0 * ROCK_BIG : s0;
+  // nunca en la carretera, las secundarias ni las pistas de tierra
+  if (Math.abs(x - roadX(z)) < 5 + s || trackDist(x, z) < ROAD2_W / 2 + s) continue;
   if (GROUND) {
     if (
       Math.abs(x - roadX(z)) < 9 ||
