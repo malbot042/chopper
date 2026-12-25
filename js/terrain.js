@@ -161,7 +161,7 @@ const inWater = (x, z, m = 0) => waterAt(SC, x, z, m);
       c = Math.cos(a) * 4,
       s = Math.sin(a) * 4;
     pos.push(x - c, 0.05, z + s, x + c, 0.05, z - s);
-    if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+    if (i) idx.push(2 * i - 2, 2 * i, 2 * i - 1, 2 * i - 1, 2 * i, 2 * i + 1); // (cara hacia arriba)
     if (z >= ROAD_END) break;
   }
   const geo = new THREE.BufferGeometry();
@@ -259,7 +259,89 @@ for (let i = 0; i < 4; i++) {
 // tramo de 5 m de ancho que se quiebra a mitad de camino; sin árboles encima. Son decorado (marcan
 // los accesos a cada complejo); nadie está obligado a seguirlas.
 const TRACK_W = 5,
-  trackSegs = []; // [[x0, z0, x1, z1], …] tramos (coordenadas de mundo)
+  trackSegs = []; // [[x0, z0, x1, z1], …] tramos de pistas y carreteras secundarias (coordenadas de mundo)
+// → requirements.md §3.2 Escenarios
+// Carreteras secundarias (asfalto, 6 m): cada pueblo, con la carretera principal (desde su borde más
+// cercano a ella) y con los demás (un árbol de distancias mínimas: cada pueblo, con el más cercano de los
+// ya unidos), en dos tramos que se quiebran a mitad de camino. Sin cruzar el agua ni otros pueblos (si
+// no, ese enlace no se hace). roadSegs: sus tramos, para el minimapa y el mapa
+const ROAD2_W = 6,
+  roadSegs = [];
+{
+  const R = mulberry32((MISSION ? MAP_SEED : 7) ^ 0x70ad),
+    pos = [],
+    idx = [],
+    T = TOWNS.map(t => ({ x: t.x * MX, z: t.z, hw: t.hw, hd: t.hd }));
+  // el punto del borde de un pueblo hacia (x, z)
+  const edge = (t, x, z) => {
+    const dx = x - t.x,
+      dz = z - t.z,
+      k = Math.min((t.hw + 2) / (Math.abs(dx) || 1e-6), (t.hd + 2) / (Math.abs(dz) || 1e-6));
+    return [t.x + dx * k, t.z + dz * k];
+  };
+  const link = (a, b) => {
+    const mx0 = (a[0] + b[0]) / 2 + (R() - 0.5) * 70,
+      mz0 = (a[1] + b[1]) / 2 + (R() - 0.5) * 70,
+      pts = [a, [mx0, mz0], b];
+    for (let k = 0; k < 2; k++)
+      for (let f = 0.04; f <= 0.96; f += 0.04) {
+        const x = pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f,
+          z = pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f;
+        if (inWater(x, z, 4) || inTown(x * MX, z, 1) || Math.hypot(x - BASE.x, z - BASE.z) < 160) return;
+      }
+    for (let k = 0; k < 2; k++) {
+      const [x0, z0] = pts[k],
+        [x1, z1] = pts[k + 1],
+        L = Math.hypot(x1 - x0, z1 - z0) || 1,
+        ux = (x1 - x0) / L,
+        uz = (z1 - z0) / L,
+        // (cada tramo se alarga medio ancho por cada punta: los quiebros quedan cerrados)
+        ax = x0 - ux * (ROAD2_W / 2),
+        az = z0 - uz * (ROAD2_W / 2),
+        bx = x1 + ux * (ROAD2_W / 2),
+        bz = z1 + uz * (ROAD2_W / 2),
+        nx = -uz * (ROAD2_W / 2),
+        nz = ux * (ROAD2_W / 2),
+        b = pos.length / 3;
+      pos.push(ax + nx, 0.045, az + nz, ax - nx, 0.045, az - nz, bx + nx, 0.045, bz + nz, bx - nx, 0.045, bz - nz);
+      idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+      trackSegs.push([x0, z0, x1, z1]);
+      roadSegs.push([x0, z0, x1, z1]);
+    }
+  };
+  // cada pueblo, con la carretera principal
+  for (const t of T) {
+    const z = THREE.MathUtils.clamp(t.z, ROAD_START + 20, ROAD_END - 20),
+      rx = roadX(z);
+    if (Math.abs(rx - t.x) - t.hw > 12) link(edge(t, rx, z), [rx, z]);
+  }
+  // y entre ellos: cada uno, con el más cercano de los ya unidos (Prim)
+  const done = T.slice(0, 1),
+    left = T.slice(1);
+  while (left.length) {
+    let best = null;
+    for (const a of done)
+      for (const b of left) {
+        const d = Math.hypot(a.x - b.x, a.z - b.z);
+        if (!best || d < best.d) best = { a, b, d };
+      }
+    left.splice(left.indexOf(best.b), 1);
+    done.push(best.b);
+    link(edge(best.a, best.b.x, best.b.z), edge(best.b, best.a.x, best.a.z));
+  }
+  if (pos.length) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(
+      geo,
+      layer(new THREE.MeshStandardMaterial({ color: '#504e49', roughness: 1, side: THREE.DoubleSide }), 5),
+    );
+    m.receiveShadow = true;
+    scene.add(m);
+  }
+}
 {
   const R = mulberry32((MISSION ? LAYOUT_SEED : 7) ^ 0x5eed),
     pos = [],

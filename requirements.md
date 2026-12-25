@@ -84,6 +84,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Carretera:**
   - Va de norte a sur hasta la puerta de la base, con líneas centrales discontinuas y **curvas**: suma dos ondas que sortea cada mapa (una de 30 a 70 m de amplitud y de 260 a 420 m de periodo angular, otra de 6 a 18 m y de 90 a 150 m) y se endereza en los 250 m anteriores a los 120 m de la base (en la isla, a los 60 m de la playa), así que llega recta a la puerta (`roadU`, `roadX`). Una cinta de 8 m de ancho que sigue la curva.
   - En la isla cruza de costa a costa.
+  - **Carreteras secundarias** (asfalto de 6 m, sin líneas): cada pueblo se une a la carretera principal (desde su borde, a la altura de su centro) y los pueblos entre sí (un árbol de distancias mínimas: cada uno, con el más cercano de los ya unidos), cada enlace en dos tramos que se quiebran a mitad de camino (±35 m). Un enlace que cruzaría el agua, otro pueblo o la base (160 m) no se hace. Como las pistas de tierra, aplanan el relieve y no tienen árboles encima; salen en el minimapa y en los mapas (`roadSegs`).
   - Si hay río, tiene un puente con barandillas donde lo cruza (`BRIDGE`, orientado como la carretera); por él cruzan el río los blindados y las tropas.
 - **Pista:**
   - En tierra: 360 × 14 m, a 100 m de la base, con líneas centrales y marcas de umbral.
@@ -91,7 +92,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 3.2 Escenarios
 
-> Código: `js/armor.js` (`BRIDGE_IN`), `js/enemies.js`, `js/flight.js` (`hardHeightAt`), `js/missions.js` (`HILLS`, `ROAD`, `ISLAND`, `mapFrame`, `genMap`), `js/secondary.js` (`FORT_GRPS`), `js/terrain.js` (`TRACK_W`, `TER_MAX`, `nearBase`, `vegTileMesh`), `js/weapons.js`
+> Código: `js/armor.js` (`BRIDGE_IN`), `js/enemies.js`, `js/flight.js` (`hardHeightAt`), `js/missions.js` (`HILLS`, `ROAD`, `ISLAND`, `mapFrame`, `genMap`), `js/secondary.js` (`FORT_GRPS`), `js/terrain.js` (`TRACK_W`, `ROAD2_W`, `TER_MAX`, `nearBase`, `vegTileMesh`), `js/weapons.js`
 | Escenario | Suelo | Vegetación | Agua | Otros |
 |---|---|---|---|---|
 | Desierto | arena `#c9b07a` | 800 palmeras | — | — |

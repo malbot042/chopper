@@ -137,6 +137,13 @@ function mapRoad(g, px, pz) {
     if (z >= ROAD_END) break;
   }
   g.stroke();
+  g.lineWidth = 2; // (las secundarias)
+  g.beginPath();
+  for (const [x0, z0, x1, z1] of roadSegs) {
+    g.moveTo(px(x0), pz(z0));
+    g.lineTo(px(x1), pz(z1));
+  }
+  g.stroke();
 }
 function drawMissionMap(cv, m) {
   const sc = SCENARIOS[m.scenario],

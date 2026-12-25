@@ -332,6 +332,13 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
     if (z >= ROAD_END) break;
   }
   g.stroke();
+  g.beginPath();
+  g.lineWidth = Math.max(1, ROAD2_W * k); // (las secundarias)
+  for (const [x0, z0, x1, z1] of roadSegs) {
+    g.moveTo((x0 + W) * k, (z0 + W) * k);
+    g.lineTo((x1 + W) * k, (z1 + W) * k);
+  }
+  g.stroke();
   if (!SC.carrier) {
     g.fillStyle = '#9a978c';
     g.fillRect((BASE.x - 46 + W) * k, (BASE.z - 40 + W) * k, 92 * k, 80 * k);
