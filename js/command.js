@@ -61,7 +61,7 @@ const cmdUp = () => squad.filter(u => u.state === 'out');
 // la unidad que llevas (o la última que llevaste, si estás en la vista de mando)
 let cmdMine = cmdYou()?.id ?? null;
 // → requirements.md §8.6 Modo Mando
-// la unidad con la que empezaste la misión: Y (VOLVER A MI UNIDAD) sin nada elegido vuelve a ella, aunque
+// la unidad con la que empezaste la misión: Y (CONTROL) sin nada elegido vuelve a ella, aunque
 // luego hayas tomado los mandos de otra (si está destruida, a la que llevas). Viaja en el relevo
 let cmdFirst = cmdMine;
 
@@ -880,11 +880,11 @@ function updateCmdMarks() {
 // Como un juego de estrategia en tiempo real: el campo de batalla real, en 3D, visto desde arriba con
 // una cámara libre (cmdCam) que se desplaza, se acerca y gira sobre el terreno; encima, una capa 2D
 // (cwView) con las marcas de tus unidades y de los enemigos, sus órdenes y el recuadro de selección.
-// Arriba, una barra con el tiempo, el mensaje y PAUSA, MENÚ y VOLVER A MI UNIDAD; abajo, la consola:
+// Arriba, una barra con el tiempo, el mensaje y PAUSA, MENÚ y CONTROL; abajo, la consola:
 // el minimapa (tocarlo lleva la cámara allí), la fuerza (una fila por tipo, una ficha por unidad), lo
 // elegido (estado, orden y tareas) y las órdenes. Todo cabe en la pantalla, sin desplazarse.
 // El juego sigue (Espacio o PAUSA lo paran) y tu unidad también la lleva la IA mientras mandas (S.away:
-// para el enemigo no estás; ver enemies.js). Y, Esc o VOLVER A MI UNIDAD te devuelven a ella; TOMAR EL
+// para el enemigo no estás; ver enemies.js). Y, Esc o CONTROL te devuelven a ella; TOMAR EL
 // MANDO, Intro o un doble clic en su marca, a la elegida (de otro tipo, con el relevo de T).
 // Cámara: WASD o flechas y arrastrar con el botón derecho (en táctil, con un dedo) la desplazan; la rueda
 // (o pellizcar) acerca y aleja (al alejarse, más cenital); Q y E la giran; R y V la inclinan; F la centra
@@ -1026,7 +1026,7 @@ function openCmd() {
   return true;
 }
 // vuelves al juego, a tu unidad (o a la elegida: id)
-// Y o VOLVER A MI UNIDAD: a los mandos de la elegida; sin nada elegido, a la unidad con la que empezaste;
+// Y o CONTROL: a los mandos de la elegida; sin nada elegido, a la unidad con la que empezaste;
 // con varias elegidas, «ELIGE UNA SOLA UNIDAD»
 function cmdBack() {
   if (cw.sel.size > 1) return cmdSay(tr('ELIGE UNA SOLA UNIDAD (O NINGUNA: LA TUYA)'));
@@ -3160,7 +3160,7 @@ const CMD_HELP = [
       ],
       [
         ['Volver a tu unidad', 'Back to your unit'],
-        ['VOLVER A MI UNIDAD · Y · Esc', 'BACK TO MY UNIT · Y · Esc'],
+        ['CONTROL · Y · Esc', 'CONTROL · Y · Esc'],
         ['Vuelves a pilotar; la fuerza sigue con sus órdenes.', 'You fly again; the force keeps its orders.'],
       ],
     ],

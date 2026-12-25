@@ -101,7 +101,7 @@ const CMD_KB_ROWS = [
     {
       k: 'Y',
       g: 'consola',
-      t: ['MI UNIDAD', 'MY UNIT'],
+      t: ['CONTROL', 'CONTROL'],
       d: [
         'A los mandos de la elegida (una sola); sin nada elegido, vuelve a la unidad con la que empezaste la misión.',
         'At the controls of the picked unit (just one); with nothing picked, back to the unit you started the mission with.',
