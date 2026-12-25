@@ -1699,7 +1699,6 @@ function drawCmdCards() {
     }</div>`;
   // una posición de la lista (sin enemigos): tomarla o defenderla con lo elegido y, en una tuya, un antiaéreo
   const lp = !obj && cmdListPost();
-  cmdWin.classList.toggle('obj-on', !!(obj || lp)); // (fuera las órdenes: Intro envía)
   if (lp) {
     const mine = lp.owner === 'propia',
       n = sel.filter(u => u.state !== 'you').length,
@@ -3267,8 +3266,8 @@ const CMD_HELP = [
         ['La barra', 'The bar'],
         ['', ''],
         [
-          'Todo está en una barra (a la derecha; en Opciones, a la izquierda), sin pestañas: el título con el tiempo, los suministros y tus posiciones; el mensaje con las teclas de ahora; tu fuerza, una línea por tipo (1–5), con un ! si va baja de blindaje, sin munición o con poco combustible; lo elegido o quién va; las órdenes; y la lista de ENEMIGOS Y POSICIONES (N).',
-          'Everything is in one bar (on the right; in Options, on the left), with no tabs: the title with the time, supplies and your positions; the message with the keys for now; your force, one line per type (1–5), with a ! when low on armor, out of ammo or low on fuel; the selection or who goes; the orders; and the list of ENEMIES AND POSITIONS (N).',
+          'Todo está en una barra (a la derecha; en Opciones, a la izquierda), sin pestañas. Arriba, lo fijo: el título con el tiempo, los suministros y tus posiciones; tu fuerza, una línea por tipo (1–5), con un ! si va baja de blindaje, sin munición o con poco combustible; las órdenes; y la lista de ENEMIGOS Y POSICIONES (N). Abajo, lo que cambia: lo elegido o quién va, los avisos y, al pie, el mensaje con las teclas de ahora.',
+          'Everything is in one bar (on the right; in Options, on the left), with no tabs. At the top, what stays: the title with the time, supplies and your positions; your force, one line per type (1–5), with a ! when low on armor, out of ammo or low on fuel; the orders; and the list of ENEMIES AND POSITIONS (N). At the bottom, what changes: the selection or who goes, alerts and, last, the message with the keys for now.',
         ],
       ],
       [

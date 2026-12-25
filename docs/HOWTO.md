@@ -144,14 +144,13 @@ Es solo tuyo: tus otras unidades siguen con sus órdenes.
 
 En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14**. Una de esas unidades es la tuya. Las demás esperan en la base hasta que les das una orden.
 
-**Y** abre la vista de mando: el campo de batalla en vivo, desde arriba, como en un juego de estrategia. A un lado (en Opciones, derecha o izquierda) va **una sola barra, sin pestañas**, con lo imprescindible para ir rápido. De arriba abajo:
+**Y** abre la vista de mando: el campo de batalla en vivo, desde arriba, como en un juego de estrategia. A un lado (en Opciones, derecha o izquierda) va **una sola barra, sin pestañas**, con lo imprescindible para ir rápido. **Arriba, lo fijo y siempre a la vista; abajo, lo que cambia**, para que nada salte de sitio:
 
-1. **El título:** el tiempo, los suministros y cuántas posiciones son tuyas («MANDO · 4:12 · SUMINISTROS 135 · POSICIONES 2/5»), y PAUSA o ×2 cuando lo están.
-2. **El mensaje**, con las teclas que sirven ahora.
-3. **Tu fuerza:** una línea por tipo con su número (1–5) y una ficha por unidad, con su estado, su barra de blindaje, las letras de sus grupos y un ! si va mal de blindaje, munición o combustible.
-4. **Lo elegido** o, con un enemigo elegido, **quién va** a por él.
-5. **Las órdenes**, con su tecla (no salen con un enemigo o una posición elegidos: ahí Intro envía).
-6. **ENEMIGOS Y POSICIONES:** la lista de los complejos enemigos a la vista y de las posiciones, de la más cercana a tu base a la más lejana. Cada fila lleva su amenaza (BAJA, MEDIA, ALTA; · AA si tiene SAM o antiaéreos), lo que tiene, quién va ya y, en las posiciones, su dueño, su barra de control y su relevo.
+1. **El título:** el tiempo, los suministros y cuántas posiciones son tuyas («MANDO · 4:12 · SUMINISTROS 135 · POSICIONES 2/5»), y PAUSA o ×2 cuando lo están. Debajo, MENÚ (X) y VOLVER A MI UNIDAD (Y).
+2. **Tu fuerza:** una línea por tipo con su número (1–5) y una ficha por unidad, con su estado, su barra de blindaje, las letras de sus grupos y un ! si va mal de blindaje, munición o combustible.
+3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas.
+4. **ENEMIGOS Y POSICIONES:** la lista de los complejos enemigos a la vista y de las posiciones, de la más cercana a tu base a la más lejana. Cada fila lleva su amenaza (BAJA, MEDIA, ALTA; · AA si tiene SAM o antiaéreos), lo que tiene, quién va ya y, en las posiciones, su dueño, su barra de control y su relevo. Ocupa el sitio que sobra.
+5. **Lo que cambia, abajo:** lo elegido o, con un enemigo elegido, **quién va** a por él (o la posición elegida); el aviso pendiente; y, al pie, **el mensaje** con las teclas que sirven ahora.
 
 Los alcances enemigos se dibujan siempre en el campo.
 
@@ -165,7 +164,7 @@ Los alcances enemigos se dibujan siempre en el campo.
 
 Los colores agrupan las teclas por función: **vista** (azul), **elegir** (verde), **órdenes** (amarillo), **enemigo y objetivo** (rojo) y **consola** (violeta). En naranja, arriba de la tecla, va lo que hace con **Mayús**. En inglés: [keyboard-command.svg](keyboard-command.svg).
 
-**El mensaje** de la barra, bajo el título, dice en cada momento qué teclas sirven (en la ayuda del juego, al pie de la pestaña TECLADO):
+**El mensaje**, al pie de la barra, dice en cada momento qué teclas sirven (en la ayuda del juego, al pie de la pestaña TECLADO):
 
 | Cuándo | Qué dice |
 | --- | --- |

@@ -1395,15 +1395,12 @@ body.cmd-open {
 #cmdWin.dock-lat .cw-bar > * {
   flex: 0 0 auto;
 }
-#cmdWin.dock-lat .cw-head {
-  flex-wrap: wrap;
-  gap: 4px;
-}
 #cmdWin.dock-lat .cw-head .mw-title {
-  flex: 1 1 100%;
+  flex: 0 0 auto;
+  white-space: normal;
 }
 #cmdWin.dock-lat .cw-btns {
-  flex: 1 1 100%;
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: 1fr 2fr;
   gap: 4px;
@@ -1432,14 +1429,43 @@ body.touch #cmdWin.dock-lat .cw-btns {
 body:not(.touch) #cmdWin .t-only {
   display: none;
 }
-/* con un objetivo o una posición elegidos, fuera las órdenes: Intro envía */
-#cmdWin.obj-on .mw-btns {
-  display: none;
+/* a un lado, arriba lo fijo y siempre a la vista, abajo lo que cambia: el título y los botones, (en táctil)
+   los ajustes de vuelo, la fuerza, las órdenes y la lista (que se queda con lo que sobra); luego lo elegido
+   (o quién va), el aviso pendiente y, al pie, el mensaje. La cabecera se deshace (display: contents) para
+   que el mensaje baje al pie */
+#cmdWin.dock-lat .cw-head {
+  display: contents;
+}
+#cmdWin.dock-lat .mw-title {
+  order: 0;
+}
+#cmdWin.dock-lat .cw-btns {
+  order: 1;
+}
+#cmdWin.dock-lat .cw-mis-btns {
+  order: 2;
+}
+#cmdWin.dock-lat .cw-units {
+  order: 3;
+}
+#cmdWin.dock-lat .mw-btns {
+  order: 4;
+}
+#cmdWin.dock-lat .cw-side {
+  order: 5;
+}
+#cmdWin.dock-lat .cw-sel {
+  order: 6;
+}
+#cmdWin.dock-lat .cw-keys {
+  order: 7;
 }
 #cmdWin.dock-lat .cw-hint {
-  order: 6;
-  flex: 1 1 100%;
-  min-height: 1.4em;
+  order: 8;
+  flex: 0 0 auto;
+  min-height: 2.8em;
+  padding-top: 5px;
+  border-top: 1px solid rgba(127, 216, 255, 0.25);
   white-space: normal;
 }
 #cmdWin.dock-lat .cw-row {
@@ -1460,8 +1486,6 @@ body:not(.touch) #cmdWin .t-only {
   columns: auto;
 }
 #cmdWin.dock-lat .cw-keys {
-  order: 99;
-  margin-top: auto;
   flex-direction: column;
   white-space: normal;
 }
