@@ -40,7 +40,7 @@ Otras opciones del menú:
 - **ENTRENAMIENTO:** blancos sin fin para cada vehículo.
 - **VUELO LIBRE:** sin enemigos.
 - **OPCIONES:** dificultad, hora del día, idioma, calidad, sonido, controles…
-- **AYUDA:** la ayuda del juego, por apartados.
+- **AYUDA:** la ayuda del juego, por apartados. En cada apartado, **🔊 ESCUCHAR** lo lee en voz alta (otra vez, PARAR).
 - **TECLADO:** cambia cualquier tecla.
 
 ## El objetivo: destruir la base enemiga
@@ -258,7 +258,7 @@ Las unidades sin munición o sin combustible vuelven solas a rearmarse y luego s
 
 - **Y**, con una unidad elegida, te pone a sus mandos; la que dejas sigue con su orden.
 - **Y** sin nada elegido (o **Esc**) te devuelve a la unidad con la que empezaste la misión.
-- **H** abre la ayuda del Mando, con ejemplos, y **X** el menú.
+- **H** abre la ayuda del Mando, con ejemplos (**L** o 🔊 ESCUCHAR la lee en voz alta), y **X** el menú.
 
 ## La base, el rearme y el relevo de aeronave
 

@@ -1745,6 +1745,12 @@ body.touch #cmdWin .cw-keys {
   justify-content: space-between;
   gap: 10px;
 }
+#cmdWin .cw-help-read {
+  margin-left: auto;
+}
+#cmdWin .cw-help-read kbd {
+  margin-left: 6px;
+}
 #cmdWin .cw-help-title {
   color: #7fd8ff;
   letter-spacing: 3px;

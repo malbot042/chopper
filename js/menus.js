@@ -672,7 +672,26 @@ function pages() {
     helpSec: {
       title: `${tr('AYUDA')} · ${(isEN() ? helpTopic()[1] : helpTopic()[0]).toUpperCase()}`,
       html: `<div class="help"><p>${isEN() ? helpTopic()[3] : helpTopic()[2]}</p></div>`,
-      items: [[tr('VOLVER'), () => go('help', helpIndex())]],
+      // 🔊 ESCUCHAR: lee el tema en voz alta (otra vez, o al salir de la página, se calla)
+      items: [
+        ...(radioOk
+          ? [
+              [
+                helpReadLabel(),
+                () => {
+                  if (readingOn) return readStop();
+                  readAloud(
+                    `${isEN() ? helpTopic()[1] : helpTopic()[0]}. ${isEN() ? helpTopic()[3] : helpTopic()[2]}`,
+                    helpReadPaint,
+                  );
+                  helpReadPaint();
+                },
+                'read',
+              ],
+            ]
+          : []),
+        [tr('VOLVER'), () => go('help', helpIndex())],
+      ],
     },
     // reasignar teclas: una columna por grupo; Intro (o clic) en una acción y luego la tecla nueva
     keys: {
@@ -772,7 +791,14 @@ const OPT_SLIDERS = {
 const isTouch = () => document.body.classList.contains('touch');
 // columnas de la página (p.cols): menuCols guarda dónde empieza y acaba cada una, para ← →
 let menuCols = [];
+// el botón 🔊 de la ayuda: ESCUCHAR o, mientras lee, PARAR (sin redibujar la página: no salta el texto)
+const helpReadLabel = () => (readingOn ? `■ ${tr('PARAR')}` : `🔊 ${tr('ESCUCHAR')}`);
+function helpReadPaint() {
+  const b = menuBody.querySelector('button.read');
+  if (b) b.textContent = helpReadLabel();
+}
 function go(page, focus = 0) {
+  if (page !== 'helpSec' && readingOn) readStop(); // (la ayuda leída se calla al salir de ella)
   menuPage = page;
   const p = pages()[page];
   const cols = p.cols ?? [];
@@ -895,6 +921,7 @@ function openMenu(mode, page = 'main') {
 }
 function closeMenu() {
   if (menuMode === 'title') return;
+  if (readingOn) readStop();
   menuMode = null;
   paused = false;
   menuEl.classList.remove('show');

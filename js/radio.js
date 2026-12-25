@@ -52,6 +52,52 @@ function radio(text, urgent = false) {
 function radioStop() {
   if (radioOk) speechSynthesis.cancel();
 }
+// → requirements.md §14 Audio y radio
+// leer en voz alta (el botón 🔊 de las ayudas): el texto de un trozo de HTML, frase a frase (las locuciones
+// largas se cortan en algunos navegadores), con la voz del idioma del juego y su volumen; lo pide quien
+// juega, así que habla aunque la voz de radio esté desactivada. onEnd: al acabar o al pararla
+let readingOn = false,
+  readingEnd = null;
+function readAloud(html, onEnd) {
+  readStop();
+  if (!radioOk) return false;
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  for (const k of d.querySelectorAll('kbd')) k.append(' '); // (las teclas, separadas del texto)
+  const text = (d.textContent ?? '')
+      .replace(/\s*·\s*/g, ', ')
+      .replace(/A-10/g, isEN() ? 'A ten' : 'A diez')
+      .replace(/(\d+)\s*%/g, isEN() ? '$1 percent' : '$1 por ciento')
+      .replace(/[«»▲◆←→↵]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim(),
+    parts =
+      text
+        .match(/[^.!?;:]+[.!?;:]*/g)
+        ?.map(s => s.trim())
+        .filter(Boolean) ?? [];
+  if (!parts.length) return false;
+  readingOn = true;
+  readingEnd = onEnd;
+  parts.forEach((p, i) => {
+    const u = new SpeechSynthesisUtterance(p);
+    u.lang = radioVoice?.lang ?? (isEN() ? 'en-US' : 'es-ES');
+    if (radioVoice) u.voice = radioVoice;
+    u.rate = 1.05;
+    u.volume = Math.min(1, 0.25 + 0.15 * Math.max(settings.volume, 3)); // (con el volumen a 0, también se oye)
+    if (i === parts.length - 1) u.onend = u.onerror = () => readingOn && readStop();
+    speechSynthesis.speak(u);
+  });
+  return true;
+}
+function readStop() {
+  const was = readingOn,
+    end = readingEnd;
+  readingOn = false;
+  readingEnd = null;
+  if (was) radioStop();
+  if (was) end?.();
+}
 // aviso de misil: al empezar a acercarse uno
 let samWarned = false;
 function radioStep() {

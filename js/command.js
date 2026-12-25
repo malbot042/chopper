@@ -1126,6 +1126,7 @@ function cmdKey(code, shift = false) {
     digit = /^(Digit|Numpad)([0-9])$/.exec(code)?.[2];
   if (!cwHelp.hidden) {
     if (code === 'Escape' || code === 'KeyH') cmdHelpClose();
+    else if (code === 'KeyL') cmdHelpRead();
     else if (code === 'ArrowLeft' || code === 'ArrowRight') cmdHelpTab(cw.helpTab + (code === 'ArrowLeft' ? -1 : 1));
     else if (digit != null && (+digit || 10) <= CMD_HELP.length) cmdHelpTab((+digit || 10) - 1); // 0: la décima
     return;
@@ -3231,6 +3232,7 @@ function cmdHelpOpen() {
   cwHelp.querySelector('.cw-help-title').textContent = tr('AYUDA DE MANDO');
   cmdHelpTab(cw.helpTab ?? 0);
   cwHelp.querySelector('[data-help="close"]').textContent = tr('CERRAR');
+  cmdHelpReadPaint();
   cwHelp.hidden = false;
   cwHelp.querySelector('.cw-help-body').scrollTop = 0;
   // en pausa mientras se lee
@@ -3240,6 +3242,7 @@ function cmdHelpOpen() {
   drawCmdWin(true);
 }
 function cmdHelpClose() {
+  if (readingOn) readStop();
   cwHelp.hidden = true;
   if (cw.helpPause && !menuMode) paused = false;
   cw.helpPause = false;
@@ -3247,6 +3250,7 @@ function cmdHelpClose() {
 }
 // una pestaña de la ayuda: sus filas (acción, teclas y explicación)
 function cmdHelpTab(i) {
+  if (readingOn) readStop();
   const en = isEN() ? 1 : 0;
   cw.helpTab = i = (i + CMD_HELP.length) % CMD_HELP.length;
   cwHelp.querySelector('.cw-help-tabs').innerHTML = CMD_HELP.map(
@@ -3305,4 +3309,19 @@ cwHelp.addEventListener('click', e => {
   const b = e.target.closest('[data-help]');
   if (!b) return e.target === cwHelp && cmdHelpClose(); // tocar fuera la cierra
   if (b.dataset.help === 'close') return cmdHelpClose();
+  if (b.dataset.help === 'read') return cmdHelpRead();
 });
+// → requirements.md §8.6 Modo Mando
+// 🔊 ESCUCHAR (o L): lee en voz alta la pestaña de la ayuda que está abierta; otra vez, se calla (también al
+// cambiar de pestaña o cerrar la ayuda)
+function cmdHelpReadPaint() {
+  const b = cwHelp.querySelector('[data-help="read"]');
+  b.hidden = !radioOk;
+  b.innerHTML = `${readingOn ? `■ ${tr('PARAR')}` : `🔊 ${tr('ESCUCHAR')}`}${document.body.classList.contains('touch') ? '' : '<kbd>L</kbd>'}`;
+}
+function cmdHelpRead() {
+  if (readingOn) return readStop();
+  const tabName = CMD_HELP[cw.helpTab][0][isEN() ? 1 : 0];
+  readAloud(`${tabName}. ${cwHelp.querySelector('.cw-help-body').innerHTML}`, cmdHelpReadPaint);
+  cmdHelpReadPaint();
+}
