@@ -6,7 +6,7 @@ Juego arcade de ataque aéreo en el navegador, hecho con [three.js](https://thre
 
 Todo lo que hace el juego (aeronaves, armas, enemigos, misiones, modos, controles, opciones…) está descrito en [requirements.md](requirements.md).
 
-Capturas de pantalla de los menús, los vehículos, las cámaras, el armamento, las misiones y los mapas: [docs/CAPTURAS.md](docs/CAPTURAS.md).
+Cómo jugar, con capturas y el teclado del modo Mando: [docs/HOWTO.md](docs/HOWTO.md).
 
 ## Características
 

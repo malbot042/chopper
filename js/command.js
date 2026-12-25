@@ -1086,9 +1086,9 @@ const CMD_KEYS = {
 };
 // teclas con la vista de mando abierta
 // Todo el cuadro de mando va también con el teclado (cada botón lleva su tecla): la vista (WASD, Q/E, R/V,
-// RePág/AvPág, F), elegir (1–5: el tipo; otra vez, una a una), las órdenes (CMD_KEYS; las que esperan un
-// toque, Intro en la cruz del centro), el objetivo (N / Mayús+N: el complejo enemigo siguiente o anterior;
-// 1–5: + de ese tipo, Mayús: −; J: AL TERMINAR; K: PREFERENTE; Intro: ENVIAR), los objetivos de las tareas
+// RePág/AvPág, F), elegir (1–5: las combinaciones de ese tipo; Mayús, hacia atrás; 6–0 los grupos), las
+// órdenes (CMD_KEYS; las que esperan un toque, Intro en la cruz del centro), el objetivo (N / Mayús+N: el
+// complejo enemigo siguiente o anterior; 1–5: quién va de ese tipo; J: AL TERMINAR; K: PREFERENTE; Intro: ENVIAR), los objetivos de las tareas
 // (G y luego 1–7, 0: TODOS), el radio de la zona (, y .), la barra (O, H, Tab, Espacio, X, Y) y, con
 // MISIÓN abierta, sus ajustes con Mayús (Tab, C, Z, B, V, N, H)
 const CMD_MIS_KEYS = ['KeyC', 'KeyZ', 'KeyB', 'KeyV', 'KeyN', 'KeyH'];
@@ -1098,7 +1098,7 @@ function cmdKey(code, shift = false) {
   if (!cwHelp.hidden) {
     if (code === 'Escape' || code === 'KeyH') cmdHelpClose();
     else if (code === 'ArrowLeft' || code === 'ArrowRight') cmdHelpTab(cw.helpTab + (code === 'ArrowLeft' ? -1 : 1));
-    else if (digit >= '1' && +digit <= CMD_HELP.length) cmdHelpTab(+digit - 1);
+    else if (digit != null && (+digit || 10) <= CMD_HELP.length) cmdHelpTab((+digit || 10) - 1); // 0: la décima
     return;
   }
   // BUSCAR (G sin nada elegido): 1–7, el complejo siguiente con enemigos de ese tipo (otra vez: el
@@ -1677,7 +1677,7 @@ function drawCmdCards() {
     html = `<div class="cw-none">${tr(
       document.body.classList.contains('touch')
         ? 'TOCA UNA FICHA O UNA MARCA PARA ELEGIRLA · LUEGO TOCA EL TERRENO (IR AHÍ) O UN ENEMIGO (ATACAR)'
-        : 'NADA ELEGIDO: CLIC EN UNA FICHA, UNA MARCA O UN RECUADRO',
+        : 'NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: UN ENEMIGO · H: AYUDA',
     )}</div>`;
   // BUSCAR: sin nada elegido o mientras se busca con el teclado (arriba)
   if (!sel.length || cw.kbFind) html = cmdFindRow() + html;
@@ -1691,32 +1691,41 @@ function drawCmdCards() {
       ? ` · ${tr('BUSCAR: 1–7 CADA TIPO (OTRA VEZ: EL SIGUIENTE) · 0 CUALQUIERA · G: TERMINAR')}`
       : cw.kbTask
         ? ` · ${tr('OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR')}`
-        : cw.tool && !cw.msg
+        : cw.tool && cw.msg
           ? ` · ${tr('INTRO: EN LA CRUZ DEL CENTRO')}`
           : '';
   cwHint.textContent =
     (cw.msg ||
+      // en escritorio, todo con el teclado: lo que hace cada tecla ahora (en táctil, qué tocar)
       (cw.tool
         ? tr(
-            {
-              atacar: 'TOCA UN ENEMIGO PARA ATACARLO',
-              escolta: 'TOCA UNA UNIDAD PROPIA PARA ESCOLTARLA',
-              cubrir: 'TOCA UNA UNIDAD PROPIA PARA CUBRIRLA',
-              zona: 'TOCA EL TERRENO: ZONA A DEFENDER · ARRASTRA DESDE EL CENTRO PARA MARCAR SU RADIO',
-              ir: 'TOCA EL TERRENO: ADÓNDE IR',
-            }[cw.tool],
+            (touch
+              ? {
+                  atacar: 'TOCA UN ENEMIGO PARA ATACARLO',
+                  escolta: 'TOCA UNA UNIDAD PROPIA PARA ESCOLTARLA',
+                  cubrir: 'TOCA UNA UNIDAD PROPIA PARA CUBRIRLA',
+                  zona: 'TOCA EL TERRENO: ZONA A DEFENDER · ARRASTRA DESDE EL CENTRO PARA MARCAR SU RADIO',
+                  ir: 'TOCA EL TERRENO: ADÓNDE IR',
+                }
+              : {
+                  atacar: 'ATACAR: W A S D LLEVAN LA CRUZ AL ENEMIGO · INTRO: ATACARLO · ESC: CANCELAR',
+                  escolta: 'ESCOLTAR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: ESCOLTARLA · ESC: CANCELAR',
+                  cubrir: 'CUBRIR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: CUBRIRLA · ESC: CANCELAR',
+                  zona: 'ZONA: W A S D LLEVAN LA CRUZ AL CENTRO · INTRO: DEFENDERLA (LUEGO , . SU RADIO) · ESC: CANCELAR',
+                  ir: 'IR: W A S D LLEVAN LA CRUZ ADONDE IR · INTRO: IR AHÍ · ESC: CANCELAR',
+                })[cw.tool],
           )
         : obj
           ? tr(
               touch
                 ? 'ELIGE QUIÉN VA (+ Y −, O TOCA SUS FICHAS) Y PULSA ENVIAR'
-                : 'ELIGE QUIÉN VA: + Y − POR TIPO, FICHAS O RECUADRO · ENVIAR, INTRO O CLIC DERECHO EN EL OBJETIVO · ESC: CANCELAR',
+                : '1–5: QUIÉN VA DE CADA TIPO · INTRO: ENVIAR · J: AL TERMINAR · K: PREFERENTE · N: OTRO ENEMIGO · ESC: CANCELAR',
             )
           : cw.sel.size
             ? tr(
                 touch
                   ? 'TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (IR AHÍ)'
-                  : 'CLIC DERECHO: EN UN ENEMIGO, ATACAR · EN UNA UNIDAD PROPIA, ESCOLTAR · EN EL TERRENO, IR AHÍ · F: CENTRAR',
+                  : 'T ATACAR · C ESCOLTAR · U CUBRIR · I IR · Z ZONA · M MANTENER · B BASE · N UN ENEMIGO · F CENTRAR · ESC VACIAR',
               )
             : '')) + kbHint;
   cmdWin.querySelector('.mw-title').textContent =
@@ -2993,31 +3002,33 @@ const cwHelp = cmdWin.querySelector('.cw-help');
 // inglés; las pestañas, en el orden en que se aprende: empezar, ver, elegir, ordenar, zonas, objetivos,
 // ejemplos y la barra
 const CMD_HELP = [
+  // la primera, el teclado dibujado (cmdkeys.js): todo el Mando se maneja con él
+  [['TECLADO', 'KEYBOARD'], 'kb'],
   [
     ['PRIMEROS PASOS', 'FIRST STEPS'],
     [
       [
         ['1 · Elige', '1 · Pick'],
-        ['clic · 1–5', 'click · 1–5'],
+        ['1–5 · 6–0 · Esc', '1–5 · 6–0 · Esc'],
         [
-          'Clic en una ficha de abajo o en una marca del campo, o 1–5 para todas las de un tipo.',
-          'Click a card below or a marker on the field, or 1–5 for all of one type.',
+          '1–5, por tipo (1 F-14, 2 A-10, 3 Apache, 4 M1A1, 5 M2): cada pulsación cambia cuáles de ese tipo (todas, una a una, de dos en dos, ninguna) sin tocar las demás. 6–0, tus grupos. Esc vacía. Un M1A1 y un M2: Esc 4 4 4 5 5. Con el ratón, clic en su ficha o su marca.',
+          '1–5, by type (1 F-14, 2 A-10, 3 Apache, 4 M1A1, 5 M2): each press changes which ones of that type (all, one by one, in pairs, none) leaving the rest alone. 6–0, your groups. Esc clears. One M1A1 and one M2: Esc 4 4 4 5 5. With the mouse, click its card or marker.',
         ],
       ],
       [
         ['2 · Ordena', '2 · Order'],
-        ['clic derecho · Intro', 'right-click · Enter'],
+        ['T C U I Z · W A S D · Intro', 'T C U I Z · W A S D · Enter'],
         [
-          'Clic derecho en el terreno (ir), en un enemigo (atacar) o en una unidad propia (escoltar). Con el teclado: la tecla de la orden y luego Intro en la cruz del centro.',
-          'Right-click the ground (go), an enemy (attack) or a friendly unit (escort). With the keyboard: the order key, then Enter at the center cross.',
+          'La tecla de la orden (T ATACAR, C ESCOLTAR, U CUBRIR, I IR, Z ZONA), W A S D llevan la cruz del centro al sitio e Intro la da. M MANTENER, B BASE, L LIBRE y P TAREAS, al momento. Con el ratón, clic derecho en el sitio.',
+          'The order key (T ATTACK, C ESCORT, U COVER, I GO, Z ZONE), W A S D bring the center cross to the spot and Enter gives it. M HOLD, B BASE, L FREE and P TASKS, at once. With the mouse, right-click the spot.',
         ],
       ],
       [
         ['3 · Zona y objetivos', '3 · Zone and targets'],
-        ['Z · arrastrar · G', 'Z · drag · G'],
+        ['Z · , . · G', 'Z · , . · G'],
         [
-          'ZONA y arrastra desde el centro para su radio; debajo, OBJETIVOS dice qué atacan en ella.',
-          'ZONE and drag from the center for its radius; below, TARGETS says what they attack there.',
+          'Z, la cruz en el centro e Intro; , y . cambian su radio; G y 1–7 eligen qué atacan en ella (0, todo). Con el ratón, arrastra desde el centro.',
+          'Z, the cross on the center and Enter; , and . change its radius; G and 1–7 choose what they attack there (0, everything). With the mouse, drag from the center.',
         ],
       ],
       [
@@ -3506,12 +3517,45 @@ function cmdHelpTab(i) {
   const en = isEN() ? 1 : 0;
   cw.helpTab = i = (i + CMD_HELP.length) % CMD_HELP.length;
   cwHelp.querySelector('.cw-help-tabs').innerHTML = CMD_HELP.map(
-    ([t], j) => `<button data-htab="${j}" class="${j === i ? 'on' : ''}"><kbd>${j + 1}</kbd>${t[en]}</button>`,
+    ([t], j) => `<button data-htab="${j}" class="${j === i ? 'on' : ''}"><kbd>${(j + 1) % 10}</kbd>${t[en]}</button>`,
   ).join('');
-  cwHelp.querySelector('.cw-help-body').innerHTML = `<dl>${CMD_HELP[i][1]
-    .map(([k, keys, v]) => `<dt>${k[en]}${keys[en] ? `<span>${keys[en]}</span>` : ''}</dt><dd>${v[en]}</dd>`)
-    .join('')}</dl>`;
+  cwHelp.querySelector('.cw-help-body').innerHTML =
+    CMD_HELP[i][1] === 'kb'
+      ? cmdKbHtml(en)
+      : `<dl>${CMD_HELP[i][1]
+          .map(([k, keys, v]) => `<dt>${k[en]}${keys[en] ? `<span>${keys[en]}</span>` : ''}</dt><dd>${v[en]}</dd>`)
+          .join('')}</dl>`;
   cwHelp.querySelector('.cw-help-body').scrollTop = 0;
+}
+// → requirements.md §8.6 Modo Mando
+// el teclado del Mando dibujado (cmdkeys.js): cada tecla con su rótulo, en el color de su grupo, y lo que
+// hace con Mayús arriba; debajo, por grupos, qué hace cada una
+const cmdKbCap = (k, en) => (en && CMD_KB_CAP_EN[k]) || k;
+function cmdKbHtml(en) {
+  const key = c =>
+    c.gap
+      ? `<i class="kb-gap" style="flex:${c.gap}"></i>`
+      : `<b class="kb-key${c.g ? '' : ' off'}" style="flex:${c.w ?? 1}${c.g ? `;--kc:${CMD_KB_GROUPS[c.g].color}` : ''}">` +
+        `<em>${cmdKbCap(c.k, en)}</em>${c.s?.[en] ? `<u>${c.s[en]}</u>` : ''}${c.t ? `<span>${c.t[en]}</span>` : ''}</b>`;
+  const rows = r => r.map(row => `<div class="kb-row">${row.map(key).join('')}</div>`).join('');
+  const all = [...CMD_KB_ROWS.flat(), ...CMD_KB_NAV.flat()].filter(c => c.d);
+  const lists = Object.entries(CMD_KB_GROUPS)
+    .map(
+      ([g, G]) =>
+        `<dt style="color:${G.color}">${G.name[en]}</dt><dd>${all
+          .filter(c => c.g === g)
+          .map(c => `<p><kbd>${cmdKbCap(c.k, en)}</kbd> ${c.d[en]}</p>`)
+          .join('')}</dd>`,
+    )
+    .join('');
+  return (
+    `<div class="cw-kb"><div class="kb-main">${rows(CMD_KB_ROWS)}</div><div class="kb-nav">${rows(CMD_KB_NAV)}</div></div>` +
+    `<p class="kb-note">${
+      en
+        ? 'Everything in Command mode works with the keyboard. In color, what each key does; at the top, <u>with Shift</u>. Keys that wait for a place (ATTACK, ESCORT, COVER, GO, ZONE) use the cross at the center of the view: W A S D bring it there and Enter gives the order.'
+        : 'Todo el modo Mando va con el teclado. En color, lo que hace cada tecla; arriba, <u>con Mayús</u>. Las órdenes que esperan un sitio (ATACAR, ESCOLTAR, CUBRIR, IR, ZONA) usan la cruz del centro de la vista: W A S D la llevan e Intro da la orden.'
+    }</p><dl class="kb-list">${lists}</dl>`
+  );
 }
 cwHelp.addEventListener('click', e => {
   const tab = e.target.closest('[data-htab]');

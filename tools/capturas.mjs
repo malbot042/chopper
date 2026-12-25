@@ -1,14 +1,14 @@
-// Capturas de pantalla para docs/CAPTURAS.md: abre el juego en un Chromium sin ventana (WebGL por
+// Capturas de pantalla para docs/HOWTO.md: abre el juego en un Chromium sin ventana (WebGL por
 // software, como la prueba de humo) y fotografía los menús, las aeronaves y los vehículos, las cámaras,
-// el armamento, los mapas y los modos de juego. Escribe las imágenes en docs/capturas/ y el índice en
-// docs/CAPTURAS.md. Uso: npm run capturas (pesado: unos minutos); con otro Chromium,
+// el armamento, los mapas y los modos de juego. Escribe las imágenes en docs/capturas/ (la guía las
+// enlaza por su nombre). Uso: npm run capturas (pesado: unos minutos); con otro Chromium,
 // CHROME_PATH=/usr/bin/chromium npm run capturas
 // → requirements.md §20 Herramientas de desarrollo
 /* eslint-disable no-undef -- lo de page.evaluate/waitForFunction se ejecuta dentro del juego */
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 
 const URL = pathToFileURL(resolve('index.html')).href;
 const OUT = 'docs/capturas';
@@ -322,30 +322,6 @@ await shot('Cambiar de aeronave', 'T: la que dejas vuelve sola a la base.');
 
 await browser.close();
 
-// ---------------------------------------------------------------- el documento
-const slug = t =>
-  t
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9 -]/g, '')
-    .trim()
-    .replace(/ /g, '-');
-let md = `# Capturas de pantalla
-
-Generadas con \`npm run capturas\` (tools/capturas.mjs), en dificultad normal y a 1280 × 720.
-
-## Índice
-
-`;
-doc.forEach((s, i) => {
-  md += `${i + 1}. [${s.title}](#${slug(s.title)})\n`;
-  for (const c of s.shots) md += `   - [${c.title}](#${slug(c.title)})\n`;
-});
-for (const s of doc) {
-  md += `\n## ${s.title}\n\n${s.intro ? s.intro + '\n\n' : ''}`;
-  for (const c of s.shots)
-    md += `### ${c.title}\n\n${c.text ? c.text + '\n\n' : ''}![${c.title}](capturas/${c.file})\n\n`;
-}
-writeFileSync('docs/CAPTURAS.md', md.trimEnd() + '\n');
-console.log(`docs/CAPTURAS.md: ${n} capturas`);
+// docs/HOWTO.md (escrita a mano) enlaza las imágenes por su nombre: si cambia el orden o un título, revisa sus
+// enlaces
+console.log(`docs/capturas: ${n} capturas (enlazadas desde docs/HOWTO.md)`);

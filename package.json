@@ -7,12 +7,13 @@
     "prepare": "git config core.hooksPath .githooks",
     "lint": "eslint js sw.js tools eslint.config.js",
     "format": "prettier --write main.css js sw.js tools eslint.config.js",
-    "check": "prettier --check main.css js sw.js tools eslint.config.js && eslint js sw.js tools eslint.config.js && node tools/req-refs.mjs --check && node tools/maps-check.mjs",
+    "check": "prettier --check main.css js sw.js tools eslint.config.js && eslint js sw.js tools eslint.config.js && node tools/req-refs.mjs --check && node tools/teclado.mjs --check && node tools/maps-check.mjs",
     "maps": "node tools/maps-check.mjs",
     "sw": "node tools/sw-version.mjs",
     "smoke": "node tools/smoke.mjs",
     "capturas": "node tools/capturas.mjs",
-    "refs": "node tools/req-refs.mjs"
+    "refs": "node tools/req-refs.mjs",
+    "teclado": "node tools/teclado.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -17,7 +17,8 @@ npm run maps         # prueba de los mapas aleatorios en Node, sin navegador (MA
 npm run refs         # regenera las líneas «> Código:» de requirements.md
 npm run sw           # recalcula VERSION y FILES de sw.js (lo hace el pre-commit)
 npm run smoke        # prueba de humo: cada misión × aeronave en Chromium sin ventana (pesada; la pasa la CI)
-npm run capturas     # regenera docs/CAPTURAS.md y docs/capturas/ en Chromium sin ventana (pesado)
+npm run capturas     # regenera las imágenes de docs/capturas/ (las enlaza docs/HOWTO.md) en Chromium sin ventana (pesado)
+npm run teclado      # regenera docs/teclado-mando.svg y docs/keyboard-command.svg desde js/cmdkeys.js
 ```
 
 No hay tests unitarios. Para la prueba de humo con otro Chromium: `CHROME_PATH=/usr/bin/chromium npm run smoke`; `SMOKE_WAIT` (ms por misión) acorta o alarga cada carga.
@@ -31,6 +32,7 @@ La CI (`.github/workflows/ci.yml`) pasa `npm run check`, comprueba que `sw.js` e
 - El código cita las secciones con comentarios `// → requirements.md §N Título` (en `index.html`, `<!-- → requirements.md … -->`). El número **y** el título deben coincidir exactamente con un encabezado `##`/`###`, o `npm run check` falla.
 - Las líneas `> Código:` bajo cada sección las genera `npm run refs` a partir de esos comentarios: no se editan a mano. Tras añadir o mover comentarios, ejecuta `npm run refs`.
 - La ayuda del juego (`HELP` en `js/menus.js`) y los textos en inglés (`js/i18n.js`) también deben acompañar a los cambios visibles.
+- Las teclas del modo Mando están dibujadas a partir de `js/cmdkeys.js` (AYUDA › TECLADO y `docs/teclado-mando.svg`): al cambiar una tecla del Mando, actualiza ese fichero y ejecuta `npm run teclado`. La guía `docs/HOWTO.md` (cómo jugar) se escribe a mano.
 
 ## Arquitectura
 

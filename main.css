@@ -1937,7 +1937,7 @@ body:not(.touch) #cmdWin .cw-mis-btns {
   background: rgba(0, 0, 0, 0.55);
 }
 #cmdWin .cw-help-box {
-  width: min(760px, 94vw);
+  width: min(860px, 94vw);
   max-height: 88vh;
   display: flex;
   flex-direction: column;
@@ -2006,6 +2006,90 @@ body:not(.touch) #cmdWin .cw-mis-btns {
 }
 #cmdWin .cw-help-body dd {
   margin: 0;
+}
+/* la pestaña TECLADO: el teclado dibujado (cmdkeys.js), cada tecla en el color de su grupo; arriba, con Mayús */
+#cmdWin .cw-kb {
+  display: flex;
+  gap: 2.5%;
+  align-items: flex-end;
+  margin-bottom: 8px;
+}
+#cmdWin .kb-main {
+  flex: 15 1 0;
+}
+#cmdWin .kb-nav {
+  flex: 3 1 0;
+}
+#cmdWin .kb-row {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 3px;
+}
+#cmdWin .kb-key,
+#cmdWin .kb-gap {
+  min-width: 0;
+  height: 44px;
+}
+#cmdWin .kb-key {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 2px 3px 3px;
+  border: 1px solid var(--kc);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--kc) 14%, #0b0f0a);
+  font-weight: normal;
+  overflow: hidden;
+}
+#cmdWin .kb-key.off {
+  --kc: #3a423a;
+  background: #11160f;
+}
+#cmdWin .kb-key em {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-style: normal;
+  font-weight: bold;
+  font-size: 12px;
+  color: #fff;
+}
+#cmdWin .kb-key.off em {
+  color: #5d665c;
+  font-weight: normal;
+}
+#cmdWin .kb-key u {
+  position: absolute;
+  top: 17px;
+  left: 4px;
+  text-decoration: none;
+  font-size: 7.5px;
+  color: #ff9f5a;
+}
+#cmdWin .kb-key span {
+  font-size: 7.5px;
+  letter-spacing: -0.2px;
+  line-height: 1.05;
+  color: var(--kc);
+  overflow-wrap: anywhere;
+}
+#cmdWin .kb-note {
+  margin: 4px 0 10px;
+  font-size: 12px;
+}
+#cmdWin .kb-note u {
+  text-decoration: none;
+  color: #ff9f5a;
+}
+#cmdWin .cw-help-body .kb-list p {
+  margin: 0 0 4px;
+}
+#cmdWin .kb-list kbd {
+  min-width: 14px;
+  text-align: center;
 }
 @media (max-width: 600px) {
   #cmdWin .cw-help-body dl {
