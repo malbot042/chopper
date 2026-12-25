@@ -308,7 +308,8 @@ for (const s of [-1, 1]) {
     0,
   );
 }
-// Cabina en tándem, de paneles planos: artillero delante y abajo, piloto detrás y más alto
+// Cabina en tándem, de paneles planos: artillero delante y abajo, piloto detrás y más alto. Desde la
+// cabina del piloto (camera.js) el cristal y sus marcos no se ven (pitHide): taparían la vista al frente
 add(
   profile(
     [
@@ -327,10 +328,11 @@ add(
   0,
   0,
   0,
-);
+).userData.pitHide = true;
 for (const z of [-2.35, -1.45, -0.3])
-  add(new THREE.BoxGeometry(0.84, 0.06, 0.07), olive, 0, z < -2 ? 0.72 : z < -1 ? 0.92 : 1.12, z); // marcos
-add(new THREE.BoxGeometry(0.06, 0.05, 2.6), olive, 0, 1.0, -1.25);
+  add(new THREE.BoxGeometry(0.84, 0.06, 0.07), olive, 0, z < -2 ? 0.72 : z < -1 ? 0.92 : 1.12, z).userData.pitHide =
+    true; // marcos
+add(new THREE.BoxGeometry(0.06, 0.05, 2.6), olive, 0, 1.0, -1.25).userData.pitHide = true;
 // Sensores del morro: TADS (cajón con dos "ojos" cilíndricos) y PNVS encima
 add(new THREE.BoxGeometry(0.36, 0.42, 0.42), dark, 0, -0.42, -3.55);
 for (const s of [-1, 1]) {

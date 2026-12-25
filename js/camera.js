@@ -205,12 +205,18 @@ function cockpitCamera(look) {
 const _cw = new THREE.Vector3();
 
 // → requirements.md §11 Cámara
-// en cabina, las calcomanías del modelo (de doble cara) se verían desde dentro: se ocultan
+// en cabina, las calcomanías del modelo (de doble cara) se verían desde dentro: se ocultan; también lo
+// que taparía la vista al frente (pitHide: en el Apache, el cristal y los marcos de la cabina en tándem)
 let _decals = null;
 const camDecals = () => {
   if (_decals) return _decals;
   _decals = [];
-  body.traverse(o => o.isMesh && o.material?.side === THREE.DoubleSide && o.material.transparent && _decals.push(o));
+  body.traverse(
+    o =>
+      o.isMesh &&
+      (o.userData.pitHide || (o.material?.side === THREE.DoubleSide && o.material.transparent)) &&
+      _decals.push(o),
+  );
   return _decals;
 };
 // El marco de la cabina: unas pocas piezas oscuras en los bordes de la vista que dan la sensación de ir
