@@ -45,7 +45,7 @@ const ACTIONS = [
   ['w3', 'Digit3', 'armas', 'Arma 3 del soporte'],
   ['flares', 'KeyX', 'armas', 'Bengalas (blindados: humo)'],
   ['cam', 'KeyC', 'vista', 'Cambiar de cámara (Mayús: la anterior)'],
-  ['hud', 'KeyJ', 'vista', 'HUD de objetivos y brújula (Mayús: etiquetas de enemigos)'],
+  ['hud', 'KeyJ', 'vista', 'HUD de objetivos (Mayús: etiquetas de enemigos)'],
   ['zoom', 'KeyZ', 'vista', 'Zoom de la cámara: acercar (Mayús: alejar)'],
   ['sight', 'KeyB', 'vista', 'Apache y blindados: vista del tirador (mira)'],
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],

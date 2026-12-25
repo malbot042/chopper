@@ -339,7 +339,7 @@ const EN = {
   Bengalas: 'Flares',
   'Bengalas (blindados: humo)': 'Flares (armor: smoke)',
   'Cambiar de cámara (Mayús: la anterior)': 'Switch camera (Shift: previous)',
-  'HUD de objetivos y brújula (Mayús: etiquetas de enemigos)': 'Objectives HUD and compass (Shift: enemy tags)',
+  'HUD de objetivos (Mayús: etiquetas de enemigos)': 'Objectives HUD (Shift: enemy tags)',
   'Zoom de la cámara: acercar (Mayús: alejar)': 'Camera zoom: in (Shift: out)',
   'Cámara térmica (FLIR)': 'Thermal camera (FLIR)',
   'Zoom del minimapa (Mayús: alejar)': 'Minimap zoom (Shift: zoom out)',

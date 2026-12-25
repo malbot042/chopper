@@ -401,8 +401,8 @@ function drawSeeker(ctx) {
 // Arriba en el centro, una brújula horizontal como la de muchos juegos: 120° alrededor de hacia donde mira
 // la cámara, con N, NE, E… y los grados cada 15°, el rumbo en el centro y dos marcas: la base (o el parque
 // de los blindados), verde, y el punto de referencia, turquesa, cada una con su distancia (fuera de la
-// brújula, en su borde, con una flecha). Arriba a la derecha, los objetivos de la misión con su cuenta. J lo enciende y lo apaga (se guarda);
-// con él, los avisos bajan un poco (body.top-hud)
+// brújula, en su borde, con una flecha): siempre, en todos los modos. Arriba a la derecha, los objetivos
+// de la misión con su cuenta: J los enciende y los apaga (se guarda). Los avisos bajan un poco (body.top-hud)
 settings.topHud ??= true;
 const COMPASS_SPAN = 120, // grados que se ven
   COMPASS_ES = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'],
@@ -415,7 +415,7 @@ function toggleTopHud() {
   flashMsg(settings.topHud ? 'HUD DE OBJETIVOS' : 'HUD DE OBJETIVOS APAGADO', C.yel, 1.2, false);
 }
 function drawTopHud(ctx) {
-  const on = settings.topHud && !!MISSION;
+  const on = !!MISSION; // (la brújula, siempre; J solo quita los objetivos)
   document.body.classList.toggle('top-hud', on);
   if (!on) return;
   ctx.save();
@@ -510,7 +510,7 @@ function drawTopHud(ctx) {
 }
 // los objetivos, arriba a la derecha: los principales (y los secundarios, más tenues) con su cuenta
 function drawObjHud(ctx) {
-  if (MISSION.free) return;
+  if (MISSION.free || !settings.topHud) return;
   const objs = objectivesOf(MISSION, AIRCRAFT)
     .map(o => ({ o, st: objectiveStatus(o) }))
     .filter(x => x.st.total);

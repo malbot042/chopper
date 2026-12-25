@@ -1496,7 +1496,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 > Código: `js/airhud.js` (`needHome`, `_wp`), `js/command.js` (`view3d`), `js/mapwin.js` (`waypoint`, `mapKey`, `mapSite`), `js/objectives.js`
 
-- **HUD de arriba (J lo enciende y lo apaga; se guarda; encendido por defecto; solo en misiones y entrenamientos, con la aeronave viva y fuera de los mapas y menús):**
+- **HUD de arriba (en todos los modos, también el vuelo libre, con la aeronave viva y fuera de los mapas y menús; la brújula y la vista, siempre; J enciende y apaga solo los objetivos, se guarda, encendidos por defecto):**
   - **Brújula horizontal**, arriba en el centro (la mitad del ancho, hasta 560 px; fondo oscuro semitransparente): 120° alrededor de hacia donde mira la cámara, con marcas cada 5° (más largas cada 15°, con los grados) y N, NE, E, SE, S, SO, O, NO (en inglés SW, W, NW; el N en rojo, los cardinales más grandes); más tenues hacia los bordes. En el centro, un triángulo y el rumbo con tres cifras debajo. Marcas: la **base** (con un blindado, su parque), «⌂» verde, y el **punto de referencia** (§13.4), «◎» turquesa, cada una con su distancia debajo; fuera de los 120°, en el borde con una flecha («◀⌂»).
   - **La vista**, a la izquierda de la brújula: «VISTA · C» y su nombre: CENITAL, ORIENTADA, PERSECUCIÓN, PILOTO (aeronaves) o CONDUCTOR y JEFE (blindados); con la mira, ARTILLERO (Apache) o TIRADOR (blindados). C pasa a la siguiente y Mayús + C a la anterior.
   - **Objetivos**, arriba a la derecha (fondo oscuro, hasta 300 px): «OBJETIVOS · J» y una línea por objetivo de la misión con unidades (▸ y su cuenta, «2/5»; los principales en amarillo, los secundarios más tenues; cumplidos, ✓ en verde) En el vuelo libre, solo la brújula.
@@ -1561,7 +1561,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 | Armas |
 | Bengalas (blindados: humo) | X | Armas |
 | Cambiar de cámara (Mayús: la anterior) | C | Vista |
-| HUD de objetivos y brújula (Mayús: etiquetas de enemigos) | J | Vista |
+| HUD de objetivos (Mayús: etiquetas de enemigos) | J | Vista |
 | Zoom de la cámara: acercar (Mayús: alejar; vista del tirador: aumento) | Z | Vista |
 | Blindados: vista del tirador (mira) | B | Vista |
 | Cámara térmica | V | Vista |
