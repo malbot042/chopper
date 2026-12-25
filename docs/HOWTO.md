@@ -156,7 +156,20 @@ En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 
 
 Los colores agrupan las teclas por función: **vista** (azul), **elegir** (verde), **órdenes** (amarillo), **enemigo y objetivo** (rojo) y **consola** (violeta). En naranja, arriba de la tecla, va lo que hace con **Mayús**. En inglés: [keyboard-command.svg](keyboard-command.svg).
 
-La barra de mensajes de la consola dice en cada momento qué teclas sirven: sin nada elegido, con unidades elegidas, con una orden a medias o con un objetivo elegido.
+**La barra de mensajes** de la consola, bajo las pestañas, dice en cada momento qué teclas sirven (en la ayuda del juego, al pie de la pestaña TECLADO):
+
+| Cuándo | Qué dice |
+| --- | --- |
+| Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: UN ENEMIGO · H: AYUDA` |
+| Con unidades elegidas | `T ATACAR · C ESCOLTAR · U CUBRIR · I IR · Z ZONA · M MANTENER · B BASE · N UN ENEMIGO · F CENTRAR · ESC VACIAR` |
+| Tras T (ATACAR) | `ATACAR: W A S D LLEVAN LA CRUZ AL ENEMIGO · INTRO: ATACARLO · ESC: CANCELAR` |
+| Tras C (ESCOLTAR) | `ESCOLTAR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: ESCOLTARLA · ESC: CANCELAR` |
+| Tras U (CUBRIR) | `CUBRIR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: CUBRIRLA · ESC: CANCELAR` |
+| Tras I (IR) | `IR: W A S D LLEVAN LA CRUZ ADONDE IR · INTRO: IR AHÍ · ESC: CANCELAR` |
+| Tras Z (ZONA) | `ZONA: W A S D LLEVAN LA CRUZ AL CENTRO · INTRO: DEFENDERLA (LUEGO , . SU RADIO) · ESC: CANCELAR` |
+| Con un objetivo elegido (N, o un enemigo) | `1–5: QUIÉN VA DE CADA TIPO · INTRO: ENVIAR · J: AL TERMINAR · K: PREFERENTE · N: OTRO ENEMIGO · ESC: CANCELAR` |
+| G con unidades elegidas: sus OBJETIVOS | `OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR` |
+| G sin nada elegido: BUSCAR por tipo | `BUSCAR: 1–7 CADA TIPO (OTRA VEZ: EL SIGUIENTE) · 0 CUALQUIERA · G: TERMINAR` |
 
 ### 1. Elegir unidades: 1–5, 6–0 y Esc
 

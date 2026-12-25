@@ -1,13 +1,14 @@
 // El teclado del modo Mando para la documentación: lee js/cmdkeys.js (los mismos datos que dibuja la AYUDA del
 // juego) y escribe docs/teclado-mando.svg (en español) y docs/keyboard-command.svg (en inglés), con las teclas
 // en el color de su grupo y lo que hacen con Mayús arriba. Uso: npm run teclado; con --check no escribe
-// nada y falla si no están al día (lo pasa npm run check).
+// nada y falla si no están al día o si docs/HOWTO.md no recoge algún mensaje de la consola (lo pasa
+// npm run check).
 // → requirements.md §20 Herramientas de desarrollo
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const src = readFileSync('js/cmdkeys.js', 'utf8');
-const { CMD_KB_GROUPS, CMD_KB_ROWS, CMD_KB_NAV, CMD_KB_CAP_EN } = new Function(
-  `${src}; return { CMD_KB_GROUPS, CMD_KB_ROWS, CMD_KB_NAV, CMD_KB_CAP_EN };`,
+const { CMD_KB_GROUPS, CMD_KB_ROWS, CMD_KB_NAV, CMD_KB_CAP_EN, CMD_KB_HINTS } = new Function(
+  `${src}; return { CMD_KB_GROUPS, CMD_KB_ROWS, CMD_KB_NAV, CMD_KB_CAP_EN, CMD_KB_HINTS };`,
 )();
 
 const U = 64, // una tecla, en px
@@ -103,5 +104,12 @@ for (const [f, txt] of Object.entries(files)) {
     console.log(`${f}`);
   }
 }
+// la guía (escrita a mano) tiene que recoger cada mensaje de la consola tal cual
+const howto = readFileSync('docs/HOWTO.md', 'utf8');
+for (const h of CMD_KB_HINTS)
+  if (!howto.includes(h.t[0])) {
+    console.error(`docs/HOWTO.md no recoge el mensaje «${h.t[0]}» (${h.when[0]})`);
+    stale++;
+  }
 if (stale) process.exit(1);
 if (process.argv.includes('--check')) console.log('✓ teclado del Mando al día');

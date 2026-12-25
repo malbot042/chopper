@@ -300,3 +300,86 @@ const CMD_KB_NAV = [
     { k: '→', g: 'vista', t: ['MOVER', 'MOVE'] },
   ],
 ];
+
+// → requirements.md §8.6 Modo Mando
+// Los mensajes de la consola en escritorio: qué teclas sirven en cada caso (los muestra command.js y los
+// lista la AYUDA, pestaña TECLADO, y docs/HOWTO.md). id, cuándo sale [es, en] y el mensaje [es, en].
+const CMD_KB_HINTS = [
+  {
+    id: 'nada',
+    when: ['Sin nada elegido (en el recuadro de lo elegido)', 'With nothing picked (in the selection box)'],
+    t: [
+      'NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: UN ENEMIGO · H: AYUDA',
+      'NOTHING SELECTED · 1–5: PICK BY TYPE · 6–0: A GROUP · N: AN ENEMY · H: HELP',
+    ],
+  },
+  {
+    id: 'sel',
+    when: ['Con unidades elegidas', 'With units picked'],
+    t: [
+      'T ATACAR · C ESCOLTAR · U CUBRIR · I IR · Z ZONA · M MANTENER · B BASE · N UN ENEMIGO · F CENTRAR · ESC VACIAR',
+      'T ATTACK · C ESCORT · U COVER · I GO · Z ZONE · M HOLD · B BASE · N AN ENEMY · F CENTER · ESC CLEAR',
+    ],
+  },
+  {
+    id: 'atacar',
+    when: ['Tras T (ATACAR)', 'After T (ATTACK)'],
+    t: [
+      'ATACAR: W A S D LLEVAN LA CRUZ AL ENEMIGO · INTRO: ATACARLO · ESC: CANCELAR',
+      'ATTACK: W A S D MOVE THE CROSS TO THE ENEMY · ENTER: ATTACK IT · ESC: CANCEL',
+    ],
+  },
+  {
+    id: 'escolta',
+    when: ['Tras C (ESCOLTAR)', 'After C (ESCORT)'],
+    t: [
+      'ESCOLTAR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: ESCOLTARLA · ESC: CANCELAR',
+      'ESCORT: W A S D MOVE THE CROSS TO A FRIENDLY UNIT · ENTER: ESCORT IT · ESC: CANCEL',
+    ],
+  },
+  {
+    id: 'cubrir',
+    when: ['Tras U (CUBRIR)', 'After U (COVER)'],
+    t: [
+      'CUBRIR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: CUBRIRLA · ESC: CANCELAR',
+      'COVER: W A S D MOVE THE CROSS TO A FRIENDLY UNIT · ENTER: COVER IT · ESC: CANCEL',
+    ],
+  },
+  {
+    id: 'ir',
+    when: ['Tras I (IR)', 'After I (GO)'],
+    t: [
+      'IR: W A S D LLEVAN LA CRUZ ADONDE IR · INTRO: IR AHÍ · ESC: CANCELAR',
+      'GO: W A S D MOVE THE CROSS WHERE TO GO · ENTER: GO THERE · ESC: CANCEL',
+    ],
+  },
+  {
+    id: 'zona',
+    when: ['Tras Z (ZONA)', 'After Z (ZONE)'],
+    t: [
+      'ZONA: W A S D LLEVAN LA CRUZ AL CENTRO · INTRO: DEFENDERLA (LUEGO , . SU RADIO) · ESC: CANCELAR',
+      'ZONE: W A S D MOVE THE CROSS TO ITS CENTER · ENTER: DEFEND IT (THEN , . ITS RADIUS) · ESC: CANCEL',
+    ],
+  },
+  {
+    id: 'obj',
+    when: ['Con un objetivo elegido (N, o un enemigo)', 'With a target picked (N, or an enemy)'],
+    t: [
+      '1–5: QUIÉN VA DE CADA TIPO · INTRO: ENVIAR · J: AL TERMINAR · K: PREFERENTE · N: OTRO ENEMIGO · ESC: CANCELAR',
+      '1–5: WHO GOES OF EACH TYPE · ENTER: SEND · J: WHEN DONE · K: PRIORITY · N: ANOTHER ENEMY · ESC: CANCEL',
+    ],
+  },
+  {
+    id: 'tareas',
+    when: ['G con unidades elegidas: sus OBJETIVOS', 'G with units picked: their TARGETS'],
+    t: ['OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR', 'TARGETS: 1–7 EACH TYPE · 0 ALL · G: DONE'],
+  },
+  {
+    id: 'buscar',
+    when: ['G sin nada elegido: BUSCAR por tipo', 'G with nothing picked: FIND by type'],
+    t: [
+      'BUSCAR: 1–7 CADA TIPO (OTRA VEZ: EL SIGUIENTE) · 0 CUALQUIERA · G: TERMINAR',
+      'FIND: 1–7 EACH TYPE (AGAIN: THE NEXT) · 0 ANY · G: DONE',
+    ],
+  },
+];

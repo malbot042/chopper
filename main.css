@@ -2087,6 +2087,18 @@ body:not(.touch) #cmdWin .cw-mis-btns {
 #cmdWin .cw-help-body .kb-list p {
   margin: 0 0 4px;
 }
+/* lo que dice la consola en cada caso (CMD_KB_HINTS) */
+#cmdWin .kb-h {
+  margin: 16px 0 4px;
+  color: #7fd8ff;
+  letter-spacing: 2px;
+  font-size: 12px;
+}
+#cmdWin .kb-hints code {
+  font-family: inherit;
+  font-size: 11px;
+  color: #ffd76a;
+}
 #cmdWin .kb-list kbd {
   min-width: 14px;
   text-align: center;
