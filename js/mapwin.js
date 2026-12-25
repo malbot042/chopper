@@ -48,7 +48,7 @@ function waypointStep() {
 }
 // → requirements.md §13.4 Otros elementos
 // una tecla con el mapa abierto (input.js): O, Esc o Intro vuelven; Y, la vista de mando; M, el punto
-// de referencia; N y Mayús + N, tu objetivo. Las demás solo mueven la vista
+// de referencia; N y Mayús + N, elegir enemigo. Las demás solo mueven la vista
 function mapKey(code, shift = false) {
   if (code === 'Escape' || code === 'KeyO' || code === 'Enter' || code === 'NumpadEnter') return (closeMap(), true);
   if (code === 'KeyM') {
@@ -65,10 +65,12 @@ function mapKey(code, shift = false) {
   return false;
 }
 // → requirements.md §13.4 Otros elementos
-// TU OBJETIVO: N (y Mayús + N, hacia atrás) recorre los enemigos a la vista, en el orden de la lista del
-// Mando (el primero, el más cercano a ti); la vista va a él y el punto de referencia se pone encima, así
-// que te guía hasta él al cerrar el mapa
+// ELEGIR ENEMIGO: N (y Mayús + N, hacia atrás) recorre los enemigos a la vista, en el orden de la lista
+// del Mando (el primero, el más cercano a ti); la vista va a él y se señala (como bajo el ratón: su
+// nombre y el alcance de cada unidad). No marca nada: para el punto de referencia, M (que, con la vista
+// ya sobre él, cae encima)
 let mapSite = null;
+const mapSelFoe = () => (mapSite == null ? null : (cw.foes.find(f => f.t.alive && f.t.site === mapSite) ?? null));
 function mapNextSite(d) {
   const rows = cmdListItems(),
     n = rows.length;
@@ -84,10 +86,10 @@ function mapNextSite(d) {
       .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
       .join(', ');
   mapSite = r.s.site;
-  waypoint = { x: r.c.x, z: r.c.z };
   cmdCam.tx = r.c.x;
   cmdCam.tz = r.c.z;
-  flashMsg(`${tr('OBJETIVO')} ${i + 1}/${n}: ${what} · ${tr('N: SIGUIENTE')}`, WP_COL, 2.5, false);
+  needsRender = true;
+  flashMsg(`${tr('ENEMIGO')} ${i + 1}/${n}: ${what} · ${tr('N: SIGUIENTE')} · ${tr('M: MARCAR')}`, C.red, 2.5, false);
   beep(1000, 0.05, 'triangle', 0.035, 1400);
 }
 function openMap() {

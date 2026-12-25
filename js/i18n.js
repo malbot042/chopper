@@ -454,6 +454,7 @@ const EN = {
   Escolta: 'Escort',
   SIGUIENTE: 'NEXT',
   'N: SIGUIENTE': 'N: NEXT',
+  'M: MARCAR': 'M: MARK',
   ANTERIOR: 'PREVIOUS',
   SOLTAR: 'RELEASE',
   ELEGIR: 'PICK',
