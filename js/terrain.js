@@ -472,6 +472,60 @@ function terrainH(x, z) {
     k = j * TER_N + i;
   return (terH[k] * (1 - u) + terH[k + 1] * u) * (1 - v) + (terH[k + TER_N] * (1 - u) + terH[k + TER_N + 1] * u) * v;
 }
+// → requirements.md §3.2 Escenarios
+// el relieve en los mapas 2D (minimapa, mapa de la misión), como en un mapa topográfico: sombreado con la
+// luz del noroeste (claro de cara a ella, oscuro de espaldas), un tinte pardo que crece con la altura y
+// curvas de nivel cada 5 m (más marcadas cada 10 m). Una imagen (cada 4 m) que cubre la rejilla; se
+// hace una vez y se escala (drawRelief)
+let reliefImg = null;
+function reliefCanvas() {
+  if (reliefImg) return reliefImg;
+  const STEP = 4,
+    n = Math.round((2 * TER_HALF) / STEP),
+    c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d'),
+    img = g.createImageData(n, n),
+    d = img.data,
+    H = new Float32Array((n + 1) * (n + 1));
+  for (let j = 0; j <= n; j++)
+    for (let i = 0; i <= n; i++) H[j * (n + 1) + i] = terrainH(-TER_HALF + i * STEP, -TER_HALF + j * STEP);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const h = H[j * (n + 1) + i],
+        hx = H[j * (n + 1) + i + 1],
+        hz = H[(j + 1) * (n + 1) + i],
+        p = (j * n + i) * 4;
+      if (Math.max(h, hx, hz) < 0.3) continue;
+      const s = ((hx - h + (hz - h)) / STEP) * 0.7071, // (luz del noroeste: de cara a ella, > 0)
+        line = [5, 10].filter(
+          c5 => Math.floor(h / c5) !== Math.floor(hx / c5) || Math.floor(h / c5) !== Math.floor(hz / c5),
+        ).length;
+      let r = 0,
+        gg = 0,
+        b = 0,
+        a = Math.min(0.32, Math.abs(s) * 2.6) * 255;
+      if (s > 0) r = gg = b = 255;
+      // tinte pardo con la altura (se suma al sombreado)
+      const t = Math.min(1, h / TER_MAX) * 0.22 * 255;
+      if (t > a) ((r = 120), (gg = 92), (b = 52), (a = t));
+      if (line) ((r = 92), (gg = 64), (b = 34), (a = line > 1 ? 170 : 105));
+      d[p] = r;
+      d[p + 1] = gg;
+      d[p + 2] = b;
+      d[p + 3] = a;
+    }
+  g.putImageData(img, 0, 0);
+  return (reliefImg = c);
+}
+// lo dibuja en un mapa 2D: px, pz pasan de metros (del mundo) a píxeles
+function drawRelief(g, px, pz) {
+  const c = reliefCanvas();
+  g.save();
+  g.imageSmoothingEnabled = true;
+  g.drawImage(c, px(-TER_HALF), pz(-TER_HALF), px(TER_HALF) - px(-TER_HALF), pz(TER_HALF) - pz(-TER_HALF));
+  g.restore();
+}
 // la inclinación del suelo bajo un vehículo de rumbo yaw: [cabeceo (morro arriba +), alabeo (derecha arriba +)]
 function terrainTilt(x, z, yaw, d = 2.5) {
   const fx = -Math.sin(yaw),

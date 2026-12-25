@@ -155,6 +155,7 @@ function drawMissionMap(cv, m) {
   g.fillStyle = sc.mm;
   g.fillRect(0, 0, cv.width, cv.height);
   if (sc.island) drawIsland(g, px, pz, sc);
+  drawRelief(g, px, pz);
   if (sc.river) {
     g.strokeStyle = '#4f8a96';
     g.lineWidth = Math.max(3, 26 * k);

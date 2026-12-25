@@ -311,6 +311,11 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
       z => (z + W) * k,
       SC,
     );
+  drawRelief(
+    g,
+    x => (x + W) * k,
+    z => (z + W) * k,
+  );
   g.fillStyle = g.strokeStyle = '#4f8a96';
   if (WATER.river) {
     g.lineWidth = 26 * k;
