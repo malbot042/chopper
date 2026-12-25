@@ -154,7 +154,7 @@ await shot(
 );
 await js(() => go('missions'));
 await wait(400);
-await shot('Misiones: escenario', 'Desierto, selva o Pacífico; la misión se sortea al empezar y nunca se repite.');
+await shot('Misiones: escenario', 'Desierto, selva, Pacífico o Ártico; la misión se sortea al empezar y nunca se repite.');
 await js(() => {
   misScenario = 'desierto';
   go('misac');

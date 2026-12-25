@@ -7,7 +7,7 @@
 // Opciones › METEOROLOGÍA: despejado, variable (cada misión, según su despliegue) o tormenta.
 //  · Viento: empuja cohetes no guiados, bombas y submuniciones (las retículas ya lo tienen en
 //    cuenta) y hace derivar al Apache en estacionario.
-//  · Tormenta: de arena en el desierto, lluvia en la selva y ventisca en la tundra. Niebla que
+//  · Tormenta: de arena en el desierto, lluvia en la selva y ventisca en el Ártico. Niebla que
 //    reduce la visibilidad y partículas arrastradas por el viento alrededor de la cámara.
 const WEATHERS = ['DESPEJADO', 'VARIABLE', 'TORMENTA'];
 settings.weather = THREE.MathUtils.clamp(settings.weather ?? 0, 0, 2);
@@ -15,6 +15,7 @@ const STORMS = {
   desierto: { name: 'TORMENTA DE ARENA', fog: '#c4a274', part: '#d8bb8a', fall: 0.5, size: 0.55 },
   selva: { name: 'TORMENTA TROPICAL', fog: '#7d8a86', part: '#c8d6e0', fall: 18, size: 0.35 },
   pacifico: { name: 'TORMENTA TROPICAL', fog: '#7f8f96', part: '#c8d6e0', fall: 18, size: 0.35 },
+  artico: { name: 'VENTISCA', fog: '#dde4ea', part: '#ffffff', fall: 3, size: 0.6 },
 };
 const WIND_DRIFT = 0.55; // cuánto arrastra el viento a cohetes y bombas (fracción de su velocidad)
 const wind = new THREE.Vector3();

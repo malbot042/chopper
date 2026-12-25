@@ -18,7 +18,7 @@ Cómo jugar, con capturas y el teclado del modo Mando: [docs/HOWTO.md](docs/HOWT
 - **Mira del tirador:** la TADS del Apache y la mira de los blindados, con telémetro láser.
 
 ### Mundo y misiones
-- **Tres escenarios:** desierto, selva (con río) y Pacífico (una isla con un portaaviones como base). Cada mapa se genera con una semilla y nunca es igual.
+- **Cuatro escenarios:** desierto, selva (con río), Pacífico (una isla con un portaaviones como base) y Ártico (nieve, pinos y lagos helados). Cada mapa se genera con una semilla y nunca es igual.
 - **Misiones aleatorias:** asalto, rescate de rehenes, ataque (refinería, puesto de mando o convoy) y superioridad aérea. Se sortean las defensas, las oleadas de cazas y el mapa.
 - **Objetivos principales y secundarios**, eventos dinámicos, civiles y reglas de enfrentamiento.
 - **Valoración con tres estrellas** (cumplida, limpia y completa), récords por escenario y tres dificultades.

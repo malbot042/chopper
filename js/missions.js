@@ -75,6 +75,24 @@ const SCENARIOS = {
     // la defensa del grupo del portaaviones alcanza menos que la de una base en tierra: no cubre la isla
     defense: { sam: 720, aa: 460, shield: 620 },
   },
+  // Ártico: tundra nevada con pinos de punta blanca y lagos helados (decorado: no se cruzan a pie ni se
+  // despliega nada en ellos). Los lagos los genera el mapa de cada partida (genMap); la tormenta, ventisca
+  artico: {
+    name: 'Ártico',
+    mx: 1,
+    sky: '#c6d4e0',
+    hemiGround: '#8f9aa4',
+    ground: '#e3e9ec',
+    speck: [205, 45, 0.93, 0.96, 1],
+    patch: ['rgba(140,155,170,0.1)', 'rgba(120,128,120,0.07)'],
+    rock: '#727b84',
+    veg: 'pine',
+    vegN: 2000,
+    mm: '#b7c2ca',
+    mmTree: '#3e5a48',
+    bld: ['#7d3b33', '#5f4a3c', '#8c8f93', '#3e4a52'],
+    lakes: [],
+  },
 };
 const ALL_GROUPS = [
   'tanksN',
@@ -126,7 +144,7 @@ const O = {
   },
 };
 // vuelo libre: sin objetivos ni enemigos, para volar por el escenario (freeflight.js)
-const SCENARIO_IDS = ['desierto', 'selva', 'pacifico'];
+const SCENARIO_IDS = ['desierto', 'selva', 'pacifico', 'artico'];
 const freeMission = scenario => ({
   id: 'libre-' + scenario,
   scenario,
@@ -208,6 +226,7 @@ const SCENARIO_WAVES = {
   desierto: [{ 'su-27': [1, 2, 2] }, { 'su-27': [1, 1, 2] }],
   selva: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
   pacifico: [{ 'su-27': [1, 2, 2] }, { 'su-30': [1, 1, 2] }],
+  artico: [{ 'su-30': [1, 2, 2] }, { 'su-35': [1, 1, 2] }],
 };
 // objetivos del ataque: el blanco y su objetivo principal
 const STRIKE = {
@@ -427,7 +446,8 @@ const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m &
 // al oeste de las defensas de la playa (DEPOT_CLEAR m a su alrededor quedan libres de enemigos).
 // → requirements.md §3.2 Escenarios
 // El mapa de cada partida: sale de su semilla (en el menú, siempre la misma) y nunca es igual. Cambia el
-// curso del río (selva), la forma de la isla (Pacífico) y dónde están los pueblos y cuántos hay; los
+// curso del río (selva), la forma de la isla (Pacífico), los lagos helados (Ártico) y dónde están los
+// pueblos y cuántos hay; los
 // árboles, las rocas y los bosques también se reparten con ella (terrain.js). La base, la carretera y el
 // portaaviones siguen en su sitio.
 function genMap(sc, seed) {
@@ -440,6 +460,23 @@ function genMap(sc, seed) {
     rz: rr(730, 770),
     h: [rr(0.02, 0.05), rr(0, 6.28), rr(0.01, 0.03), rr(0, 6.28)],
   });
+  // lagos helados (Ártico): de 5 a 7, lejos de la base, de la carretera y entre sí
+  if (sc.lakes) {
+    sc.lakes = [];
+    const nl = 5 + ((R() * 3) | 0);
+    for (let tries = 0; sc.lakes.length < nl && tries < 400; tries++) {
+      const rx = rr(60, 105),
+        rz = rr(45, 90),
+        x = rr(-HALF + 120, HALF - 120),
+        z = rr(-HALF + 120, ENEMY_MAX_Z + 200);
+      if (Math.abs(x - BASE0.x * sc.mx) < rx + 40 || Math.hypot(x - BASE0.x, z - BASE0.z) < 420) continue;
+      if (
+        sc.lakes.some(([lx, lz, lrx, lrz]) => Math.hypot(lx - x, lz - z) < Math.max(lrx, lrz) + Math.max(rx, rz) + 120)
+      )
+        continue;
+      sc.lakes.push([x, z, rx, rz]);
+    }
+  }
   // pueblos: de 4 a 6, el primero grande; lejos de la base, de la carretera, del agua y entre sí
   TOWNS = [];
   const n = 4 + ((R() * 3) | 0);
@@ -457,6 +494,7 @@ function genMap(sc, seed) {
         // (el río, medido en los dos bordes y el centro del pueblo: entre ellos se curva)
         !(sc.river && [-hw, 0, hw].some(d => Math.abs(z - riverZ((x + d) * sc.mx)) < hd + 40)) &&
         !(sc.island && !onIsland(wx, z, -(Math.max(hw, hd) + 40))) &&
+        !(sc.lakes && waterAt({ lakes: sc.lakes }, wx, z, Math.max(hw, hd) + 40)) &&
         TOWNS.every(t => Math.abs(t.x - x) > t.hw + hw + 90 || Math.abs(t.z - z) > t.hd + hd + 90);
     if (ok) TOWNS.push({ x, z, hw, hd, n: Math.round((hw * hd) / (big ? 170 : 130)) });
   }

@@ -593,6 +593,7 @@ const EN = {
   '¡Misil, misil! Bengalas': 'Missile, missile! Flares',
   // ---- Pacífico: portaaviones y desembarco (landing.js)
   Pacífico: 'Pacific',
+  Ártico: 'Arctic',
   'Desde el portaaviones: el F-14 se hace con el cielo de la isla, el A-10 barre las defensas de la playa mientras desembarcan las tropas y el Apache las apoya en su avance hasta tomar el puesto de mando enemigo.':
     'From the carrier: the F-14 takes the skies over the island, the A-10 sweeps the beach defenses while the troops land, and the Apache supports their advance until they take the enemy command post.',
   Desembarco: 'Landing',

@@ -94,7 +94,7 @@ if (SC.island) {
   );
 }
 
-// agua: río (selva) y lagos helados (tundra); son solo decorado
+// agua: río (selva) y lagos helados (Ártico); son solo decorado
 const WATER = { river: null, lakes: [] };
 if (SC.river) {
   const pts = [];
