@@ -1133,7 +1133,7 @@ function cmdKey(code, shift = false) {
     return drawCmdWin(true);
   }
   if (shift && cw.panel === 'mision' && CMD_MIS_KEYS.includes(code)) return cmdMisAct(code);
-  // la pestaña POSICIONES (positions.js): N elige, Intro defiende con lo elegido, Mayús + 1–3 construye
+  // la pestaña POSICIONES (positions.js): N elige, Intro defiende con lo elegido, Mayús + 1 pone un antiaéreo
   if (cw.panel === 'posiciones' && !cw.obj && !cw.tool && posKey(code, shift, enter)) return;
   if (code === 'KeyH') return cmdHelpOpen();
   if (code === 'Backspace' && cw.alert) return cmdAlertBase();
@@ -1767,7 +1767,7 @@ function drawCmdKeys(sel, obj) {
           ? [
               ['N', 'ELEGIR POSICIÓN'],
               ['Intro', 'DEFENDERLA'],
-              ['Mayús 1–3', 'CONSTRUIR'],
+              ['Mayús 1', 'ANTIAÉREO'],
             ]
           : [];
   // el aviso pendiente, lo primero
@@ -3398,11 +3398,19 @@ const CMD_HELP = [
         ],
       ],
       [
-        ['Defender y construir', 'Defend and build'],
-        ['N · Intro · Mayús 1–3', 'N · Enter · Shift 1–3'],
+        ['El relevo', 'The relief'],
+        ['', ''],
         [
-          'En la pestaña POSICIONES: N elige una posición (y lleva la vista), Intro manda lo elegido a defenderla y, en una tuya, Mayús + 1, 2, 3 construyen un antiaéreo (50), un pelotón (30) o un carro (70). Deja unidades y defensas en lo que tomas: el enemigo contraataca.',
-          'In the POSITIONS tab: N picks a position (and moves the view), Enter sends what you picked to defend it and, at one you hold, Shift + 1, 2, 3 build an AA gun (50), a squad (30) or a tank (70). Leave units and defenses behind as you advance: the enemy counterattacks.',
+          'Al mandar un blindado a una posición, sale solo de tu parque un relevo gratis (un carro y 4 soldados) que lo sigue de lejos; al tomarla entra y se queda a defenderla, y tus unidades quedan libres para seguir avanzando. Si lo eliminan, sale otro a los 45 s. No recibe órdenes.',
+          'When you send armor to a position, a free relief (a tank and 4 soldiers) leaves your depot on its own and follows at a distance; once it is taken, the relief moves in and stays to defend it, so your units are free to push on. If it is wiped out, another leaves 45 s later. It takes no orders.',
+        ],
+      ],
+      [
+        ['Defender y antiaéreos', 'Defend and AA guns'],
+        ['N · Intro · Mayús 1', 'N · Enter · Shift 1'],
+        [
+          'En la pestaña POSICIONES: N elige una posición (y lleva la vista), Intro manda lo elegido a defenderla y, en una tuya, Mayús + 1 pone un antiaéreo (50 de suministros; hasta 4) contra lo que vuela.',
+          'In the POSITIONS tab: N picks a position (and moves the view), Enter sends what you picked to defend it and, at one you hold, Shift + 1 places an AA gun (50 supplies; up to 4) against aircraft.',
         ],
       ],
     ],

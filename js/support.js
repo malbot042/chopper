@@ -64,7 +64,7 @@ const supportsUp = () => supports.filter(u => u.on);
 
 // centro de las tropas propias que siguen en pie (landing.js)
 function troopsCenter() {
-  const list = allies.units.filter(u => u.alive);
+  const list = allies.units.filter(u => u.alive && inColumn(u));
   if (!list.length) return null;
   return {
     x: list.reduce((a, u) => a + u.pos.x, 0) / list.length,

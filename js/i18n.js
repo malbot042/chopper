@@ -675,6 +675,10 @@ const EN = {
   Asalto: 'Assault',
   'Tomar la base enemiga': 'Take the enemy base',
   'Controlar las posiciones': 'Hold the positions',
+  RELEVO: 'RELIEF',
+  'EN POSICIÓN': 'IN PLACE',
+  'EN CAMINO': 'ON THE WAY',
+  'SALE EN': 'LEAVES IN',
   Arrecife: 'Reef',
   'Sin objetivos ni enemigos: vuela por el escenario a tu aire.':
     'No objectives and no enemies: fly around the theater as you like.',
@@ -884,6 +888,10 @@ const DIR_EN = { N: 'N', NE: 'NE', E: 'E', SE: 'SE', S: 'S', SO: 'SW', O: 'W', N
 const EN_PATTERNS = [
   // posiciones estratégicas (positions.js) y reponer unidades con suministros (command.js)
   [/^POSICIÓN (\d+) TOMADA$/, 'POSITION $1 TAKEN'],
+  [/^RELEVO EN CAMINO A LA POSICIÓN (\d+)$/, 'RELIEF ON THE WAY TO POSITION $1'],
+  [/^RELEVO DE LA POSICIÓN (\d+) ELIMINADO$/, 'POSITION $1 RELIEF WIPED OUT'],
+  [/^OTRO EN (\d+) s$/, 'ANOTHER IN $1 s'],
+  [/^POSICIÓN (\d+): RELEVO INSTALADO$/, 'POSITION $1: RELIEF IN PLACE'],
   [/^POSICIÓN (\d+) ATACADA$/, 'POSITION $1 UNDER ATTACK'],
   [/^POSICIÓN (\d+) PERDIDA$/, 'POSITION $1 LOST'],
   [/^EL ENEMIGO HA TOMADO LA POSICIÓN (\d+)$/, 'THE ENEMY HAS TAKEN POSITION $1'],

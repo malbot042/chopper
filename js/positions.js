@@ -24,13 +24,24 @@ const POS_R = 70, // radio de una posición (m)
   SUP_MAX = 600,
   SUP_START = 150,
   SUP_FOE_START = [100, 150, 220], // los del enemigo al empezar, según la dificultad
-  POS_DEFS_MAX = 4; // defensas por posición
-// lo que puedes construir en una posición tuya (Mayús + 1, 2, 3)
+  POS_DEFS_MAX = 4; // antiaéreos por posición
+// lo que puedes construir en una posición tuya (Mayús + 1): la guarnición la pone el relevo, gratis
 const POS_BUILD = {
   aa: { cost: 50, name: 'ANTIAÉREO' },
-  peloton: { cost: 30, name: 'PELOTÓN' },
-  carro: { cost: 70, name: 'CARRO' },
 };
+// el relevo de cada posición: un carro y un pelotón de 4 que salen solos del parque de blindados (en el
+// Pacífico, en la playa) detrás de la unidad tuya que va hacia ella, entran al tomarla y se quedan de
+// guarnición; eliminado, sale otro al cabo de RELIEF_DELAY s. Gratis.
+const RELIEF = [
+  ['tank', 0, 0],
+  ['soldier', -8, 12],
+  ['soldier', 8, 12],
+  ['soldier', -4, 20],
+  ['soldier', 4, 20],
+];
+const RELIEF_DELAY = 45, // s para reponer un relevo eliminado
+  RELIEF_BACK = 60, // m por detrás de la unidad a la que sigue
+  RELIEF_WAIT = 150; // m de la posición donde espera si no sigue a nadie
 const POS_BUILD_IDS = Object.keys(POS_BUILD);
 // reponer una unidad destruida o derribada de tu fuerza (command.js)
 const CMD_COST = { m1a1: 60, m2: 40, apache: 70, a10: 80, f14: 80 };
@@ -92,6 +103,11 @@ function posMake(kind, x, z, owner, site, n) {
     own: 0, // fuerzas dentro ahora (las de cada bando)
     foe: 0,
     warnT: 0,
+    // el relevo: reliefT, lo que falta para que salga otro; reliefOut, si hay uno en el campo; reliefIn,
+    // si ya está de guarnición
+    reliefT: 0,
+    reliefOut: false,
+    reliefIn: false,
   };
   p.name = kind === 'base' ? 'TU BASE' : kind === 'hq' ? 'BASE ENEMIGA' : `POSICIÓN ${n}`;
   p.short = kind === 'base' ? '⌂' : kind === 'hq' ? '★' : `P${n}`;
@@ -110,19 +126,9 @@ if (POS_ON) {
 }
 const postsOf = owner => posts.filter(p => p.kind === 'post' && p.owner === owner);
 const posName = p => (p.kind === 'post' ? tr('POSICIÓN {n}', { n: p.n }) : tr(p.name));
-// tus defensas en la posición: los antiaéreos (basedefense.js) y las guarniciones (landing.js)
-const posDefs = p => [
-  ...baseDefs.filter(d => d.post === p.n).map(() => 'aa'),
-  ...allies.units.filter(u => u.alive && u.post === p.n).map(u => u.postKind),
-];
-const posDefCount = p => {
-  const ds = posDefs(p);
-  return (
-    ds.filter(k => k === 'aa').length +
-    ds.filter(k => k === 'carro').length +
-    ds.filter(k => k === 'peloton').length / 4
-  );
-};
+// tus antiaéreos en la posición (basedefense.js) y su relevo vivo (landing.js)
+const posDefCount = p => baseDefs.filter(d => d.post === p.n).length;
+const reliefOf = p => allies.units.filter(u => u.alive && u.relief === p.n);
 
 // fuerzas de cada bando dentro de la posición: tus blindados de la fuerza en el campo, tu blindado, las
 // tropas y guarniciones propias (soldado 0,5) y, del enemigo, tanques, antiaéreos y soldados (0,5)
@@ -151,6 +157,7 @@ function positionsStep(dt) {
   const k = posAI.t;
   posAI.t = 0;
   for (const p of posts) posTick(p, k);
+  for (const p of posts) if (p.kind === 'post') reliefStep(p, k);
   foeStep(k);
 }
 function posTick(p, k) {
@@ -203,26 +210,74 @@ function posBuild(p, id) {
   if (posDefCount(p) >= POS_DEFS_MAX) return cmdSay(tr('{p}: NO CABEN MÁS DEFENSAS', { p: posName(p) }));
   if (supply.own < b.cost) return cmdSay(tr('FALTAN SUMINISTROS ({n})', { n: b.cost }));
   supply.own -= b.cost;
-  posDeploy(p, id);
+  posDeploy(p);
   cmdSay(`${posName(p)}: ${tr(b.name)} ${tr('DESPLEGADO')} · −${b.cost}`);
   beep(700, 0.06, 'triangle', 0.04, 950);
   drawCmdWin(true);
 }
-// la defensa id en la posición p (también al restaurar tras un relevo, sin cobrar)
-function posDeploy(p, id) {
+// un antiaéreo en la posición p (también al restaurar tras un relevo de aeronave, sin cobrar)
+function posDeploy(p) {
   const a = Math.random() * Math.PI * 2,
-    d = 14 + Math.random() * 14,
-    x = p.x + Math.cos(a) * d,
-    z = p.z + Math.sin(a) * d;
-  if (id === 'aa') return makePostAA(x, z, p.n);
-  const unit = (type, ox, oz) =>
-    Object.assign(makeUnit(type, null, ox, oz, p.x + ox, p.z + oz), {
-      hold: { x: p.x, z: p.z },
-      post: p.n,
-      postKind: id,
+    d = 14 + Math.random() * 14;
+  return makePostAA(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, p.n);
+}
+
+// ---- el relevo de cada posición ----
+// la unidad de tu fuerza que va hacia ella: un blindado en el campo con una orden cuyo destino cae en su aro
+function reliefLead(p) {
+  return squad.find(
+    u => u.ground && u.state === 'out' && u.order?.x != null && Math.hypot(u.order.x - p.x, u.order.z - p.z) < p.r + 20,
+  );
+}
+// el punto d m de (x, z) hacia el parque (por donde viene el relevo), en tierra firme
+function reliefPoint(x, z, d) {
+  const dx = DEPOT.x - x,
+    dz = DEPOT.z - z,
+    l = Math.hypot(dx, dz) || 1;
+  for (const k of [1, 1.5, 0.5, 2, 0])
+    if (!inWater(x + (dx / l) * d * k, z + (dz / l) * d * k, 8))
+      return { x: x + (dx / l) * d * k, z: z + (dz / l) * d * k };
+  return { x, z };
+}
+// sale del parque: un carro y un pelotón
+function reliefSpawn(p) {
+  for (const [type, ox, oz] of RELIEF)
+    Object.assign(makeUnit(type, null, ox, oz, DEPOT.x + ox + rv(2), DEPOT.z + oz + rv(2)), {
+      relief: p.n,
+      dest: { x: DEPOT.x, z: DEPOT.z },
     });
-  if (id === 'carro') return unit('tank', Math.cos(a) * 18, Math.sin(a) * 18);
-  for (let i = 0; i < 4; i++) unit('soldier', Math.cos(a) * 12 + (i % 2) * 4 - 2, Math.sin(a) * 12 + (i >> 1) * 4 - 2);
+  p.reliefOut = true;
+  p.reliefIn = false;
+  flashMsg(`RELEVO EN CAMINO A LA ${p.name}`, C.grn, 3);
+}
+// cada POS_TICK s: sale si hace falta (la posición es tuya o una unidad tuya va hacia ella), sigue a esa
+// unidad, entra al tomarla y, eliminado, se repone
+function reliefStep(p, k) {
+  const team = reliefOf(p),
+    lead = p.owner === 'propia' ? null : reliefLead(p),
+    want = p.owner === 'propia' || !!lead;
+  if (!team.length) {
+    if (p.reliefOut) {
+      p.reliefOut = p.reliefIn = false;
+      p.reliefT = RELIEF_DELAY;
+      flashMsg(`RELEVO DE LA ${p.name} ELIMINADO · OTRO EN ${RELIEF_DELAY} s`, C.red, 3);
+    }
+    if ((p.reliefT = Math.max(0, p.reliefT - k)) <= 0 && want) reliefSpawn(p);
+    return;
+  }
+  if (p.owner === 'propia') {
+    // entra y se queda de guarnición
+    for (const u of team) if (!u.hold) Object.assign(u, { hold: { x: p.x, z: p.z }, post: p.n, dest: null });
+    if (!p.reliefIn) {
+      p.reliefIn = true;
+      flashMsg(`${p.name}: RELEVO INSTALADO`, C.grn, 3);
+    }
+    return;
+  }
+  // de camino: detrás de la unidad que va hacia ella o, sin ninguna, esperando cerca, por su lado
+  p.reliefIn = false;
+  const dest = lead ? reliefPoint(lead.pos.x, lead.pos.z, RELIEF_BACK) : reliefPoint(p.x, p.z, RELIEF_WAIT);
+  for (const u of team) Object.assign(u, { hold: null, post: null, dest });
 }
 
 // ---- la IA enemiga: contraataca tus posiciones y fortifica las suyas ----
@@ -313,8 +368,8 @@ function foeColumn(hq, p) {
 
 // ---- en la vista de mando: la pestaña POSICIONES ----
 // cada fila, una posición (tu base y la enemiga incluidas): su dueño, la barra de control (azul: tuya), lo
-// que hay dentro y tus defensas; con la elegida, DEFENDER (Intro: lo elegido va a defenderla, ZONA con su
-// radio) y CONSTRUIR (Mayús + 1, 2, 3)
+// que hay dentro, su relevo y tus antiaéreos; con la elegida, DEFENDER (Intro: lo elegido va a defenderla,
+// ZONA con su radio) y ANTIAÉREO (Mayús + 1)
 const posSel = () => posts[posAI.sel] ?? posts[0];
 function posNext(dir) {
   if (!posts.length) return;
@@ -345,13 +400,21 @@ function posStateTxt(p) {
         : '';
 }
 function posDefsTxt(p) {
-  const ds = posDefs(p),
-    cnt = k => ds.filter(x => x === k).length;
-  return [
-    cnt('aa') && `${tr('ANTIAÉREO')} ×${cnt('aa')}`,
-    cnt('peloton') && `${tr('PELOTÓN')} ×${cnt('peloton') / 4}`,
-    cnt('carro') && `${tr('CARRO')} ×${cnt('carro')}`,
-  ].filter(Boolean);
+  const n = posDefCount(p);
+  return n ? [`${tr('ANTIAÉREO')} ×${n}`] : [];
+}
+// el relevo: EN POSICIÓN (con cuántos quedan), EN CAMINO o SALE EN 0:32 (solo en las posiciones; corto:
+// para la versión compacta)
+function reliefTxt(p, short = false) {
+  if (p.kind !== 'post') return '';
+  const n = reliefOf(p).length;
+  if (n)
+    return short
+      ? `${p.reliefIn ? '⚑' : '→'}${n}`
+      : `${tr('RELEVO')}: ${tr(p.reliefIn ? 'EN POSICIÓN' : 'EN CAMINO')} · ${n}`;
+  if (p.reliefT > 0)
+    return short ? `⚑${fmtTime(p.reliefT)}` : `${tr('RELEVO')}: ${tr('SALE EN')} ${fmtTime(p.reliefT)}`;
+  return '';
 }
 // DEFENDER (con las elegidas) y, en una tuya, lo que se puede construir
 function posBtnsHtml(p, i, keys) {
@@ -373,8 +436,9 @@ function tacPostsCompactHtml() {
     <div class="tac-pact" data-post="${si}"><b style="color:${POS_COL[sel.owner]}">${sel.short}</b>${posBtnsHtml(sel, si, false)}</div>${posts
       .map((p, i) => {
         const st = posStateTxt(p),
-          nd = posDefs(p).length;
-        return `<div class="tac-pline${i === si ? ' sel' : ''}" data-post="${i}"><b style="color:${POS_COL[p.owner]}">${p.short}</b><span class="pbar"><i style="width:${Math.round(((p.prog + 1) / 2) * 100)}%"></i></span><span>${st || tr(POS_OWNER[p.owner])}</span><em>${p.own}·${p.foe}${nd ? ` ◆${posDefCount(p)}` : ''}</em></div>`;
+          nd = posDefCount(p),
+          rl = reliefTxt(p, true);
+        return `<div class="tac-pline${i === si ? ' sel' : ''}" data-post="${i}"><b style="color:${POS_COL[p.owner]}">${p.short}</b><span class="pbar"><i style="width:${Math.round(((p.prog + 1) / 2) * 100)}%"></i></span><span>${st || tr(POS_OWNER[p.owner])}</span><em>${p.own}·${p.foe}${rl ? ` ${rl}` : ''}${nd ? ` ◆${nd}` : ''}</em></div>`;
       })
       .join('')}`;
 }
@@ -385,11 +449,12 @@ function tacPostsHtml() {
     .map((p, i) => {
       const on = i === posAI.sel,
         defs = posDefsTxt(p),
-        state = posStateTxt(p);
+        state = posStateTxt(p),
+        rl = reliefTxt(p);
       return `<div class="tac-site tac-post${on ? ' sel' : ''}" data-post="${i}">
         <div><span><b style="color:${POS_COL[p.owner]}">${p.short} ${posName(p)}</b><i>${tr(POS_OWNER[p.owner])}${state ? ' · ' + state : ''}</i></span>
         <span class="pbar"><i style="width:${Math.round(((p.prog + 1) / 2) * 100)}%"></i></span>
-        <span>${tr('DENTRO')}: ${tr('PROPIAS')} ${p.own} · ${tr('ENEMIGAS')} ${p.foe}${defs.length ? ' · ' + defs.join(', ') : ''}</span></div>
+        <span>${tr('DENTRO')}: ${tr('PROPIAS')} ${p.own} · ${tr('ENEMIGAS')} ${p.foe}${defs.length ? ' · ' + defs.join(', ') : ''}</span>${rl ? `<span>${rl}</span>` : ''}</div>
         <div class="tac-pbtn">${posBtnsHtml(p, i, on)}</div></div>`;
     })
     .join('')}`;
@@ -407,12 +472,12 @@ cwSide.addEventListener('click', e => {
   cmdCam.tz = p.z;
   drawCmdWin(true);
 });
-// sus teclas, con la pestaña abierta (command.js, cmdKey): N / Mayús N, Intro y Mayús + 1–3
+// sus teclas, con la pestaña abierta (command.js, cmdKey): N / Mayús N, Intro y Mayús + 1
 function posKey(code, shift, enter) {
-  const d = /^(Digit|Numpad)([1-3])$/.exec(code)?.[2];
+  const d = /^(Digit|Numpad)([1-9])$/.exec(code)?.[2];
   if (code === 'KeyN') posNext(shift ? -1 : 1);
   else if (enter && cmdSelected().length) posDefend();
-  else if (shift && d) posBuild(posSel(), POS_BUILD_IDS[+d - 1]);
+  else if (shift && POS_BUILD_IDS[d - 1]) posBuild(posSel(), POS_BUILD_IDS[d - 1]);
   else return false;
   return true;
 }
@@ -479,7 +544,14 @@ function postsState() {
   return {
     supply: { ...supply },
     ai: { colT: posAI.colT, fortT: posAI.fortT, supT: posAI.supT },
-    list: posts.map(p => ({ prog: p.prog, owner: p.owner, aa: baseDefs.filter(d => d.post === p.n).length })),
+    list: posts.map(p => ({
+      prog: p.prog,
+      owner: p.owner,
+      aa: posDefCount(p),
+      reliefT: p.reliefT,
+      reliefOut: p.reliefOut,
+      reliefIn: p.reliefIn,
+    })),
   };
 }
 function postsRestore(st) {
@@ -489,9 +561,15 @@ function postsRestore(st) {
   st.list.forEach((q, i) => {
     const p = posts[i];
     if (!p) return;
-    Object.assign(p, { prog: q.prog, owner: q.owner });
+    Object.assign(p, {
+      prog: q.prog,
+      owner: q.owner,
+      reliefT: q.reliefT ?? 0,
+      reliefOut: !!q.reliefOut,
+      reliefIn: !!q.reliefIn,
+    });
     p.mesh.flag.material = posMats[p.owner];
     p.mesh.ring.material = posRingMats[p.owner];
-    for (let k = 0; k < q.aa; k++) posDeploy(p, 'aa');
+    for (let k = 0; k < q.aa; k++) posDeploy(p);
   });
 }
