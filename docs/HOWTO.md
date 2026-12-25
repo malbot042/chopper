@@ -146,7 +146,7 @@ En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 
 
 1. **El título:** el tiempo («MANDO · 4:12»), y PAUSA o ×2 cuando lo están. El menú de pausa se abre con X (sin botón). CONTROL (Y), en amarillo, va junto a ATACAR y LIBRE.
 2. **Tu fuerza:** una línea por tipo con su número (1–5) y una ficha por unidad, con su estado, su barra de blindaje, las letras de sus grupos y un ! si va mal de blindaje, munición o combustible.
-3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas. Debajo, siempre en su sitio, **ACTITUD** (J) y **OBJETIVOS** (G): TODO, AIRE, DEFENSAS o TIERRA. Cada pulsación de J o G pasa a la siguiente opción.
+3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas. Debajo, siempre en su sitio, **ACTITUD** (J) y **OBJETIVOS** (O): TODO, AIRE, DEFENSAS o TIERRA. Cada pulsación de J u O pasa a la siguiente opción.
 4. **ENEMIGOS:** la lista de los complejos enemigos a la vista, del más cercano a tu base al más lejano. Cada enemigo, en una línea: lo que tiene («◆ TANQUE ×3, ANTIAÉREO»), en el color de su amenaza (rojo, alta; amarillo, media), ▲ si tiene SAM o antiaéreos y quién va ya («← 2 M2»). Si no cabe todo, los más lejanos se resumen en «+3 MÁS».
 5. **Lo que cambia, abajo:** lo elegido o, con un enemigo elegido, **quién va** a por él (o la posición elegida); el aviso pendiente; y, al pie, **el mensaje** con las teclas que sirven ahora.
 
@@ -166,16 +166,16 @@ Los colores agrupan las teclas por función: **vista** (azul), **elegir** (verde
 
 | Cuándo | Qué dice |
 | --- | --- |
-| Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: ENEMIGO · H: AYUDA` |
-| Con unidades elegidas | `T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO · F CENTRAR · ESC VACIAR` |
+| Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: POR TIPO · 0: TODAS · G + 1–9: UN GRUPO · N: ENEMIGO · H: AYUDA` |
+| Con unidades elegidas | `T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO · G + 1–9 GRUPO · ESC VACIAR` |
 | Tras T (ATACAR) | `ATACAR: W A S D LLEVAN LA CRUZ AL ENEMIGO · INTRO: ATACARLO · ESC: CANCELAR` |
 | Tras I (IR) | `IR: W A S D LLEVAN LA CRUZ ADONDE IR · INTRO: IR AHÍ · ESC: CANCELAR` |
 | Tras Z (ZONA) | `ZONA: W A S D LLEVAN LA CRUZ AL CENTRO · INTRO: DEFENDERLA (LUEGO , . SU RADIO) · ESC: CANCELAR` |
-| Con un enemigo elegido (N, o un clic en él) | `1–5 6–0: QUIÉN VA · T O INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR` |
-| G con unidades elegidas: sus OBJETIVOS | `OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR` |
-| G sin nada elegido: BUSCAR por tipo | `BUSCAR: 1–7 CADA TIPO (OTRA VEZ: EL SIGUIENTE) · 0 CUALQUIERA · G: TERMINAR` |
+| Con un enemigo elegido (N, o un clic en él) | `1–5, 0, G + 1–9: QUIÉN VA · T O INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR` |
+| Tras G, con unidades elegidas | `G + 1–9: GUARDAR LO ELEGIDO EN ESE GRUPO` |
+| Tras G, sin nada elegido | `G + 1–9: ELEGIR ESE GRUPO` |
 
-### 1. Elegir unidades: 1–5, 6–0 y Esc
+### 1. Elegir unidades: 1–5, 0, G + 1–9 y Esc
 
 Cada tipo tiene su número:
 
@@ -201,12 +201,16 @@ Ejemplos, desde nada elegido (si tienes algo elegido, Esc lo vacía; con nada el
 - **Todos los blindados:** 4 y 5.
 - **Los dos A-10 y un Apache:** 2 y 3 3.
 
-**Los grupos (6, 7, 8, 9, 0 = ALFA, BRAVO, CHARLIE, DELTA, ECO):**
+**0** elige todas tus unidades; otra vez, ninguna.
 
-- **Mayús + 6** guarda lo elegido como ALFA.
-- **6** añade ALFA a lo que tengas elegido; si ya estaba entero, lo quita.
-- **6 7** junta ALFA y BRAVO, y **Esc 6** deja solo ALFA.
-- Una unidad puede estar en varios grupos. Sus letras salen en la esquina de su ficha.
+**Los grupos: G y un número (1–9).**
+
+- **Con unidades elegidas, G 1** las guarda como grupo 1 (lo que tuviera antes, fuera).
+- **Sin nada elegido, G 1** elige el grupo 1.
+- **G 1 otra vez** (con el grupo 1 elegido) centra la vista en él.
+- Para pasar de un grupo a otro: **Esc G 2**.
+- Si tras G no pulsas un número en 1,5 s, se olvida.
+- Una unidad puede estar en varios grupos. Sus números salen en la esquina de su ficha.
 
 Con el ratón: un clic en una ficha o en una marca (con Mayús, se añade) o arrastrar un recuadro.
 
@@ -223,7 +227,7 @@ Las otras tres necesitan un sitio y usan **la cruz del centro de la vista**: **T
 **Esc** la cancela.
 
 - Con ZONA, **,** y **.** achican o agrandan después su radio.
-- **G** cambia qué atacan: TODO, AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería), en su zona si la tienen.
+- **O** cambia qué atacan: TODO, AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería), en su zona si la tienen.
 - **J** cambia la actitud: AGRESIVA, DEFENSIVA o NO DISPARAR.
 
 Los botones de las órdenes se iluminan con la que ya llevan las elegidas.
@@ -231,7 +235,7 @@ Los botones de las órdenes se iluminan con la que ya llevan las elegidas.
 ### 3. A por un enemigo: N, 1–5 e Intro
 
 1. **N** baja por la lista ENEMIGOS (Mayús + N, sube), lleva allí la vista y lo elige como objetivo.
-2. **Quién va:** las unidades elegidas, antes o después de elegir el objetivo (1–5, 6–0). La consola dice cuáles van: las que pueden atacarlo.
+2. **Quién va:** las unidades elegidas, antes o después de elegir el objetivo (1–5, 0, G + 1–9). La consola dice cuáles van: las que pueden atacarlo.
 3. **T** o **Intro** les dan ATACAR ese complejo, al momento. Al acabar, esperan allí.
 
 Para ir a por varios enemigos juntos, usa **ZONA** en medio de ellos y ajusta el radio con **,** y **.**.

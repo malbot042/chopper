@@ -41,22 +41,19 @@ const CMD_KB_ROWS = [
         `The ${n}s: each press changes which ones are picked, leaving the other types alone (all, one by one, in pairs, none); Shift goes backwards. With a target picked, who goes of that type.`,
       ],
     })),
-    ...[
-      ['6', 'ALFA', 'ALPHA'],
-      ['7', 'BRAVO', 'BRAVO'],
-      ['8', 'CHARLIE', 'CHARLIE'],
-      ['9', 'DELTA', 'DELTA'],
-      ['0', 'ECO', 'ECHO'],
-    ].map(([k, es, en]) => ({
-      k,
+    { k: '6' },
+    { k: '7' },
+    { k: '8' },
+    { k: '9' },
+    {
+      k: '0',
       g: 'elegir',
-      t: [es, en],
-      s: ['GUARDAR', 'SAVE'],
+      t: ['TODAS', 'ALL'],
       d: [
-        `El grupo ${es}: lo añade a lo elegido o, si ya está entero, lo quita. Mayús + ${k} guarda en él lo elegido (una unidad puede estar en varios grupos).`,
-        `Group ${en}: adds it to the selection or, if it is all in, removes it. Shift + ${k} saves the selection in it (a unit can be in several groups).`,
+        'Todas tus unidades; si ya lo están, ninguna. Con un objetivo elegido, van todas las que pueden atacarlo.',
+        'All your units; if they already are, none. With a target picked, all that can attack it go.',
       ],
-    })),
+    },
     { k: "'" },
     { k: '¡' },
     {
@@ -114,7 +111,15 @@ const CMD_KB_ROWS = [
       t: ['IR', 'GO'],
       d: ['IR: la cruz adonde ir e Intro; esperan allí.', 'GO: the cross where to go and Enter; they wait there.'],
     },
-    { k: 'O' },
+    {
+      k: 'O',
+      g: 'enemigo',
+      t: ['OBJETIVOS', 'TARGETS'],
+      d: [
+        'Los OBJETIVOS de lo elegido, cada pulsación el siguiente: TODO, AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería).',
+        'The picked units’ TARGETS, each press the next: ALL, AIR (fighters and helicopters), DEFENSES (SAM, radar and anti-air) or GROUND (armor and infantry).',
+      ],
+    },
     { k: 'P' },
     { k: '`' },
     { k: '+' },
@@ -133,11 +138,11 @@ const CMD_KB_ROWS = [
     },
     {
       k: 'G',
-      g: 'enemigo',
-      t: ['OBJETIVOS', 'TARGETS'],
+      g: 'elegir',
+      t: ['GRUPO', 'GROUP'],
       d: [
-        'Los OBJETIVOS de lo elegido, cada pulsación el siguiente: TODO, AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería).',
-        'The picked units’ TARGETS, each press the next: ALL, AIR (fighters and helicopters), DEFENSES (SAM, radar and anti-air) or GROUND (armor and infantry).',
+        'G y un número (1–9): con unidades elegidas, las guarda en ese grupo; sin nada elegido, elige el grupo; si lo elegido ya es ese grupo, centra la vista en él (G 1 G 1). Una unidad puede estar en varios grupos.',
+        'G and a number (1–9): with units picked, saves them in that group; with nothing picked, picks the group; if the selection already is that group, centers the view on it (G 1 G 1). A unit can be in several groups.',
       ],
     },
     { k: 'H', g: 'consola', t: ['AYUDA', 'HELP'], d: ['Esta ayuda (pausa el juego).', 'This help (pauses the game).'] },
@@ -278,16 +283,16 @@ const CMD_KB_HINTS = [
     id: 'nada',
     when: ['Sin nada elegido (en el recuadro de lo elegido)', 'With nothing picked (in the selection box)'],
     t: [
-      'NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: ENEMIGO · H: AYUDA',
-      'NOTHING SELECTED · 1–5: PICK BY TYPE · 6–0: A GROUP · N: ENEMY · H: HELP',
+      'NADA ELEGIDO · 1–5: POR TIPO · 0: TODAS · G + 1–9: UN GRUPO · N: ENEMIGO · H: AYUDA',
+      'NOTHING SELECTED · 1–5: BY TYPE · 0: ALL · G + 1–9: A GROUP · N: ENEMY · H: HELP',
     ],
   },
   {
     id: 'sel',
     when: ['Con unidades elegidas', 'With units picked'],
     t: [
-      'T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO · F CENTRAR · ESC VACIAR',
-      'T ATTACK · I GO · Z ZONE · L FREE · B BASE · N ENEMY · F CENTER · ESC CLEAR',
+      'T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO · G + 1–9 GRUPO · ESC VACIAR',
+      'T ATTACK · I GO · Z ZONE · L FREE · B BASE · N ENEMY · G + 1–9 GROUP · ESC CLEAR',
     ],
   },
   {
@@ -318,8 +323,8 @@ const CMD_KB_HINTS = [
     id: 'obj',
     when: ['Con un enemigo elegido (N, o un clic en él)', 'With an enemy picked (N, or a click on it)'],
     t: [
-      '1–5 6–0: QUIÉN VA · T O INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR',
-      '1–5 6–0: WHO GOES · T OR ENTER: ATTACK · N: NEXT · ESC: CANCEL',
+      '1–5, 0, G + 1–9: QUIÉN VA · T O INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR',
+      '1–5, 0, G + 1–9: WHO GOES · T OR ENTER: ATTACK · N: NEXT · ESC: CANCEL',
     ],
   },
 ];
