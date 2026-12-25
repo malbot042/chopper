@@ -144,7 +144,7 @@ En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 
 
 **Y** abre la vista de mando: el campo de batalla en vivo, desde arriba, como en un juego de estrategia. A un lado (en Opciones, derecha o izquierda) va **una sola barra, sin pestañas**, con lo imprescindible para ir rápido. **Arriba, lo fijo y siempre a la vista; abajo, lo que cambia**, para que nada salte de sitio:
 
-1. **El título:** el tiempo («MANDO · 4:12»), y PAUSA o ×2 cuando lo están. Debajo, MENÚ (X) y CONTROL (Y).
+1. **El título:** el tiempo («MANDO · 4:12»), y PAUSA o ×2 cuando lo están. El menú de pausa se abre con X (sin botón). CONTROL (Y), en amarillo, va junto a ATACAR y LIBRE.
 2. **Tu fuerza:** una línea por tipo con su número (1–5) y una ficha por unidad, con su estado, su barra de blindaje, las letras de sus grupos y un ! si va mal de blindaje, munición o combustible.
 3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas. Debajo, siempre en su sitio, **ACTITUD** (J) y **OBJETIVOS** (G): TODO, AIRE, DEFENSAS o TIERRA. Cada pulsación de J o G pasa a la siguiente opción.
 4. **ENEMIGOS:** la lista de los complejos enemigos a la vista, del más cercano a tu base al más lejano. Cada enemigo, en una línea: lo que tiene («◆ TANQUE ×3, ANTIAÉREO»), en el color de su amenaza (rojo, alta; amarillo, media), ▲ si tiene SAM o antiaéreos y quién va ya («← 2 M2»). Si no cabe todo, los más lejanos se resumen en «+3 MÁS».

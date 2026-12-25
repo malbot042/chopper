@@ -1321,8 +1321,8 @@ body.cmd-open {
   color: #0b0f0a;
   background: #7fd8ff;
 }
-/* las cinco órdenes, en dos filas: combate (ATACAR, LIBRE; en rojo) y movimiento (IR, ZONA, BASE; en
-   azul), cada una con su tecla en la esquina */
+/* las cinco órdenes, en dos filas: combate (ATACAR, LIBRE; en rojo) con CONTROL (Y; en amarillo) al lado,
+   y movimiento (IR, ZONA, BASE; en azul), cada una con su tecla en la esquina */
 #cmdWin .mw-btns {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -1441,19 +1441,17 @@ body.cmd-open {
   flex: 0 0 auto;
   white-space: normal;
 }
+/* PAUSA y MENÚ, solo en táctil (con teclado, Espacio y X) */
 #cmdWin.dock-lat .cw-btns {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: 1fr 1fr;
   gap: 4px;
-}
-body.touch #cmdWin.dock-lat .cw-btns {
-  grid-template-columns: 1fr 1fr 2fr;
 }
 #cmdWin.dock-lat .cw-btns button {
   padding: 2px 4px;
 }
-/* PAUSA, solo en táctil (con teclado, Espacio) */
+/* PAUSA y MENÚ, solo en táctil (con teclado, Espacio y X) */
 body:not(.touch) #cmdWin .t-only {
   display: none;
 }

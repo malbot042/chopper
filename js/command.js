@@ -880,7 +880,7 @@ function updateCmdMarks() {
 // Como un juego de estrategia en tiempo real: el campo de batalla real, en 3D, visto desde arriba con
 // una cámara libre (cmdCam) que se desplaza, se acerca y gira sobre el terreno; encima, una capa 2D
 // (cwView) con las marcas de tus unidades y de los enemigos, sus órdenes y el recuadro de selección.
-// Arriba, una barra con el tiempo, el mensaje y PAUSA, MENÚ y CONTROL; abajo, la consola:
+// Arriba, una barra con el tiempo, el mensaje y (en táctil) PAUSA y MENÚ; CONTROL va con las órdenes; abajo, la consola:
 // el minimapa (tocarlo lleva la cámara allí), la fuerza (una fila por tipo, una ficha por unidad), lo
 // elegido (estado, orden y tareas) y las órdenes. Todo cabe en la pantalla, sin desplazarse.
 // El juego sigue (Espacio o PAUSA lo paran) y tu unidad también la lleva la IA mientras mandas (S.away:
@@ -3155,13 +3155,19 @@ const CMD_HELP = [
       ],
       [
         ['Ayuda y menú', 'Help and menu'],
-        ['H · X · MENÚ', 'H · X · MENU'],
-        ['En la ayuda, ← → o 1–9 y 0 cambian de pestaña.', 'In help, ← → or 1–9 and 0 switch tabs.'],
+        ['H · X', 'H · X'],
+        [
+          'H, la ayuda (← → o 1–9 y 0 cambian de pestaña); X, el menú de pausa (sin botón).',
+          'H, help (← → or 1–9 and 0 switch tabs); X, the pause menu (no button).',
+        ],
       ],
       [
-        ['Volver a tu unidad', 'Back to your unit'],
+        ['Control', 'Control'],
         ['CONTROL · Y · Esc', 'CONTROL · Y · Esc'],
-        ['Vuelves a pilotar; la fuerza sigue con sus órdenes.', 'You fly again; the force keeps its orders.'],
+        [
+          'Junto a ATACAR y LIBRE. A los mandos de la elegida o, sin nada elegido, de la unidad con la que empezaste; la fuerza sigue con sus órdenes.',
+          'Next to ATTACK and FREE. At the controls of the picked unit or, with nothing picked, of the one you started with; the force keeps its orders.',
+        ],
       ],
     ],
   ],
