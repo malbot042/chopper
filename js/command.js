@@ -42,6 +42,7 @@ function cmdNewUnit(type, n) {
     state: type === AIRCRAFT && n === 1 ? 'you' : 'base',
     order: { k: 'base' }, // en reserva
     stance: 'agresiva', // actitud (CMD_STANCES)
+    goal: 'todo', // a por qué va con LIBRE o ZONA (CMD_GOALS; O): una preferencia, no una orden
     armor: 100,
     msls: CMD_MSLS[type],
     time: CMD_TIME[type] ?? Infinity,
@@ -104,8 +105,17 @@ const cmdAreaOf = u => {
 const CMD_ZONE_R = [40, 2500];
 const cmdZoneR = u => Math.round(u.order.r ?? CMD_R[u.type]);
 const cmdTypeTasks = u => ({ k: 'tareas', cats: [...CMD_TASKS[u.type]], ...cmdAreaOf(u) });
+// LIBRE y DEFENDER LA ZONA, con los OBJETIVOS de la unidad (AIRE, DEFENSAS o TIERRA: lo que puede de ellos):
+// tareas de esos tipos, por todo el frente o en esa zona
+function cmdWithGoal(u, o) {
+  if (o.k !== 'libre' && o.k !== 'zona') return o;
+  const g = CMD_GOALS.find(x => x.id === u.goal),
+    cats = (g?.cats ?? []).filter(c => cmdCatsOf(u).some(x => x.id === c));
+  if (!cats.length) return o;
+  return { k: 'tareas', cats, ...(o.k === 'zona' ? { x: o.x, z: o.z, ...(o.r ? { r: o.r } : {}) } : {}) };
+}
 function cmdOrder(u, o) {
-  u.order = { ...o };
+  u.order = cmdWithGoal(u, { ...o });
   u.tgt = null;
   u.scanT = 0;
   u.hurtSaid = false;
@@ -728,6 +738,7 @@ function cmdState() {
       state: you ? (atBase ? 'base' : 'out') : u.state,
       order: u.order,
       stance: u.stance,
+      goal: u.goal,
       queue: u.queue,
       pos: you ? S.pos.toArray() : u.pos?.toArray(),
       yaw: you ? S.yaw : u.yaw,
@@ -783,6 +794,7 @@ function cmdRestore(st) {
     if (!u) continue;
     Object.assign(u, { order: s.order, wait: s.wait ?? 0, downT: s.downT ?? 0, armor: s.armor ?? 100 });
     u.stance = s.stance ?? 'agresiva';
+    u.goal = s.goal ?? u.goal;
     u.queue = s.queue ?? [];
     u.msls = s.msls ?? CMD_MSLS[u.type];
     u.time = s.time ?? Infinity;
@@ -1083,6 +1095,7 @@ function cmdStance(st) {
     u.stance = st;
     if (u.state === 'out') cmdThink(u);
   }
+  cmdPrefsSave();
   cw.msg = `${cmdNames(sel)}: ${tr(CMD_STANCE_NAME[st])}`;
   beep(800, 0.05, 'triangle', 0.04);
   drawCmdWin(true);
@@ -1266,19 +1279,10 @@ const CMD_GOALS = [
   { id: 'def', name: 'DEFENSAS', cats: ['sam', 'radar', 'aa'] },
   { id: 'tierra', name: 'TIERRA', cats: ['blind', 'inf'] },
 ];
-// la de una unidad: la que coincide con sus tareas (lo que puede de ella); si no, TODO
-function cmdGoalOf(u) {
-  if (u.order.k !== 'tareas' || !u.order.cats.length) return 'todo';
-  const has = new Set(u.order.cats);
-  return (
-    CMD_GOALS.find(
-      g =>
-        g.cats.length &&
-        cmdCatsOf(u).every(c => g.cats.includes(c.id) === has.has(c.id)) &&
-        u.order.cats.every(c => g.cats.includes(c)),
-    )?.id ?? 'todo'
-  );
-}
+// la de una unidad: su preferencia (la guarda O; sigue con LIBRE y ZONA y en otras misiones)
+const cmdGoalOf = u => u.goal ?? 'todo';
+// O (o la fila OBJETIVOS): cambia la preferencia de las elegidas que pueden con algo de ella; las que están
+// en el campo con LIBRE, ZONA o tareas la aplican al momento; las de la base, al salir con LIBRE o ZONA
 function cmdGoal(id) {
   const sel = cmdSelected().filter(u => u.state !== 'you' && u.state !== 'down');
   if (!sel.length) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
@@ -1286,20 +1290,19 @@ function cmdGoal(id) {
     const i = CMD_GOALS.findIndex(g => g.id === cmdGoalOf(sel[0]));
     id = CMD_GOALS[(i + 1) % CMD_GOALS.length].id; // O: la siguiente
   }
-  const g = CMD_GOALS.find(x => x.id === id);
-  let k = 0;
-  const can = [];
+  const g = CMD_GOALS.find(x => x.id === id),
+    can = [];
   for (const u of sel) {
-    const cats = g.cats.filter(c => cmdCatsOf(u).some(x => x.id === c)),
-      area = cmdAreaOf(u);
-    if (g.cats.length && !cats.length) continue; // (no puede con nada de eso: sigue como estaba)
+    if (g.cats.length && !g.cats.some(c => cmdCatsOf(u).some(x => x.id === c))) continue; // (no puede con nada de eso)
+    u.goal = id;
     can.push(u);
-    cmdOrder(
-      u,
-      cats.length ? { k: 'tareas', cats, ...area } : area.x != null ? { k: 'zona', ...area } : { k: 'libre' },
-    );
-    if (u.state === 'base') u.wait = Math.min(u.wait, k++ * 1.2);
+    const o = u.order;
+    if (o.k === 'libre' || o.k === 'zona' || o.k === 'tareas') {
+      const area = cmdAreaOf(u);
+      cmdOrder(u, area.x != null ? { k: 'zona', ...area } : { k: 'libre' });
+    }
   }
+  cmdPrefsSave();
   cw.msg = can.length
     ? `${cmdNames(can)}: ${tr('OBJETIVOS')} ${tr(g.name)}`
     : `${tr(g.name)}: ${tr('NINGUNA ELEGIDA PUEDE')}`;
@@ -2533,19 +2536,41 @@ setInterval(() => {
 // → requirements.md §8.6 Modo Mando
 // G y un número (1–9): con unidades elegidas, las guarda en ese grupo (lo que tuviera, fuera); sin nada
 // elegido, elige el grupo; si lo elegido ya es ese grupo, centra la vista en él (G 1 G 1: elegir y centrar).
-// Una unidad puede estar en varios grupos. Se guardan en la sesión, por misión: siguen tras un relevo.
-// 0, sin G: todas tus unidades o, si ya lo están, ninguna.
-const CMD_GROUPS_N = 9,
-  CMD_GROUPS_KEY = `apache-a10:cmd-groups9:${MISSION?.id}:${MAP_SEED}`; // (otra misión aleatoria, sin ellos)
-cw.groups = (() => {
+// Una unidad puede estar en varios grupos. 0, sin G: todas tus unidades o, si ya lo están, ninguna.
+const CMD_GROUPS_N = 9;
+// → requirements.md §8.6 Modo Mando
+// Guardado en el navegador (localStorage), para todas las misiones: los grupos y, de cada unidad (por su
+// id, «m2-1»), su ACTITUD y sus OBJETIVOS. Se cargan al empezar y se guardan al cambiarlos
+const CMD_PREFS_KEY = 'apache-a10:cmd-prefs',
+  cmdPrefs = (() => {
+    try {
+      const p = JSON.parse(localStorage.getItem(CMD_PREFS_KEY));
+      if (p && typeof p === 'object') return p;
+    } catch {
+      // (sin nada guardado)
+    }
+    return {};
+  })();
+cw.groups =
+  Array.isArray(cmdPrefs.groups) && cmdPrefs.groups.length === CMD_GROUPS_N
+    ? cmdPrefs.groups.map(g => (Array.isArray(g) ? g.filter(id => typeof id === 'string') : []))
+    : Array.from({ length: CMD_GROUPS_N }, () => []);
+for (const u of squad) {
+  const p = cmdPrefs.units?.[u.id];
+  if (CMD_STANCES.includes(p?.stance)) u.stance = p.stance;
+  if (CMD_GOALS.some(g => g.id === p?.goal)) u.goal = p.goal;
+}
+function cmdPrefsSave() {
+  if (!CMD) return;
+  const units = { ...cmdPrefs.units };
+  for (const u of squad) units[u.id] = { stance: u.stance, goal: u.goal };
+  Object.assign(cmdPrefs, { groups: cw.groups, units });
   try {
-    const g = JSON.parse(sessionStorage.getItem(CMD_GROUPS_KEY));
-    if (Array.isArray(g) && g.length === CMD_GROUPS_N) return g;
+    localStorage.setItem(CMD_PREFS_KEY, JSON.stringify(cmdPrefs));
   } catch {
-    // (sin grupos guardados)
+    // (sin almacenamiento: solo en esta carga)
   }
-  return Array.from({ length: CMD_GROUPS_N }, () => []);
-})();
+}
 // los grupos de una unidad (sus índices)
 const cmdGroupsOf = u => cw.groups.flatMap((g, i) => (g.includes(u.id) ? [i] : []));
 const cmdGroupUnits = i => cw.groups[i].map(cmdById).filter(Boolean);
@@ -2574,11 +2599,7 @@ function cmdGroupKey(i) {
 function cmdGroupSave(i) {
   const ids = [...cw.sel];
   cw.groups = cw.groups.map((g, j) => (j === i ? ids : g));
-  try {
-    sessionStorage.setItem(CMD_GROUPS_KEY, JSON.stringify(cw.groups));
-  } catch {
-    // (sin almacenamiento: solo en esta carga)
-  }
+  cmdPrefsSave();
   cw.msg = `${cmdGroupName(i)} ${tr('GUARDADO')}: ${cmdNames(cmdGroupUnits(i))}`;
   beep(1200, 0.05, 'square', 0.03, 900);
   drawCmdWin(true);
@@ -2984,8 +3005,8 @@ const CMD_HELP = [
         ['Qué atacan', 'What they attack'],
         ['OBJETIVOS · O', 'TARGETS · O'],
         [
-          'Cada O, el siguiente: TODO (cualquier cosa), AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería), de lo que cada una puede atacar. En su zona, si tiene; si no, por todo el frente.',
-          'Each O, the next: ALL (anything), AIR (fighters and helicopters), DEFENSES (SAM, radar and anti-air) or GROUND (armor and infantry), of what each one can attack. In its zone, if it has one; if not, along the whole front.',
+          'Cada O, el siguiente: TODO (cualquier cosa), AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería), de lo que cada una puede atacar. Es su preferencia: la siguen con LIBRE (por todo el frente) y con ZONA (en ella), y se guarda en el navegador para las próximas misiones.',
+          'Each O, the next: ALL (anything), AIR (fighters and helicopters), DEFENSES (SAM, radar and anti-air) or GROUND (armor and infantry), of what each one can attack. It is their preference: they keep it with FREE (along the whole front) and ZONE (inside it), and it is saved in the browser for the next missions.',
         ],
       ],
       [
@@ -3077,8 +3098,8 @@ const CMD_HELP = [
         ['Grupos', 'Groups'],
         ['G + 1–9 · 0', 'G + 1–9 · 0'],
         [
-          'G y un número: con unidades elegidas, G 1 las guarda como grupo 1 (lo que tuviera, fuera; sus números salen en las fichas y una unidad puede estar en varios). Sin nada elegido, G 1 elige el grupo 1; otra vez G 1, centra la vista en él. Para pasar de un grupo a otro: Esc G 2. 0 elige todas tus unidades (otra vez, ninguna).',
-          'G and a number: with units picked, G 1 saves them as group 1 (replacing what it had; their numbers show on the cards and a unit can be in several). With nothing picked, G 1 picks group 1; G 1 again centers the view on it. To switch groups: Esc G 2. 0 picks all your units (again, none).',
+          'G y un número: con unidades elegidas, G 1 las guarda como grupo 1 (lo que tuviera, fuera; sus números salen en las fichas y una unidad puede estar en varios). Sin nada elegido, G 1 elige el grupo 1; otra vez G 1, centra la vista en él. Para pasar de un grupo a otro: Esc G 2. 0 elige todas tus unidades (otra vez, ninguna). Los grupos se guardan en el navegador: siguen en las próximas misiones.',
+          'G and a number: with units picked, G 1 saves them as group 1 (replacing what it had; their numbers show on the cards and a unit can be in several). With nothing picked, G 1 picks group 1; G 1 again centers the view on it. To switch groups: Esc G 2. 0 picks all your units (again, none). Groups are saved in the browser: they carry over to the next missions.',
         ],
       ],
       [
@@ -3101,8 +3122,8 @@ const CMD_HELP = [
         ['Actitud', 'Stance'],
         ['J (cada pulsación, la siguiente)', 'J (each press, the next)'],
         [
-          'AGRESIVA busca blancos; DEFENSIVA solo responde a lo que tiene encima (los blindados no salen a buscar ángulo); NO DISPARAR no se delata. Con ATACAR, atacan igual.',
-          'AGGRESSIVE seeks targets; DEFENSIVE only answers what is on top of it (armor will not move out for an angle); HOLD FIRE stays hidden. With ATTACK, they attack anyway.',
+          'AGRESIVA busca blancos; DEFENSIVA solo responde a lo que tiene encima (los blindados no salen a buscar ángulo); NO DISPARAR no se delata. Con ATACAR, atacan igual. Se guarda en el navegador, por unidad.',
+          'AGGRESSIVE seeks targets; DEFENSIVE only answers what is on top of it (armor will not move out for an angle); HOLD FIRE stays hidden. With ATTACK, they attack anyway. Saved in the browser, per unit.',
         ],
       ],
       [
