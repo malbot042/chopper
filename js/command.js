@@ -799,6 +799,11 @@ function cmdRestore(st) {
     u.msls = s.msls ?? CMD_MSLS[u.type];
     u.time = s.time ?? Infinity;
     u.state = s.take ? 'you' : s.state === 'you' ? 'out' : s.state;
+    // la que tomas con el relevo, si estaba en el campo: a sus mandos donde estaba y como estaba (no en la base)
+    if (s.take && (s.state === 'out' || s.state === 'rtb') && s.pos) {
+      cmdPlaceYou(Object.assign(u, { pos: new THREE.Vector3(...s.pos), yaw: s.yaw ?? 0, speed: s.speed ?? 0 }));
+      continue;
+    }
     if (u.state !== 'out' && u.state !== 'rtb') continue;
     cmdModel(u);
     u.pos = new THREE.Vector3(...s.pos);
@@ -985,31 +990,37 @@ function cmdLeave() {
   heli.visible = false;
 }
 // tomas una unidad de tu tipo donde esté (en la base, sales de ella; destruida, no se puede)
+// te pone a los mandos de una unidad en el campo, donde está y como está (blindaje, combustible, misiles)
+function cmdPlaceYou(u) {
+  S.dead = false;
+  S.away = false;
+  S.pos.copy(u.pos);
+  S.yaw = u.yaw;
+  S.armor = Math.max(1, u.armor);
+  S.fuel = u.time === Infinity ? S.fuel : THREE.MathUtils.clamp(u.time / CMD_TIME[u.type], 0, 1);
+  cmdAmmo(u.msls / CMD_MSLS[u.type]);
+  resetDamage();
+  if (PLANE) {
+    S.onGround = false;
+    S.speed = Math.max(u.speed, P.minSpeed);
+    S.throttle = null;
+    S.vy = 0;
+    resetGear();
+  } else if (GROUND) {
+    S.pos.y = 0;
+    S.speed = 0;
+    S.tyaw = u.yaw;
+  } else S.vel.set(-Math.sin(u.yaw) * u.speed, 0, -Math.cos(u.yaw) * u.speed);
+  if (u.g) scene.remove(u.g);
+  camPos.set(S.pos.x + Math.sin(S.yaw) * 30, S.pos.y + 25, S.pos.z + Math.cos(S.yaw) * 30);
+  camLook.copy(S.pos);
+}
 function cmdTakeBack(u) {
   if (u.state === 'you') return true;
   if (u.state === 'down') return false;
   S.away = false;
-  if (u.state === 'out' || u.state === 'rtb') {
-    S.dead = false;
-    S.pos.copy(u.pos);
-    S.yaw = u.yaw;
-    S.armor = Math.max(1, u.armor);
-    S.fuel = u.time === Infinity ? S.fuel : THREE.MathUtils.clamp(u.time / CMD_TIME[u.type], 0, 1);
-    cmdAmmo(u.msls / CMD_MSLS[u.type]);
-    resetDamage();
-    if (PLANE) {
-      S.onGround = false;
-      S.speed = Math.max(u.speed, P.minSpeed);
-      S.throttle = null;
-      S.vy = 0;
-      resetGear();
-    } else if (GROUND) {
-      S.pos.y = 0;
-      S.speed = 0;
-      S.tyaw = u.yaw;
-    } else S.vel.set(-Math.sin(u.yaw) * u.speed, 0, -Math.cos(u.yaw) * u.speed);
-    scene.remove(u.g);
-  } else respawn(); // en la base: sale reparada y rearmada
+  if (u.state === 'out' || u.state === 'rtb') cmdPlaceYou(u);
+  else respawn(); // en la base: sale reparada y rearmada
   heli.visible = true;
   u.state = 'you';
   u.on = false;
