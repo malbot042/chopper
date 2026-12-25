@@ -150,7 +150,7 @@ function cmdPick(u, cx, cz, r, list = targets) {
 // → requirements.md §8.6 Modo Mando
 // las defensas antiaéreas y su alcance (el de SQ_FIRE: el SAM, contra lo que vuela alto)
 const CMD_AD = new Set(['sam', 'antiaéreo']),
-  CMD_AD_R = { sam: 1800, antiaéreo: 550 };
+  CMD_AD_R = { sam: 700, antiaéreo: 350 }; // (a escala del mapa, de 2,4 km: antes 1800 y 550)
 const cmdSameSite = (x, site) => x.order.k === 'atacar' && x.order.site === site;
 // ¿otra unidad (un blindado o un avión, no u) va a por ese complejo y puede con alguna de sus defensas?
 const cmdAdKillers = (site, ad, u) =>
@@ -569,7 +569,7 @@ const SQ_FIRE = {
     { vs: 'low', range: 75, cd: 6, dmg: 14, speed: 95, spread: 0.015, y: 2.2, shell: true },
   ],
   antiaéreo: [
-    { vs: 'air', range: 550, cd: 0.8, dmg: 3, speed: 300, spread: 0.03, y: 2.6 },
+    { vs: 'air', range: 350, cd: 0.8, dmg: 3, speed: 300, spread: 0.03, y: 2.6 },
     { vs: 'gnd', range: 300, cd: 1.2, dmg: 3, speed: 200, spread: 0.03, y: 2.6, los: true },
   ],
   soldado: [
@@ -580,8 +580,8 @@ const SQ_FIRE = {
     { vs: 'any', range: 300, cd: 1.6, dmg: 3, speed: 160, spread: 0.04, y: -0.8 },
     { vs: 'gnd', range: 450, cd: 12, dmg: 30, msl: 85, y: -0.8 },
   ],
-  sam: [{ vs: 'high', range: 1800, cd: 14, dmg: 45, msl: 180, y: 3 }],
-  caza: [{ vs: 'air', range: 1500, cd: 12, dmg: 40, msl: 230, y: 0 }],
+  sam: [{ vs: 'high', range: 700, cd: 14, dmg: 45, msl: 180, y: 3 }],
+  caza: [{ vs: 'air', range: 900, cd: 12, dmg: 40, msl: 230, y: 0 }],
 };
 const sqAgl = u => u.pos.y - groundHeightAt(u.pos.x, u.pos.z, 0);
 function sqMatch(vs, u) {
