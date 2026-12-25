@@ -453,6 +453,7 @@ const EN = {
   'ELEGIR UN GRUPO': 'PICK A GROUP',
   Escolta: 'Escort',
   SIGUIENTE: 'NEXT',
+  'N: SIGUIENTE': 'N: NEXT',
   ANTERIOR: 'PREVIOUS',
   SOLTAR: 'RELEASE',
   ELEGIR: 'PICK',

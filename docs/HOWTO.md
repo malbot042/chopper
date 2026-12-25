@@ -132,6 +132,7 @@ De noche, **H** enciende el foco y las luces, aunque te delatan. **N** pone la v
 
 - **Con el ratón encima de un enemigo** ves qué es y su alcance; también salen los alcances de los que te pueden dar.
 - **M** pone un punto de referencia en el centro, que te guía hasta que llegas; las flechas lo mueven.
+- **N** elige tu objetivo: recorre los enemigos a la vista (Mayús + N, hacia atrás), lleva la vista a cada uno y le pone el punto de referencia.
 - **O** o **Esc** vuelven.
 
 Es solo tuyo: tus otras unidades siguen con sus órdenes.

@@ -47,8 +47,8 @@ function waypointStep() {
   }
 }
 // → requirements.md §13.4 Otros elementos
-// una tecla con el mapa abierto (input.js): O, Esc o Intro vuelven; Y, la
-// vista de mando. Las demás solo mueven la vista
+// una tecla con el mapa abierto (input.js): O, Esc o Intro vuelven; Y, la vista de mando; M, el punto
+// de referencia; N y Mayús + N, tu objetivo. Las demás solo mueven la vista
 function mapKey(code, shift = false) {
   if (code === 'Escape' || code === 'KeyO' || code === 'Enter' || code === 'NumpadEnter') return (closeMap(), true);
   if (code === 'KeyM') {
@@ -60,8 +60,35 @@ function mapKey(code, shift = false) {
     else setWaypoint(innerWidth / 2, innerHeight / 2);
     return true;
   }
+  if (code === 'KeyN') return (mapNextSite(shift ? -1 : 1), true);
   if (code === 'KeyY' && CMD && !missionDone) return (closeMap(), openCmd(), true);
   return false;
+}
+// → requirements.md §13.4 Otros elementos
+// TU OBJETIVO: N (y Mayús + N, hacia atrás) recorre los enemigos a la vista, en el orden de la lista del
+// Mando (el primero, el más cercano a ti); la vista va a él y el punto de referencia se pone encima, así
+// que te guía hasta él al cerrar el mapa
+let mapSite = null;
+function mapNextSite(d) {
+  const rows = cmdListItems(),
+    n = rows.length;
+  if (!n) return flashMsg(tr('SIN BLANCOS A LA VISTA'), C.yel, 1.5);
+  let i = rows.findIndex(r => r.s.site === mapSite);
+  if (i < 0) {
+    const near = r => Math.hypot(r.c.x - S.pos.x, r.c.z - S.pos.z);
+    i = rows.indexOf(rows.reduce((a, b) => (near(b) < near(a) ? b : a)));
+  } else i = (((i + d) % n) + n) % n;
+  const r = rows[i],
+    what = Object.entries(r.s.kinds)
+      .sort((a, b) => (TAC_THREAT[b[0]] ?? 1) - (TAC_THREAT[a[0]] ?? 1))
+      .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
+      .join(', ');
+  mapSite = r.s.site;
+  waypoint = { x: r.c.x, z: r.c.z };
+  cmdCam.tx = r.c.x;
+  cmdCam.tz = r.c.z;
+  flashMsg(`${tr('OBJETIVO')} ${i + 1}/${n}: ${what} · ${tr('N: SIGUIENTE')}`, WP_COL, 2.5, false);
+  beep(1000, 0.05, 'triangle', 0.035, 1400);
 }
 function openMap() {
   if (!MISSION || menuMode || mapOpen || cmdOpen) return;
