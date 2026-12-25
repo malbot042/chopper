@@ -1884,6 +1884,7 @@ body.touch #cmdWin .cw-keys {
 body:not(.touch) #cmdWin .cw-mis-btns {
   display: none;
 }
+#cmdWin .cw-keys[hidden],
 #cmdWin .cw-side[hidden],
 #cmdWin .cw-tac-body[hidden],
 #cmdWin .cw-mis[hidden],

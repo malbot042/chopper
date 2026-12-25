@@ -1132,6 +1132,14 @@ function cmdKey(code, shift = false) {
     cw.msg = '';
     return drawCmdWin(true);
   }
+  if (code === 'Escape' && cw.sel.size) {
+    // luego, lo elegido; la siguiente, cierra la vista
+    cw.sel.clear();
+    cw.kbTask = false;
+    cw.msg = tr('NADA ELEGIDO');
+    beep(800, 0.03, 'square', 0.025);
+    return drawCmdWin(true);
+  }
   if (shift && cw.panel === 'mision' && CMD_MIS_KEYS.includes(code)) return cmdMisAct(code);
   // la pestaña POSICIONES (positions.js): N elige, Intro defiende con lo elegido, Mayús + 1 pone un antiaéreo
   if (cw.panel === 'posiciones' && !cw.obj && !cw.tool && posKey(code, shift, enter)) return;
@@ -1167,9 +1175,41 @@ function cmdKey(code, shift = false) {
   const gi = digit != null ? CMD_GROUP_KEYS.indexOf(digit) : -1;
   if (gi >= 0) return shift ? cmdGroupSave(gi) : cmdGroupPick(gi);
   const type = digit >= '1' && digit <= '5' && SWAP_ORDER[+digit - 1];
-  if (!type) return;
-  if (cmdObjOk()) return cmdObjAdd(type, shift ? -1 : 1); // con un objetivo elegido: + (Mayús: −)
-  cmdPickType(type, shift, true);
+  if (type) cmdCycleType(type, shift ? -1 : 1);
+}
+// → requirements.md §8.6 Modo Mando
+// 1–5 con el teclado: recorre las combinaciones de ese tipo sin tocar lo elegido de los demás: TODAS, una a
+// una, de dos en dos… y NINGUNA (Mayús: hacia atrás). Con un objetivo elegido, solo las que pueden atacarlo.
+function cmdTypeCombos(n) {
+  const out = [[...Array(n).keys()]];
+  for (let k = 1; k < n; k++) {
+    const rec = (start, acc) => {
+      if (acc.length === k) return out.push([...acc]);
+      for (let i = start; i < n; i++) rec(i + 1, [...acc, i]);
+    };
+    rec(0, []);
+  }
+  out.push([]);
+  return out;
+}
+function cmdCycleType(type, dir) {
+  const o = cmdObjOk(),
+    us = (o ? cmdCandidates(type, o.site) : squad.filter(u => u.type === type && u.state !== 'down')).sort(
+      (a, b) => a.n - b.n,
+    );
+  if (!us.length) return beep(300, 0.05, 'square', 0.03);
+  const combos = cmdTypeCombos(us.length),
+    cur = us.map((u, i) => (cw.sel.has(u.id) ? i : -1)).filter(i => i >= 0),
+    at = combos.findIndex(c => c.length === cur.length && c.every((x, j) => x === cur[j])),
+    next = combos[((((at < 0 ? (dir > 0 ? -1 : 0) : at) + dir) % combos.length) + combos.length) % combos.length];
+  for (const u of squad) if (u.type === type) cw.sel.delete(u.id);
+  for (const i of next) cw.sel.add(us[i].id);
+  cw.kbTask = false;
+  cw.msg = `${AC_SHORT[type]}: ${
+    !next.length ? tr('NINGUNA') : next.length === us.length ? tr('TODAS') : next.map(i => us[i].name).join(', ')
+  }`;
+  beep(next.length ? 1100 : 800, 0.03, 'square', 0.025);
+  drawCmdWin(true);
 }
 // Intro con una orden que espera un toque: en la cruz del centro de la vista (ATACAR y ESCOLTAR o CUBRIR:
 // el enemigo o la unidad propia más cerca de ella, a menos de 70 px)
@@ -1563,9 +1603,9 @@ function drawCmdCards() {
         const you = u.state === 'you',
           ar = Math.max(0, Math.round(you ? S.armor : u.armor)),
           st = you ? 'out' : u.state === 'base' && u.order.k !== 'base' ? 'go' : u.state;
-        const gr = cmdGroupOf(u),
+        const gr = cmdGroupsOf(u),
           warn = cmdWarn(u).map(w => tr(w));
-        return `<button class="cw-chip st-${st}${cw.sel.has(u.id) ? ' sel' : ''}${u.id === cmdMine ? ' mine' : ''}${warn.length ? ' warn' : ''}" data-id="${u.id}" title="${u.name} · ${cmdStateTxt(u)}${warn.map(w => ` · ${w}`).join('')}"><b>${u.n}</b>${gr >= 0 ? `<s>${CMD_GROUPS[gr][0]}</s>` : ''}<i style="--v:${ar}%" class="${ar < 40 ? 'low' : ''}"></i></button>`;
+        return `<button class="cw-chip st-${st}${cw.sel.has(u.id) ? ' sel' : ''}${u.id === cmdMine ? ' mine' : ''}${warn.length ? ' warn' : ''}" data-id="${u.id}" title="${u.name} · ${cmdStateTxt(u)}${warn.map(w => ` · ${w}`).join('')}"><b>${u.n}</b>${gr.length ? `<s>${gr.map(g => CMD_GROUPS[g][0]).join('')}</s>` : ''}<i style="--v:${ar}%" class="${ar < 40 ? 'low' : ''}"></i></button>`;
       })
       .join('');
     return `<div class="cw-row"><button class="cw-tn" data-type="${type}"><kbd>${i + 1}</kbd><span>${AC_SHORT[type]}</span></button>${chips}</div>`;
@@ -1643,7 +1683,7 @@ function drawCmdCards() {
   if (!sel.length || cw.kbFind) html = cmdFindRow() + html;
   cwSel.innerHTML = html;
   cmdAlertStep();
-  drawCmdKeys(sel, obj);
+  drawCmdKeys();
   const touch = document.body.classList.contains('touch');
   const kbHint = touch
     ? ''
@@ -1705,80 +1745,12 @@ function drawCmdCards() {
   cmdDockApply();
 }
 // → requirements.md §8.6 Modo Mando
-// la leyenda de teclas, una línea en la consola bajo su cabecera: lo que se puede hacer ahora (con un
-// objetivo elegido, una orden a medias, unidades elegidas o nada) y, detrás, la cámara
-const CMD_KEYS_CAM = [
-  ['W A S D', 'MOVER'],
-  ['Q E', 'GIRAR'],
-  ['R V', 'INCLINAR'],
-  ['RePág AvPág', 'ZOOM'],
-  ['Mayús', 'RÁPIDO'],
-  ['F', 'CENTRAR'],
-];
-function drawCmdKeys(sel, obj) {
-  const now = obj
-    ? [
-        ['1–5', '+ UNA DE ESE TIPO'],
-        ['Mayús 1–5', '− UNA'],
-        ['Intro', 'ENVIAR'],
-        ['J', 'AL TERMINAR'],
-        ['K', 'PREFERENTE'],
-        ['N', 'OTRO ENEMIGO'],
-        ['Esc', 'CANCELAR'],
-      ]
-    : cw.tool
-      ? [
-          ['W A S D', 'LLEVA LA CRUZ'],
-          ['Intro', 'EN LA CRUZ'],
-          ['Esc', 'CANCELAR'],
-        ]
-      : sel.length
-        ? [
-            ['T C U L', 'COMBATE'],
-            ['I Z M B', 'MOVIMIENTO'],
-            [', .', 'RADIO DE LA ZONA'],
-            ['G', 'OBJETIVOS'],
-            ['J', 'ACTITUD'],
-            ['N', 'ELEGIR ENEMIGO'],
-            ...(sel.length === 1 ? [['Intro', 'TOMAR EL MANDO']] : []),
-            ['Mayús 6–0', 'GUARDAR GRUPO'],
-          ]
-        : [
-            ['1–5', 'ELEGIR UN TIPO'],
-            ['6–0', 'ELEGIR UN GRUPO'],
-            ['N', 'ELEGIR ENEMIGO'],
-            ['G', 'BUSCAR POR TIPO'],
-            ['Tab', 'PESTAÑAS'],
-            ['H', 'AYUDA'],
-          ];
-  // con el PANEL en ENEMIGO o GRUPOS, primero sus teclas
-  const panel =
-    cw.panel === 'enemigo' && !obj && !cw.tool
-      ? [
-          ['N', 'ELEGIR ENEMIGO'],
-          ['Mayús N', 'ANTERIOR'],
-        ]
-      : cw.panel === 'grupos' && !obj && !cw.tool
-        ? [
-            ['6–0', 'ELEGIR GRUPO'],
-            ['Mayús 6–0', 'GUARDAR GRUPO'],
-          ]
-        : cw.panel === 'posiciones' && !obj && !cw.tool
-          ? [
-              ['N', 'ELEGIR POSICIÓN'],
-              ['Intro', 'DEFENDERLA'],
-              ['Mayús 1', 'ANTIAÉREO'],
-            ]
-          : [];
-  // el aviso pendiente, lo primero
+// bajo la cabecera de la consola, solo el aviso pendiente (⌫ la manda a la base): sin leyenda de teclas
+// (las teclas están en la AYUDA y en cada botón)
+function drawCmdKeys() {
   const al = cw.alert && cmdById(cw.alert);
-  if (al) panel.unshift(['⌫', `${al.name} ${tr('A LA BASE')}`]);
-  const seen = new Set(panel.map(x => x[0]));
-  // la cámara, solo sin nada entre manos (si no, está en la AYUDA)
-  const idle = !sel.length && !obj && !cw.tool && !al;
-  cwKeysBox.innerHTML =
-    `<div><em>${tr('AHORA')}</em>${cmdKeysHtml([...panel, ...now.filter(x => !seen.has(x[0]))])}</div>` +
-    (idle ? `<div><em>${tr('CÁMARA')}</em>${cmdKeysHtml(CMD_KEYS_CAM)}</div>` : '');
+  cwKeysBox.hidden = !al;
+  cwKeysBox.innerHTML = al ? `<div>${cmdKeysHtml([['⌫', `${al.name} ${tr('A LA BASE')}`]])}</div>` : '';
 }
 // → requirements.md §8.6 Modo Mando
 // aviso con acción: cuando una unidad en el campo pasa a tener el blindaje bajo o poco combustible (antes
@@ -2711,8 +2683,8 @@ setInterval(() => {
 // ---- grupos: escuadras guardadas, como en un juego de estrategia ----
 // → requirements.md §8.6 Modo Mando
 // Mayús + 6–9 o 0 (o GUARDAR en el panel táctico) guarda lo elegido como ALFA, BRAVO, CHARLIE, DELTA o ECO;
-// 6–9 y 0 lo eligen otra vez (y, si ya lo está, centran la vista en él). Una unidad está en un solo grupo.
-// Se guardan en la sesión, por misión: siguen tras un relevo.
+// 6–9 y 0 lo añaden a lo elegido (si ya está entero, lo quitan): 6 y 7 juntan ALFA y BRAVO. Una unidad
+// puede estar en varios grupos. Se guardan en la sesión, por misión: siguen tras un relevo.
 const CMD_GROUPS = ['ALFA', 'BRAVO', 'CHARLIE', 'DELTA', 'ECO'],
   CMD_GROUP_KEYS = ['6', '7', '8', '9', '0'],
   CMD_GROUPS_KEY = `apache-a10:cmd-groups:${MISSION?.id}:${MAP_SEED}`; // (otra misión aleatoria, sin ellos)
@@ -2725,12 +2697,13 @@ cw.groups = (() => {
   }
   return CMD_GROUPS.map(() => []);
 })();
-const cmdGroupOf = u => cw.groups.findIndex(g => g.includes(u.id));
+// los grupos de una unidad (sus índices)
+const cmdGroupsOf = u => cw.groups.flatMap((g, i) => (g.includes(u.id) ? [i] : []));
 const cmdGroupUnits = i => cw.groups[i].map(cmdById).filter(Boolean);
 function cmdGroupSave(i) {
   const ids = [...cw.sel];
   if (!ids.length) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
-  cw.groups = cw.groups.map((g, j) => (j === i ? ids : g.filter(id => !ids.includes(id))));
+  cw.groups = cw.groups.map((g, j) => (j === i ? ids : g));
   try {
     sessionStorage.setItem(CMD_GROUPS_KEY, JSON.stringify(cw.groups));
   } catch {
@@ -2746,12 +2719,11 @@ function cmdGroupPick(i) {
     .map(u => u.id);
   if (!ids.length)
     return cmdSay(`${tr(CMD_GROUPS[i])}: ${tr('VACÍO')} · ${tr('MAYÚS + {k}: GUARDAR', { k: CMD_GROUP_KEYS[i] })}`);
-  const same = ids.length === cw.sel.size && ids.every(id => cw.sel.has(id));
-  cw.sel = new Set(ids);
+  const all = ids.every(id => cw.sel.has(id));
+  for (const id of ids) all ? cw.sel.delete(id) : cw.sel.add(id);
   cw.kbTask = false;
-  cw.msg = '';
-  if (same) return cmdCenter3d(); // otra vez: centrar en él
-  beep(1100, 0.03, 'square', 0.025);
+  cw.msg = `${all ? '−' : '+'} ${tr(CMD_GROUPS[i])}: ${cmdNames(cmdGroupUnits(i))}`;
+  beep(all ? 800 : 1100, 0.03, 'square', 0.025);
   drawCmdWin(true);
 }
 
@@ -3060,8 +3032,8 @@ const CMD_HELP = [
         ['5 · Vuelve', '5 · Go back'],
         ['Y · Esc · Intro', 'Y · Esc · Enter'],
         [
-          'Y o Esc te devuelven a tu unidad; con una elegida, Intro o TOMAR EL MANDO te ponen a sus mandos.',
-          'Y or Esc take you back to your unit; with one picked, Enter or TAKE CONTROL puts you at its controls.',
+          'Y te devuelve a tu unidad (Esc también, cuando no hay nada a medias ni elegido); con una elegida, Intro o TOMAR EL MANDO te ponen a sus mandos.',
+          'Y takes you back to your unit (Esc too, when nothing is half-done or picked); with one picked, Enter or TAKE CONTROL puts you at its controls.',
         ],
       ],
     ],
@@ -3128,19 +3100,27 @@ const CMD_HELP = [
         ],
       ],
       [
-        ['Por tipo', 'By type'],
-        ['1–5 · el nombre del tipo', '1–5 · the type name'],
+        ['Por tipo, con el teclado', 'By type, with the keyboard'],
+        ['1–5 · Mayús + 1–5', '1–5 · Shift + 1–5'],
         [
-          'Todas las de ese tipo (F-14, A-10, Apache, M1A1, M2). Con Mayús, se añaden.',
-          'All of that type (F-14, A-10, Apache, M1A1, M2). Shift: added.',
+          '1 F-14, 2 A-10, 3 Apache, 4 M1A1, 5 M2. Cada pulsación cambia lo elegido de ese tipo, sin tocar los demás: TODAS → una a una (·1, ·2, ·3) → de dos en dos (·1·2, ·1·3, ·2·3) → NINGUNA → TODAS. Mayús, hacia atrás (de TODAS a NINGUNA, una pulsación). La consola dice cómo queda («M2: M2·1, M2·3»).',
+          '1 F-14, 2 A-10, 3 Apache, 4 M1A1, 5 M2. Each press changes what is picked of that type, leaving the others alone: ALL → one by one (·1, ·2, ·3) → in pairs (·1·2, ·1·3, ·2·3) → NONE → ALL. Shift goes backwards (from ALL to NONE, one press). The console says how it stands («M2: M2·1, M2·3»).',
         ],
       ],
       [
-        ['Una a una', 'One by one'],
-        ['1–5 otra vez', '1–5 again'],
+        ['Ejemplo: un M1A1 y un M2', 'Example: one M1A1 and one M2'],
+        ['Esc · 4 4 4 · 5 5', 'Esc · 4 4 4 · 5 5'],
         [
-          'Cada pulsación, la siguiente de ese tipo; al final, todas otra vez.',
-          'Each press, the next of that type; at the end, all again.',
+          'Esc vacía lo elegido; 4 4 4 deja M1A1·2 (todas, ·1, ·2); 5 5 añade M2·1 (todas, ·1). Con el ratón, clic en el nombre del tipo elige todas (Mayús: se añaden).',
+          'Esc clears the selection; 4 4 4 leaves M1A1·2 (all, ·1, ·2); 5 5 adds M2·1 (all, ·1). With the mouse, clicking the type name picks them all (Shift: added).',
+        ],
+      ],
+      [
+        ['Vaciar', 'Clear'],
+        ['Esc', 'Esc'],
+        [
+          'Por pasos: primero olvida la orden a medias o el enemigo elegido; luego vacía lo elegido; la siguiente cierra la vista.',
+          'Step by step: first it drops the half-given order or the picked enemy; then it clears the selection; the next one closes the view.',
         ],
       ],
       [
@@ -3269,8 +3249,11 @@ const CMD_HELP = [
       ],
       [
         ['Quién va', 'Who goes'],
-        ['− / + · 1–5 (Mayús: −) · fichas', '− / + · 1–5 (Shift: −) · cards'],
-        ['Cuántas de cada tipo.', 'How many of each type.'],
+        ['− / + · 1–5 (Mayús: atrás) · fichas', '− / + · 1–5 (Shift: back) · cards'],
+        [
+          'Cuántas de cada tipo: con − y + o, con el teclado, 1–5 como al elegir (TODAS, una a una, de dos en dos, NINGUNA), solo entre las que pueden atacarlo.',
+          'How many of each type: with − and + or, with the keyboard, 1–5 as when picking (ALL, one by one, in pairs, NONE), only among those that can attack it.',
+        ],
       ],
       [
         ['Al terminar', 'When done'],
@@ -3347,16 +3330,16 @@ const CMD_HELP = [
         ['Avisos', 'Alerts'],
         ['⌫ (Retroceso)', '⌫ (Backspace)'],
         [
-          'Cuando una unidad en el campo se queda con el blindaje bajo o poco combustible, se avisa una vez en la cabecera de la consola («A-10·2: COMBUSTIBLE BAJO · ⌫ A LA BASE») y en la leyenda; ⌫ la manda a la base sin cambiar lo que tengas elegido. Sin munición ya vuelve sola.',
-          'When a unit in the field gets low armor or low fuel, you are told once in the console header («A-10·2: LOW FUEL · ⌫ TO BASE») and in the legend; ⌫ sends it to base without changing your selection. Out of ammo, it already returns by itself.',
+          'Cuando una unidad en el campo se queda con el blindaje bajo o poco combustible, se avisa una vez en la cabecera de la consola («A-10·2: COMBUSTIBLE BAJO · ⌫ A LA BASE») y, debajo, en una línea mientras dure; ⌫ la manda a la base sin cambiar lo que tengas elegido. Sin munición ya vuelve sola.',
+          'When a unit in the field gets low armor or low fuel, you are told once in the console header («A-10·2: LOW FUEL · ⌫ TO BASE») and, below it, on a line while it lasts; ⌫ sends it to base without changing your selection. Out of ammo, it already returns by itself.',
         ],
       ],
       [
         ['Grupos', 'Groups'],
         ['Mayús + 6–9, 0 · 6–9, 0 · GUARDAR', 'Shift + 6–9, 0 · 6–9, 0 · SAVE'],
         [
-          'Guarda lo elegido como ALFA, BRAVO, CHARLIE, DELTA o ECO (la letra sale en sus fichas); su número los elige otra vez y, pulsado de nuevo, centra la vista. Dales una orden como a cualquier selección.',
-          'Saves the selection as ALPHA, BRAVO, CHARLIE, DELTA or ECHO (the letter shows on their cards); its number picks them again and, pressed again, centers the view. Order them like any selection.',
+          'Mayús + 6–9, 0 guarda lo elegido como ALFA, BRAVO, CHARLIE, DELTA o ECO (sus letras salen en las fichas; una unidad puede estar en varios). 6–9, 0 añade el grupo a lo elegido y, si ya está entero, lo quita: 6 7 junta ALFA y BRAVO; Esc 6 deja solo ALFA. F centra la vista en lo elegido. Dales una orden como a cualquier selección.',
+          'Shift + 6–9, 0 saves the selection as ALPHA, BRAVO, CHARLIE, DELTA or ECHO (their letters show on the cards; a unit can be in several). 6–9, 0 adds the group to the selection and, if it is already all in, removes it: 6 7 joins ALPHA and BRAVO; Esc 6 leaves only ALPHA. F centers the view on the selection. Order them like any selection.',
         ],
       ],
       [
