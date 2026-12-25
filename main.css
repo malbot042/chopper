@@ -1696,8 +1696,17 @@ body.touch #cmdWin .cw-keys {
   margin: 0;
   background: #7fd8ff;
 }
-#cmdWin .cw-tac-body.tight .tac-row > span:not(.pbar) {
-  display: none;
+#cmdWin .tac-row b.foe.lv2 {
+  color: #ff5a4a;
+}
+#cmdWin .tac-row b.foe.lv1 {
+  color: #ffc857;
+}
+#cmdWin .tac-row b.foe.lv0 {
+  color: #ffb0a4;
+}
+#cmdWin .tac-row.post {
+  margin-top: 6px;
 }
 #cmdWin .cw-sel u {
   color: #ff5a4a;

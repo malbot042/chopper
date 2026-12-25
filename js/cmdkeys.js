@@ -95,7 +95,16 @@ const CMD_KB_ROWS = [
       t: ['ATACAR', 'ATTACK'],
       d: ['ATACAR: la cruz al enemigo e Intro.', 'ATTACK: the cross on the enemy and Enter.'],
     },
-    { k: 'Y', g: 'consola', t: ['MI UNIDAD', 'MY UNIT'], d: ['Vuelve a tu unidad.', 'Back to your unit.'] },
+    {
+      k: 'Y',
+      g: 'consola',
+      t: ['MI UNIDAD', 'MY UNIT'],
+      s: ['SUS MANDOS', 'ITS CONTROLS'],
+      d: [
+        'Vuelve a tu unidad, la que llevabas (elijas lo que elijas). Mayús + Y: a los mandos de la elegida (una sola).',
+        'Back to your unit, the one you were flying (whatever is picked). Shift + Y: at the controls of the picked one (just one).',
+      ],
+    },
     { k: 'U' },
     {
       k: 'I',
@@ -125,8 +134,8 @@ const CMD_KB_ROWS = [
       g: 'enemigo',
       t: ['OBJETIVOS', 'TARGETS'],
       d: [
-        'Con unidades elegidas, numera sus OBJETIVOS: 1–7 marcan cada tipo, 0 TODOS. Sin nada elegido, BUSCAR: 1–7, el siguiente complejo con ese tipo de enemigo. G, Intro o Esc terminan.',
-        'With units picked, numbers their TARGETS: 1–7 toggle each type, 0 ALL. With nothing picked, FIND: 1–7, the next site with that enemy type. G, Enter or Esc finish.',
+        'Los OBJETIVOS de lo elegido, cada pulsación el siguiente: TODO, AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería).',
+        'The picked units’ TARGETS, each press the next: ALL, AIR (fighters and helicopters), DEFENSES (SAM, radar and anti-air) or GROUND (armor and infantry).',
       ],
     },
     { k: 'H', g: 'consola', t: ['AYUDA', 'HELP'], d: ['Esta ayuda (pausa el juego).', 'This help (pauses the game).'] },
@@ -135,8 +144,8 @@ const CMD_KB_ROWS = [
       g: 'orden',
       t: ['ACTITUD', 'STANCE'],
       d: [
-        'La actitud de lo elegido: AGRESIVA, DEFENSIVA o NO DISPARAR.',
-        'The picked units’ stance: AGGRESSIVE, DEFENSIVE or HOLD FIRE.',
+        'La actitud de lo elegido, cada pulsación la siguiente: AGRESIVA, DEFENSIVA o NO DISPARAR.',
+        'The picked units’ stance, each press the next: AGGRESSIVE, DEFENSIVE or HOLD FIRE.',
       ],
     },
     { k: 'K' },
@@ -155,8 +164,8 @@ const CMD_KB_ROWS = [
       t: ['DAR LA ORDEN', 'GIVE ORDER'],
       s: ['ANTIAÉREO', 'ANTI-AIR'],
       d: [
-        'Con un objetivo elegido, ATACAR con lo elegido; con una posición elegida, tomarla o defenderla con lo elegido (Mayús + Intro, en una tuya: un antiaéreo); con una orden a medias, la da en la cruz del centro; con una sola unidad elegida, TOMAR EL MANDO.',
-        'With a target picked, ATTACK with the selection; with a position picked, take or defend it with the selection (Shift + Enter, in one of yours: an anti-air gun); with an order half-given, gives it at the center cross; with one unit picked, TAKE CONTROL.',
+        'Con un objetivo elegido, ATACAR con lo elegido; con una posición elegida, tomarla o defenderla con lo elegido (Mayús + Intro, en una tuya: un antiaéreo); con una orden a medias, la da en la cruz del centro.',
+        'With a target picked, ATTACK with the selection; with a position picked, take or defend it with the selection (Shift + Enter, in one of yours: an anti-air gun); with an order half-given, gives it at the center cross.',
       ],
     },
   ],
@@ -317,19 +326,6 @@ const CMD_KB_HINTS = [
     t: [
       '1–5 6–0: QUIÉN VA · INTRO: TOMARLA O DEFENDERLA · MAYÚS + INTRO: ANTIAÉREO (TUYA) · N: SIGUIENTE · ESC: CANCELAR',
       '1–5 6–0: WHO GOES · ENTER: TAKE OR DEFEND IT · SHIFT + ENTER: ANTI-AIR (YOURS) · N: NEXT · ESC: CANCEL',
-    ],
-  },
-  {
-    id: 'tareas',
-    when: ['G con unidades elegidas: sus OBJETIVOS', 'G with units picked: their TARGETS'],
-    t: ['OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR', 'TARGETS: 1–7 EACH TYPE · 0 ALL · G: DONE'],
-  },
-  {
-    id: 'buscar',
-    when: ['G sin nada elegido: BUSCAR por tipo', 'G with nothing picked: FIND by type'],
-    t: [
-      'BUSCAR: 1–7 CADA TIPO (OTRA VEZ: EL SIGUIENTE) · 0 CUALQUIERA · G: TERMINAR',
-      'FIND: 1–7 EACH TYPE (AGAIN: THE NEXT) · 0 ANY · G: DONE',
     ],
   },
 ];

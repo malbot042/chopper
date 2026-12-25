@@ -149,8 +149,8 @@ En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 
 
 1. **El título:** el tiempo, los suministros y cuántas posiciones son tuyas («MANDO · 4:12 · SUMINISTROS 135 · POSICIONES 2/5»), y PAUSA o ×2 cuando lo están. Debajo, MENÚ (X) y VOLVER A MI UNIDAD (Y).
 2. **Tu fuerza:** una línea por tipo con su número (1–5) y una ficha por unidad, con su estado, su barra de blindaje, las letras de sus grupos y un ! si va mal de blindaje, munición o combustible.
-3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas. Debajo, siempre en su sitio, **ACTITUD** (J) y **OBJETIVOS** (G), con los siete tipos en el mismo orden (los que no sirven a lo elegido, apagados); sin nada elegido, en su lugar, **BUSCAR** (G).
-4. **ENEMIGOS Y POSICIONES:** la lista de los complejos enemigos a la vista y de las posiciones, de la más cercana a tu base a la más lejana. Cada fila lleva su amenaza (BAJA, MEDIA, ALTA; · AA si tiene SAM o antiaéreos), lo que tiene, quién va ya y, en las posiciones, su dueño, su barra de control y su relevo. Ocupa el sitio que sobra.
+3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas. Debajo, siempre en su sitio, **ACTITUD** (J) y **OBJETIVOS** (G): TODO, AIRE, DEFENSAS o TIERRA. Cada pulsación de J o G pasa a la siguiente opción.
+4. **ENEMIGOS Y POSICIONES:** la lista de los complejos enemigos a la vista y de las posiciones, de la más cercana a tu base a la más lejana. Cada enemigo, en una línea: lo que tiene («◆ TANQUE ×3, ANTIAÉREO»), en el color de su amenaza (rojo, alta; amarillo, media), ▲ si tiene SAM o antiaéreos y quién va ya («← 2 M2»). Cada posición, su nombre, lo que pasa en ella y su barra de control. Si no cabe todo, las más lejanas se resumen en «+3 MÁS».
 5. **Lo que cambia, abajo:** lo elegido o, con un enemigo elegido, **quién va** a por él (o la posición elegida); el aviso pendiente; y, al pie, **el mensaje** con las teclas que sirven ahora.
 
 Los alcances enemigos se dibujan siempre en el campo.
@@ -227,14 +227,14 @@ Las otras tres necesitan un sitio y usan **la cruz del centro de la vista**: **T
 **Esc** la cancela.
 
 - Con ZONA, **,** y **.** achican o agrandan después su radio.
-- **G** numera los OBJETIVOS de la zona: **1–7** marcan qué tipos atacan (SAM, radar, blindados…) y **0**, todos. G termina.
+- **G** cambia qué atacan: TODO, AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería), en su zona si la tienen.
 - **J** cambia la actitud: AGRESIVA, DEFENSIVA o NO DISPARAR.
 
 Los botones de las órdenes se iluminan con la que ya llevan las elegidas.
 
 ### 3. A por un enemigo: N, 1–5 e Intro
 
-1. **N** baja por la lista ENEMIGOS Y POSICIONES (Mayús + N, sube) y lleva allí la vista; en un enemigo, lo elige como objetivo. Sin nada elegido, **G** busca por tipo de enemigo, con **1–7**.
+1. **N** baja por la lista ENEMIGOS Y POSICIONES (Mayús + N, sube) y lleva allí la vista; en un enemigo, lo elige como objetivo.
 2. **Quién va:** las unidades elegidas, antes o después de elegir el objetivo (1–5, 6–0). La consola dice cuáles van: las que pueden atacarlo.
 3. **Intro** les da ATACAR ese complejo. Al acabar, esperan allí.
 
@@ -255,8 +255,8 @@ Las unidades sin munición o sin combustible vuelven solas a rearmarse y luego s
 
 ### 5. Volver o tomar el mando
 
-- **Y** te devuelve a tu unidad.
-- **Intro**, con una sola unidad elegida, te pone a sus mandos; la que dejas sigue con su orden.
+- **Y** te devuelve siempre a tu unidad, la que llevabas, tengas elegida la que tengas.
+- **Mayús + Y**, con una sola unidad elegida, te pone a sus mandos; la que dejas sigue con su orden.
 - **H** abre la ayuda del Mando, con ejemplos, y **X** el menú.
 
 ## Posiciones, relevos y suministros
