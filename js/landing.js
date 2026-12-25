@@ -491,15 +491,11 @@ function unitStep(u, dt, goal) {
       gz = bh.z + u.oz;
     }
     // con el río por medio, primero al puente y por él, en fila
-    if (SC.river) {
-      const rz = riverZ(ROAD_X),
-        south = u.pos.z > rz - 22;
-      if (south !== gz > rz - 22) {
-        const lat = THREE.MathUtils.clamp(u.ox * 0.15, -1.5, 1.5);
-        const near = Math.abs(u.pos.x - ROAD_X - lat) < 2.5 && Math.abs(u.pos.z - rz) < 40;
-        gx = ROAD_X + lat;
-        gz = near ? (south ? rz - 30 : rz + 30) : south ? rz + 34 : rz - 34;
-      }
+    // (bridgeWay, armor.js; cada una algo a un lado, según su sitio en la columna)
+    const bw = bridgeWay(u.pos.x, u.pos.z, gx, gz);
+    if (bw) {
+      gx = bw.x + THREE.MathUtils.clamp(u.ox * 0.15, -1.5, 1.5);
+      gz = bw.z;
     }
     const dx = gx - u.pos.x,
       dz = gz - u.pos.z,

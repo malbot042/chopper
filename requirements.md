@@ -91,7 +91,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 3.2 Escenarios
 
-> Código: `js/flight.js` (`hardHeightAt`), `js/missions.js` (`ISLAND`, `genMap`), `js/secondary.js` (`FORT_GRPS`), `js/terrain.js` (`nearBase`, `TRACK_W`, `vegTileMesh`), `js/weapons.js`
+> Código: `js/armor.js` (`BRIDGE_IN`), `js/flight.js` (`hardHeightAt`), `js/missions.js` (`ISLAND`, `genMap`), `js/secondary.js` (`FORT_GRPS`), `js/terrain.js` (`nearBase`, `TRACK_W`, `vegTileMesh`), `js/weapons.js`
 | Escenario | Suelo | Vegetación | Agua | Otros |
 |---|---|---|---|---|
 | Desierto | arena `#c9b07a` | 800 palmeras | — | — |
@@ -103,7 +103,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Pueblos:** de 4 a 6; el primero, grande (semiancho 50–62 m, semifondo 90–120), los demás de 34–50 × 34–58 m, con una casa por cada 130 m² (el grande, 170). Entre x ±1040 y z −1040…300, a más de su semiancho + 16 m de la carretera, lejos de la torre y los depósitos, a más de su semifondo + 40 m del río (medido en sus dos bordes y en el centro, porque entre ellos el río se curva), en la isla a más de 40 m de la costa, y a más de 90 m uno de otro.
 - **Río (selva):**
   - Recorrido `z = z0 + a1·sin(x/p1 + f1) + a2·sin(x/p2 + f2)`, con 13 m de semiancho: z0 de 230 a 350, a1 de 25 a 60, p1 de 100 a 170, a2 de 8 a 24, p2 de 38 a 60 y las fases al azar.
-  - Se cruza por el puente de la carretera.
+  - Se cruza por el puente de la carretera. **Todo lo que va por tierra lo busca** (`bridgeWay`): los blindados de la fuerza del Mando, del apoyo y de la pareja, los que vuelven solos a la base, las tropas propias y las columnas y refuerzos enemigos. Si la unidad y su destino quedan a lados distintos del río, va primero a la entrada del puente por su lado (sobre la carretera, 34 m antes del centro del río; las tropas, cada una algo a un lado según su sitio en la columna) y, ya en fila sobre ella (a menos de 2,5 m) o en el puente, a la salida por el otro; desde allí, a su destino. Si el río hace un recodo entre la unidad y adonde va (la entrada del puente o, en la misma orilla, su destino; sin contar los últimos 30 m), sigue la orilla: 40 m cada vez, a 45 m del centro del río. Los blindados propios lo cruzan a 7 m/s como mucho. Si no caben a la vez, esperan su turno.
 - **Isla (Pacífico):**
   - Superelipse irregular de 1120–1200 × 730–770 m centrada en (0, −290), con dos ondulaciones de la costa (5 ondas, de amplitud 0,02–0,05, y 11 ondas, 0,01–0,03, con fase al azar); la costa sur es casi recta (la playa).
   - Tres capas planas: aguas someras (+14 m), arena y tierra (−34 m).

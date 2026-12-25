@@ -454,6 +454,38 @@ const groundWater = (x, z) =>
     !mechOn() && // (el caminante vadea el río: mech.js)
     Math.abs(z - riverZ(x)) < 15 &&
     !(Math.abs(x - ROAD_X) < 4 && Math.abs(z - riverZ(ROAD_X)) < 18));
+// → requirements.md §3.2 Escenarios
+// el río se cruza por el puente de la carretera: si (x, z) y el destino (gx, gz) quedan a lados distintos
+// del río, el punto al que ir antes: la entrada del puente por su lado (34 m antes del centro, sobre la
+// carretera) y, ya en fila sobre ella o en el puente, la salida por el otro. Si el río hace un recodo entre
+// ella y adonde va (la entrada o, del mismo lado, el destino), por la orilla: 40 m cada vez, a 45 m del
+// agua. Sin río, o con el camino libre hasta el destino, null. (Lo usan los blindados y tropas propios y
+// las columnas enemigas.)
+const BRIDGE_IN = 34;
+function bridgeWay(x, z, gx, gz) {
+  if (!SC.river) return null;
+  const rz = riverZ(ROAD_X),
+    deck = Math.abs(x - ROAD_X) < 4.5 && Math.abs(z - rz) < 20,
+    south = z > riverZ(x),
+    goalSouth = gz > riverZ(gx),
+    s = goalSouth ? -1 : 1; // 1: hacia el norte
+  if (deck || (south !== goalSouth && Math.abs(x - ROAD_X) < 2.5 && Math.abs(z - rz) < BRIDGE_IN + 3))
+    return { x: ROAD_X, z: rz - s * BRIDGE_IN };
+  const cross = south !== goalSouth,
+    tx = cross ? ROAD_X : gx,
+    tz = cross ? rz + s * BRIDGE_IN : gz;
+  for (let i = 1; i < 24; i++) {
+    const k = i / 24,
+      px = x + (tx - x) * k,
+      pz = z + (tz - z) * k;
+    // (los últimos 30 m no cuentan: el destino puede estar junto a la orilla)
+    if (Math.abs(pz - riverZ(px)) < 22 && Math.hypot(tx - px, tz - pz) > 30) {
+      const nx = x + Math.sign(tx - x) * Math.min(40, Math.abs(tx - x));
+      return { x: nx, z: riverZ(nx) + (south ? 45 : -45) };
+    }
+  }
+  return cross ? { x: tx, z: tz } : null;
+}
 // ¿qué hay en (x, z) para un vehículo de radio r? 'block', 'tree' o null
 const VEHICLE_KINDS = new Set(['tanque', 'camión', 'antiaéreo', 'sam', 'radar']);
 function groundCell(x, z, r = 1.7, self = null) {
@@ -795,17 +827,17 @@ function muzzleWorld(out) {
 // ---- Vehículo de tierra con piloto automático (relevo, pareja) ----
 // → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
 // Va hacia (gx, gz) a la velocidad sp: si el camino está cortado (edificios, vehículos, agua), prueba
-// rumbos a los lados (BLOCKED, landing.js); los árboles los atraviesa. Devuelve si se ha movido.
+// rumbos a los lados (BLOCKED, landing.js); los árboles los atraviesa. Con el río por medio, va por el
+// puente (bridgeWay). Devuelve si se ha movido.
 function driveToward(u, gx, gz, sp, dt, turn = 0.9) {
-  const dx = gx - u.pos.x,
-    dz = gz - u.pos.z,
-    d = Math.hypot(dx, dz);
+  const d = Math.hypot(gx - u.pos.x, gz - u.pos.z);
   if (d < 1.5) {
     u.speed = 0;
     return false;
   }
-  const base = Math.atan2(-dx, -dz),
-    v = Math.min(sp, d * 0.8 + 1);
+  const w = bridgeWay(u.pos.x, u.pos.z, gx, gz),
+    base = w ? Math.atan2(-(w.x - u.pos.x), -(w.z - u.pos.z)) : Math.atan2(-(gx - u.pos.x), -(gz - u.pos.z)),
+    v = Math.min(sp, d * 0.8 + 1, w ? 7 : Infinity); // (por el puente, despacio)
   for (const k of BLOCKED) {
     const h = base + k,
       tx = u.pos.x - Math.sin(h) * 6,

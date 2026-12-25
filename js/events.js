@@ -74,9 +74,14 @@ function moverStep(t, dt) {
     if (t.spec.unload) unload(t);
     return;
   }
-  gp.x += (dx / d) * t.speed * dt;
-  gp.z += (dz / d) * t.speed * dt;
-  t.group.rotation.y = angleTo(t.group.rotation.y, Math.atan2(-dx, -dz), 1.2 * dt);
+  // con el río por medio, por el puente (bridgeWay, armor.js)
+  const w = bridgeWay(gp.x, gp.z, g.x, g.z),
+    wx = w ? w.x - gp.x : dx,
+    wz = w ? w.z - gp.z : dz,
+    wd = Math.hypot(wx, wz) || 1;
+  gp.x += (wx / wd) * t.speed * dt;
+  gp.z += (wz / wd) * t.speed * dt;
+  t.group.rotation.y = angleTo(t.group.rotation.y, Math.atan2(-wx, -wz), 1.2 * dt);
 }
 // el camión de refuerzos llega: baja la escuadra
 function unload(t) {
