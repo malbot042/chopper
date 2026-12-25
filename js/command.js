@@ -2110,8 +2110,7 @@ function cwLabel(g, txt, x, y, col) {
   g.fillText(txt, x, y);
 }
 // las marcas propias de la ventana del mapa: tu aeronave, en amarillo, y el objetivo preferente, con un
-// aro azul en cada unidad suya y su nombre
-// también en la vista de mando: tu objetivo preferente, con su aro y su nombre en azul
+// aro azul en cada unidad suya y su nombre (en la vista de mando, no: allí solo cuentan las órdenes)
 function drawMapMarks(g) {
   drawPosts(g); // las posiciones estratégicas (positions.js)
   // → requirements.md §13.4 Otros elementos
@@ -2195,8 +2194,8 @@ function drawMapMarks(g) {
       cwLabel(g, AC_SHORT[AIRCRAFT], top.x, top.y - R * 0.6 - 8, '#ffd76a');
     }
   }
-  const pu = prefUnits();
-  if (!pu.length) return;
+  const pu = !cmdOpen && prefUnits();
+  if (!pu || !pu.length) return;
   g.strokeStyle = PREF_COL;
   g.lineWidth = 2;
   for (const f of cw.foes)
