@@ -837,7 +837,7 @@ const cmdRefsTxt = refs => refs.map(r => cmdById(r)?.name ?? '?').join(' · ');
 // ella, MANTENER; TAREAS sin ninguna, LIBRE, y con alguna, TAREAS POR TIPO
 function cmdOrderBtn(u) {
   const o = u.order;
-  if (o.k === 'ir') return o.wait ? 'ir' : 'mantener';
+  if (o.k === 'ir') return 'ir';
   if (o.k === 'tareas') return o.cats.length ? 'tipo' : 'libre';
   return o.k;
 }
@@ -929,8 +929,8 @@ const cmdWin = document.getElementById('cmdWin'),
 let cmdOpen = false;
 const cw = { sel: new Set(), tool: null, obj: null, msg: '', hits: [], foes: [], drag: null, cardsT: 0, mouse: null };
 // al acabar con un objetivo (ATACAR): esperar órdenes allí (after); los alcances enemigos, siempre (layer); cur,
-// la fila elegida de la lista; objR, el radio alrededor del objetivo (CMD_OBJ_R)
-Object.assign(cw, { after: 'wait', layer: true, cur: null, objR: 0, alert: null, warned: new Set() });
+// la fila elegida de la lista
+Object.assign(cw, { after: 'wait', layer: true, cur: null, alert: null, warned: new Set() });
 // la cámara de mando: el punto del suelo al que mira, la distancia, el rumbo (0: mirando al norte)
 // inclinación (rad sobre la horizontal): de cerca, 0,95; al alejarse se va poniendo cenital (hasta 1,3) para
 // abarcar más suelo y menos horizonte; R y V la suben o bajan (tilt) dentro de CMD_PITCH_LIM
@@ -1106,16 +1106,13 @@ function cmdPause(on = !paused) {
   drawCmdWin(true);
 }
 // las teclas de los botones de órdenes (las letras que quedan libres de la cámara: WASD, Q/E, R/V, F)
+// las cinco órdenes que se dan: ATACAR, IR, ZONA, LIBRE y BASE
 const CMD_KEYS = {
   KeyT: 'atacar',
-  KeyC: 'escolta',
-  KeyU: 'cubrir',
   KeyL: 'libre',
   KeyI: 'ir',
   KeyZ: 'zona',
-  KeyM: 'mantener',
   KeyB: 'base',
-  KeyP: 'tipo',
 };
 // teclas con la vista de mando abierta
 // Todo el cuadro de mando va también con el teclado (cada botón lleva su tecla): la vista (WASD, Q/E, R/V,
@@ -1185,8 +1182,7 @@ function cmdKey(code, shift = false) {
   if (enter && cw.sel.size === 1) return cmdButton('take');
   if (code === 'KeyF') return cmdCenter3d();
   if (code === 'KeyN') return cmdNextSite(shift ? -1 : 1);
-  if (code === 'Comma' || code === 'Period')
-    return cmdObjOk() ? cmdObjRadius(code === 'Period' ? 1 : -1) : cmdZoneResize(code === 'Period' ? 1 : -1);
+  if (code === 'Comma' || code === 'Period') return cmdZoneResize(code === 'Period' ? 1 : -1);
   if (code === 'KeyJ') return cmdStance();
   if (code === 'KeyG') {
     if (!cw.sel.size) {
@@ -1219,10 +1215,7 @@ function cmdTypeCombos(n) {
   return out;
 }
 function cmdCycleType(type, dir) {
-  const o = cmdObjOk(),
-    us = (o ? cmdCandidates(type, o.site) : squad.filter(u => u.type === type && u.state !== 'down')).sort(
-      (a, b) => a.n - b.n,
-    );
+  const us = squad.filter(u => u.type === type && u.state !== 'down').sort((a, b) => a.n - b.n);
   if (!us.length) return beep(300, 0.05, 'square', 0.03);
   const combos = cmdTypeCombos(us.length),
     cur = us.map((u, i) => (cw.sel.has(u.id) ? i : -1)).filter(i => i >= 0),
@@ -1245,12 +1238,7 @@ const cwCenterPt = () => {
 };
 function cmdKbApply(shift = false) {
   const c = cwCenterPt(),
-    near =
-      cw.tool === 'atacar'
-        ? cmdNear(cw.foes, c.x, c.y, 70)
-        : cw.tool === 'escolta' || cw.tool === 'cubrir'
-          ? cmdNear(cw.hits, c.x, c.y, 70)
-          : null;
+    near = cw.tool === 'atacar' ? cmdNear(cw.foes, c.x, c.y, 70) : null;
   cmdTap(near?.x ?? c.x, near?.y ?? c.y, 'ord', shift);
 }
 // N: el complejo enemigo siguiente (Mayús: el anterior), del más cercano a la vista al más lejano; lo
@@ -1462,79 +1450,20 @@ function cmdGoTo(x, z) {
 }
 // el objetivo elegido (cw.obj: su complejo), mientras le quede algo
 const cmdObjOk = () => (cw.obj && siteUnits(cw.obj.site).length ? cw.obj : (cw.obj = null));
-// las de un tipo que pueden ir, la mejor primero: las que ya van a por él, luego las libres y cercanas
-// (las de la base cuentan desde su salida); las que atacan otro objetivo o vuelven a la base, al final
-function cmdCandidates(type, site) {
-  const c = siteCenterOf(site),
-    cost = u => {
-      const p = cmdWhere(u) ?? cmdHome(u);
-      let s = Math.hypot(p.x - c.x, p.z - c.z);
-      if (u.order.k === 'atacar') s += u.order.site === site ? -1e6 : 4000;
-      if (u.state === 'rtb') s += 6000;
-      return s;
-    };
-  return squad
-    .filter(u => u.type === type && u.state !== 'down' && u.state !== 'you' && cmdCanSite(u, site))
-    .sort((a, b) => cost(a) - cost(b));
-}
-// elegir un objetivo (clic izquierdo o toque en un enemigo): lo elegido se queda; sin nada elegido, se
-// propone quién va: una de cada tipo cuyas TAREAS POR TIPO cubren algo de él
+// elegir un objetivo (N, clic izquierdo o toque en un enemigo): van las elegidas (Intro: ATACAR)
 function cmdObjSet(t) {
   cw.obj = { site: t.site, grp: t.grp };
   cw.tool = null;
-  cw.objR = 0;
   cw.msg = '';
-  if (!cw.sel.size) {
-    const cats = new Set(siteUnits(t.site).map(catKind));
-    for (const type of SWAP_ORDER) {
-      const kinds = CMD_CATS.filter(c => CMD_TASKS[type].includes(c.id)).flatMap(c => c.kinds);
-      const u = kinds.some(k => cats.has(k)) && cmdCandidates(type, t.site)[0];
-      if (u) cw.sel.add(u.id);
-    }
-  }
   beep(900, 0.05, 'square', 0.03, 600);
   drawCmdWin(true);
 }
-// + y − de un tipo: añade la mejor de las que no van o quita la peor de las que van
-function cmdObjAdd(type, d) {
-  const o = cmdObjOk();
-  if (!o) return;
-  const of = cmdCandidates(type, o.site),
-    u = d > 0 ? of.find(u => !cw.sel.has(u.id)) : of.findLast(u => cw.sel.has(u.id));
-  if (!u) return beep(300, 0.05, 'square', 0.03);
-  if (d > 0) cw.sel.add(u.id);
-  else cw.sel.delete(u.id);
-  beep(d > 0 ? 1100 : 800, 0.03, 'square', 0.025);
-  drawCmdWin(true);
-}
-// ENVIAR: las elegidas, al objetivo elegido (after: qué hacen al acabar, AL TERMINAR)
-// (con radio, «Y ALREDEDOR»: DEFENDER LA ZONA en su centro, que ataca todo lo que hay dentro)
+// ATACAR: las elegidas, al objetivo elegido (after: qué hacen al acabar)
 function cmdObjSend(after = cw.after) {
   const o = cmdObjOk();
   if (!o) return;
-  const R = CMD_OBJ_R[cw.objR],
-    c = siteCenterOf(o.site);
   cw.obj = cw.cur = null;
-  cw.objR = 0;
-  if (R && c) return cmdZone(c.x, c.z, R);
   cmdAttack(o.site, o.grp, after);
-}
-// , y . con un objetivo elegido: solo él o también lo que hay alrededor (los complejos dentro del radio)
-const CMD_OBJ_R = [0, 250, 400, 600, 900];
-const cmdObjAround = (o, R) => {
-  const c = siteCenterOf(o.site);
-  return R && c ? tacSites().filter(x => x.site !== o.site && Math.hypot(x.c.x - c.x, x.c.z - c.z) <= R) : [];
-};
-function cmdObjRadius(d) {
-  const o = cmdObjOk();
-  if (!o) return;
-  cw.objR = THREE.MathUtils.clamp(cw.objR + d, 0, CMD_OBJ_R.length - 1);
-  const R = CMD_OBJ_R[cw.objR];
-  cw.msg = R
-    ? `${objName(o.grp)} ${tr('Y ALREDEDOR')} · ${R} m · +${cmdObjAround(o, R).length} ${tr('COMPLEJOS')}`
-    : `${objName(o.grp)}: ${tr('SOLO ÉL')}`;
-  beep(900, 0.04, 'square', 0.03);
-  drawCmdWin(true);
 }
 const cmdNear = (list, x, y, r) => {
   let best = null,
@@ -1567,15 +1496,6 @@ function cmdTap(x, y, how, shift = false) {
   if (how === 'tap' && foe && !cw.tool) return cmdObjSet(foe.t);
   if (!cw.sel.size) return own ? cmdSelect(own.id) : cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
   if (cw.tool === 'atacar' && !foe) return cmdSay(tr('TOCA UN ENEMIGO PARA ATACARLO'));
-  if (own && !(cw.sel.size === 1 && cw.sel.has(own.id))) {
-    const cover = cw.tool === 'cubrir' || (!cw.tool && cmdSelected().some(u => u.plane));
-    const k = cw.tool === 'escolta' ? 'escolta' : cover ? 'cubrir' : 'escolta',
-      to = cmdById(own.id);
-    return cmdGive(
-      u => (u.id === own.id ? null : { k: u.plane && k === 'escolta' ? 'cubrir' : k, refs: [own.id] }),
-      `${tr(k === 'cubrir' ? 'CUBRIR A' : 'ESCOLTAR A')} ${to.name}`,
-    );
-  }
   if (foe) {
     cw.obj = null;
     return cmdAttack(foe.t.site, foe.t.grp);
@@ -1690,25 +1610,18 @@ function drawCmdCards() {
     obj = cmdObjOk();
   let html;
   if (obj) {
-    // el objetivo elegido: qué tiene, quién va ya y, por tipo, cuántas van (+ y −) y ENVIAR
+    // el objetivo elegido: qué tiene, quién va ya, quién va ahora (las elegidas que pueden) y ATACAR
     const units = siteUnits(obj.site),
       kinds = {};
     for (const t of units) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
     const going = squad.filter(u => u.order.k === 'atacar' && u.order.site === obj.site && !cw.sel.has(u.id)),
-      rows = SWAP_ORDER.map(type => {
-        const of = cmdCandidates(type, obj.site);
-        if (!of.length) return '';
-        const n = of.filter(u => cw.sel.has(u.id)).length;
-        return `<span class="cw-n"><em>${AC_SHORT[type]}<kbd>${SWAP_ORDER.indexOf(type) + 1}</kbd></em><button data-n="${type}:-1">−</button><b>${n}</b>/${of.length}<button data-n="${type}:1">+</button></span>`;
-      }).join(''),
-      R = CMD_OBJ_R[cw.objR],
-      send = R ? sel.filter(u => u.state !== 'you').length : sel.filter(u => cmdCanSite(u, obj.site)).length;
+      can = sel.filter(u => u.state !== 'you' && cmdCanSite(u, obj.site)),
+      send = can.length;
     html = `<div><b class="foe">◆ ${objName(obj.grp)}</b> · ${Object.entries(kinds)
       .map(([k, n]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${n > 1 ? ` ×${n}` : ''}`)
       .join(', ')}</div>${going.length ? `<div class="cw-num">${tr('YA VAN')}: ${cmdNames(going)}</div>` : ''}
-      <div class="cw-send">${rows || tr('NINGUNA PUEDE ATACARLO')}</div>
-      <div class="cw-zone"><em>${tr('Y ALREDEDOR')}</em><button data-or="-1">−<kbd>,</kbd></button><b>${R ? `${R} m · +${cmdObjAround(obj, R).length}` : tr('SOLO ÉL')}</b><button data-or="1">+<kbd>.</kbd></button></div>
-      <div class="cw-tasks"><button data-send class="go"${send ? '' : ' disabled'}>${tr(R ? 'ATACAR LA ZONA' : 'ENVIAR')} ${send || ''}<kbd>↵</kbd></button><button data-obj>${tr('CANCELAR')}<kbd>Esc</kbd></button></div>`;
+      <div class="cw-num">${send ? `${tr('VAN')}: ${cmdNames(can)}` : tr(sel.length ? 'NINGUNA ELEGIDA PUEDE ATACARLO' : 'ELIGE QUIÉN VA: 1–5, 6–0')}</div>
+      <div class="cw-tasks"><button data-send class="go"${send ? '' : ' disabled'}>${tr('ATACAR')} ${send || ''}<kbd>↵</kbd></button><button data-obj>${tr('CANCELAR')}<kbd>Esc</kbd></button></div>`;
   } else if (sel.length) {
     const u = sel[0],
       you = u.state === 'you';
@@ -1886,12 +1799,7 @@ function cwSelDown(e) {
   e.preventDefault();
   if (b.dataset.task) return cmdTask(b.dataset.task);
   if (b.dataset.find) return cmdFind(b.dataset.find);
-  if (b.dataset.n) {
-    const [type, d] = b.dataset.n.split(':');
-    return cmdObjAdd(type, +d);
-  }
   if ('send' in b.dataset) return cmdObjSend();
-  if (b.dataset.or) return cmdObjRadius(+b.dataset.or);
   if ('pgo' in b.dataset) return cmdPostGo(false);
   if ('paa' in b.dataset) return cmdPostGo(true);
   if ('obj' in b.dataset) {
@@ -2294,15 +2202,6 @@ function drawCmdView() {
         g.arc(f.x, f.y, 9, 0, 7);
         g.stroke();
       }
-    // con radio (, y .): el círculo de lo que hay alrededor, que se atacará como una zona
-    if (cw.objR && c) {
-      g.save();
-      g.setLineDash([8, 6]);
-      g.strokeStyle = 'rgba(255,90,74,.8)';
-      g.fillStyle = 'rgba(255,90,74,.06)';
-      cwCircle(g, c.x, c.z, CMD_OBJ_R[cw.objR], true);
-      g.restore();
-    }
     if (cs) {
       g.setLineDash([4, 5]);
       g.strokeStyle = 'rgba(255,215,106,.8)';
@@ -2695,19 +2594,13 @@ function cmdButton(id) {
   if (id === 'menu') return openMenu('pause');
   if (id === 'help') return cmdHelpOpen();
   if (id === 'ver') return cmdCenter3d();
-  if (['atacar', 'escolta', 'cubrir', 'zona', 'ir'].includes(id)) {
+  if (['atacar', 'zona', 'ir'].includes(id)) {
     cw.tool = cw.tool === id ? null : id;
     cw.msg = '';
     return drawCmdWin(true);
   }
-  if (id === 'mantener')
-    return cmdGive(u => {
-      const p = cmdWhere(u);
-      return p ? { k: 'ir', x: p.x, z: p.z } : null;
-    }, tr('MANTENER POSICIÓN'));
   if (id === 'libre') return cmdGive(() => ({ k: 'libre' }), tr('LIBRE'));
   if (id === 'base') return cmdGive(u => (u.state === 'you' ? null : { k: 'base' }), tr('A LA BASE'));
-  if (id === 'tipo') return cmdGive(cmdTypeTasks, tr('TAREAS POR TIPO'));
   if (id === 'take') closeCmd([...cw.sel][0]);
 }
 addEventListener('resize', () => drawCmdWin(true));
@@ -2888,9 +2781,7 @@ function drawCmdTac() {
 function cmdListHtml() {
   const rows = cmdListItems();
   if (!rows.length) return `<p class="tac-none">${tr('SIN BLANCOS A LA VISTA')}</p>`;
-  const cur = cmdListCur(rows),
-    o = cmdObjOk(),
-    near = new Set(o ? cmdObjAround(o, CMD_OBJ_R[cw.objR]).map(x => x.site) : []);
+  const cur = cmdListCur(rows);
   return `<h4>${tr('ENEMIGOS Y POSICIONES')}<kbd>N</kbd></h4>${rows
     .map((r, i) => {
       const { s, p } = r,
@@ -2904,11 +2795,9 @@ function cmdListHtml() {
           p && reliefTxt(p),
           p && posDefCount(p) && `${tr('ANTIAÉREO')} ×${posDefCount(p)}`,
         ].filter(Boolean);
-      return `<div class="tac-row${i === cur ? ' sel' : ''}${s && near.has(s.site) ? ' inr' : ''}" data-row="${r.key}"><div>${
+      return `<div class="tac-row${i === cur ? ' sel' : ''}" data-row="${r.key}"><div>${
         p ? `<b style="color:${POS_COL[p.owner]}">${p.short}</b>` : ''
-      }${s ? `<b class="foe">◆ ${objName(s.grp)}</b><i class="lv${s.threat}">${tr(TAC_LV[s.threat])}${s.air ? ' · AA' : ''}</i>` : `<span>${posName(p)}</span>`}${
-        s && near.has(s.site) ? '<em>◎</em>' : ''
-      }</div>${info.length ? `<span>${info.join(' · ')}</span>` : ''}${
+      }${s ? `<b class="foe">◆ ${objName(s.grp)}</b><i class="lv${s.threat}">${tr(TAC_LV[s.threat])}${s.air ? ' · AA' : ''}</i>` : `<span>${posName(p)}</span>`}</div>${info.length ? `<span>${info.join(' · ')}</span>` : ''}${
         p ? `<span class="pbar"><i style="width:${Math.round(((p.prog + 1) / 2) * 100)}%"></i></span>` : ''
       }</div>`;
     })
@@ -3129,32 +3018,24 @@ const CMD_HELP = [
         ],
       ],
       [
-        ['En una unidad propia', 'On a friendly unit'],
-        ['clic derecho', 'right-click'],
-        [
-          'ESCOLTAR: la siguen y atacan lo que la amenaza (los aviones, CUBRIR desde arriba).',
-          'ESCORT: they follow it and attack what threatens it (jets: COVER from above).',
-        ],
-      ],
-      [
         ['Con el siguiente clic', 'With the next click'],
-        ['ATACAR T · ESCOLTAR C · CUBRIR U · ZONA Z · IR I', 'ATTACK T · ESCORT C · COVER U · ZONE Z · GO I'],
+        ['ATACAR T · IR I · ZONA Z', 'ATTACK T · GO I · ZONE Z'],
         [
-          'Fijan qué hace el siguiente clic (resaltado). Con el teclado, una cruz marca el centro de la vista: llévala con WASD e Intro da la orden ahí (ATACAR y ESCOLTAR, a lo más cercano a la cruz). Esc la olvida.',
-          'Set what the next click does (highlighted). With the keyboard, a cross marks the center of the view: move it with WASD and Enter gives the order there (ATTACK and ESCORT, to whatever is nearest the cross). Esc drops it.',
+          'Fijan qué hace el siguiente clic (resaltado). Con el teclado, una cruz marca el centro de la vista: llévala con WASD e Intro da la orden ahí (ATACAR, al enemigo más cercano a la cruz). Esc la olvida.',
+          'Set what the next click does (highlighted). With the keyboard, a cross marks the center of the view: move it with WASD and Enter gives the order there (ATTACK, to the enemy nearest the cross). Esc drops it.',
         ],
       ],
       [
         ['Al momento', 'At once'],
-        ['MANTENER M · LIBRE L · BASE B · TAREAS POR TIPO P', 'HOLD M · FREE L · BASE B · TASKS BY TYPE P'],
+        ['LIBRE L · BASE B', 'FREE L · BASE B'],
         [
-          'MANTENER: se quedan donde están · LIBRE: eligen sus blancos por todo el frente, como el apoyo · BASE: vuelven y quedan en reserva · TAREAS POR TIPO: cada una a lo suyo (A-10, SAM y radares; Apache, blindados; F-14, cazas y helicópteros; M1A1 y M2, infantería y blindados).',
-          'HOLD: they stay where they are · FREE: they pick targets along the whole front, like support · BASE: they return and stay in reserve · TASKS BY TYPE: each to its own (A-10, SAMs and radars; Apache, armor; F-14, fighters and helicopters; M1A1 and M2, infantry and armor).',
+          'LIBRE: eligen sus blancos por todo el frente, por su cuenta · BASE: vuelven y quedan en reserva. Solo hay cinco órdenes: ATACAR, IR, ZONA, LIBRE y BASE.',
+          'FREE: they pick targets along the whole front on their own · BASE: they return and stay in reserve. There are only five orders: ATTACK, GO, ZONE, FREE and BASE.',
         ],
       ],
       [
         ['Tomar el mando', 'Take control'],
-        ['Intro · TOMAR EL MANDO · doble clic en su marca', 'Enter · TAKE CONTROL · double-click its marker'],
+        ['Intro (con una sola elegida) · doble clic en su marca', 'Enter (with one picked) · double-click its marker'],
         [
           'Te pone a los mandos de la elegida; la tuya sigue con su orden.',
           'Puts you at the controls of the picked unit; yours keeps its order.',
@@ -3211,40 +3092,32 @@ const CMD_HELP = [
         ['Elegirlo', 'Pick it'],
         ['N · Mayús N · clic en un enemigo', 'N · Shift N · click an enemy'],
         [
-          'N recorre la lista de la barra, ENEMIGOS Y POSICIONES, de la más cercana a tu base a la más lejana (Mayús N, hacia atrás), y lleva allí la vista. En un enemigo, lo elige como objetivo y propone quién va: una de cada tipo que sirve contra él.',
-          'N goes through the bar’s list, ENEMIES AND POSITIONS, from nearest your base to farthest (Shift N, backwards), and takes the view there. On an enemy, it picks it as the target and proposes who goes: one of each type that works against it.',
+          'N recorre la lista de la barra, ENEMIGOS Y POSICIONES, de la más cercana a tu base a la más lejana (Mayús N, hacia atrás), y lleva allí la vista. En un enemigo, lo elige como objetivo.',
+          'N goes through the bar’s list, ENEMIES AND POSITIONS, from nearest your base to farthest (Shift N, backwards), and takes the view there. On an enemy, it picks it as the target.',
         ],
       ],
       [
         ['Quién va', 'Who goes'],
-        ['1–5 (Mayús: atrás) · 6–0 · − / + · fichas', '1–5 (Shift: back) · 6–0 · − / + · cards'],
+        ['1–5 (Mayús: atrás) · 6–0 · fichas', '1–5 (Shift: back) · 6–0 · cards'],
         [
-          'Por tipo, 1–5 como al elegir (TODAS, una a una, de dos en dos, NINGUNA), solo entre las que pueden atacarlo; 6–0 añaden un grupo. Con el ratón, − y + o las fichas.',
-          'By type, 1–5 as when picking (ALL, one by one, in pairs, NONE), only among those that can attack it; 6–0 add a group. With the mouse, − and + or the cards.',
+          'Las elegidas, como siempre: 1–5 por tipo (TODAS, una a una, de dos en dos, NINGUNA), 6–0 los grupos, o las fichas con el ratón. Se pueden elegir antes o después del objetivo. La consola dice cuáles van («VAN: …»): las que pueden atacarlo.',
+          'The picked units, as always: 1–5 by type (ALL, one by one, in pairs, NONE), 6–0 the groups, or the cards with the mouse. Pick them before or after the target. The console says which go («GO: …»): those that can attack it.',
         ],
       ],
       [
-        ['Y lo de alrededor', 'And what is around'],
-        ['. · , · Y ALREDEDOR', '. · , · AND AROUND'],
+        ['Atacar o cancelar', 'Attack or cancel'],
+        ['Intro · ATACAR · clic derecho en él · Esc · CANCELAR', 'Enter · ATTACK · right-click it · Esc · CANCEL'],
         [
-          'Para ir a por varios enemigos juntos: . amplía el objetivo a lo que hay alrededor (250, 400, 600 o 900 m; un círculo rojo en el campo y ◎ en la lista los que entran) y , lo reduce hasta SOLO ÉL. Con radio, Intro les da DEFENDER LA ZONA ahí: atacan todo lo que hay dentro.',
-          'To go after several enemies at once: . widens the target to what is around it (250, 400, 600 or 900 m; a red circle on the field and ◎ in the list mark those inside) and , narrows it down to ONLY IT. With a radius, Enter gives them DEFEND THE ZONE there: they attack everything inside.',
-        ],
-      ],
-      [
-        ['Enviar o cancelar', 'Send or cancel'],
-        ['Intro · ENVIAR · clic derecho en él · Esc · CANCELAR', 'Enter · SEND · right-click it · Esc · CANCEL'],
-        [
-          'Intro les da la orden (ATACAR ese complejo; con radio, su zona); al destruirlo esperan allí. Esc lo olvida.',
-          'Enter gives the order (ATTACK that site; with a radius, its zone); once it is destroyed they wait there. Esc drops it.',
+          'Intro les da ATACAR ese complejo; al destruirlo esperan allí. Esc lo olvida. Para varios enemigos juntos, ZONA (Z) en medio de ellos.',
+          'Enter gives them ATTACK on that site; once it is destroyed they wait there. Esc drops it. For several enemies at once, ZONE (Z) in their middle.',
         ],
       ],
       [
         ['Ejemplo', 'Example'],
-        ['Esc · 4 4 · 5 · N N · . · Intro', 'Esc · 4 4 · 5 · N N · . · Enter'],
+        ['Esc · 4 4 · 5 · N N · Intro', 'Esc · 4 4 · 5 · N N · Enter'],
         [
-          'El M1A1·1 y todos los M2 contra el segundo enemigo de la lista y lo que tiene alrededor: Esc, 4 4 (M1A1·1), 5 (los M2), N N, . e Intro. Con unidades ya elegidas no se propone nada: van esas.',
-          'M1A1·1 and every M2 against the second enemy in the list and what is around it: Esc, 4 4 (M1A1·1), 5 (the M2s), N N, . and Enter. With units already picked nothing is proposed: those go.',
+          'El M1A1·1 y todos los M2 contra el segundo enemigo de la lista: Esc, 4 4 (M1A1·1), 5 (los M2), N N e Intro.',
+          'M1A1·1 and every M2 against the second enemy in the list: Esc, 4 4 (M1A1·1), 5 (the M2s), N N and Enter.',
         ],
       ],
     ],
@@ -3379,8 +3252,8 @@ const CMD_HELP = [
         ['Asalto blindado', 'Armored assault'],
         ['', ''],
         [
-          'Esc, 4 4 4 4 4 (M1A1·1 y ·2), 5 5 (M2·1), N hasta el objetivo e Intro. Luego Esc, 3 3 (Apache·1), C, la cruz al M2 e Intro: lo escolta y ataca lo que les dispara.',
-          'Esc, 4 4 4 4 4 (M1A1·1 and ·2), 5 5 (M2·1), N to the target and Enter. Then Esc, 3 3 (Apache·1), C, the cross on the M2 and Enter: it escorts it and hits whatever fires at them.',
+          'Esc, 4 4 4 4 4 (M1A1·1 y ·2), 5 5 (M2·1), N hasta el objetivo e Intro. Luego Esc, 3 (los Apache), Z, la cruz junto al objetivo e Intro: defienden esa zona y atacan lo que les dispara.',
+          'Esc, 4 4 4 4 4 (M1A1·1 and ·2), 5 5 (M2·1), N to the target and Enter. Then Esc, 3 (the Apaches), Z, the cross next to the target and Enter: they defend that zone and hit whatever fires at them.',
         ],
       ],
       [
@@ -3403,8 +3276,8 @@ const CMD_HELP = [
         ['Cobertura aérea', 'Air cover'],
         ['', ''],
         [
-          'Un F-14 con CAZAS y HELICÓPTEROS cubre todo el espacio aéreo; o CUBRIR a una unidad concreta.',
-          'An F-14 with FIGHTERS and HELICOPTERS covers the whole airspace; or COVER a given unit.',
+          'Los F-14 en LIBRE (1, L) van a por cazas y helicópteros por todo el frente.',
+          'The F-14s on FREE (1, L) go after fighters and helicopters along the whole front.',
         ],
       ],
       [
@@ -3419,8 +3292,8 @@ const CMD_HELP = [
         ['Varios enemigos juntos', 'Several enemies at once'],
         ['', ''],
         [
-          'Esc, 2 (los A-10), N hasta el enemigo del centro, . . (400 m: ◎ marca en la lista los que entran) e Intro: atacan todo lo que hay en esa zona.',
-          'Esc, 2 (the A-10s), N to the enemy in the middle, . . (400 m: ◎ marks in the list those inside) and Enter: they attack everything in that zone.',
+          'Esc, 2 (los A-10), Z, la cruz en medio de los enemigos, Intro y . . para el radio: atacan todo lo que hay en esa zona.',
+          'Esc, 2 (the A-10s), Z, the cross amid the enemies, Enter and . . for the radius: they attack everything in that zone.',
         ],
       ],
     ],
@@ -3519,8 +3392,8 @@ function cmdKbHtml(en) {
     `<div class="cw-kb"><div class="kb-main">${rows(CMD_KB_ROWS)}</div><div class="kb-nav">${rows(CMD_KB_NAV)}</div></div>` +
     `<p class="kb-note">${
       en
-        ? 'Everything in Command mode works with the keyboard. In color, what each key does; at the top, <u>with Shift</u>. Keys that wait for a place (ATTACK, ESCORT, COVER, GO, ZONE) use the cross at the center of the view: W A S D bring it there and Enter gives the order.'
-        : 'Todo el modo Mando va con el teclado. En color, lo que hace cada tecla; arriba, <u>con Mayús</u>. Las órdenes que esperan un sitio (ATACAR, ESCOLTAR, CUBRIR, IR, ZONA) usan la cruz del centro de la vista: W A S D la llevan e Intro da la orden.'
+        ? 'Everything in Command mode works with the keyboard. In color, what each key does; at the top, <u>with Shift</u>. Orders that wait for a place (ATTACK, GO, ZONE) use the cross at the center of the view: W A S D bring it there and Enter gives the order.'
+        : 'Todo el modo Mando va con el teclado. En color, lo que hace cada tecla; arriba, <u>con Mayús</u>. Las órdenes que esperan un sitio (ATACAR, IR, ZONA) usan la cruz del centro de la vista: W A S D la llevan e Intro da la orden.'
     }</p><dl class="kb-list">${lists}</dl>` +
     `<h4 class="kb-h">${en ? 'WHAT THE CONSOLE SAYS' : 'LO QUE DICE LA CONSOLA'}</h4><p class="kb-note">${
       en

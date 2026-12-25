@@ -96,15 +96,7 @@ const CMD_KB_ROWS = [
       d: ['ATACAR: la cruz al enemigo e Intro.', 'ATTACK: the cross on the enemy and Enter.'],
     },
     { k: 'Y', g: 'consola', t: ['MI UNIDAD', 'MY UNIT'], d: ['Vuelve a tu unidad.', 'Back to your unit.'] },
-    {
-      k: 'U',
-      g: 'orden',
-      t: ['CUBRIR', 'COVER'],
-      d: [
-        'CUBRIR (aviones): la cruz a una unidad propia e Intro.',
-        'COVER (jets): the cross on a friendly unit and Enter.',
-      ],
-    },
+    { k: 'U' },
     {
       k: 'I',
       g: 'orden',
@@ -112,15 +104,7 @@ const CMD_KB_ROWS = [
       d: ['IR: la cruz adonde ir e Intro; esperan allí.', 'GO: the cross where to go and Enter; they wait there.'],
     },
     { k: 'O' },
-    {
-      k: 'P',
-      g: 'orden',
-      t: ['TAREAS', 'TASKS'],
-      d: [
-        'TAREAS POR TIPO: cada una, lo suyo (el F-14, cazas y helicópteros…).',
-        'TASKS BY TYPE: each one its own (the F-14, fighters and helicopters…).',
-      ],
-    },
+    { k: 'P' },
     { k: '`' },
     { k: '+' },
     { k: 'Ç', w: 1.5 },
@@ -171,8 +155,8 @@ const CMD_KB_ROWS = [
       t: ['DAR LA ORDEN', 'GIVE ORDER'],
       s: ['ANTIAÉREO', 'ANTI-AIR'],
       d: [
-        'Con un objetivo elegido, ENVIAR lo elegido; con una posición elegida, tomarla o defenderla con lo elegido (Mayús + Intro, en una tuya: un antiaéreo); con una orden a medias, la da en la cruz del centro; con una sola unidad elegida, TOMAR EL MANDO.',
-        'With a target picked, SEND the selection; with a position picked, take or defend it with the selection (Shift + Enter, in one of yours: an anti-air gun); with an order half-given, gives it at the center cross; with one unit picked, TAKE CONTROL.',
+        'Con un objetivo elegido, ATACAR con lo elegido; con una posición elegida, tomarla o defenderla con lo elegido (Mayús + Intro, en una tuya: un antiaéreo); con una orden a medias, la da en la cruz del centro; con una sola unidad elegida, TOMAR EL MANDO.',
+        'With a target picked, ATTACK with the selection; with a position picked, take or defend it with the selection (Shift + Enter, in one of yours: an anti-air gun); with an order half-given, gives it at the center cross; with one unit picked, TAKE CONTROL.',
       ],
     },
   ],
@@ -197,12 +181,7 @@ const CMD_KB_ROWS = [
       ],
     },
     { k: 'X', g: 'consola', t: ['MENÚ', 'MENU'], d: ['El menú de pausa.', 'The pause menu.'] },
-    {
-      k: 'C',
-      g: 'orden',
-      t: ['ESCOLTAR', 'ESCORT'],
-      d: ['ESCOLTAR: la cruz a una unidad propia e Intro.', 'ESCORT: the cross on a friendly unit and Enter.'],
-    },
+    { k: 'C' },
     {
       k: 'V',
       g: 'vista',
@@ -216,33 +195,22 @@ const CMD_KB_ROWS = [
       t: ['SIGUIENTE', 'NEXT'],
       s: ['ANTERIOR', 'PREVIOUS'],
       d: [
-        'Recorre la lista de enemigos y posiciones de la barra, de la más cercana a tu base a la más lejana (Mayús, hacia atrás), y lleva allí la vista. Un enemigo queda elegido como objetivo (con quién va propuesto); una posición, para tomarla o defenderla.',
-        'Goes through the bar’s list of enemies and positions, from nearest your base to farthest (Shift: backwards), and takes the view there. An enemy becomes the target (with who goes proposed); a position, to take or defend it.',
+        'Recorre la lista de enemigos y posiciones de la barra, de la más cercana a tu base a la más lejana (Mayús, hacia atrás), y lleva allí la vista. Un enemigo queda elegido como objetivo (van las elegidas); una posición, para tomarla o defenderla.',
+        'Goes through the bar’s list of enemies and positions, from nearest your base to farthest (Shift: backwards), and takes the view there. An enemy becomes the target (the picked units go); a position, to take or defend it.',
       ],
     },
-    {
-      k: 'M',
-      g: 'orden',
-      t: ['MANTENER', 'HOLD'],
-      d: ['MANTENER: se quedan donde están.', 'HOLD: they stay where they are.'],
-    },
+    { k: 'M' },
     {
       k: ',',
       g: 'orden',
       t: ['RADIO −', 'RADIUS −'],
-      d: [
-        'Con un objetivo elegido, menos de lo que hay alrededor (hasta SOLO ÉL); si no, achica la zona de las elegidas.',
-        'With a target picked, less of what is around it (down to ONLY IT); otherwise shrinks the picked units’ zone.',
-      ],
+      d: ['Achica la zona de las elegidas.', 'Shrinks the picked units’ zone.'],
     },
     {
       k: '.',
       g: 'orden',
       t: ['RADIO +', 'RADIUS +'],
-      d: [
-        'Con un objetivo elegido, también lo que hay alrededor (250, 400, 600 o 900 m: se ataca como una zona); si no, agranda la zona de las elegidas.',
-        'With a target picked, also what is around it (250, 400, 600 or 900 m: attacked as a zone); otherwise grows the picked units’ zone.',
-      ],
+      d: ['Agranda la zona de las elegidas.', 'Grows the picked units’ zone.'],
     },
     { k: '-' },
     { k: 'Mayús', w: 2.75, g: 'consola', t: ['CON MAYÚS', 'WITH SHIFT'] },
@@ -307,8 +275,8 @@ const CMD_KB_HINTS = [
     id: 'sel',
     when: ['Con unidades elegidas', 'With units picked'],
     t: [
-      'T ATACAR · C ESCOLTAR · U CUBRIR · I IR · Z ZONA · M MANTENER · B BASE · N ENEMIGO O POSICIÓN · F CENTRAR · ESC VACIAR',
-      'T ATTACK · C ESCORT · U COVER · I GO · Z ZONE · M HOLD · B BASE · N ENEMY OR POSITION · F CENTER · ESC CLEAR',
+      'T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO O POSICIÓN · F CENTRAR · ESC VACIAR',
+      'T ATTACK · I GO · Z ZONE · L FREE · B BASE · N ENEMY OR POSITION · F CENTER · ESC CLEAR',
     ],
   },
   {
@@ -317,22 +285,6 @@ const CMD_KB_HINTS = [
     t: [
       'ATACAR: W A S D LLEVAN LA CRUZ AL ENEMIGO · INTRO: ATACARLO · ESC: CANCELAR',
       'ATTACK: W A S D MOVE THE CROSS TO THE ENEMY · ENTER: ATTACK IT · ESC: CANCEL',
-    ],
-  },
-  {
-    id: 'escolta',
-    when: ['Tras C (ESCOLTAR)', 'After C (ESCORT)'],
-    t: [
-      'ESCOLTAR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: ESCOLTARLA · ESC: CANCELAR',
-      'ESCORT: W A S D MOVE THE CROSS TO A FRIENDLY UNIT · ENTER: ESCORT IT · ESC: CANCEL',
-    ],
-  },
-  {
-    id: 'cubrir',
-    when: ['Tras U (CUBRIR)', 'After U (COVER)'],
-    t: [
-      'CUBRIR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: CUBRIRLA · ESC: CANCELAR',
-      'COVER: W A S D MOVE THE CROSS TO A FRIENDLY UNIT · ENTER: COVER IT · ESC: CANCEL',
     ],
   },
   {
@@ -355,8 +307,8 @@ const CMD_KB_HINTS = [
     id: 'obj',
     when: ['Con un enemigo elegido (N, o un clic en él)', 'With an enemy picked (N, or a click on it)'],
     t: [
-      '1–5: QUIÉN VA DE CADA TIPO · , .: Y ALREDEDOR · INTRO: ENVIAR · N: SIGUIENTE · ESC: CANCELAR',
-      '1–5: WHO GOES OF EACH TYPE · , .: AND AROUND · ENTER: SEND · N: NEXT · ESC: CANCEL',
+      '1–5 6–0: QUIÉN VA · INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR',
+      '1–5 6–0: WHO GOES · ENTER: ATTACK · N: NEXT · ESC: CANCEL',
     ],
   },
   {

@@ -1321,11 +1321,11 @@ body.cmd-open {
   color: #0b0f0a;
   background: #7fd8ff;
 }
-/* las órdenes: 4 × 3, por grupos (combate, en rojo; movimiento, en azul; mando, en amarillo), cada una
-   con su tecla en la esquina */
+/* las cinco órdenes, en dos filas: combate (ATACAR, LIBRE; en rojo) y movimiento (IR, ZONA, BASE; en
+   azul), cada una con su tecla en la esquina */
 #cmdWin .mw-btns {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   grid-auto-rows: 1fr;
   gap: 4px;
 }
@@ -1335,7 +1335,10 @@ body.cmd-open {
   padding: 2px 4px;
   line-height: 1.1;
 }
-#cmdWin .mw-btns button.wide {
+#cmdWin .mw-btns button.c3 {
+  grid-column: span 3;
+}
+#cmdWin .mw-btns button.c2 {
   grid-column: span 2;
 }
 #cmdWin .mw-btns button.g-fight {
@@ -1604,7 +1607,6 @@ body.touch #cmdWin .cw-keys {
     grid-row: 6;
   }
   #cmdWin .mw-btns {
-    grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: 32px;
   }
   #cmdWin .cw-side {

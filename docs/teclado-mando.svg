@@ -96,10 +96,9 @@
 <text x="438" y="188" font-size="14" font-weight="bold" fill="#fff">Y</text>
 <text x="438" y="210" font-size="10" fill="#c9b2ff">MI</text>
 <text x="438" y="221" font-size="10" fill="#c9b2ff">UNIDAD</text>
-<rect x="496" y="172" width="59" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
-<rect x="496" y="227" width="59" height="3" rx="1.5" fill="#ffc857"/>
-<text x="502" y="188" font-size="14" font-weight="bold" fill="#fff">U</text>
-<text x="502" y="221" font-size="10" fill="#ffc857">CUBRIR</text>
+<rect x="496" y="172" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
+<rect x="496" y="227" width="59" height="3" rx="1.5" fill="#3a423a"/>
+<text x="502" y="188" font-size="14" font-weight="normal" fill="#5d665c">U</text>
 <rect x="560" y="172" width="59" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
 <rect x="560" y="227" width="59" height="3" rx="1.5" fill="#ffc857"/>
 <text x="566" y="188" font-size="14" font-weight="bold" fill="#fff">I</text>
@@ -107,10 +106,9 @@
 <rect x="624" y="172" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
 <rect x="624" y="227" width="59" height="3" rx="1.5" fill="#3a423a"/>
 <text x="630" y="188" font-size="14" font-weight="normal" fill="#5d665c">O</text>
-<rect x="688" y="172" width="59" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
-<rect x="688" y="227" width="59" height="3" rx="1.5" fill="#ffc857"/>
-<text x="694" y="188" font-size="14" font-weight="bold" fill="#fff">P</text>
-<text x="694" y="221" font-size="10" fill="#ffc857">TAREAS</text>
+<rect x="688" y="172" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
+<rect x="688" y="227" width="59" height="3" rx="1.5" fill="#3a423a"/>
+<text x="694" y="188" font-size="14" font-weight="normal" fill="#5d665c">P</text>
 <rect x="752" y="172" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
 <rect x="752" y="227" width="59" height="3" rx="1.5" fill="#3a423a"/>
 <text x="758" y="188" font-size="14" font-weight="normal" fill="#5d665c">`</text>
@@ -181,10 +179,9 @@
 <rect x="224" y="353" width="59" height="3" rx="1.5" fill="#c9b2ff"/>
 <text x="230" y="314" font-size="14" font-weight="bold" fill="#fff">X</text>
 <text x="230" y="347" font-size="10" fill="#c9b2ff">MENÚ</text>
-<rect x="288" y="298" width="59" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
-<rect x="288" y="353" width="59" height="3" rx="1.5" fill="#ffc857"/>
-<text x="294" y="314" font-size="14" font-weight="bold" fill="#fff">C</text>
-<text x="294" y="347" font-size="9.8" fill="#ffc857">ESCOLTAR</text>
+<rect x="288" y="298" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
+<rect x="288" y="353" width="59" height="3" rx="1.5" fill="#3a423a"/>
+<text x="294" y="314" font-size="14" font-weight="normal" fill="#5d665c">C</text>
 <rect x="352" y="298" width="59" height="58" rx="6" fill="#7fd8ff" fill-opacity="0.14" stroke="#7fd8ff"/>
 <rect x="352" y="353" width="59" height="3" rx="1.5" fill="#7fd8ff"/>
 <text x="358" y="314" font-size="14" font-weight="bold" fill="#fff">V</text>
@@ -198,10 +195,9 @@
 <text x="486" y="314" font-size="14" font-weight="bold" fill="#fff">N</text>
 <text x="486" y="327" font-size="9" fill="#ff9f5a">ANTERIOR</text>
 <text x="486" y="347" font-size="8.7" fill="#ff8a7a">SIGUIENTE</text>
-<rect x="544" y="298" width="59" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
-<rect x="544" y="353" width="59" height="3" rx="1.5" fill="#ffc857"/>
-<text x="550" y="314" font-size="14" font-weight="bold" fill="#fff">M</text>
-<text x="550" y="347" font-size="9.8" fill="#ffc857">MANTENER</text>
+<rect x="544" y="298" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
+<rect x="544" y="353" width="59" height="3" rx="1.5" fill="#3a423a"/>
+<text x="550" y="314" font-size="14" font-weight="normal" fill="#5d665c">M</text>
 <rect x="608" y="298" width="59" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
 <rect x="608" y="353" width="59" height="3" rx="1.5" fill="#ffc857"/>
 <text x="614" y="314" font-size="14" font-weight="bold" fill="#fff">,</text>

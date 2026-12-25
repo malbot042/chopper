@@ -12,6 +12,9 @@
 settings.lang ??= /^es\b/i.test(navigator.language || 'es') ? 'es' : 'en';
 const isEN = () => settings.lang === 'en';
 const EN = {
+  VAN: 'GO',
+  'ELIGE QUIÉN VA: 1–5, 6–0': 'PICK WHO GOES: 1–5, 6–0',
+  'NINGUNA ELEGIDA PUEDE ATACARLO': 'NONE OF THE PICKED CAN ATTACK IT',
   // ---- menús
   PAUSA: 'PAUSED',
   CONTINUAR: 'RESUME',
@@ -469,10 +472,7 @@ const EN = {
   DELTA: 'DELTA',
   ECO: 'ECHO',
   'INTRO: EN LA CRUZ DEL CENTRO': 'ENTER: AT THE CENTER CROSS',
-  'Y ALREDEDOR': 'AND AROUND',
-  'SOLO ÉL': 'ONLY IT',
   COMPLEJOS: 'SITES',
-  'ATACAR LA ZONA': 'ATTACK THE ZONE',
   TOMARLA: 'TAKE IT',
   'ENEMIGOS Y POSICIONES': 'ENEMIES AND POSITIONS',
   'SIN BLANCOS A LA VISTA': 'NO TARGETS IN SIGHT',

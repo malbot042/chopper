@@ -170,13 +170,11 @@ Los colores agrupan las teclas por función: **vista** (azul), **elegir** (verde
 | Cuándo | Qué dice |
 | --- | --- |
 | Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: ENEMIGO O POSICIÓN · H: AYUDA` |
-| Con unidades elegidas | `T ATACAR · C ESCOLTAR · U CUBRIR · I IR · Z ZONA · M MANTENER · B BASE · N ENEMIGO O POSICIÓN · F CENTRAR · ESC VACIAR` |
+| Con unidades elegidas | `T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO O POSICIÓN · F CENTRAR · ESC VACIAR` |
 | Tras T (ATACAR) | `ATACAR: W A S D LLEVAN LA CRUZ AL ENEMIGO · INTRO: ATACARLO · ESC: CANCELAR` |
-| Tras C (ESCOLTAR) | `ESCOLTAR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: ESCOLTARLA · ESC: CANCELAR` |
-| Tras U (CUBRIR) | `CUBRIR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: CUBRIRLA · ESC: CANCELAR` |
 | Tras I (IR) | `IR: W A S D LLEVAN LA CRUZ ADONDE IR · INTRO: IR AHÍ · ESC: CANCELAR` |
 | Tras Z (ZONA) | `ZONA: W A S D LLEVAN LA CRUZ AL CENTRO · INTRO: DEFENDERLA (LUEGO , . SU RADIO) · ESC: CANCELAR` |
-| Con un enemigo elegido (N, o un clic en él) | `1–5: QUIÉN VA DE CADA TIPO · , .: Y ALREDEDOR · INTRO: ENVIAR · N: SIGUIENTE · ESC: CANCELAR` |
+| Con un enemigo elegido (N, o un clic en él) | `1–5 6–0: QUIÉN VA · INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR` |
 | Con una posición elegida (N), sin enemigos | `1–5 6–0: QUIÉN VA · INTRO: TOMARLA O DEFENDERLA · MAYÚS + INTRO: ANTIAÉREO (TUYA) · N: SIGUIENTE · ESC: CANCELAR` |
 | G con unidades elegidas: sus OBJETIVOS | `OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR` |
 | G sin nada elegido: BUSCAR por tipo | `BUSCAR: 1–7 CADA TIPO (OTRA VEZ: EL SIGUIENTE) · 0 CUALQUIERA · G: TERMINAR` |
@@ -218,13 +216,13 @@ Con el ratón: un clic en una ficha o en una marca (con Mayús, se añade) o arr
 
 ### 2. Dar órdenes: la tecla, la cruz e Intro
 
-Algunas órdenes se dan al momento: **M** MANTENER (se quedan donde están), **B** BASE, **L** LIBRE (buscan blancos por su cuenta) y **P** TAREAS POR TIPO (cada una, lo suyo).
+Solo hay **cinco órdenes**: ATACAR, IR, ZONA, LIBRE y BASE. Dos se dan al momento: **L** LIBRE (buscan blancos por su cuenta por todo el frente) y **B** BASE (vuelven y quedan en reserva).
 
-Las que necesitan un sitio usan **la cruz del centro de la vista**: **T** ATACAR, **C** ESCOLTAR, **U** CUBRIR (aviones), **I** IR y **Z** ZONA.
+Las otras tres necesitan un sitio y usan **la cruz del centro de la vista**: **T** ATACAR, **I** IR (van y se quedan allí) y **Z** ZONA (defienden la zona).
 
 1. Pulsa la tecla de la orden.
 2. Lleva la cruz al sitio con **W A S D** (mueven la vista).
-3. **Intro** da la orden: ATACAR, al enemigo más cercano a la cruz; ESCOLTAR y CUBRIR, a la unidad propia más cercana; IR y ZONA, en ese punto.
+3. **Intro** da la orden: ATACAR, al enemigo más cercano a la cruz; IR y ZONA, en ese punto.
 
 **Esc** la cancela.
 
@@ -234,18 +232,15 @@ Las que necesitan un sitio usan **la cruz del centro de la vista**: **T** ATACAR
 
 Los botones de las órdenes se iluminan con la que ya llevan las elegidas.
 
-### 3. A por un enemigo, o varios: N, 1–5, . e Intro
+### 3. A por un enemigo: N, 1–5 e Intro
 
 1. **N** baja por la lista ENEMIGOS Y POSICIONES (Mayús + N, sube) y lleva allí la vista; en un enemigo, lo elige como objetivo. Sin nada elegido, **G** busca por tipo de enemigo, con **1–7**.
-2. **Quién va:** si ya tenías unidades elegidas, van esas. Si no, la consola propone una de cada tipo que sirve contra él. En los dos casos, **1–5** recorren las unidades de ese tipo que pueden atacarlo y **6–0** añaden un grupo.
-3. **Varios enemigos juntos:** **.** amplía el objetivo a lo que tiene alrededor: 250, 400, 600 o 900 m. En el campo sale un círculo rojo y en la lista, ◎ en los complejos que entran. **,** lo reduce hasta SOLO ÉL.
-4. **Intro** las envía: ATACAR ese complejo o, con radio, DEFENDER LA ZONA, que ataca todo lo que hay dentro. Al acabar, esperan allí.
+2. **Quién va:** las unidades elegidas, antes o después de elegir el objetivo (1–5, 6–0). La consola dice cuáles van: las que pueden atacarlo.
+3. **Intro** les da ATACAR ese complejo. Al acabar, esperan allí.
 
-Ejemplos, desde nada elegido:
+Para ir a por varios enemigos juntos, usa **ZONA** en medio de ellos y ajusta el radio con **,** y **.**.
 
-- **El M1A1·1 y todos los M2 contra el segundo enemigo de la lista:** 4 4, 5, N N e Intro.
-- **Los A-10 contra un grupo de complejos:** 2, N hasta el del centro, . . (400 m) e Intro.
-- **Lo que proponga el juego contra el más cercano:** N e Intro.
+Ejemplo, desde nada elegido: el M1A1·1 y todos los M2 contra el segundo enemigo de la lista: 4 4, 5, N N e Intro.
 
 ### 4. Seguir la batalla
 
