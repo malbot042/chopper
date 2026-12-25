@@ -1185,6 +1185,12 @@ body.cmd-open {
   outline: 2px solid #7dff6a;
   outline-offset: -2px;
 }
+/* ACTITUD y OBJETIVOS (o BUSCAR), bajo las órdenes */
+#cmdWin .cw-adv {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
 /* lo elegido */
 #cmdWin .cw-sel {
   display: flex;
@@ -1448,7 +1454,8 @@ body:not(.touch) #cmdWin .t-only {
 #cmdWin.dock-lat .cw-units {
   order: 3;
 }
-#cmdWin.dock-lat .mw-btns {
+#cmdWin.dock-lat .mw-btns,
+#cmdWin.dock-lat .cw-adv {
   order: 4;
 }
 #cmdWin.dock-lat .cw-side {
@@ -1560,7 +1567,7 @@ body.touch #cmdWin .cw-keys {
   #cmdWin .cw-bar {
     height: 46vh;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto;
   }
   #cmdWin .cw-head {
     flex-wrap: wrap;
@@ -1569,16 +1576,20 @@ body.touch #cmdWin .cw-keys {
     display: none;
   }
   #cmdWin .mw-btns,
+  #cmdWin .cw-adv,
   #cmdWin .cw-side {
     grid-column: 1 / -1;
     grid-row: 4;
   }
-  #cmdWin .cw-side {
+  #cmdWin .cw-adv {
     grid-row: 5;
+  }
+  #cmdWin .cw-side {
+    grid-row: 6;
   }
   #cmdWin .cw-mis-btns {
     grid-column: 1 / -1;
-    grid-row: 6;
+    grid-row: 7;
   }
   #cmdWin .mw-btns {
     grid-template-columns: repeat(4, 1fr);

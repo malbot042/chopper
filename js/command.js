@@ -892,6 +892,7 @@ const cmdWin = document.getElementById('cmdWin'),
   cwView = cmdWin.querySelector('canvas.cw-view'), // la capa sobre la vista 3D
   cwUnits = cmdWin.querySelector('.cw-units'),
   cwSel = cmdWin.querySelector('.cw-sel'),
+  cwAdv = cmdWin.querySelector('.cw-adv'), // ACTITUD y OBJETIVOS (o BUSCAR), fijos bajo las órdenes
   cwHint = cmdWin.querySelector('.cw-hint'),
   cwKeysBox = cmdWin.querySelector('.cw-keys');
 let cmdOpen = false;
@@ -1283,6 +1284,33 @@ function cmdFindRow() {
     return `<button data-find="${c.id}"${k ? '' : ' disabled'}>${tr(c.name)}${k ? ` ${k}` : ''}${kf ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
   }).join('')}</div>`;
 }
+// bajo las órdenes, siempre en su sitio (lo fijo, arriba): la ACTITUD (la de todas, resaltada; ninguna si
+// difieren; apagada sin nada elegido) y los OBJETIVOS de las tareas, siempre los 7 tipos en el mismo orden
+// (apagados los que no puede hacer ninguna elegida; TODOS, con zona) o, sin nada elegido o buscando, BUSCAR
+function cmdAdvHtml(sel) {
+  const own = sel.filter(u => u.state !== 'you'),
+    sts = new Set(own.map(u => u.stance));
+  let html = `<div class="cw-tasks"><em>${tr('ACTITUD')}<kbd>J</kbd></em>${CMD_STANCES.map(
+    st =>
+      `<button data-stance="${st}" class="${sts.size === 1 && sts.has(st) ? 'on' : ''}"${own.length ? '' : ' disabled'}>${tr(CMD_STANCE_NAME[st])}</button>`,
+  ).join('')}</div>`;
+  if (!sel.length || cw.kbFind) return html + cmdFindRow();
+  // (con G, cada objetivo lleva su número: 1–7, y TODOS el 0)
+  cw.taskIds = CMD_CATS.map(c => c.id);
+  const kt = cw.kbTask,
+    zoned = sel.filter(u => cmdAreaOf(u).x != null && u.order.k !== 'ir'),
+    all = !sel.some(u => u.order.k === 'tareas' && u.order.cats.length);
+  return (
+    html +
+    `<div class="cw-tasks${kt ? ' kb' : ''}"><em>${tr('OBJETIVOS')}<kbd>G</kbd></em><button data-zall class="${zoned.length && all ? 'on' : ''}"${zoned.length ? '' : ' disabled'}>${tr('TODOS')}${kt ? '<kbd>0</kbd>' : ''}</button>${CMD_CATS.map(
+      (c, i) => {
+        const can = sel.filter(u => cmdCatsOf(u).some(x => x.id === c.id)),
+          on = can.length && can.every(u => u.order.k === 'tareas' && u.order.cats.includes(c.id));
+        return `<button data-task="${c.id}" class="${on ? 'on' : ''}"${can.length ? '' : ' disabled'}>${tr(c.name)}${kt ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
+      },
+    ).join('')}</div>`
+  );
+}
 // elegir: solo esta (o añadirla o quitarla: add)
 function cmdSelect(id, add = false) {
   cw.kbTask = false;
@@ -1666,31 +1694,12 @@ function drawCmdCards() {
       const orders = [...new Set(sel.map(cmdOrderTxt))];
       html = `<div><b>${sel.length} ${tr('UNIDADES')}</b> · ${cmdNames(sel)}</div><div class="cw-ord">${orders.length === 1 ? orders[0] : tr('ÓRDENES DISTINTAS')}</div>`;
     }
-    const cats = CMD_CATS.filter(c => sel.some(u => cmdCatsOf(u).some(x => x.id === c.id))),
-      zoned = sel.filter(u => cmdAreaOf(u).x != null && u.order.k !== 'ir'),
-      all = !sel.some(u => u.order.k === 'tareas' && u.order.cats.length);
+    const zoned = sel.filter(u => cmdAreaOf(u).x != null && u.order.k !== 'ir');
     // su zona (si la tienen): el radio, con − y +; y los objetivos: TODOS o los tipos marcados (combinables)
     if (zoned.length) {
       const rs = [...new Set(zoned.map(cmdZoneR))];
       html += `<div class="cw-zone"><em>${tr('ZONA')}</em><button data-zr="-1">−<kbd>,</kbd></button><b>${rs.length === 1 ? `${rs[0]} m` : tr('VARIOS')}</b><button data-zr="1">+<kbd>.</kbd></button></div>`;
     }
-    // la actitud: la de todas (resaltada) o ninguna, si difieren
-    const sts = new Set(sel.filter(u => u.state !== 'you').map(u => u.stance));
-    if (sts.size)
-      html += `<div class="cw-tasks"><em>${tr('ACTITUD')}<kbd>J</kbd></em>${CMD_STANCES.map(
-        st =>
-          `<button data-stance="${st}" class="${sts.size === 1 && sts.has(st) ? 'on' : ''}">${tr(CMD_STANCE_NAME[st])}</button>`,
-      ).join('')}</div>`;
-    // (con G, cada objetivo lleva su número: 1–7, y TODOS el 0)
-    cw.taskIds = cats.map(c => c.id);
-    const kt = cw.kbTask;
-    html += `<div class="cw-tasks${kt ? ' kb' : ''}"><em>${tr('OBJETIVOS')}<kbd>G</kbd></em>${zoned.length ? `<button data-zall class="${all ? 'on' : ''}">${tr('TODOS')}${kt ? '<kbd>0</kbd>' : ''}</button>` : ''}${cats
-      .map((c, i) => {
-        const can = sel.filter(u => cmdCatsOf(u).some(x => x.id === c.id)),
-          on = can.every(u => u.order.k === 'tareas' && u.order.cats.includes(c.id));
-        return `<button data-task="${c.id}" class="${on ? 'on' : ''}">${tr(c.name)}${kt ? `<kbd>${i + 1}</kbd>` : ''}</button>`;
-      })
-      .join('')}</div>`;
   } else
     html = `<div class="cw-none">${
       document.body.classList.contains('touch')
@@ -1708,9 +1717,8 @@ function drawCmdCards() {
       <div class="cw-tasks"><button data-pgo class="go"${n ? '' : ' disabled'}>${tr(mine ? 'DEFENDERLA' : 'TOMARLA')}${n ? ` · ${n}` : ''}<kbd>↵</kbd></button>${aa ? `<button data-paa${supply.own < aa.cost ? ' disabled' : ''}>${tr(aa.name)} · ${aa.cost}<kbd>${isEN() ? 'Shift' : 'Mayús'} ↵</kbd></button>` : ''}<button data-obj>${tr('CANCELAR')}<kbd>Esc</kbd></button></div>` +
       html;
   }
-  // BUSCAR: sin nada elegido o mientras se busca con el teclado (arriba)
-  if ((!sel.length && !lp) || cw.kbFind) html = cmdFindRow() + html;
   cwSel.innerHTML = html;
+  cwAdv.innerHTML = cmdAdvHtml(sel);
   cmdAlertStep();
   drawCmdKeys();
   const touch = document.body.classList.contains('touch');
@@ -1841,7 +1849,7 @@ cwUnits.addEventListener('pointerdown', e => {
   cw.lastT = now;
   cmdSelect(id, add);
 });
-cwSel.addEventListener('pointerdown', e => {
+function cwSelDown(e) {
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   e.preventDefault();
@@ -1862,7 +1870,9 @@ cwSel.addEventListener('pointerdown', e => {
   if (b.dataset.zr) return cmdZoneResize(+b.dataset.zr);
   if (b.dataset.stance) return cmdStance(b.dataset.stance);
   if ('zall' in b.dataset) return cmdZoneAll();
-});
+}
+cwSel.addEventListener('pointerdown', cwSelDown);
+cwAdv.addEventListener('pointerdown', cwSelDown);
 // el radio de la zona de las elegidas que la tienen: + (×1,25) o − (×0,8), entre 40 y 2500 m
 function cmdZoneResize(d) {
   const zoned = cmdSelected().filter(u => cmdAreaOf(u).x != null && u.order.k !== 'ir');
@@ -3237,8 +3247,8 @@ const CMD_HELP = [
         ['La barra', 'The bar'],
         ['', ''],
         [
-          'Todo está en una barra (a la derecha; en Opciones, a la izquierda), sin pestañas. Arriba, lo fijo: el título con el tiempo, los suministros y tus posiciones; tu fuerza, una línea por tipo (1–5), con un ! si va baja de blindaje, sin munición o con poco combustible; las órdenes; y la lista de ENEMIGOS Y POSICIONES (N). Abajo, lo que cambia: lo elegido o quién va, los avisos y, al pie, el mensaje con las teclas de ahora.',
-          'Everything is in one bar (on the right; in Options, on the left), with no tabs. At the top, what stays: the title with the time, supplies and your positions; your force, one line per type (1–5), with a ! when low on armor, out of ammo or low on fuel; the orders; and the list of ENEMIES AND POSITIONS (N). At the bottom, what changes: the selection or who goes, alerts and, last, the message with the keys for now.',
+          'Todo está en una barra (a la derecha; en Opciones, a la izquierda), sin pestañas. Arriba, lo fijo: el título con el tiempo, los suministros y tus posiciones; tu fuerza, una línea por tipo (1–5), con un ! si va baja de blindaje, sin munición o con poco combustible; las órdenes; debajo, ACTITUD (J) y OBJETIVOS (G; sin nada elegido, BUSCAR); y la lista de ENEMIGOS Y POSICIONES (N). Abajo, lo que cambia: lo elegido o quién va, los avisos y, al pie, el mensaje con las teclas de ahora.',
+          'Everything is in one bar (on the right; in Options, on the left), with no tabs. At the top, what stays: the title with the time, supplies and your positions; your force, one line per type (1–5), with a ! when low on armor, out of ammo or low on fuel; the orders; below them, STANCE (J) and TARGETS (G; with nothing picked, FIND); and the list of ENEMIES AND POSITIONS (N). At the bottom, what changes: the selection or who goes, alerts and, last, the message with the keys for now.',
         ],
       ],
       [

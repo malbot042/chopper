@@ -148,7 +148,7 @@ En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 
 
 1. **El título:** el tiempo, los suministros y cuántas posiciones son tuyas («MANDO · 4:12 · SUMINISTROS 135 · POSICIONES 2/5»), y PAUSA o ×2 cuando lo están. Debajo, MENÚ (X) y VOLVER A MI UNIDAD (Y).
 2. **Tu fuerza:** una línea por tipo con su número (1–5) y una ficha por unidad, con su estado, su barra de blindaje, las letras de sus grupos y un ! si va mal de blindaje, munición o combustible.
-3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas.
+3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas. Debajo, siempre en su sitio, **ACTITUD** (J) y **OBJETIVOS** (G), con los siete tipos en el mismo orden (los que no sirven a lo elegido, apagados); sin nada elegido, en su lugar, **BUSCAR** (G).
 4. **ENEMIGOS Y POSICIONES:** la lista de los complejos enemigos a la vista y de las posiciones, de la más cercana a tu base a la más lejana. Cada fila lleva su amenaza (BAJA, MEDIA, ALTA; · AA si tiene SAM o antiaéreos), lo que tiene, quién va ya y, en las posiciones, su dueño, su barra de control y su relevo. Ocupa el sitio que sobra.
 5. **Lo que cambia, abajo:** lo elegido o, con un enemigo elegido, **quién va** a por él (o la posición elegida); el aviso pendiente; y, al pie, **el mensaje** con las teclas que sirven ahora.
 
