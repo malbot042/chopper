@@ -1128,7 +1128,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `js/airhud.js`, `js/basedefense.js` (`makePostAA`), `js/command.js`, `js/missions.js` (`posts`), `js/objectives.js`, `js/positions.js`
 
-- **Qué es:** en las misiones aleatorias (no en los entrenamientos ni en el vuelo libre), además de su objetivo, los dos bandos se disputan **posiciones estratégicas** (§9.3) y las dos bases, con **suministros** limitados. **Tomar la base enemiga gana la partida** («BASE ENEMIGA TOMADA · VICTORIA» y «MISIÓN CUMPLIDA»); si el enemigo **toma la tuya**, se pierde («MISIÓN FALLIDA · EL ENEMIGO HA TOMADO TU BASE»). En el Pacífico tu base es el portaaviones: el enemigo no puede tomarla.
+- **Qué es:** en las misiones aleatorias (no en los entrenamientos ni en el vuelo libre), los dos bandos se disputan **posiciones estratégicas** (§9.3) y las dos bases, con **suministros** limitados. Es el objetivo de **todas** ellas: las posiciones dan el control del tablero (avanzar y afianzar lo tomado) y **tomar la base enemiga es lo único que gana la partida** («BASE ENEMIGA TOMADA · VICTORIA» y «MISIÓN CUMPLIDA»); lo del tipo de misión (derribar los cazas, rescatar a los rehenes, destruir la refinería…) pasa a secundario (§9.2). Si el enemigo **toma la tuya**, se pierde («MISIÓN FALLIDA · EL ENEMIGO HA TOMADO TU BASE»). En el Pacífico tu base es el portaaviones: el enemigo no puede tomarla.
 - **Posiciones:** tu base (radio 140 m), las del despliegue (P1…P5, radio 70 m) y la base enemiga (★, en la base enemiga, radio 90 m). Cada una tiene **dueño** (propia, enemiga o neutral) y un **control** de −1 (del enemigo) a 1 (tuya).
   - **Quién cuenta** (dentro del radio): tuyos, los blindados de tu fuerza en el campo y tu blindado (1), y las tropas y guarniciones propias (tanque 1, soldado 0,5); del enemigo, tanques y antiaéreos (1) y soldados (0,5). No cuentan las aeronaves, los camiones ni las defensas fijas.
   - **Toma:** cada 0,5 s, con fuerzas de un solo bando, el control avanza hacia él: una posición se toma en 20 s con una unidad (las bases, 40 s) y más deprisa con más (× 0,6 + 0,4 por unidad, hasta el doble). Con fuerzas de los dos, **en disputa**: no cambia. Al llegar a 1 es tuya («POSICIÓN 2 TOMADA»); a −1, del enemigo («EL ENEMIGO HA TOMADO LA POSICIÓN 2»); la que era tuya y pasa de 0 queda neutral («POSICIÓN 2 PERDIDA»). Con enemigos dentro de una tuya: «POSICIÓN 2 ATACADA» (como mucho cada 30 s).
@@ -1156,14 +1156,15 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - El id es `op-<escenario>`: los récords van por escenario. La semilla viaja en el hash: el relevo (T) recarga la misma misión y el mismo mapa. En la pantalla final, **REPETIR ESTA MISIÓN** vuelve a empezarla con la misma semilla (el mismo tipo, defensas y mapa; con el vehículo que llevabas) y **OTRA MISIÓN** sortea una nueva en el mismo escenario.
 - Todas son **conjuntas**: el A-10 apoya al Apache y el Apache al A-10, y un F-14 a los dos si aparecen aeronaves enemigas (§8.5).
 - Todas se pueden hacer con cualquier aeronave o blindado. Sin fases ni aeronave recomendada.
-- Al despegar, el tipo y lo que hay que hacer: «ASALTO · TOMAR LA BASE ENEMIGA».
+- Al despegar, el tipo y lo que hay que hacer: «SUPERIORIDAD AÉREA · TOMAR LA BASE ENEMIGA» (en todas, ese mismo objetivo).
 
 ### 9.2 Tipos de misión
 
 > Código: `js/fighters.js` (`waves`), `js/missions.js`, `js/objectives.js`
-Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gana al cumplirlos. Todo lo demás es **secundario** (para la tercera estrella, §9.6) y no hace falta.
+Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el único principal es «Tomar la base enemiga»** (por tierra, en la guerra de posiciones, §8.8): la misión se gana al tomarla. Lo propio del tipo (la columna «Del tipo» de la tabla), «Controlar las posiciones» (tuyas de todas, con una marca por posición) y todo lo demás son **secundarios** (para la tercera estrella, §9.6) y no hacen falta. En el asalto, el «Tomar la base enemiga» del tipo es ese mismo (sus tropas cuentan para tomarla, §8.8; ya no la toman por su cuenta).
+- **El principal, en los mapas y en el objetivo preferente:** sus unidades son los defensores de la base enemiga (tanques, antiaéreos, soldados, SAM y el cuartel del grupo de la base): salen como principales (en rojo) en el minimapa y la ficha, y el objetivo preferente que se propone solo (§9.7) es el más cercano de ellos. Un tipo de unidad cuenta como principal solo en los grupos de su objetivo (los mismos tanques en otro sitio, secundarios).
 
-| Tipo | Grupos principales | Principal | Tropas propias |
+| Tipo | Grupos del tipo | Del tipo (secundario) | Tropas propias |
 |---|---|---|---|
 | ASALTO | base enemiga (fortress); en el Pacífico, también las defensas de la playa | «Tomar la base enemiga» (en el Pacífico, antes, «Desembarcar las tropas») | sí: avanzan enseguida hasta la base |
 | RESCATE | complejos A y B; en el Pacífico, también la playa | «Despejar la zona de recogida» y «Rescatar a los rehenes» | sí: avanzan hasta los rehenes |
@@ -1177,7 +1178,7 @@ Cada tipo tiene un objetivo principal (o dos, que van juntos): la misión se gan
   - Pacífico: Su-27 [1, 2, 2] y luego Su-30 [1, 1, 2].
 - **Secundarios:** lo que haya y no sea principal: derribar los cazas, destruir las defensas de la playa, las lanzaderas SAM, el radar, los antiaéreos y los tanques (también los de la escolta), derribar los helicópteros, abatir a la infantería (en el ATAQUE, siempre: la de la escolta) y destruir los cuarteles.
 - **Fin de la misión:**
-  - Se completa cuando se cumplen todos los objetivos principales (o al tomar la base enemiga, §8.8): «MISIÓN CUMPLIDA» con cuatro notas.
+  - Se completa al tomar la base enemiga (§8.8), su único principal: «MISIÓN CUMPLIDA» con cuatro notas. Cumplir lo del tipo no la acaba.
   - Se pierde si el enemigo toma tu base (§8.8).
   - A los 3,5 s se abre la pantalla final.
 

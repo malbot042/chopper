@@ -365,7 +365,8 @@ function alliesStep(dt) {
   for (const u of allies.units) unitStep(u, dt, goal);
   alliesThreats(dt);
   // base enemiga tomada: un aliado junto al puesto de mando y ningún enemigo armado cerca
-  if (!allies.captured && adv && hq) {
+  // (con la guerra de posiciones, la toma la decide positions.js: allí cuentan las tropas, §8.8)
+  if (!allies.captured && adv && hq && !POS_ON) {
     const hp = hq.group.position;
     if (
       allies.units.some(u => u.alive && Math.hypot(u.pos.x - hp.x, u.pos.z - hp.z) < CAPTURE_R) &&

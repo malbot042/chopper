@@ -674,6 +674,7 @@ const EN = {
   // misiones combinadas, entrenamiento y vuelo libre
   Asalto: 'Assault',
   'Tomar la base enemiga': 'Take the enemy base',
+  'Controlar las posiciones': 'Hold the positions',
   Arrecife: 'Reef',
   'Sin objetivos ni enemigos: vuela por el escenario a tu aire.':
     'No objectives and no enemies: fly around the theater as you like.',

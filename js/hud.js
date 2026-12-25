@@ -383,13 +383,6 @@ while (mmMips.at(-1).c.width > 200) {
 }
 // Iconos de los objetivos (los mismos de la ficha) como imágenes, por color, para los mapas
 const MAPCOL = { pri: '#ff5a4a', sec: '#ffb84a', host: '#6fe3ff', dead: '#3a3a3a' };
-const PRIMARY_KINDS = new Set(
-  MISSION
-    ? objectivesOf(MISSION, AIRCRAFT)
-        .filter(o => o.primary)
-        .flatMap(o => o.kinds)
-    : [],
-);
 const iconCache = new Map();
 function iconImg(kind, color) {
   const key = kind + color;
@@ -447,7 +440,13 @@ function drawMinimap() {
       continue;
     }
     const col =
-      t.kind === 'rehén' ? (blink ? '#ffffff' : MAPCOL.host) : PRIMARY_KINDS.has(t.kind) ? MAPCOL.pri : MAPCOL.sec;
+      t.kind === 'rehén'
+        ? blink
+          ? '#ffffff'
+          : MAPCOL.host
+        : primaryOf(MISSION, t.kind, t.grp)
+          ? MAPCOL.pri
+          : MAPCOL.sec;
     if (t.kind === 'soldado' || t.kind === 'rehén') {
       ctx.fillStyle = col;
       ctx.fillRect(x - 1.5, y - 1.5, 3, 3);

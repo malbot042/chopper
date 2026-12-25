@@ -23,6 +23,8 @@ const OBJ_ICON = {
   radar:
     '<path d="M4 1 A9 7 0 0 0 22 1 Z"/><rect x="12" y="7" width="2" height="5"/><path d="M8 16 L12 11.5 L14 11.5 L18 16Z"/>',
   lz: '<circle cx="13" cy="8" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="4" width="1.8" height="8"/><rect x="15.2" y="4" width="1.8" height="8"/><rect x="10" y="7.1" width="6" height="1.8"/>',
+  posición:
+    '<rect x="5" y="1" width="1.6" height="14"/><path d="M6.6 1.5 H20 L17 5 L20 8.5 H6.6Z"/><rect x="2" y="14" width="8" height="1.8" rx=".9"/>',
   lancha:
     '<path d="M1 9 H25 L22.5 14.5 H4Z"/><rect x="17" y="3.5" width="5" height="5.5"/><path d="M1 9 L3.5 3 H5.5 L3.5 9Z"/>',
   rehén:
@@ -40,6 +42,23 @@ function objectiveStatus(o) {
     const n = Math.min(BOATS_PER_WAVE, allies.unloaded);
     const sites = Array.from({ length: BOATS_PER_WAVE }, (_, i) => ({ clear: i < n }));
     return { list: [], sites, total: BOATS_PER_WAVE, count: n, done: n >= BOATS_PER_WAVE };
+  }
+  if (o.hq) {
+    // la base enemiga, tomada (positions.js)
+    const c = posAI.won ? 1 : 0;
+    return { list: [], sites: [{ clear: !!c }], total: posts.some(p => p.kind === 'hq') ? 1 : 0, count: c, done: !!c };
+  }
+  if (o.posts) {
+    // las posiciones tuyas, de todas
+    const ps = posts.filter(p => p.kind === 'post'),
+      n = ps.filter(p => p.owner === 'propia').length;
+    return {
+      list: [],
+      sites: ps.map(p => ({ clear: p.owner === 'propia' })),
+      total: ps.length,
+      count: n,
+      done: ps.length > 0 && n === ps.length,
+    };
   }
   if (o.capture) {
     const c = allies.captured ? 1 : 0;
@@ -225,11 +244,6 @@ function drawMissionMap(cv, m) {
   g.lineTo(cv.width, pz(ENEMY_MAX_Z));
   g.stroke();
   g.setLineDash([]);
-  const prim = new Set(
-    objectivesOf(m)
-      .filter(o => o.primary)
-      .flatMap(o => o.kinds),
-  );
   // unidades enemigas por sitio: [{kind, x, z, alive, host}]
   const bySite = new Map();
   for (const t of targets) {
@@ -239,6 +253,7 @@ function drawMissionMap(cv, m) {
     if (!bySite.has(t.site)) bySite.set(t.site, []);
     bySite.get(t.site).push({
       kind: t.kind,
+      grp: t.grp,
       x: t.group.position.x,
       z: t.group.position.z,
       alive: host ? t.state === 'waiting' || t.state === 'running' : t.alive,
@@ -260,7 +275,7 @@ function drawMissionMap(cv, m) {
   for (const [site, units] of bySite) {
     const alive = units.filter(u => u.alive),
       main = units.find(u => !u.host) ?? units[0];
-    const isPri = prim.has(main.kind) || units.some(u => !u.host && prim.has(u.kind)),
+    const isPri = units.some(u => !u.host && primaryOf(m, u.kind, u.grp)),
       hasHost = alive.some(u => u.host);
     const col = !units.some(u => u.alive && u.kind === main.kind) ? MAPCOL.dead : isPri ? MAPCOL.pri : MAPCOL.sec;
     for (const u of units) {

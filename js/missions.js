@@ -116,6 +116,18 @@ const O = {
   },
   landing: { label: 'Desembarcar las tropas', kinds: [], landing: true, icon: 'lancha' },
   capture: { label: 'Tomar la base enemiga', kinds: [], capture: true, icon: 'edificio' },
+  // → requirements.md §8.8 Posiciones estratégicas y suministros
+  // la guerra de posiciones (positions.js): la base enemiga, tomada por tierra, gana la partida (sus
+  // defensores, los que hay que barrer: se marcan como principales y se proponen de objetivo); las
+  // posiciones, el control del tablero
+  hq: {
+    label: 'Tomar la base enemiga',
+    kinds: ['tanque', 'antiaéreo', 'soldado', 'sam', 'edificio'],
+    grps: ['fortress'],
+    hq: true,
+    icon: 'edificio',
+  },
+  posts: { label: 'Controlar las posiciones', kinds: [], posts: true, icon: 'posición' },
 };
 // vuelo libre: sin objetivos ni enemigos, para volar por el escenario (freeflight.js)
 const SCENARIO_IDS = ['desierto', 'selva', 'pacifico'];
@@ -253,7 +265,11 @@ function randomMission(scenario, seed, diff = 1) {
             ? [STRIKE[strike]]
             : [O.fighters, O.helis];
   // secundarios: lo que haya en el mapa y no sea ya principal
+  // (el único principal, en todas, es tomar la base enemiga, §8.8: los del tipo de misión pasan a
+  // secundarios, y el «Tomar la base enemiga» del asalto, por las tropas, es ese mismo)
   const second = [
+    O.posts,
+    ...primaries.filter(o => o !== O.capture),
     waves && type !== 'aire' && O.fighters,
     sea && has('beach') && O.beach,
     has('sam') && O.sam,
@@ -278,7 +294,7 @@ function randomMission(scenario, seed, diff = 1) {
     joint: true, // el A-10 apoya al Apache y el Apache al A-10, y un F-14 a los dos (support.js)
     groups,
     waves,
-    objectives: [...primaries.map(primary), ...second],
+    objectives: [primary(O.hq), ...second],
   };
 }
 // el id de una misión aleatoria (`op-<escenario>`) y su semilla → la misión; si no lo es, null
@@ -325,6 +341,10 @@ const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
   MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste
 // objetivos que cuentan para una aeronave (hoy, todos: el rescate lo hace el Black Hawk aliado)
 const objectivesOf = m => m.objectives;
+// ¿una unidad de ese tipo y grupo es de un objetivo principal? (los que tienen grupos, solo de ellos: la
+// base enemiga, las defensas de la playa)
+const primaryOf = (m, kind, grp) =>
+  !!m && m.objectives.some(o => o.primary && o.kinds.includes(kind) && (!o.grps || o.grps.includes(grp)));
 // → requirements.md §3.4 Portaaviones (Pacífico)
 // Portaaviones (escenario con carrier): centro, eslora y manga de la cubierta y su altura sobre el mar.
 // La pista es la cubierta (a lo largo, por babor) y el helipuerto (BASE) está a popa, por estribor.
