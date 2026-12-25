@@ -660,11 +660,10 @@ function findLock() {
     const dx = t.group.position.x - S.pos.x,
       dz = t.group.position.z - S.pos.z,
       d = Math.hypot(dx, dz);
-    const pref = t.site === prefSite; // el preferente se fija antes, más lejos y más de lado
-    if (d > (PLANE ? 280 : GROUND ? 500 : 150) * (pref ? 1.3 : 1) || d < 8) continue; // blindados: el alcance del TOW
+    if (d > (PLANE ? 280 : GROUND ? 500 : 150) || d < 8) continue; // blindados: el alcance del TOW
     const ang = Math.acos(THREE.MathUtils.clamp((dx * fwd.x + dz * fwd.z) / d, -1, 1));
-    if (ang > (pref ? 0.8 : 0.55)) continue;
-    const score = d * (1 + ang * 3) * (pref ? 0.1 : 1);
+    if (ang > 0.55) continue;
+    const score = d * (1 + ang * 3);
     if (score < bestScore) {
       bestScore = score;
       best = t;

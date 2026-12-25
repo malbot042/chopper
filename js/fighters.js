@@ -592,7 +592,6 @@ function spawnFighters(list, k = 1) {
     made.push(t);
     i++;
   }
-  setPref(site);
   return made;
 }
 function wavesStep(dt) {
@@ -655,7 +654,6 @@ function spawnEngaged(list, offensive) {
     t.speed = THREE.MathUtils.clamp(S.speed, 50, t.fighter.speed);
     first ??= t;
   });
-  setPref(site);
   flashMsg(offensive ? 'BANDIDO DELANTE · A SU COLA' : 'BANDIDO A TU COLA · ¡ROMPE!', C.red, 2.5);
   return first;
 }

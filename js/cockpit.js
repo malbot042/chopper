@@ -655,8 +655,8 @@ $('wpnMap').addEventListener('pointerdown', ev => {
 // ================================================================ CÁMARA DEL BLANCO
 // → requirements.md §13.1 Panel inferior
 // Una cámara de designación (como un pod de puntería) enfoca el blanco del radar: el fijado por el
-// guiado o, si no hay, el más cercano y centrado por delante (el objetivo preferente antes; el F-14 solo
-// ve blancos aéreos). Se dibuja con la misma escena en un hueco del panel (renderTgp, tras el
+// guiado o, si no hay, el más cercano y centrado por delante (el F-14 solo ve blancos
+// aéreos). Se dibuja con la misma escena en un hueco del panel (renderTgp, tras el
 // fotograma), con zoom según la distancia, y encima la simbología: modo (TV, IR o NVG) y aumento,
 // TRK o LOCK, coordenadas, tipo, distancia y rumbo, velocidad y rumbo de marcha, y altura.
 const tgpEl = $('tgp'),
@@ -669,7 +669,6 @@ const TGP_COL = '#cfeec0';
 const tgpSees = t => t.alive && t.group.visible !== false && t.kind !== 'rehén' && (!F14 || t.air);
 function tgpPick() {
   if (lockTarget?.alive) return lockTarget;
-  const pref = new Set(prefUnits());
   let best = null,
     bs = Infinity;
   for (const t of targets) {
@@ -682,7 +681,6 @@ function tgpPick() {
     const ang = angleDiff(Math.atan2(-dx, -dz), GROUND ? S.tyaw : S.yaw); // blindados: hacia la torreta
     if (ang > 1.25) continue;
     let sc = d * (1 + ang * 1.5);
-    if (pref.has(t)) sc *= 0.4;
     if (t.kind === 'soldado') sc *= 1.8;
     if (t === tgp.t) sc *= 0.7; // no saltar de un blanco a otro sin motivo
     if (sc < bs) ((bs = sc), (best = t));

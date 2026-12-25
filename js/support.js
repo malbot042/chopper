@@ -10,8 +10,8 @@
 // el aire, pilotes la que pilotes: el F-14 da protección aérea, el A-10 limpia el terreno
 // y el Apache apoya a las tropas; cuando una vuelve a rearmarse, sale otra a relevarla. Es aparte de la pareja (wingman.js), de la que usa el
 // vuelo y las armas. El A-10 y el Apache no te siguen: cada uno elige sus objetivos por todo el frente,
-// empezando por lo que mejor se le da y lo que amenaza a las tropas, sin ir los dos a por el mismo (tu
-// objetivo preferente es solo tuyo: no cuenta para ellas). El F-14 cubre la zona en que estás.
+// empezando por lo que mejor se le da y lo que amenaza a las tropas, sin ir los dos a por el mismo. El
+// F-14 cubre la zona en que estás.
 // Son las mismas aeronaves de la flota (ferry.js): despegan cuando estás en el aire y, al gastar los
 // misiles o pasar SUP_TIME (el F-14, también con el cielo despejado), vuelven solas, se rearman y pueden
 // salir otra vez. Con T las tomas donde estén.

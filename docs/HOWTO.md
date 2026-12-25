@@ -31,7 +31,7 @@ Hay cinco vehículos:
 - tres aeronaves: el **AH-64 Apache**, el **A-10** y el **F-14**, que despegan desde la base;
 - dos blindados: el **M1A1 Abrams** y el **M2 Bradley**, que salen en marcha del parque de blindados.
 
-Antes de despegar, la ficha de la misión enseña el mapa. Un clic en un enemigo lo marca como tu objetivo preferente.
+Antes de despegar, la ficha de la misión enseña el mapa.
 
 ![Misiones: vehículo](capturas/03-misiones-vehiculo.jpg)
 
@@ -60,7 +60,7 @@ Cada tipo de misión añade además su objetivo propio, que es secundario y suma
 
 ![Asalto: en vuelo](capturas/44-asalto-en-vuelo.jpg)
 
-Arriba, el HUD lleva una brújula con la base (⌂) y tu objetivo preferente (◆). A la derecha van los objetivos con su cuenta; **J** los enciende y los apaga. Sobre cada enemigo salen su nombre, su distancia y su alcance; en rojo con ⚠ si estás dentro de su alcance. **Tab** pasa al objetivo preferente siguiente.
+Arriba, el HUD lleva una brújula con la base (⌂) y el punto de referencia (◎). A la derecha van los objetivos con su cuenta; **J** los enciende y los apaga. Sobre cada enemigo salen su nombre, su distancia y su alcance; en rojo con ⚠ si estás dentro de su alcance.
 
 ## Pilotar
 
@@ -132,7 +132,7 @@ De noche, **H** enciende el foco y las luces, aunque te delatan. **N** pone la v
 
 **O** abre el campo de batalla en 3D visto desde arriba. **W A S D** lo recorren, la rueda acerca y **Q** y **E** lo giran.
 
-- **Un clic en un enemigo** lo marca como tu objetivo preferente (azul): sale en el HUD, en la brújula y en el minimapa. Con Mayús + clic, los pones en cola.
+- **Con el ratón encima de un enemigo** ves qué es y su alcance; también salen los alcances de los que te pueden dar.
 - **M** pone un punto de referencia en el centro, que te guía hasta que llegas; las flechas lo mueven.
 - **O** o **Esc** vuelven.
 
@@ -338,7 +338,6 @@ Las teclas de fábrica cuando pilotas. Todas se cambian en **Menú › TECLADO**
 | º | Arma siguiente (Mayús: anterior) |
 | 0 · 1 · 2 · 3 | Cañón y armas del soporte |
 | X | Bengalas (blindados: humo) |
-| Tab | Objetivo preferente siguiente (Mayús: anterior) |
 | C | Cámara (Mayús: la anterior) |
 | Z | Zoom (Mayús: alejar) |
 | B | Mira del tirador (Apache y blindados) |

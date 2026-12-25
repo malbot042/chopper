@@ -31,11 +31,9 @@ let section = null;
 const sec = (title, intro = '') => doc.push((section = { title, intro, shots: [] }));
 let n = 0;
 async function shot(title, text = '') {
-  // sin los avisos de arriba (el toast), y con el objetivo de tierra elegido (toward) aunque al llegar los
-  // cazas el juego los haya marcado como preferentes
+  // sin los avisos de arriba (el toast)
   await page.evaluate(() => {
     if (typeof msgT !== 'undefined') msgT = 0;
-    if (window.capSite != null && MISSION && prefSite !== window.capSite) setPref(window.capSite);
   });
   await page.waitForTimeout(150);
   const file = `${String(++n).padStart(2, '0')}-${title
@@ -86,11 +84,10 @@ const air = (alt, speed = 0) =>
     [alt, speed],
   );
 const js = (f, arg) => page.evaluate(f, arg);
-// a dist m del objetivo preferente (o del enemigo vivo más cercano), de cara a él y a alt m del suelo
+// a dist m del complejo enemigo de tierra más cercano, de cara a él y a alt m del suelo
 const toward = (dist, alt, speed = 0) =>
   page.evaluate(
     ([dist, alt, speed]) => {
-      // (el complejo de tierra más cercano, como objetivo preferente: así lo marcan el HUD y tu mapa)
       const ground = targets.filter(
         t => t.alive && !t.fighter && t.site != null && !['helicóptero', 'soldado', 'rehén'].includes(t.kind),
       );
@@ -99,8 +96,7 @@ const toward = (dist, alt, speed = 0) =>
         t.group.position.distanceTo(S.pos) < a.group.position.distanceTo(S.pos) ? t : a,
       );
       window.capSite = near.site;
-      if (prefSite !== near.site) setPref(near.site);
-      const list = prefUnits().length ? prefUnits() : [near];
+      const list = targets.filter(t => t.alive && t.site === near.site);
       const x = list.reduce((a, t) => a + t.group.position.x, 0) / list.length,
         z = list.reduce((a, t) => a + t.group.position.z, 0) / list.length,
         dx = x - S.pos.x,
@@ -122,11 +118,10 @@ const toward = (dist, alt, speed = 0) =>
     },
     [dist, alt, speed],
   );
-// tu mapa o la vista de mando: entre tu unidad y el objetivo preferente, abarcando los dos
+// tu mapa o la vista de mando: entre tu unidad y el complejo de toward, abarcando los dos
 const frameMap = () =>
   page.evaluate(() => {
-    if (window.capSite != null && prefSite !== window.capSite) setPref(window.capSite);
-    const p = prefPoint() ? prefUnits()[0].group.position : null;
+    const p = targets.find(t => t.alive && t.site === window.capSite)?.group.position;
     if (!p) return;
     const d = Math.hypot(p.x - S.pos.x, p.z - S.pos.z);
     cmdCam.tx = cmdCam.x = (p.x + S.pos.x) / 2;
@@ -258,7 +253,7 @@ await shot('M1A1: mira del tirador', 'B la abre; las flechas mueven la torreta y
 // ---------------------------------------------------------------- misiones y mapas
 sec(
   'Misiones y mapas',
-  'Cuatro tipos de misión, cada uno con su objetivo principal. O abre tu mapa: el campo de batalla en 3D, con los objetivos, el preferente y el punto de referencia (M).',
+  'Cuatro tipos de misión, cada uno con su objetivo principal. O abre tu mapa: el campo de batalla en 3D, con los objetivos y el punto de referencia (M).',
 );
 const TYPES = [
   ['asalto', 'desierto', 'Asalto', 'Las tropas propias toman la base enemiga.'],

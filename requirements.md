@@ -515,7 +515,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 - **Selección y disparo:**
   - **0** elige el cañón; **1 2 3** las armas del soporte.
-  - **º** (la tecla a la izquierda del 1) recorre todas las armas (con Mayús, hacia atrás); en el mando, LB y RB. **Tab** es el selector de objetivo preferente (§9.7).
+  - **º** (la tecla a la izquierda del 1) recorre todas las armas (con Mayús, hacia atrás); en el mando, LB y RB.
   - **Espacio** dispara la seleccionada.
 - **Sin munición:** pitido grave y aviso «SIN …».
 - **Balas:**
@@ -549,7 +549,6 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 - **Fijado de guiados de tierra (Hellfire / Maverick):**
   - El blanco más cercano y centrado dentro de 150 m (Apache) o 280 m (A-10) y de 0,55 rad.
-  - El objetivo preferente se fija antes, más lejos (×1,3) y más de lado (0,8 rad).
   - Nunca fijan soldados ni rehenes.
   - Pitido al fijar.
 - **Explosiones:**
@@ -765,7 +764,6 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Avisos:** mientras haya uno en combate, «BANDIDO EN COMBATE»; el seguimiento y el fijado de su radar, §7.5.
 - **Oleadas:**
   - Cada oleada aparece a 1300–1700 m por delante de ti (o al norte si estás en pista), en fila con 40 m entre aviones.
-  - Queda como objetivo preferente.
   - La siguiente oleada sale 4 s después de derribar la anterior.
   - Avisos «CONTACTO · n × SU-27» y «NUEVOS CONTACTOS …».
 
@@ -984,7 +982,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Al cumplir (o fracasar) la misión, vuelve a la base.
 - **Blancos,** por este orden:
   1. El que ya tenía, hasta destruirlo (el F-14, también hasta que un helicóptero se aleje a más de 2100 m de ti y de las tropas).
-  2. **El A-10 y el Apache no te siguen:** cada uno elige el suyo por todo el frente, el más cercano a él, contando cada puesto de su lista como un 35 % más de distancia y lo que está a menos de 300 m de las tropas propias como la mitad. Nunca eligen dos el mismo (salvo en tu preferente).
+  2. **El A-10 y el Apache no te siguen:** cada uno elige el suyo por todo el frente, el más cercano a él, contando cada puesto de su lista como un 35 % más de distancia y lo que está a menos de 300 m de las tropas propias como la mitad. Nunca eligen dos el mismo.
   3. El F-14, los cazas estén donde estén y los helicópteros a menos de 1500 m de ti o de las tropas.
 
 | | De lo que mejor a lo que peor se le da |
@@ -1097,10 +1095,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - **Retirada con cabeza:** un blindado que vuelve a su parque (por daños, sin munición o por orden), si un enemigo de tierra lo tiene a tiro (tanque a menos de 380 m, antiaéreo 300, infantería 110, con línea libre), va a la cobertura más cercana (a menos de 60 m y que no lo aleje de casa) que lo tape de él y, desde allí, a la siguiente; sin ninguna, se aleja de él camino de casa (80 m cada vez: 60 % alejándose, 40 % hacia casa). Sin amenaza, derecho a casa. Se mira cada medio segundo. Las aeronaves que vuelven rodean los alcances (arriba).
   - **Barras en el campo:** encima del aro de cada unidad propia, sobre fondo oscuro, una barra por dato: blindaje (verde; ámbar por debajo de 60; rojo por debajo de 40), munición (azul: misiles o proyectiles que le quedan de los que lleva) y, en las que vuelan, combustible (amarillo); con un aviso (§8.6, la ficha), un **!** rojo a la derecha. Encima, su nombre (con la cámara a menos de 900 m o elegida).
   - **Velocidad ×2** (**Mayús + Espacio**, sin botón; en la cabecera, «MANDO · 4:12 · ×2»): el juego (la simulación, el tiempo de misión y los relojes) va al doble mientras la vista de mando está abierta y no hay un menú; la cámara de mando no. Al volver a tu unidad, vuelve a ir normal. En pausa, nada.
-  - **Sin objetivo preferente en la vista:** el preferente (§9.7) es solo de tu pilotaje; en la vista de mando no se dibuja (ni su aro azul, ni «◆ PREFERENTE: …», ni su cola) ni se marca: allí solo cuentan las órdenes. Se ve y se marca en tu mapa (O).
   - **Buscar por tipo:** sin nada elegido, una fila **BUSCAR** con las 7 categorías (CAZAS, HELICÓPTEROS, SAM, RADAR, ANTIAÉREOS, BLINDADOS, INFANTERÍA), cada una con cuántos complejos la tienen (sin ninguno, apagada). **G** (sin nada elegido) entra en la búsqueda con el teclado: **1–7** lleva la vista al complejo con enemigos de ese tipo más cercano al centro de la vista y lo elige como objetivo (proponiendo unidades para él, como al hacer clic); el mismo número otra vez, al siguiente (Mayús: al anterior), en un orden que se fija al empezar; **0**, de cualquier tipo (como N). G, Intro o Esc terminan; mientras dura, la fila sigue arriba con sus números y la línea de ayuda lo dice. Sin ninguno: «SAM: NINGUNO A LA VISTA».
   - **Formación:** las del mismo tipo de vehículo (blindados, helicópteros o aviones) con la misma orden (al mismo sitio) se numeran entre ellas. Los helicópteros van también en cuña (35 m atrás y 45 de lado por fila) y atacan en abanico, 0,6 rad entre ellos alrededor del ángulo con que llegó el grupo (fijado al empezar el ataque); los aviones, como dice §8.4. Los blindados: Con IR o ATACAR (sin blanco a tiro) van en **cuña** hacia el destino: el primero en punta y los demás detrás, a cada lado (14 m atrás y 16 m de lado por fila), orientada como llegaron. Al atacar, cada uno busca su sitio de tiro con su propio ángulo (0,35 rad entre ellos): en **abanico** alrededor del blanco, no en fila. Usan la línea de tiro y las coberturas como dice §8.4; los enemigos ya se cubren de ellos (§7.1) y sus disparos los cortan las rocas y los edificios.
-  - **Elegir el objetivo primero:** **N** (la lista de la barra) o un clic izquierdo (en táctil, tocar) en un enemigo lo elige como **objetivo** (su complejo): aro rojo en cada unidad suya, su nombre en el suelo. Lo elegido se queda; sin ninguna elegida, propone quién va: la mejor de cada tipo cuyas TAREAS POR TIPO cubren algo de él (un complejo SAM: un A-10; blindados: un Apache, un M1A1 y un M2). En **lo elegido**, en lugar de lo de siempre: el objetivo y lo que tiene («◆ BASE SAM · LANZADERA SAM ×3, RADAR»), las que ya van a por él («YA VAN: 2 M2») y, por cada tipo que puede atacarlo, **− n/total +** (cuántas de ese tipo van de las que pueden). **+** añade la mejor de las que no van: primero las que ya lo atacan, luego las más cercanas (las de la base, desde su salida); las que atacan otro objetivo (4 000 m más) o vuelven a la base (6 000 m más), al final; **−** quita la peor de las que van. Con el teclado, **1–5** recorren las combinaciones de ese tipo entre las que pueden ir (como al elegir). Las fichas y el recuadro también cambian quién va (con un objetivo elegido, un clic en una ficha la añade o la quita). Una línea discontinua amarilla une cada elegida que puede ir (las de la base, desde su salida) con el objetivo. **Y ALREDEDOR − SOLO ÉL +** (o **,** y **.**): para ir a por varios enemigos juntos, amplía el objetivo a lo que hay alrededor, 250, 400, 600 o 900 m de su centro («400 m · +2»: cuántos complejos más entran; en el campo, un círculo rojo discontinuo con un relleno tenue; en la lista, ◎); con radio, quién va son todas las elegidas, no solo las que pueden atacar el complejo. Al destruirlo esperan allí (AL TERMINAR y PREFERENTE no están en el Mando: el preferente se marca en tu mapa). **ENVIAR n** (o Intro, o clic derecho en el objetivo) les da ATACAR ese complejo o, con radio, **ATACAR LA ZONA n**: DEFENDER LA ZONA con ese radio en su centro; **CANCELAR** o Esc lo olvidan (Esc, luego, cierra la vista). Al darse cualquier orden, se olvida. Si el complejo queda destruido, también.
+  - **Elegir el objetivo primero:** **N** (la lista de la barra) o un clic izquierdo (en táctil, tocar) en un enemigo lo elige como **objetivo** (su complejo): aro rojo en cada unidad suya, su nombre en el suelo. Lo elegido se queda; sin ninguna elegida, propone quién va: la mejor de cada tipo cuyas TAREAS POR TIPO cubren algo de él (un complejo SAM: un A-10; blindados: un Apache, un M1A1 y un M2). En **lo elegido**, en lugar de lo de siempre: el objetivo y lo que tiene («◆ BASE SAM · LANZADERA SAM ×3, RADAR»), las que ya van a por él («YA VAN: 2 M2») y, por cada tipo que puede atacarlo, **− n/total +** (cuántas de ese tipo van de las que pueden). **+** añade la mejor de las que no van: primero las que ya lo atacan, luego las más cercanas (las de la base, desde su salida); las que atacan otro objetivo (4 000 m más) o vuelven a la base (6 000 m más), al final; **−** quita la peor de las que van. Con el teclado, **1–5** recorren las combinaciones de ese tipo entre las que pueden ir (como al elegir). Las fichas y el recuadro también cambian quién va (con un objetivo elegido, un clic en una ficha la añade o la quita). Una línea discontinua amarilla une cada elegida que puede ir (las de la base, desde su salida) con el objetivo. **Y ALREDEDOR − SOLO ÉL +** (o **,** y **.**): para ir a por varios enemigos juntos, amplía el objetivo a lo que hay alrededor, 250, 400, 600 o 900 m de su centro («400 m · +2»: cuántos complejos más entran; en el campo, un círculo rojo discontinuo con un relleno tenue; en la lista, ◎); con radio, quién va son todas las elegidas, no solo las que pueden atacar el complejo. Al destruirlo esperan allí. **ENVIAR n** (o Intro, o clic derecho en el objetivo) les da ATACAR ese complejo o, con radio, **ATACAR LA ZONA n**: DEFENDER LA ZONA con ese radio en su centro; **CANCELAR** o Esc lo olvidan (Esc, luego, cierra la vista). Al darse cualquier orden, se olvida. Si el complejo queda destruido, también.
   - **Tareas:** tocar una tarea la añade a las elegidas que pueden hacerla (orden TAREAS; si tenían zona, en ella) o, si ya la tienen todas, la quita; sin ninguna, DEFENDER LA ZONA o, sin zona, LIBRE. Su orden dice dónde: «BLINDADOS · EN SU ZONA 450 m» o «· TODO EL FRENTE»; DEFENDER LA ZONA, también su radio («DEFIENDE LA ZONA · 400 m»).
   - **Órdenes** (botones, en una rejilla de 4 × 3 con su tecla en la esquina, salvo en táctil): en rojo, el combate: ATACAR (T), ESCOLTAR (C), CUBRIR (U), LIBRE (L); en azul, el movimiento: IR (I), ZONA (Z), MANTENER (M), BASE (B); y TAREAS POR TIPO (P, doble ancho), CENTRAR (F) y TOMAR EL MANDO (Intro). En vertical, la rejilla va debajo, de lado a lado. ATACAR, ESCOLTAR, CUBRIR, ZONA e IR fijan qué hace el siguiente clic (resaltados; con ATACAR, si no hay un enemigo debajo: «TOCA UN ENEMIGO PARA ATACARLO»); MANTENER (donde está; no a las de la base), LIBRE, TAREAS POR TIPO y BASE se dan al momento a las elegidas; CENTRAR; TOMAR EL MANDO. Sin ninguna elegida, solo CENTRAR.
     - **La orden que llevan las elegidas** (menos tú) ilumina su botón: relleno de su color (rojo o azul), con borde claro y un halo; si llevan órdenes distintas, se iluminan todos esos botones. IR AHÍ (y ESPERA ÓRDENES, al acabar un ataque) ilumina IR; MANTENER POSICIÓN, MANTENER; DEFENDER LA ZONA o PATRULLA AÉREA, ZONA; ATACAR, ESCOLTAR, CUBRIR y A LA BASE, el suyo; LIBRE, LIBRE; tareas elegidas, TAREAS POR TIPO. Se actualiza al cambiar la selección o la orden. El resaltado de una herramienta a medias (ATACAR, ZONA…: relleno azul claro) va por encima.
@@ -1161,7 +1158,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `js/fighters.js` (`waves`), `js/missions.js`, `js/objectives.js`
 Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el único principal es «Tomar la base enemiga»** (por tierra, en la guerra de posiciones, §8.8): la misión se gana al tomarla. Lo propio del tipo (la columna «Del tipo» de la tabla), «Controlar las posiciones» (tuyas de todas, con una marca por posición) y todo lo demás son **secundarios** (para la tercera estrella, §9.6) y no hacen falta. En el asalto, el «Tomar la base enemiga» del tipo es ese mismo (sus tropas cuentan para tomarla, §8.8; ya no la toman por su cuenta).
-- **El principal, en los mapas y en el objetivo preferente:** sus unidades son los defensores de la base enemiga (tanques, antiaéreos, soldados, SAM y el cuartel del grupo de la base): salen como principales (en rojo) en el minimapa y la ficha, y el objetivo preferente que se propone solo (§9.7) es el más cercano de ellos. Un tipo de unidad cuenta como principal solo en los grupos de su objetivo (los mismos tanques en otro sitio, secundarios).
+- **El principal, en los mapas:** sus unidades son los defensores de la base enemiga (tanques, antiaéreos, soldados, SAM y el cuartel del grupo de la base): salen como principales (en rojo) en el minimapa y la ficha. Un tipo de unidad cuenta como principal solo en los grupos de su objetivo (los mismos tanques en otro sitio, secundarios).
 
 | Tipo | Grupos del tipo | Del tipo (secundario) | Tropas propias |
 |---|---|---|---|
@@ -1251,22 +1248,6 @@ Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el �
   - La lista de escenarios muestra el mejor resultado de cada uno (estrellas, tiempo y dificultad).
   - Al cargar se borran los récords de misiones que ya no existen (las 8 fijas y las de la tundra de antes de las misiones aleatorias).
 
-### 9.7 Objetivo preferente
-
-> Código: `js/objectives.js` (`PREF_COL`, `prefOrder`, `siteAlive`)
-- **Cómo se elige:** clic en un grupo enemigo en el mapa de la ficha (antes de despegar) o, en la ventana del mapa (tecla O, en el vuelo libre), en su grupo del minimapa o en un enemigo de la vista 3D; con la fuerza del modo Mando, con PREFERENTE en el objetivo elegido de la vista de mando (§8.6). Otro clic lo quita.
-- **Automático:** en las misiones, si no hay ninguno (al empezar, tras un relevo o al destruirse el que había), se elige solo, cada segundo, el complejo más cercano a tu vehículo de los objetivos principales que faltan (sin contar los aéreos ni los rehenes), con el aviso «PREFERENTE: … · RUMBO … · …». Si lo quitas tú, no vuelve a elegirse solo hasta que marques otro. Así siempre sabes adónde ir al salir del mapa.
-- **Efectos:**
-  - Aros azules en el suelo.
-  - Cuadrado rojo con su distancia en el HUD (triángulo en el borde si está fuera de la vista).
-  - Línea azul en el minimapa con el rumbo y la distancia.
-  - Marca azul en la brújula.
-  - Los guiados lo fijan antes que otros blancos.
-- **Solo tuyo:** ni el apoyo (§8.5), ni la pareja del entrenamiento, ni las unidades del modo Mando van a por él por ser preferente (las del Mando, solo si se lo ordenas).
-- **Selector rápido (Tab):** el complejo enemigo de tierra siguiente (con alguna unidad viva y visible, sin rehenes ni aeronaves) pasa a ser el preferente, del más cercano a ti al más lejano; Mayús + Tab, el anterior. El orden se fija al empezar a recorrerlos y se rehace tras 4 s sin pulsar. También en tu mapa (§13.4). Cada cambio, con su aviso «PREFERENTE: … · RUMBO … · …».
-- **Cola (en tu mapa, §13.4):** **Mayús + clic** en un enemigo lo añade a la cola de preferentes («EN COLA 2: BATERÍA SAM»), o lo quita si ya estaba («FUERA DE LA COLA · 1 EN COLA»); sin preferente, pasa a serlo, y sobre el preferente lo quita, como un clic. Al destruir el preferente, el primero de la cola que siga vivo lo releva («OBJETIVO PREFERENTE DESTRUIDO · SIGUIENTE DE LA COLA»); sin cola, se elige solo como siempre. En los mapas, cada uno de la cola con un anillo azul discontinuo y «◆ 2», «◆ 3»…; en el HUD de objetivos (J), numerados bajo el preferente. Viaja en el relevo (T).
-- **Anulación:** se anula solo cuando el grupo queda destruido: «OBJETIVO PREFERENTE DESTRUIDO» (y, en las misiones, se elige el siguiente).
-
 ---
 
 ## 10. Entrenamiento y vuelo libre
@@ -1274,7 +1255,7 @@ Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el �
 > Código: `js/fighters.js` (`trainingFighter`), `js/freeflight.js`, `js/missions.js`
 
 - **Entrenamiento** (menú › ENTRENAMIENTO › aeronave › escenario; id `entreno-<aeronave>-<escenario>`):
-  - Funcionamiento: desde el principio, sin esperar a nada, hay siempre en el mapa tantos grupos enemigos como diga **Activos a la vez** (uno por defecto; en el F-14, un caza o los bandidos): al destruir uno, aparece otro enseguida (0,4 s entre uno y el siguiente), entre 380 y 850 m de la aeronave (con un blindado, entre 300 y 600 m). El que aparece pasa a ser el objetivo preferente si no tienes otro.
+  - Funcionamiento: desde el principio, sin esperar a nada, hay siempre en el mapa tantos grupos enemigos como diga **Activos a la vez** (uno por defecto; en el F-14, un caza o los bandidos): al destruir uno, aparece otro enseguida (0,4 s entre uno y el siguiente), entre 380 y 850 m de la aeronave (con un blindado, entre 300 y 600 m). Al aparecer, un aviso dice qué es, su rumbo y su distancia («BATERÍA SAM · RUMBO 045° · 640 m»).
   - No se acaba: se sale desde la pausa.
   - El único objetivo es «Blancos destruidos».
   - Variantes:
@@ -1413,7 +1394,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - A su derecha, **altímetro analógico clásico:** esfera de 0 a 9 (decenas de metros) con marcas cada 2 m; aguja larga que da una vuelta cada 100 m y aguja corta y ancha que da una vuelta cada 1000 m; dentro, «ALT». Las agujas en amarillo, como la cinta; las dos en rojo pegado al suelo (menos de 4 m sin estar posado).
   - Velocímetro de 270° con aguja (km/h); en los aviones, con marcas de despegue (amarilla) y aterrizaje (verde).
   - **Los km/h que se muestran están a escala:** las aeronaves van más despacio que las reales (el mundo es pequeño), así que el número es la velocidad del juego en m/s × 3,6 × **2,5** (Apache y A-10) o × **4** (F-14). Así la máxima marca unos 290 km/h el Apache, 720 el A-10 y 1370 el F-14. La misma escala se usa en los avisos de despegue y aterrizaje y en la velocidad de la cámara del blanco; la física no cambia.
-  - Brújula: rosa con el norte arriba (o girando con la cámara orientada), flecha del rumbo y marca azul del objetivo preferente.
+  - Brújula: rosa con el norte arriba (o girando con la cámara orientada) y flecha del rumbo.
   - **Viento:** recuadro estrecho (el ancho del de combustible) a la derecha de la brújula con «VIENTO», una flecha hacia donde empuja, orientada como la rosa, y su fuerza en m/s; en calma (menos de 2 m/s), «0» en vez de la flecha. También está en el minimapa.
   - **Horizonte artificial:**
     - Cielo y tierra que giran con el alabeo y se desplazan con el cabeceo.
@@ -1436,7 +1417,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - Al tocar una ficha o una estación se elige el arma; la de bengalas las lanza.
   - **Blindados:** el vehículo en planta con sus zonas (§5.4); M1A1: coaxial M240 junto al cañón, APFSDS y HEAT en el tubo, M2 en la cúpula; M2: M242 y APDS en el tubo, TOW al costado izquierdo de la torreta, coaxial M240C; HUMO en los lanzafumígenos (ficha X).
 - **Cámara del blanco** (200 × 96 px, entre el armamento y el minimapa), como un pod de designación:
-  - **Blanco:** el fijado por el guiado; si no hay, el que elige el radar: el más cercano y centrado por delante (hasta 1,25 rad del rumbo) dentro de 1000 m (Apache), 1600 m (A-10), 1400 m (blindados, por delante de la torreta) o 2600 m (F-14), con el objetivo preferente antes y los soldados después. El F-14 solo ve blancos aéreos; nunca rehenes. Se revisa cada 0,25 s y no cambia de blanco sin motivo.
+  - **Blanco:** el fijado por el guiado; si no hay, el que elige el radar: el más cercano y centrado por delante (hasta 1,25 rad del rumbo) dentro de 1000 m (Apache), 1600 m (A-10), 1400 m (blindados, por delante de la torreta) o 2600 m (F-14), con los soldados después. El F-14 solo ve blancos aéreos; nunca rehenes. Se revisa cada 0,25 s y no cambia de blanco sin motivo.
   - **Imagen:** la misma escena, renderizada en un hueco del fondo del panel (tijera del `WebGLRenderer`, tras el fotograma), desde bajo el morro y sin la propia aeronave. Las sombras no se recalculan y la niebla se aparta la distancia del blanco.
     - Gira y amplía con suavidad hacia el blanco (el campo de visión deja el blanco a un 80 % de la altura, entre 0,4° y 40°); al cambiar de blanco barre desde el morro y dice «ADQUIRIENDO».
     - Con FLIR o visión nocturna, la imagen pasa por el mismo filtro.
@@ -1445,7 +1426,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - abajo: tipo de blanco, distancia y rumbo hacia él; **velocidad** (km/h) y rumbo de marcha, y **altura** sobre el suelo.
   - **Sin blanco:** imagen apagada con ruido, «SIN BLANCO» y el alcance del radar; derribado, «SIN SEÑAL».
   - **Alcance del arma elegida:** barra vertical a la derecha de la imagen con la distancia al blanco (triángulo) y la franja verde en que el arma le alcanza:
-    - Hellfire / Maverick: de 8 m a su alcance de fijado (150 m Apache, 280 m A-10; ×1,3 el preferente). Aire-aire: de 60 m a su alcance. Cañón contra blancos aéreos: 450 m.
+    - Hellfire / Maverick: de 8 m a su alcance de fijado (150 m Apache, 280 m A-10). Aire-aire: de 60 m a su alcance. Cañón contra blancos aéreos: 450 m.
     - Cañón contra tierra, cohetes y bomba: donde caen ahora (raya amarilla), con un margen de 10, 12 o 14 m; la distancia se mide en horizontal.
     - Debajo, «EN ALCANCE» (verde), «ACÉRCATE …» o «ALÉJATE …» con lo que falta o sobra, o «ARMA NO VÁLIDA» si el arma no sirve contra ese blanco; con la bomba, además, su **tiempo de caída**.
 - **Detector de amenazas (RWR)** (96 px, junto al minimapa):
@@ -1469,7 +1450,6 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - tropas y lanchas propias en verde;
     - aeronaves en regreso en amarillo;
     - pareja y apoyo conjunto en azul.
-  - Línea azul hacia el objetivo preferente con el rumbo y la distancia.
   - **Viento**, arriba a la derecha: flecha hacia donde empuja (norte arriba) y su fuerza en m/s («0» en calma).
   - Flecha verde en el borde hacia la base si queda fuera.
   - Al tocarlo se abre la ventana del mapa.
@@ -1509,7 +1489,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 > Código: `js/airhud.js` (`hitMarks`), `js/weapons.js` (`predictGun`)
 - **Estilo:** simbología 2D de tamaño fijo en un lienzo aparte, en rojo con contorno negro y brillo; nada se proyecta en el suelo.
 - **Blancos:**
-  - Cuadrado rojo con la distancia sobre los blancos aéreos y, en ataque a tierra, sobre el objetivo preferente y el blanco fijado.
+  - Cuadrado rojo con la distancia sobre los blancos aéreos y, en ataque a tierra, sobre el blanco fijado.
   - Fuera de la vista, un triángulo rojo en el borde.
 - **Ataque a tierra (Apache y A-10):** cada mira se une a la aeronave con una línea fina.
   - Cañón: retículo (anillo, marcas y punto central) sobre el punto de impacto real.
@@ -1533,23 +1513,23 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 > Código: `js/airhud.js` (`needHome`, `_wp`), `js/command.js` (`view3d`), `js/mapwin.js` (`waypoint`, `mapKey`), `js/objectives.js`
 
 - **HUD de arriba (J lo enciende y lo apaga; se guarda; encendido por defecto; solo en misiones y entrenamientos, con la aeronave viva y fuera de los mapas y menús):**
-  - **Brújula horizontal**, arriba en el centro (la mitad del ancho, hasta 560 px; fondo oscuro semitransparente): 120° alrededor de hacia donde mira la cámara, con marcas cada 5° (más largas cada 15°, con los grados) y N, NE, E, SE, S, SO, O, NO (en inglés SW, W, NW; el N en rojo, los cardinales más grandes); más tenues hacia los bordes. En el centro, un triángulo y el rumbo con tres cifras debajo. Marcas: la **base** (con un blindado, su parque), «⌂» verde, y el **objetivo preferente**, «◆» azul, cada una con su distancia debajo; fuera de los 120°, en el borde con una flecha («◀◆»).
+  - **Brújula horizontal**, arriba en el centro (la mitad del ancho, hasta 560 px; fondo oscuro semitransparente): 120° alrededor de hacia donde mira la cámara, con marcas cada 5° (más largas cada 15°, con los grados) y N, NE, E, SE, S, SO, O, NO (en inglés SW, W, NW; el N en rojo, los cardinales más grandes); más tenues hacia los bordes. En el centro, un triángulo y el rumbo con tres cifras debajo. Marcas: la **base** (con un blindado, su parque), «⌂» verde, y el **punto de referencia** (§13.4), «◎» turquesa, cada una con su distancia debajo; fuera de los 120°, en el borde con una flecha («◀⌂»).
   - **La vista**, a la izquierda de la brújula: «VISTA · C» y su nombre: CENITAL, ORIENTADA, PERSECUCIÓN, PILOTO (aeronaves) o CONDUCTOR y JEFE (blindados); con la mira, ARTILLERO (Apache) o TIRADOR (blindados). C pasa a la siguiente y Mayús + C a la anterior.
-  - **Objetivos**, arriba a la derecha (fondo oscuro, hasta 300 px): «OBJETIVOS · J · TAB: SIGUIENTE» y una línea por objetivo de la misión con unidades (▸ y su cuenta, «2/5»; los principales en amarillo, los secundarios más tenues; cumplidos, ✓ en verde); debajo, el preferente: «◆ BATERÍA SAM» y «1,2 km · 045° · 3 UNIDADES», en azul. En el vuelo libre, solo la brújula.
+  - **Objetivos**, arriba a la derecha (fondo oscuro, hasta 300 px): «OBJETIVOS · J» y una línea por objetivo de la misión con unidades (▸ y su cuenta, «2/5»; los principales en amarillo, los secundarios más tenues; cumplidos, ✓ en verde) En el vuelo libre, solo la brújula.
   - Con él encendido, los avisos (§13.2) bajan a 74 px del borde.
   - **Vuelta a la base:** sin munición (ni cañón ni armas), con menos del 25 % de combustible o con el blindaje por debajo de 30, y fuera de la base, la marca de la base en la brújula se agranda y parpadea (verde y blanco, cada 0,35 s) y, bajo el rumbo, una línea verde dice por qué y cómo volver: «⌂ SIN MUNICIÓN · 2,1 km · RUMBO 210° · 0:45» (el tiempo, a la velocidad de ahora; sin él si vas a menos de 3 m/s). Los avisos de siempre (§13.2) siguen.
   - **Alcance de cada enemigo** (contra lo que llevas, con la dificultad y la noche: el mismo que usa su IA, `enemyRange`): lanzadera SAM 480 m (600 con el radar en pie), antiaéreo 70 m (115 con radar), tanque 75 m contra una aeronave (380 contra un blindado), helicóptero 230 m (450 contra un blindado, con su misil), soldado 48 m (110 con lanzacohetes contra un blindado); camiones, edificios, radar y cazas, ninguno.
     - En las etiquetas, «· ALC 480 m»; si estás dentro, la etiqueta en rojo, con «⚠» delante y sin atenuar.
-    - En tu mapa (O), solo de los enemigos elegidos (los del objetivo preferente y los de su cola, y el que está bajo el ratón), un círculo rojo discontinuo en el suelo alrededor de cada uno con su valor encima («480 m»), más marcado y opaco si estás dentro.
+    - En tu mapa (O), solo de los enemigos que te alcanzan ahora y del que está bajo el ratón, un círculo rojo discontinuo en el suelo alrededor de cada uno con su valor encima («480 m»), más marcado y opaco si estás dentro.
   - **Punto de referencia** (tu mapa, §13.4): todo con el teclado: en tu mapa, **M** lo pone en el suelo en el centro de la vista (o bajo el ratón, si está sobre el mapa; en táctil, el botón turquesa **◎**, bajo el ✕, que lo pone en el centro o lo quita si ya está a menos de 30 px de allí), con el aviso «PUNTO DE REFERENCIA · FLECHAS: MOVER · M: QUITAR». Con él puesto, las **flechas** lo mueven por el suelo respecto a la vista (a la mitad de la velocidad de la vista; Mayús, ×2,5) y la vista se mueve solo con W A S D; **M** lo quita. Solo hay uno. Te guía en las demás vistas, en turquesa (`#5ff0e0`):
     - En tu mapa y en la vista de mando, un rombo en el suelo con «◎ PUNTO · 1,2 km».
     - En pantalla, a la vista, un rombo con «◎» y la distancia; fuera de ella, una flecha en el borde en su dirección, como la de los misiles.
     - En la brújula (con el HUD de arriba), «◎» con su distancia; en el minimapa, un anillo (en el borde si queda fuera).
     - Al llegar (a 150 m en los aviones, 40 m en el Apache y 25 m en los blindados) se quita: «PUNTO DE REFERENCIA ALCANZADO». Viaja en el relevo (T).
-  - **Etiquetas de los enemigos** (con el HUD encendido; **Mayús + J** cambia el filtro: TODOS, PELIGROSOS o NINGUNO, con su aviso; se guarda; empieza en TODOS): sobre cada enemigo vivo a la vista (sin los rehenes), a menos de 2500 m en los aviones o 1300 m en el Apache y los blindados (los soldados, 500 m), una marca «▾» y su nombre con la distancia («TANQUE 640 m»; los cazas, su modelo), como mucho los 14 más cercanos. Los peligrosos (lanzaderas SAM, antiaéreos, tanques, helicópteros y cazas) en rojo anaranjado, los demás en ámbar y los del objetivo preferente en azul; más tenues con la distancia (del 100 % al 45 %).
+  - **Etiquetas de los enemigos** (con el HUD encendido; **Mayús + J** cambia el filtro: TODOS, PELIGROSOS o NINGUNO, con su aviso; se guarda; empieza en TODOS): sobre cada enemigo vivo a la vista (sin los rehenes), a menos de 2500 m en los aviones o 1300 m en el Apache y los blindados (los soldados, 500 m), una marca «▾» y su nombre con la distancia («TANQUE 640 m»; los cazas, su modelo), como mucho los 14 más cercanos. Los peligrosos (lanzaderas SAM, antiaéreos, tanques, helicópteros y cazas) en rojo anaranjado, los demás en ámbar; más tenues con la distancia (del 100 % al 45 %).
 - **Ventana del mapa: tu mapa** (tecla **O**, OBJETIVOS en la pausa, o al tocar el minimapa o, en el móvil, la línea de datos; en pausa solo con «Pausa en el mapa» en Opciones; O, Esc o Intro, o el **✕** de la esquina superior derecha, la cierran y vuelven a la vista de antes):
-  - **Es tu mapa**, pilotes lo que pilotes y en todos los modos (también con la fuerza del modo Mando): un clic en un enemigo lo marca como **tu** objetivo preferente (§9.7; con Mayús + clic, a la cola), que las demás unidades no toman por eso (si tienen otra orden, la cumplen). El juego sigue mientras está abierta (en pausa solo con «Pausa en el mapa»); lo que pilotas sigue sin mandos (las teclas mueven la vista, no pilotan; Tab elige el objetivo preferente siguiente, §9.7). Con la fuerza del modo Mando, la tecla **Y** la cierra y abre la vista de mando. **Sin panel lateral:** ni minimapa, ni ficha, ni botones; solo la vista 3D y el ✕; sin línea de ayuda (los gestos y las teclas están en la ayuda) (44 px, ámbar sobre fondo oscuro).
-  - El **mismo mapa que la vista de mando** (§8.6), en todos los dispositivos: el **campo de batalla real, en 3D**, a pantalla completa, con la misma cámara libre (empieza sobre tu aeronave, a 420 m; sin ella, 220 m al norte de la base; WASD o arrastrar con cualquier botón desplazan, Mayús más rápido; la rueda o pellizcar acercan, de 45 a 1700 m; Q y E giran; la niebla se aparta) y la misma capa de marcas (enemigos en rojo, con su nombre bajo el ratón). Además, tu aeronave con un aro amarillo y su nombre y el objetivo preferente con un aro azul en cada unidad y «◆ <grupo>». El HUD de puntería (§13.1) no se ve.
+  - **Es tu mapa**, pilotes lo que pilotes y en todos los modos (también con la fuerza del modo Mando): es solo para mirar (con el ratón encima de un enemigo, su complejo, su tipo y su alcance); las demás unidades siguen con sus órdenes. El juego sigue mientras está abierta (en pausa solo con «Pausa en el mapa»); lo que pilotas sigue sin mandos (las teclas mueven la vista, no pilotan). Con la fuerza del modo Mando, la tecla **Y** la cierra y abre la vista de mando. **Sin panel lateral:** ni minimapa, ni ficha, ni botones; solo la vista 3D y el ✕; sin línea de ayuda (los gestos y las teclas están en la ayuda) (44 px, ámbar sobre fondo oscuro).
+  - El **mismo mapa que la vista de mando** (§8.6), en todos los dispositivos: el **campo de batalla real, en 3D**, a pantalla completa, con la misma cámara libre (empieza sobre tu aeronave, a 420 m; sin ella, 220 m al norte de la base; WASD o arrastrar con cualquier botón desplazan, Mayús más rápido; la rueda o pellizcar acercan, de 45 a 1700 m; Q y E giran; la niebla se aparta) y la misma capa de marcas (enemigos en rojo, con su nombre bajo el ratón). Además, tu aeronave con un aro amarillo y su nombre. El HUD de puntería (§13.1) no se ve.
 - **Etiquetas en la esquina superior izquierda:** cámara térmica o visión nocturna y la meteorología.
 
 ---
@@ -1592,7 +1572,6 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro) | G | Vuelo |
 | Disparar | Espacio | Armas |
 | Siguiente arma (Mayús: anterior) | º | Armas |
-| Objetivo preferente: el siguiente (Mayús: el anterior) | Tab | Armas |
 | Cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 | Armas |
 | Bengalas (blindados: humo) | X | Armas |
 | Cambiar de cámara (Mayús: la anterior) | C | Vista |
@@ -1663,7 +1642,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - Blindados: sube o baja la línea de mira. La torreta y la mira siguen solas al blanco de la cámara, que se mide solo (§6.4).
   - **Botón FUEGO:** a la izquierda, con el arma elegida y su munición rotuladas debajo (nombre corto: CAÑÓN, HYDRA, HELLFIRE, AIM-9…).
 - **Tren de aterrizaje:** automático (§5.2).
-- **Armas:** se cambian con el botón **ARMA** de la ventana del mapa (con la fuerza del modo Mando, de la fila de ajustes de vuelo de la barra de la vista de mando, que solo sale en táctil) (pasa a la siguiente, como Tab). Las bengalas (o el humo de los blindados) salen solas cuando se acerca un misil.
+- **Armas:** se cambian con el botón **ARMA** de la ventana del mapa (con la fuerza del modo Mando, de la fila de ajustes de vuelo de la barra de la vista de mando, que solo sale en táctil) (pasa a la siguiente, como º). Las bengalas (o el humo de los blindados) salen solas cuando se acerca un misil.
 - **Resto de funciones:** en la ventana del mapa o la fila de ajustes de vuelo de la barra del Mando (arma, cambio de aeronave, cámara, zoom, FLIR, visión nocturna, luces y pausa; en los blindados, además, MIRA: la vista del tirador).
 - **Ficha de la misión en táctil:** como en escritorio (§16), con márgenes, letra y botones más compactos.
 - Sin control manual ni página TECLADO.

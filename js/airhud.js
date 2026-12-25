@@ -7,7 +7,7 @@
 // Simbología 2D de tamaño fijo en pantalla, la misma en el Apache, el A-10 y el F-14 (nada se proyecta
 // en el suelo):
 //  · blancos: cuadrado rojo con su distancia sobre los blancos aéreos y, en ataque a tierra, sobre el
-//    objetivo preferente; fuera de la vista, un triángulo rojo en el borde señala hacia dónde girar;
+//    fijado por el guiado; fuera de la vista, un triángulo rojo en el borde señala hacia dónde girar;
 //  · cañón contra un blanco aéreo: retículo en el punto de adelanto, con arco de distancia;
 //  · ataque a tierra (Apache, A-10): retículo sobre el punto de impacto real de la ráfaga, rombo sobre
 //    el de los cohetes y círculo con línea de caída sobre el de la bomba (weapons.js, aim);
@@ -331,16 +331,9 @@ function drawAirHud() {
   if (gunner.on) drawGunnerSight(ctx, AH.w, AH.h); // vista del tirador (armor.js; el Apache, tads.js)
   drawSpikeCue(ctx);
   if (mechAiming() && !gunner.on) drawMechSight(ctx); // la mira del mech (mech.js)
-  // blancos: los aéreos y, en ataque a tierra, el objetivo preferente y el fijado por el guiado
+  // blancos: los aéreos y, en ataque a tierra, el fijado por el guiado
   for (const t of targets) if (t.alive && t.air) drawTargetBox(ctx, targetCenter(t), t === lockTarget);
-  if (!F14) {
-    const pref = prefUnits().filter(t => !t.air);
-    let seen = false;
-    for (const t of pref) seen = drawTargetBox(ctx, targetCenter(t), t === lockTarget, false) || seen;
-    const pp = pref.length && !seen ? prefPoint() : null;
-    if (pp) drawTargetBox(ctx, _ahT.set(pp.x, groundHeightAt(pp.x, pp.z, 0) + 2, pp.z), false); // triángulo
-    if (lockTarget && !lockTarget.air && !pref.includes(lockTarget)) drawTargetBox(ctx, targetCenter(lockTarget), true);
-  }
+  if (!F14 && lockTarget && !lockTarget.air) drawTargetBox(ctx, targetCenter(lockTarget), true);
 
   let on = false;
   if (gunSel) {
@@ -407,9 +400,8 @@ function drawSeeker(ctx) {
 // → requirements.md §13.3 HUD de puntería (las tres aeronaves)
 // Arriba en el centro, una brújula horizontal como la de muchos juegos: 120° alrededor de hacia donde mira
 // la cámara, con N, NE, E… y los grados cada 15°, el rumbo en el centro y dos marcas: la base (o el parque
-// de los blindados), verde, y el objetivo preferente, azul, cada una con su distancia (fuera de la
-// brújula, en su borde, con una flecha). Arriba a la derecha, los objetivos de la misión con su cuenta y
-// el preferente (nombre, distancia, rumbo y lo que le queda). J lo enciende y lo apaga (se guarda);
+// de los blindados), verde, y el punto de referencia, turquesa, cada una con su distancia (fuera de la
+// brújula, en su borde, con una flecha). Arriba a la derecha, los objetivos de la misión con su cuenta. J lo enciende y lo apaga (se guarda);
 // con él, los avisos bajan un poco (body.top-hud)
 settings.topHud ??= true;
 const COMPASS_SPAN = 120, // grados que se ven
@@ -463,7 +455,7 @@ function drawTopHud(ctx) {
     }
   }
   ctx.globalAlpha = 1;
-  // marcas: la base (o el parque) y el preferente; fuera de la vista, en el borde con una flecha
+  // marcas: la base (o el parque) y el punto de referencia; fuera de la vista, en el borde con una flecha
   const mark = (x, z, col, sym, big = false) => {
     const r = rel(bearingTo(x, z)),
       out = Math.abs(r) > COMPASS_SPAN / 2,
@@ -478,8 +470,6 @@ function drawTopHud(ctx) {
     back = needHome(),
     pulse = back && Math.floor(performance.now() / 350) % 2;
   mark(home.x, home.z, pulse ? '#ffffff' : '#7ee07e', '⌂', back);
-  const pp = prefPoint();
-  if (pp) mark(pp.x, pp.z, PREF_COL, '◆');
   if (waypoint) mark(waypoint.x, waypoint.z, WP_COL, '◎'); // el punto de referencia (mapwin.js)
   // el rumbo, en el centro
   ctx.fillStyle = '#ffd76a';
@@ -518,8 +508,7 @@ function drawTopHud(ctx) {
   ctx.restore();
   drawObjHud(ctx);
 }
-// los objetivos, arriba a la derecha: los principales (y los secundarios, más tenues) con su cuenta y,
-// debajo, el preferente
+// los objetivos, arriba a la derecha: los principales (y los secundarios, más tenues) con su cuenta
 function drawObjHud(ctx) {
   if (MISSION.free) return;
   const objs = objectivesOf(MISSION, AIRCRAFT)
@@ -541,22 +530,6 @@ function drawObjHud(ctx) {
       col: POS_COL.propia,
     });
   }
-  const pu = prefUnits();
-  if (pu.length) {
-    const pp = prefPoint();
-    lines.push({ t: '', n: '', col: '' });
-    lines.push({ t: `◆ ${tr(GROUP_INFO[pu[0].grp] ?? 'OBJETIVO').toUpperCase()}`, n: '', col: PREF_COL });
-    lines.push({
-      t: `  ${fmtDist(pp.dist)} · ${String(Math.round(pp.brg) % 360).padStart(3, '0')}° · ${pu.length} ${tr(pu.length === 1 ? 'UNIDAD' : 'UNIDADES')}`,
-      n: '',
-      col: PREF_COL,
-    });
-    // la cola (Mayús + clic en tu mapa): los siguientes, numerados
-    prefQueue.filter(siteAlive).forEach((s, i) => {
-      const t = targets.find(u => u.site === s);
-      lines.push({ t: `  ${i + 2}. ${tr(GROUP_INFO[t.grp] ?? 'OBJETIVO').toUpperCase()}`, n: '', col: PREF_COL });
-    });
-  }
   if (!lines.length) return;
   ctx.save();
   ctx.font = 'bold 12px ui-monospace, monospace';
@@ -571,13 +544,7 @@ function drawObjHud(ctx) {
   ctx.fill();
   ctx.textAlign = 'left';
   ctx.font = 'bold 10px ui-monospace, monospace';
-  hudText(
-    ctx,
-    `${tr('OBJETIVOS')} · ${keyLabel('hud')} · ${keyLabel('target')}: ${tr('SIGUIENTE')}`,
-    x + 10,
-    y + 11,
-    '#cfd8cf',
-  );
+  hudText(ctx, `${tr('OBJETIVOS')} · ${keyLabel('hud')}`, x + 10, y + 11, '#cfd8cf');
   ctx.font = 'bold 12px ui-monospace, monospace';
   lines.forEach((l, i) => {
     const ly = y + 28 + i * lh;
@@ -709,7 +676,7 @@ function drawMissileWarn(ctx) {
 // → requirements.md §13.4 Otros elementos
 // Con el HUD de arriba (J), sobre cada enemigo vivo a la vista y a su alcance, una marca ▾ y su nombre con
 // la distancia: los peligrosos (SAM, antiaéreos, tanques, helicópteros y cazas) en rojo anaranjado, los
-// demás en ámbar, los del objetivo preferente en azul. Mayús + J cambia el filtro: TODOS, PELIGROSOS o
+// demás en ámbar. Mayús + J cambia el filtro: TODOS, PELIGROSOS o
 // NINGUNO (se guarda). Como mucho los 14 más cercanos
 settings.tags ??= 0; // 0 todos, 1 peligrosos, 2 ninguno
 const TAG_MODES = ['TODOS', 'PELIGROSOS', 'NINGUNO'],
@@ -725,7 +692,6 @@ const _tg = new THREE.Vector3();
 function drawTags(ctx) {
   if (!settings.topHud || settings.tags === 2 || !MISSION) return;
   const range = PLANE ? 2500 : 1300,
-    pref = new Set(prefUnits()),
     list = [];
   for (const t of targets) {
     if (!t.alive || !t.group.visible || t.kind === 'rehén') continue;
@@ -748,7 +714,7 @@ function drawTags(ctx) {
     // su alcance contra ti (enemies.js); dentro de él, en rojo, con ⚠ y sin atenuar
     const ar = t.fighter ? 0 : enemyRange(t),
       inside = ar > 0 && d < ar,
-      col = inside ? HUD_RED : pref.has(t) ? PREF_COL : tagDanger(t) ? '#ff7a45' : '#ffd76a';
+      col = inside ? HUD_RED : tagDanger(t) ? '#ff7a45' : '#ffd76a';
     ctx.globalAlpha = inside ? 1 : THREE.MathUtils.clamp(1.3 - d / range, 0.45, 1);
     hudText(ctx, '▾', s.x, s.y, col);
     hudText(

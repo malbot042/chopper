@@ -6,8 +6,7 @@
 // → requirements.md §10 Entrenamiento y vuelo libre
 // Misiones «free». En el vuelo libre no hay nada: solo el escenario. En el entrenamiento (training: la
 // aeronave) el mapa empieza vacío y aparece un grupo enemigo al azar, de los que tocan a esa aeronave,
-// a unos cientos de metros; al destruirlo aparece otro. El grupo queda como objetivo preferente (flecha
-// en el HUD y en el minimapa). Disparan y actúan como en las misiones, según la dificultad, que también
+// a unos cientos de metros; al destruirlo aparece otro (un aviso con su rumbo y distancia). Disparan y actúan como en las misiones, según la dificultad, que también
 // decide cuántas unidades trae cada grupo. No se acaba: se sale desde la pausa. Cada grupo es una «spec»
 // de events.js, así sobrevive al cambio de aeronave. El F-14 se entrena contra cazas (fighters.js).
 const FREE_TYPES = {
@@ -180,7 +179,15 @@ function spawnFree() {
       spawnSpec(spec);
     }
   free.sites.set(site, missionTime);
-  if (prefSite === null || !prefUnits().length) setPref(site); // aviso «PREFERENTE: …» con rumbo y distancia
+  const c = siteCenterOf(site);
+  if (c) {
+    const brg = ((Math.atan2(c.x - S.pos.x, -(c.z - S.pos.z)) * 180) / Math.PI + 360) % 360;
+    flashMsg(
+      `${GROUP_INFO[type.grp]?.toUpperCase() ?? 'ENEMIGO'} · RUMBO ${Math.round(brg).toString().padStart(3, '0')}° · ${fmtDist(Math.hypot(c.x - S.pos.x, c.z - S.pos.z))}`,
+      C.red,
+      3,
+    );
+  }
   beep(660, 0.12, 'triangle', 0.04, 880);
 }
 function freeStep(dt) {

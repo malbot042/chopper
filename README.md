@@ -38,10 +38,9 @@ Cómo jugar, con capturas y el teclado del modo Mando: [docs/HOWTO.md](docs/HOWT
 - **Cámaras:** cenital, orientada, persecución y piloto en cabina; en los blindados, conductor y jefe. **C** pasa a la siguiente y **Mayús + C** a la anterior. Se puede mirar alrededor con el teclado numérico.
 - **HUD de puntería**, panel inferior de instrumentos (armamento, daños, combustible, RWR, radar y minimapa) y avisos por prioridad.
 - **HUD de arriba (J):**
-  - una brújula horizontal con la base y el objetivo preferente;
+  - una brújula horizontal con la base y el punto de referencia;
   - la vista actual;
   - los objetivos de la misión con su cuenta.
-- **Objetivo preferente:** **Tab** pasa al siguiente, del más cercano al más lejano (**Mayús + Tab**, al anterior). También se elige en el mapa, que se abre con **O**.
 - **Visión:** hora del día (amanecer, día, atardecer, noche), visión nocturna, cámara térmica FLIR y meteorología variable (viento y tormenta).
 - **Sonido sintetizado** con Web Audio, sin ficheros de audio, y radio.
 

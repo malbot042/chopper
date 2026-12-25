@@ -1,4 +1,4 @@
-// APACHE · A-10 — Objetivos de la misión (tecla O), preferente, cambio de aeronave
+// APACHE · A-10 — Objetivos de la misión (tecla O), cambio de aeronave
 // (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
 'use strict';
 
@@ -144,8 +144,8 @@ function briefText(m, a, brief = false) {
   <div class="legend"><i style="background:#ff5a4a"></i>${tr('principal')} <i style="background:#ffb84a"></i>${tr('secundario')} ${objectivesOf(m).some(o => o.rescue) ? `<i style="background:#6fe3ff"></i>${tr('rehenes')} <i style="background:#e8f4ff"></i>UH-60 ` : ''}<i style="background:#8fe07a"></i>${tr(objectivesOf(m).some(o => o.landing) ? 'propios' : 'base')}</div>`;
 }
 // El minimapa de la vista de mando y de la ventana del mapa (command.js): todo el frente con el agua, los
-// pueblos, la base y la línea del frente; cada grupo enemigo con sus puntos y un aro (azul y más grueso,
-// el preferente; apagado, el destruido); las tropas propias, el apoyo y tu aeronave. Las unidades del modo
+// pueblos, la base y la línea del frente; cada grupo enemigo con sus puntos y un aro (apagado, el
+// destruido); las tropas propias, el apoyo y tu aeronave. Las unidades del modo
 // Mando las pone quien lo llama
 function drawMissionMap(cv, m) {
   const sc = SCENARIOS[m.scenario],
@@ -260,19 +260,7 @@ function drawMissionMap(cv, m) {
       host,
     });
   }
-  const pp = prefPoint();
-  if (pp && !S.dead) {
-    // rumbo hacia el objetivo preferente
-    g.setLineDash([8, 6]);
-    g.strokeStyle = PREF_COL;
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.moveTo(px(S.pos.x), pz(S.pos.z));
-    g.lineTo(px(pp.x), pz(pp.z));
-    g.stroke();
-    g.setLineDash([]);
-  }
-  for (const [site, units] of bySite) {
+  for (const [, units] of bySite) {
     const alive = units.filter(u => u.alive),
       main = units.find(u => !u.host) ?? units[0];
     const isPri = units.some(u => !u.host && primaryOf(m, u.kind, u.grp)),
@@ -285,11 +273,10 @@ function drawMissionMap(cv, m) {
     const src = alive.length ? alive : units;
     const cx = px(src.reduce((s, u) => s + u.x, 0) / src.length),
       cy = pz(src.reduce((s, u) => s + u.z, 0) / src.length);
-    const pref = site === prefSite;
     g.beginPath();
-    g.arc(cx, cy, pref ? 9 : 7, 0, 7);
-    g.lineWidth = pref ? 3 : 1.5;
-    g.strokeStyle = pref ? PREF_COL : hasHost ? MAPCOL.host : col;
+    g.arc(cx, cy, 7, 0, 7);
+    g.lineWidth = 1.5;
+    g.strokeStyle = hasHost ? MAPCOL.host : col;
     g.stroke();
   }
   // aeronaves que vuelven solas a la base (ferry.js) y, en azul, el apoyo (support.js)
@@ -326,127 +313,7 @@ function drawMissionMap(cv, m) {
   g.textAlign = 'center';
   g.fillText('N', cv.width / 2, 14);
 }
-// ---- Objetivo preferente ----
-// → requirements.md §9.7 Objetivo preferente
-// En el mapa de la tecla O, un clic sobre un grupo enemigo lo marca como preferente (en azul): el
-// minimapa y la brújula señalan su rumbo y distancia, y los misiles guiados lo eligen antes que otros.
-const PREF_COL = '#4aa3ff';
-const prefRingMat = new THREE.MeshBasicMaterial({
-  color: PREF_COL,
-  transparent: true,
-  opacity: 0.95,
-  depthWrite: false,
-});
-let prefSite = null,
-  prefQueue = [], // los siguientes en la cola (Mayús + clic en tu mapa): al destruir el preferente, el primero
-  prefOff = false, // lo quitaste tú: no se elige solo hasta que marques otro
-  prefScanT = 0;
-const prefUnits = () =>
-  prefSite === null ? [] : targets.filter(t => t.site === prefSite && t.alive && t.kind !== 'rehén');
-// centro de lo que queda del grupo preferente, con rumbo (grados, 0 = norte) y distancia desde la aeronave
-function prefPoint() {
-  const list = prefUnits();
-  if (!list.length) return null;
-  const x = list.reduce((a, t) => a + t.group.position.x, 0) / list.length,
-    z = list.reduce((a, t) => a + t.group.position.z, 0) / list.length;
-  const dx = x - S.pos.x,
-    dz = z - S.pos.z;
-  return { x, z, dist: Math.hypot(dx, dz), brg: ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360 };
-}
 const fmtDist = d => (d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`);
-function setPref(site) {
-  prefOff = site === prefSite || site === null;
-  for (const t of targets) if (t.markMat0) ((t.mark.material = t.markMat0), (t.markMat0 = null));
-  prefSite = site === prefSite ? null : site;
-  for (const t of prefUnits()) ((t.markMat0 = t.mark.material), (t.mark.material = prefRingMat));
-  const pp = prefPoint();
-  if (pp) {
-    const t = prefUnits()[0];
-    flashMsg(
-      `PREFERENTE: ${GROUP_INFO[t.grp].toUpperCase()} · RUMBO ${Math.round(pp.brg).toString().padStart(3, '0')}° · ${fmtDist(pp.dist)}`,
-      PREF_COL,
-      3,
-    );
-  } else if (site !== null) flashMsg('SIN OBJETIVO PREFERENTE', C.yel, 1.5);
-  beep(880, 0.06, 'triangle', 0.04, 1100);
-}
-// → requirements.md §9.7 Objetivo preferente
-// Tab: el complejo enemigo de tierra siguiente como preferente, del más cercano a ti al más lejano (Mayús:
-// el anterior). El orden se fija al empezar a recorrerlos y se rehace tras 4 s sin pulsar
-let prefOrder = null,
-  prefOrderT = 0;
-function prefCycle(d) {
-  const sites = [
-    ...new Set(
-      targets
-        .filter(t => t.alive && !t.air && t.site != null && t.kind !== 'rehén' && t.group.visible)
-        .map(t => t.site),
-    ),
-  ];
-  if (!sites.length) return flashMsg('SIN BLANCOS A LA VISTA', C.yel, 1.5);
-  const now = performance.now();
-  if (!prefOrder || now - prefOrderT > 4000) {
-    const dist = s => {
-      const c = siteCenterOf(s);
-      return c ? Math.hypot(c.x - S.pos.x, c.z - S.pos.z) : Infinity;
-    };
-    prefOrder = [...sites].sort((a, b) => dist(a) - dist(b));
-  }
-  prefOrderT = now;
-  const live = [...prefOrder.filter(s => sites.includes(s)), ...sites.filter(s => !prefOrder.includes(s))];
-  const i = live.indexOf(prefSite),
-    j = i < 0 ? (d > 0 ? 0 : live.length - 1) : (i + d + live.length) % live.length;
-  if (live[j] !== prefSite) setPref(live[j]);
-}
-// → requirements.md §9.7 Objetivo preferente
-// Cola: Mayús + clic en un enemigo de tu mapa lo añade (o lo quita) de la cola; sin preferente, pasa a
-// serlo. Al destruir el preferente, el primero de la cola que siga vivo lo releva
-const siteAlive = s => targets.some(t => t.site === s && t.alive && t.kind !== 'rehén');
-function prefEnqueue(site) {
-  if (site == null) return;
-  if (prefSite === null || !prefUnits().length) return setPref(site);
-  if (site === prefSite) return setPref(site); // (sobre el preferente: lo quita, como un clic)
-  const i = prefQueue.indexOf(site);
-  if (i >= 0) {
-    prefQueue.splice(i, 1);
-    flashMsg(`FUERA DE LA COLA · ${prefQueue.length} EN COLA`, C.yel, 1.5);
-  } else {
-    prefQueue.push(site);
-    const t = targets.find(u => u.site === site);
-    flashMsg(`EN COLA ${prefQueue.length + 1}: ${GROUP_INFO[t.grp].toUpperCase()}`, PREF_COL, 2);
-  }
-  beep(1100, 0.05, 'triangle', 0.035, 1300);
-}
-// se anula sola cuando el grupo queda destruido (y entra el siguiente de la cola); sin ninguno (y sin
-// haberlo quitado tú), se elige solo el complejo más cercano a ti de los objetivos principales que faltan
-// (cada segundo)
-function checkPref() {
-  if (prefSite !== null && !prefUnits().length) {
-    prefSite = null;
-    prefQueue = prefQueue.filter(siteAlive);
-    if (prefQueue.length) {
-      flashMsg('OBJETIVO PREFERENTE DESTRUIDO · SIGUIENTE DE LA COLA', C.grn, 2.5);
-      setPref(prefQueue.shift());
-      return;
-    }
-    flashMsg('OBJETIVO PREFERENTE DESTRUIDO', C.grn, 2.5);
-  }
-  if (prefSite !== null || prefOff || !MISSION || MISSION.free || missionDone || S.dead) return;
-  if (performance.now() < prefScanT) return;
-  prefScanT = performance.now() + 1000;
-  const prim = objectivesOf(MISSION).filter(o => o.primary && !o.air && !objectiveStatus(o).done);
-  let best = null,
-    bd = Infinity;
-  for (const o of prim)
-    for (const t of targets) {
-      if (!t.alive || t.air || t.site == null || t.kind === 'rehén' || !o.kinds.includes(t.kind)) continue;
-      if (o.grps && !o.grps.includes(t.grp)) continue;
-      const d = Math.hypot(t.group.position.x - S.pos.x, t.group.position.z - S.pos.z);
-      if (d < bd) ((bd = d), (best = t));
-    }
-  if (best) setPref(best.site);
-}
-// El objetivo preferente lo marca el HUD de puntería (airhud.js: cuadrado rojo o triángulo en el borde).
 const _pm = new THREE.Vector3();
 // coloca un marcador de pantalla sobre un punto 3D o, si queda fuera de la vista, como flecha en el borde
 function placeMark(el, p) {
@@ -491,7 +358,6 @@ const starsTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function checkMission(dt) {
   if (!MISSION) return;
   missionTime += dt;
-  checkPref(); // (también en táctil, sin minimapa)
   if (!missionDone && livesLeft() <= 0) {
     missionDone = missionFailed = true;
     endTimer = 4.5;
@@ -632,8 +498,6 @@ function handOver() {
     },
     id: MISSION.id,
     seed: LAYOUT_SEED,
-    prefSite,
-    prefQueue,
     waypoint,
     missionTime,
     kills,
@@ -746,8 +610,6 @@ function handOver() {
     }
     if (st.allies) alliesRestore(st.allies);
     postsRestore(st.posts);
-    if (st.prefSite != null && targets.some(t => t.site === st.prefSite)) setPref(st.prefSite);
-    prefQueue = (st.prefQueue ?? []).filter(siteAlive);
     waypoint = st.waypoint ?? null;
     flashMsg(
       `${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}${

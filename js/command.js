@@ -916,7 +916,7 @@ const cmdPitch = (c = cmdCam) =>
   );
 const cwKeys = new Set(); // teclas mantenidas (desplazar y girar la cámara)
 // la vista 3D del campo (cámara, capa de marcas, minimapa y gestos) la comparten la vista de mando y la
-// ventana del mapa (mapwin.js): en esta, solo para mirar y marcar el objetivo preferente
+// ventana del mapa (mapwin.js): en esta, solo para mirar
 // → requirements.md §13.4 Otros elementos
 const view3d = () => cmdOpen || mapOpen;
 // la cámara empieza en p, a la distancia de siempre; la niebla se aparta (cmdFogBack la devuelve)
@@ -2109,13 +2109,12 @@ function cwLabel(g, txt, x, y, col) {
   g.fillStyle = col;
   g.fillText(txt, x, y);
 }
-// las marcas propias de la ventana del mapa: tu aeronave, en amarillo, y el objetivo preferente, con un
-// aro azul en cada unidad suya y su nombre (en la vista de mando, no: allí solo cuentan las órdenes)
+// las marcas propias de la ventana del mapa: tu aeronave, en amarillo
 function drawMapMarks(g) {
   drawPosts(g); // las posiciones estratégicas (positions.js)
   // → requirements.md §13.4 Otros elementos
-  // en tu mapa, el alcance contra lo que llevas (enemies.js) solo de los enemigos elegidos: los del
-  // objetivo preferente y los de la cola, y el que está bajo el ratón. Un círculo rojo discontinuo en el
+  // en tu mapa, el alcance contra lo que llevas (enemies.js) solo de los enemigos que te alcanzan ahora
+  // y del que está bajo el ratón. Un círculo rojo discontinuo en el
   // suelo (más marcado si estás dentro) con su valor en el borde de arriba
   // el punto de referencia (mapwin.js): rombo turquesa en el suelo con su distancia
   if (waypoint) {
@@ -2145,14 +2144,14 @@ function drawMapMarks(g) {
   }
   if (mapOpen && !S.dead) {
     const hover = cw.mouse && cmdNear(cw.foes, cw.mouse.x, cw.mouse.y, 22),
-      chosen = f => f === hover || (f.t.site != null && (f.t.site === prefSite || prefQueue.includes(f.t.site)));
+      chosen = (f, r) => f === hover || Math.hypot(S.pos.x - f.t.group.position.x, S.pos.z - f.t.group.position.z) < r;
     g.save();
     g.font = 'bold 11px ui-monospace, monospace';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     for (const f of cw.foes) {
       const t = f.t,
-        r = t.alive && chosen(f) ? enemyRange(t) : 0;
+        r = t.alive && chosen(f, enemyRange(t)) ? enemyRange(t) : 0;
       if (!r) continue;
       const p = t.group.position,
         y = groundHeightAt(p.x, p.z, 0) + 0.5,
@@ -2194,33 +2193,6 @@ function drawMapMarks(g) {
       cwLabel(g, AC_SHORT[AIRCRAFT], top.x, top.y - R * 0.6 - 8, '#ffd76a');
     }
   }
-  const pu = !cmdOpen && prefUnits();
-  if (!pu || !pu.length) return;
-  g.strokeStyle = PREF_COL;
-  g.lineWidth = 2;
-  for (const f of cw.foes)
-    if (f.t.site === prefSite) {
-      g.beginPath();
-      g.arc(f.x, f.y, 9, 0, 7);
-      g.stroke();
-    }
-  const c = siteCenterOf(prefSite),
-    cs = c && cwScreen(c.x, groundHeightAt(c.x, c.z, 0) + 1, c.z);
-  if (cs) cwLabel(g, `◆ ${tr('PREFERENTE')}: ${objName(pu[0].grp)}`, cs.x, cs.y - 22, PREF_COL);
-  // la cola (objectives.js): cada complejo con su número, 2, 3…, con un anillo discontinuo
-  g.setLineDash([3, 3]);
-  prefQueue.forEach((s, i) => {
-    for (const f of cw.foes)
-      if (f.t.site === s) {
-        g.beginPath();
-        g.arc(f.x, f.y, 8, 0, 7);
-        g.stroke();
-      }
-    const q = siteCenterOf(s),
-      qs = q && cwScreen(q.x, groundHeightAt(q.x, q.z, 0) + 1, q.z);
-    if (qs) cwLabel(g, `◆ ${i + 2}`, qs.x, qs.y - 22, PREF_COL);
-  });
-  g.setLineDash([]);
 }
 // la capa sobre la vista 3D, a cada fotograma (loop.js): marcas, órdenes, recuadro y rótulos
 function drawCmdView() {
@@ -2505,7 +2477,7 @@ function drawCmdView() {
       g.fillText(u.name, top.x, ty - 5);
     }
   }
-  // en la ventana del mapa: tu aeronave (si no va con la fuerza del modo Mando) y el objetivo preferente
+  // en la ventana del mapa: tu aeronave (si no va con la fuerza del modo Mando)
   drawMapMarks(g);
   // el enemigo bajo el ratón: su complejo y su tipo
   if (hover) {
@@ -2550,7 +2522,7 @@ function drawCmdView() {
 // ratón y dedos sobre la vista: izquierdo, elegir (arrastrar: recuadro); derecho, ordenar (arrastrar:
 // desplazar); central, desplazar; rueda, acercar. Táctil: un dedo toca o desplaza; dos, pellizcar.
 const cwPtrs = new Map();
-// (en la ventana del mapa, cualquier arrastre desplaza y un toque en un enemigo lo marca como preferente)
+// (en la ventana del mapa, cualquier arrastre desplaza y un toque no hace nada)
 function cwBind(cv) {
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => {
@@ -2645,7 +2617,7 @@ function cwBind(cv) {
       return drawCmdWin(true);
     }
     if (d.moved || d.orbit) return; // se desplazó o giró la vista
-    if (!cmdOpen) return mapTap(d.x0, d.y0, d.shift);
+    if (!cmdOpen) return;
     // doble clic (o toque) en una marca: tomar el mando
     const own = cmdNear(cw.hits, d.x0, d.y0, 26),
       now = performance.now();

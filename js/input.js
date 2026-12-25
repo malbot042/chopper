@@ -39,7 +39,6 @@ const ACTIONS = [
   ['level', 'KeyL', 'vuelo', 'Control manual: nivelar o estabilizar · blindados y mech: torreta o torso al frente'],
   ['fire', 'Space', 'armas', 'Disparar'],
   ['next', 'Backquote', 'armas', 'Siguiente arma (Mayús: anterior)'],
-  ['target', 'Tab', 'armas', 'Objetivo preferente: el siguiente (Mayús: el anterior)'],
   ['gun', 'Digit0', 'armas', 'Cañón'],
   ['w1', 'Digit1', 'armas', 'Arma 1 del soporte'],
   ['w2', 'Digit2', 'armas', 'Arma 2 del soporte'],
@@ -235,7 +234,6 @@ function act(code, shift = false) {
   if (/^Digit[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
   if (e.code === 'Backquote')
     selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
-  if (e.code === 'Tab' && MISSION && !S.dead) prefCycle(e.shiftKey ? -1 : 1); // objetivo preferente (objectives.js)
   if (e.code === 'KeyJ') e.shiftKey ? cycleTags() : toggleTopHud(); // brújula y objetivos; Mayús, etiquetas (airhud.js)
   // menú para elegir aeronave (objectives.js); con el mech (beta) en el entrenamiento, transformarse (mech.js)
   if (e.code === 'KeyT') MECH ? toggleMech() : openSwapMenu();

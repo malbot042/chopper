@@ -272,29 +272,6 @@ function drawInstruments(alt, speed, hdg) {
     ctx.fillStyle = col;
     ctx.fillText(l, Math.sin(a) * (cr - 15), -Math.cos(a) * (cr - 15));
   });
-  const pp = prefPoint();
-  if (pp) {
-    // marca azul en la rosa: el rumbo hacia el objetivo preferente
-    ctx.save();
-    ctx.rotate((pp.brg * Math.PI) / 180);
-    ctx.strokeStyle = PREF_COL; // aguja desde el centro hasta el aro
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -cr + 9);
-    ctx.stroke();
-    ctx.fillStyle = PREF_COL; // y punta grande sobre el aro, con borde oscuro
-    ctx.strokeStyle = 'rgba(0,0,0,.8)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, -cr + 12);
-    ctx.lineTo(7, -cr - 2);
-    ctx.lineTo(-7, -cr - 2);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.fill();
-    ctx.restore();
-  }
   ctx.rotate(-S.yaw);
   ctx.fillStyle = C.yel;
   ctx.beginPath();
@@ -456,34 +433,6 @@ function drawMinimap() {
       ctx.lineWidth = 1;
       ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
     }
-  }
-  // objetivo preferente: línea azul hacia él (hasta el borde si queda fuera) con rumbo y distancia
-  checkPref();
-  const pp = prefPoint();
-  if (pp && !S.dead) {
-    let [qx, qy] = toMM(pp.x, pp.z);
-    const ddx = qx - ax,
-      ddy = qy - ay,
-      dl = Math.hypot(ddx, ddy),
-      inside = full || dl < MM / 2 - 8;
-    if (!inside) ((qx = ax + (ddx / dl) * (MM / 2 - 8)), (qy = ay + (ddy / dl) * (MM / 2 - 8)));
-    ctx.strokeStyle = PREF_COL;
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.moveTo(ax, ay);
-    ctx.lineTo(qx, qy);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.beginPath();
-    ctx.arc(qx, qy, inside ? 6 : 3.5, 0, 7);
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.font = 'bold 8px ui-monospace, monospace';
-    ctx.textAlign = 'right';
-    ctx.fillStyle = PREF_COL;
-    ctx.fillText(`${Math.round(pp.brg).toString().padStart(3, '0')}° ${fmtDist(pp.dist)}`, MM - 3, MM - 14);
-    ctx.textAlign = 'left';
   }
   drawPostsMini(ctx, toMM); // las posiciones estratégicas (positions.js)
   // el punto de referencia (M en tu mapa, mapwin.js): anillo turquesa (en el borde si queda fuera)

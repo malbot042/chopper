@@ -5,8 +5,7 @@
 // ================================================================ PAREJA
 // → requirements.md §8.4 Pareja (wingman)
 // Solo en el entrenamiento (sus opciones, tecla I): vuela en formación a tu derecha y algo por detrás
-// y, en defensa, ataca lo que se te acerca; activa, va a por lo más cercano a ti (tu objetivo preferente
-// es solo tuyo).
+// y, en defensa, ataca lo que se te acerca; activa, va a por lo más cercano a ti.
 // En las misiones no hay pareja: está la fuerza del modo Mando (command.js).
 // La pareja es del mismo tipo que tu aeronave (con T cambia con ella) y aparece a tu lado cuando
 // despegas. El enemigo no le dispara (te busca a ti). Ataca con el cañón y con misiles guiados; sus

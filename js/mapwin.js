@@ -6,11 +6,11 @@
 // → requirements.md §13.4 Otros elementos
 // TU MAPA: se abre con O (u OBJETIVOS en la pausa) o tocando el minimapa (en el móvil, la línea de datos),
 // pilotes lo que pilotes y en todos los modos; el juego sigue (en pausa solo con «PAUSA EN EL MAPA» en
-// Opciones) y lo que pilotas sigue sin mandos mientras tanto. Es para ti: un clic en un enemigo lo marca
-// como TU objetivo preferente (las demás unidades no lo toman por eso). MANDO (o Y) pasa a la vista de
+// Opciones) y lo que pilotas sigue sin mandos mientras tanto. Es solo para mirar: las demás unidades siguen
+// con sus órdenes. MANDO (o Y) pasa a la vista de
 // mando (command.js). Es el mismo mapa que la vista de mando: el campo de batalla real, en 3D, a pantalla
 // completa, con la cámara libre (arrastrar o WASD desplaza, la rueda o pellizcar acerca, Q y E giran) y
-// las marcas encima; sin panel lateral. Tocar un enemigo lo marca como objetivo preferente. O o Esc (o el
+// las marcas encima; sin panel lateral. O o Esc (o el
 // ✕ de la esquina) vuelven a la vista de antes.
 const mapWin = document.getElementById('mapWin'),
   mwView = mapWin.querySelector('canvas.cw-view'), // la capa sobre la vista 3D
@@ -47,11 +47,10 @@ function waypointStep() {
   }
 }
 // → requirements.md §13.4 Otros elementos
-// una tecla con el mapa abierto (input.js): O, Esc o Intro vuelven; Tab, el objetivo preferente; Y, la
+// una tecla con el mapa abierto (input.js): O, Esc o Intro vuelven; Y, la
 // vista de mando. Las demás solo mueven la vista
 function mapKey(code, shift = false) {
   if (code === 'Escape' || code === 'KeyO' || code === 'Enter' || code === 'NumpadEnter') return (closeMap(), true);
-  if (code === 'Tab') return (prefCycle(shift ? -1 : 1), true); // el objetivo preferente
   if (code === 'KeyM') {
     if (waypoint) {
       waypoint = null;
@@ -100,11 +99,5 @@ for (const el of [document.getElementById('minimap'), document.getElementById('m
   });
 mapWin.querySelector('[data-mw="close"]').addEventListener('click', closeMap);
 mapWin.querySelector('[data-mw="wp"]').addEventListener('click', () => setWaypoint(innerWidth / 2, innerHeight / 2));
-// la vista 3D: los mismos gestos que en la vista de mando (command.js); un toque en un enemigo lo marca
-// como objetivo preferente (otro toque lo quita); con Mayús, lo pone en la cola (objectives.js)
+// la vista 3D: los mismos gestos que en la vista de mando (command.js), solo para mirar
 cwBind(mwView);
-function mapTap(x, y, shift = false) {
-  const f = cmdNear(cw.foes, x, y, 26);
-  if (!f) return;
-  shift ? prefEnqueue(f.t.site) : setPref(f.t.site);
-}
