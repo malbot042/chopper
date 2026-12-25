@@ -104,7 +104,16 @@ const CMD_KB_ROWS = [
         'At the controls of the picked unit (just one); with nothing picked, back to the unit you started the mission with.',
       ],
     },
-    { k: 'U' },
+    {
+      k: 'U',
+      g: 'elegir',
+      t: ['UNA A UNA', 'ONE BY ONE'],
+      s: ['ATRÁS', 'BACK'],
+      d: [
+        'Tus unidades una a una: deja elegida solo la siguiente y lleva la vista a ella (Mayús, hacia atrás).',
+        'Your units one by one: picks only the next one and brings the view to it (Shift, backwards).',
+      ],
+    },
     {
       k: 'I',
       g: 'orden',
@@ -283,8 +292,8 @@ const CMD_KB_HINTS = [
     id: 'nada',
     when: ['Sin nada elegido (en el recuadro de lo elegido)', 'With nothing picked (in the selection box)'],
     t: [
-      'NADA ELEGIDO · 1–5: POR TIPO · 0: TODAS · G + 1–9: UN GRUPO · N: ENEMIGO · H: AYUDA',
-      'NOTHING SELECTED · 1–5: BY TYPE · 0: ALL · G + 1–9: A GROUP · N: ENEMY · H: HELP',
+      'NADA ELEGIDO · 1–5: POR TIPO · U: UNA A UNA · 0: TODAS · G + 1–9: UN GRUPO · N: ENEMIGO · H: AYUDA',
+      'NOTHING SELECTED · 1–5: BY TYPE · U: ONE BY ONE · 0: ALL · G + 1–9: A GROUP · N: ENEMY · H: HELP',
     ],
   },
   {

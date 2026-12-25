@@ -1161,6 +1161,7 @@ function cmdKey(code, shift = false) {
   if (enter && cmdObjOk()) return cmdObjSend();
   if (code === 'KeyF') return cmdCenter3d();
   if (code === 'KeyN') return cmdNextSite(shift ? -1 : 1);
+  if (code === 'KeyU') return cmdNextUnit(shift ? -1 : 1);
   if (code === 'Comma' || code === 'Period') return cmdZoneResize(code === 'Period' ? 1 : -1);
   if (code === 'KeyJ') return cmdStance();
   if (code === 'KeyO') return cmdGoal(); // (el siguiente)
@@ -1316,6 +1317,24 @@ function cmdSelect(id, add = false) {
   else if (cw.sel.has(id)) cw.sel.delete(id);
   else cw.sel.add(id);
   cw.msg = '';
+  beep(1100, 0.03, 'square', 0.025);
+  drawCmdWin(true);
+}
+// → requirements.md §8.6 Modo Mando
+// U: tus unidades una a una (Mayús + U, hacia atrás), en el orden de la fuerza (F-14, A-10, Apache, M1A1,
+// M2); deja elegida solo esa y lleva la vista a ella. Las destruidas, no; la que pilotas, sí
+function cmdNextUnit(dir) {
+  const us = squad.filter(u => u.state !== 'down');
+  if (!us.length) return beep(300, 0.05, 'square', 0.03);
+  const at = cw.sel.size === 1 ? us.findIndex(u => cw.sel.has(u.id)) : -1,
+    u = us[at < 0 ? (dir > 0 ? 0 : us.length - 1) : (at + dir + us.length) % us.length];
+  cw.sel = new Set([u.id]);
+  const p = cmdWhere(u);
+  if (p) {
+    cmdCam.tx = p.x;
+    cmdCam.tz = p.z;
+  }
+  cw.msg = `${u.name} · ${cmdStateTxt(u)}`;
   beep(1100, 0.03, 'square', 0.025);
   drawCmdWin(true);
 }
@@ -2798,10 +2817,10 @@ const CMD_HELP = [
     [
       [
         ['1 · Elige', '1 · Pick'],
-        ['1–5 · 0 · G + 1–9 · Esc', '1–5 · 0 · G + 1–9 · Esc'],
+        ['1–5 · U · 0 · G + 1–9 · Esc', '1–5 · U · 0 · G + 1–9 · Esc'],
         [
-          '1–5, por tipo (1 F-14, 2 A-10, 3 Apache, 4 M1A1, 5 M2): cada pulsación cambia cuáles de ese tipo (todas, una a una, de dos en dos, ninguna) sin tocar las demás. 0, todas o ninguna. G + 1–9, tus grupos. Esc vacía. Un M1A1 y un M2: Esc 4 4 4 5 5. Con el ratón, clic en su ficha o su marca.',
-          '1–5, by type (1 F-14, 2 A-10, 3 Apache, 4 M1A1, 5 M2): each press changes which ones of that type (all, one by one, in pairs, none) leaving the rest alone. 0, all or none. G + 1–9, your groups. Esc clears. One M1A1 and one M2: Esc 4 4 4 5 5. With the mouse, click its card or marker.',
+          '1–5, por tipo (1 F-14, 2 A-10, 3 Apache, 4 M1A1, 5 M2): cada pulsación cambia cuáles de ese tipo (todas, una a una, de dos en dos, ninguna) sin tocar las demás. U, una a una (solo esa, y la vista va a ella; Mayús, atrás). 0, todas o ninguna. G + 1–9, tus grupos. Esc vacía. Un M1A1 y un M2: Esc 4 4 4 5 5. Con el ratón, clic en su ficha o su marca.',
+          '1–5, by type (1 F-14, 2 A-10, 3 Apache, 4 M1A1, 5 M2): each press changes which ones of that type (all, one by one, in pairs, none) leaving the rest alone. U, one by one (only that one, and the view goes to it; Shift, back). 0, all or none. G + 1–9, your groups. Esc clears. One M1A1 and one M2: Esc 4 4 4 5 5. With the mouse, click its card or marker.',
         ],
       ],
       [

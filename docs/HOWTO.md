@@ -166,7 +166,7 @@ Los colores agrupan las teclas por función: **vista** (azul), **elegir** (verde
 
 | Cuándo | Qué dice |
 | --- | --- |
-| Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: POR TIPO · 0: TODAS · G + 1–9: UN GRUPO · N: ENEMIGO · H: AYUDA` |
+| Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: POR TIPO · U: UNA A UNA · 0: TODAS · G + 1–9: UN GRUPO · N: ENEMIGO · H: AYUDA` |
 | Con unidades elegidas | `T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO · G + 1–9 GRUPO · ESC VACIAR` |
 | Tras T (ATACAR) | `ATACAR: W A S D LLEVAN LA CRUZ AL ENEMIGO · INTRO: ATACARLO · ESC: CANCELAR` |
 | Tras I (IR) | `IR: W A S D LLEVAN LA CRUZ ADONDE IR · INTRO: IR AHÍ · ESC: CANCELAR` |
@@ -175,7 +175,7 @@ Los colores agrupan las teclas por función: **vista** (azul), **elegir** (verde
 | Tras G, con unidades elegidas | `G + 1–9: GUARDAR LO ELEGIDO EN ESE GRUPO` |
 | Tras G, sin nada elegido | `G + 1–9: ELEGIR ESE GRUPO` |
 
-### 1. Elegir unidades: 1–5, 0, G + 1–9 y Esc
+### 1. Elegir unidades: 1–5, U, 0, G + 1–9 y Esc
 
 Cada tipo tiene su número:
 
@@ -200,6 +200,8 @@ Ejemplos, desde nada elegido (si tienes algo elegido, Esc lo vacía; con nada el
 - **Un M1A1 y un M2:** 4 4 4 (M1A1·2) y 5 5 (M2·1).
 - **Todos los blindados:** 4 y 5.
 - **Los dos A-10 y un Apache:** 2 y 3 3.
+
+**U** recorre tus unidades una a una: deja elegida solo la siguiente y lleva la vista a ella (Mayús + U, hacia atrás).
 
 **0** elige todas tus unidades; otra vez, ninguna.
 
