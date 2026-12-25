@@ -128,6 +128,16 @@ function briefText(m, a, brief = false) {
 // pueblos, la base y la línea del frente; cada grupo enemigo con sus puntos y un aro (apagado, el
 // destruido); las tropas propias, el apoyo y tu aeronave. Las unidades del modo
 // Mando las pone quien lo llama
+function mapRoad(g, px, pz) {
+  g.strokeStyle = '#4a4844';
+  g.lineWidth = 3;
+  g.beginPath();
+  for (let z = Math.max(ROAD_START, -HALF); ; z = Math.min(ROAD_END, z + 20)) {
+    g[z > Math.max(ROAD_START, -HALF) ? 'lineTo' : 'moveTo'](px(roadX(z)), pz(z));
+    if (z >= ROAD_END) break;
+  }
+  g.stroke();
+}
 function drawMissionMap(cv, m) {
   const sc = SCENARIOS[m.scenario],
     mx = sc.mx,
@@ -152,8 +162,7 @@ function drawMissionMap(cv, m) {
   g.fillStyle = '#4a4844';
   if (sc.carrier) {
     // carretera de la isla y el portaaviones (la base) con sus escoltas
-    const z0 = ISLAND.z - ISLAND.rz + 30;
-    g.fillRect(px(bx) - 1.5, pz(z0), 3, pz(coastZ(bx) - 40) - pz(z0));
+    mapRoad(g, px, pz);
     g.fillStyle = '#9aa3aa';
     for (const e of [{ x: CARRIER.x, z: CARRIER.z, len: CARRIER.len, beam: CARRIER.beam }, ...ESCORTS])
       g.fillRect(px(e.x - e.beam / 2), pz(e.z - e.len / 2), e.beam * k, e.len * k);
@@ -161,7 +170,7 @@ function drawMissionMap(cv, m) {
     g.lineWidth = 2;
     g.strokeRect(px(CARRIER.x - CARRIER.beam / 2), pz(CARRIER.z - CARRIER.len / 2), CARRIER.beam * k, CARRIER.len * k);
   } else {
-    g.fillRect(px(bx) - 1.5, 0, 3, pz(bz - 40));
+    mapRoad(g, px, pz);
     if (PLANE) {
       g.fillStyle = '#2f2e2b';
       g.fillRect(px(bx + mx * 100) - 2, pz(bz - 10 - RW.len / 2), 4, RW.len * k);

@@ -72,35 +72,37 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 3.1 Coordenadas y tamaños
 
-> Código: `js/missions.js`, `js/terrain.js` (`ROAD_X`, `runway`, `obstacles`)
+> Código: `js/missions.js`, `js/terrain.js` (`runway`, `obstacles`)
 - El mapa (espacio aéreo y terreno) mide **4000 × 4000 m**, con el origen en el centro.
 - El morro de las aeronaves apunta a −Z, que es el norte.
 - **Frente terrestre:** el cuadrado central de 2400 × 2400 m (`HALF = 1200`).
-- **Base propia:** en (36, 920), al sur. Nada enemigo se despliega al sur de z = 400 (`ENEMY_MAX_Z`).
+- **Base propia:** al sur, en z = 920; en tierra, su x se sortea en cada mapa entre −650 y 650 (`mapFrame`, §3.2); en el Pacífico, el portaaviones en x = 36. Nada enemigo se despliega al sur de z = 400 (`ENEMY_MAX_Z`).
 - **Zona segura:** dentro de 150 m de la base el enemigo no dispara.
 - **Suelo visible:** un plano de 8000 m (más allá del mapa) con textura repetida.
 - **Pueblos:** de 4 a 6, decorados y con colisión; su sitio y tamaño los genera el mapa de cada partida (§3.2).
-- **Decorado fijo:** una torre alta (6 × 6 × 22 m) en (−54, −150) y cuatro depósitos cilíndricos.
+- **Torre y depósitos:** una torre alta (6 × 6 × 22 m) y una fila de cuatro depósitos cilíndricos (3 m de radio, 6 de alto, cada 8 m), cada una en un sitio del frente que sortea el mapa (§3.2).
 - **Carretera:**
-  - Va de norte a sur por x = base, hasta la base, con líneas centrales discontinuas.
+  - Va de norte a sur hasta la puerta de la base, con líneas centrales discontinuas y **curvas**: suma dos ondas que sortea cada mapa (una de 30 a 70 m de amplitud y de 260 a 420 m de periodo angular, otra de 6 a 18 m y de 90 a 150 m) y se endereza en los 250 m anteriores a los 120 m de la base (en la isla, a los 60 m de la playa), así que llega recta a la puerta (`roadU`, `roadX`). Una cinta de 8 m de ancho que sigue la curva.
   - En la isla cruza de costa a costa.
-  - Si hay río, tiene un puente con barandillas.
+  - Si hay río, tiene un puente con barandillas donde lo cruza (`BRIDGE`, orientado como la carretera); por él cruzan el río los blindados y las tropas.
 - **Pista:**
   - En tierra: 360 × 14 m, a 100 m de la base, con líneas centrales y marcas de umbral.
   - En el Pacífico, la pista es la cubierta del portaaviones.
 
 ### 3.2 Escenarios
 
-> Código: `js/armor.js` (`BRIDGE_IN`), `js/enemies.js`, `js/flight.js` (`hardHeightAt`), `js/missions.js` (`HILLS`, `ISLAND`, `genMap`), `js/secondary.js` (`FORT_GRPS`), `js/terrain.js` (`TRACK_W`, `TER_MAX`, `nearBase`, `vegTileMesh`), `js/weapons.js`
+> Código: `js/armor.js` (`BRIDGE_IN`), `js/enemies.js`, `js/flight.js` (`hardHeightAt`), `js/missions.js` (`HILLS`, `ROAD`, `ISLAND`, `mapFrame`, `genMap`), `js/secondary.js` (`FORT_GRPS`), `js/terrain.js` (`TRACK_W`, `TER_MAX`, `nearBase`, `vegTileMesh`), `js/weapons.js`
 | Escenario | Suelo | Vegetación | Agua | Otros |
 |---|---|---|---|---|
 | Desierto | arena `#c9b07a` | 800 palmeras | — | — |
-| Selva | verde `#4f6b33` | 2200 árboles de selva (escala ×1,25) | río serpenteante | despliegue reflejado este-oeste (`mx = −1`) |
+| Selva | verde `#4f6b33` | 2200 árboles de selva (escala ×1,25) | río serpenteante | — |
 | Pacífico | mar `#2a6f8f` | 1300 palmeras | océano alrededor de la isla | portaaviones, playa, defensa de alcance reducido |
 | Ártico | nieve `#e3e9ec` | 2000 pinos con la punta nevada | de 5 a 7 lagos helados | tormenta: ventisca; cazas Su-30 y Su-35 |
 
 - **Colores propios de cada escenario:** cielo, color del suelo de la luz hemisférica, motas y manchas de la textura del suelo, rocas, colores de las casas y colores del minimapa.
-- **Mapa aleatorio** (`genMap`): cada partida genera su mapa con su semilla (la del hash, §9.1; en el menú principal, siempre la 7), así que nunca es igual y el relevo (T) recarga el mismo. Cambian el relieve (lomas y montículos), el curso del río, la forma de la isla, los lagos helados, los pueblos y el reparto de árboles, bosques, rocas y casas; la base, la carretera, la torre, los depósitos y el portaaviones siguen en su sitio.
+- **Mapa aleatorio** (`genMap`): cada partida genera su mapa con su semilla (la del hash, §9.1; en el menú principal, siempre la 7), así que nunca es igual y el relevo (T) recarga el mismo. Cambian el relieve (lomas y montículos), el curso del río, la forma de la isla, los lagos helados, las curvas de la carretera, el sitio de la torre y de los depósitos, los pueblos y el reparto de árboles, bosques, rocas y casas.
+  - **El marco** (`mapFrame`, lo primero): en tierra, la base cae en cualquier punto del borde sur (x entre −650 y 650; con ella, su pista, su parque de blindados y el final de la carretera) y la mitad de los mapas salen **reflejados de este a oeste** (`mx = −1`: el despliegue, los pueblos, la torre y los depósitos; el río y los lagos ya son aleatorios). El Pacífico conserva el portaaviones en su sitio (frente a la playa del desembarco) y sin reflejar.
+  - **Torre y depósitos:** cada uno en un punto al azar del frente (x ±980, z de −980 a 250), a más de 50 m de la carretera, fuera del agua (con 25 m de margen) y a más de 150 m uno del otro. Los pueblos y el despliegue enemigo los evitan.
 - **Pueblos:** de 4 a 6; el primero, grande (semiancho 50–62 m, semifondo 90–120), los demás de 34–50 × 34–58 m, con una casa por cada 130 m² (el grande, 170). Entre x ±1040 y z −1040…300, a más de su semiancho + 16 m de la carretera, lejos de la torre y los depósitos, a más de su semifondo + 40 m del río (medido en sus dos bordes y en el centro, porque entre ellos el río se curva), en la isla a más de 40 m de la costa, y a más de 90 m uno de otro.
 - **Relieve** (`HILLS`, `terrainH`): el suelo no es plano. Cada mapa genera con su semilla de 10 a 14 **lomas** anchas (de 140 a 300 m de radio y de 10 a 22 m de alto) y de 50 a 70 **montículos** (de 25 a 80 m y de 3 a 10 m), repartidos por el frente; cada uno es una campana `h·(1 − d²/r²)²` y se suman con un tope suave de 25 m (`25·(1 − e^(−suma/25))`). Quedan **llanos** (altura 0, como antes), con una transición suave: la base (a menos de 320–430 m), la pista (30–100 m), la carretera (12–45 m), las pistas de tierra (5–28 m), los pueblos (10–50 m), el río (28–75 m), los lagos (12–60 m), la costa de la isla (60–170 m tierra adentro), el parque de blindados (110–200 m), la torre y los depósitos, cada complejo enemigo (hasta su unidad más lejana + 24 m, y 55 m de transición) y el borde del frente (de 170 a 30 m antes del borde); fuera del frente, llano. La altura se guarda en una rejilla de 8 m y se interpola (`terrainH`).
   - **Se ve:** una malla con la textura del suelo (la misma, alineada) solo donde el terreno sube; lo llano sigue siendo el suelo de siempre. Recibe sombras.
@@ -305,7 +307,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 4.7 Blindados: M1A1 Abrams y M2 Bradley
 
-> Código: `js/armor.js` (`ARMOR_CAMO`), `js/enemies.js` (`groundArmorK`), `js/missions.js` (`GROUND_TYPES`, `genMap`)
+> Código: `js/armor.js` (`ARMOR_CAMO`), `js/enemies.js` (`groundArmorK`), `js/missions.js` (`GROUND_TYPES`, `mapFrame`)
 
 - **Qué son:** dos vehículos de tierra que se juegan como las aeronaves (misiones, relevo con T, pareja, entrenamiento y vuelo libre; `#a=m1a1` o `#a=m2`). `GROUND` es cierto con cualquiera de los dos y `GROUND_TYPES` los lista.
   - **M1A1 Abrams:** carro de combate. Lento en girar la torreta, muy blindado de frente, cañón de 120 mm.

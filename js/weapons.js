@@ -723,9 +723,13 @@ function weaponsStep(dt) {
       convoyStep(t, dt);
       continue;
     }
-    t.group.position.z += t.speed * dt;
-    if (t.group.position.z > ENEMY_MAX_Z) t.group.position.z = -HALF + 10; // no entran en la base
-    if (t.group.position.z < -HALF + 10) t.group.position.z = ENEMY_MAX_Z;
+    const gp = t.group.position;
+    gp.z += t.speed * dt;
+    if (gp.z > ENEMY_MAX_Z) gp.z = -HALF + 10; // no entran en la base
+    if (gp.z < -HALF + 10) gp.z = ENEMY_MAX_Z;
+    // por su carril (a 2 m del centro), siguiendo las curvas de la carretera
+    gp.x = MX * (roadU(gp.z) + (t.speed < 0 ? -2 : 2));
+    t.group.rotation.y = Math.atan(roadSlope(gp.z)) + (t.speed < 0 ? 0 : Math.PI);
   }
 
   // balas (de aquí al final de los cohetes, el daño es tuyo: playerFire, para el aviso de impacto, airhud.js)

@@ -166,7 +166,7 @@ function advanceGoal() {
   return best && { x: best.x, z: best.z };
 }
 // el río se cruza por el puente de la carretera
-const onBridge = (x, z) => SC.river && Math.abs(x - ROAD_X) < 3.6 && Math.abs(z - riverZ(ROAD_X)) < 17;
+const onBridge = (x, z) => SC.river && Math.abs(x - roadX(z)) < 3.6 && Math.abs(z - BRIDGE.z) < 17;
 const blockedWater = (x, z) => inWater(x, z) && !onBridge(x, z);
 // en tierra, la columna entera: un tanque y cuatro soldados por carril
 function landColumn() {

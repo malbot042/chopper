@@ -151,31 +151,40 @@ for (const [x, z, rx, rz] of SC.lakes ?? []) {
 const inWater = (x, z, m = 0) => waterAt(SC, x, z, m);
 
 // → requirements.md §3.1 Coordenadas y tamaños
-// carretera (con puente si cruza el río)
-// en la isla, la carretera la cruza de costa a costa (llega a la playa, no al portaaviones)
-const ROAD_X = SC.carrier ? BASE0.x : BASE.x,
-  ROAD_END = SC.carrier ? coastZ(ROAD_X) - 40 : BASE.z - 40,
-  ROAD_START = SC.island ? ISLAND.z - ISLAND.rz + 30 : -WORLD / 2;
-const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(8, ROAD_END - ROAD_START),
-  layer(new THREE.MeshStandardMaterial({ color: '#4a4844', roughness: 1 }), 5),
-);
-road.rotation.x = -Math.PI / 2;
-road.position.set(ROAD_X, 0.05, (ROAD_END + ROAD_START) / 2);
-road.receiveShadow = true;
-scene.add(road);
+// carretera (con puente si cruza el río): una cinta de 8 m que sigue sus curvas (roadX, missions.js)
+{
+  const pos = [],
+    idx = [];
+  for (let z = ROAD_START, i = 0; ; z = Math.min(ROAD_END, z + 6), i++) {
+    const x = roadX(z),
+      a = Math.atan(roadSlope(z)),
+      c = Math.cos(a) * 4,
+      s = Math.sin(a) * 4;
+    pos.push(x - c, 0.05, z + s, x + c, 0.05, z - s);
+    if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+    if (z >= ROAD_END) break;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const road = new THREE.Mesh(geo, layer(new THREE.MeshStandardMaterial({ color: '#4a4844', roughness: 1 }), 5));
+  road.receiveShadow = true;
+  scene.add(road);
+}
 const roadLineMat = layer(new THREE.MeshBasicMaterial({ color: '#e8e2c8' }), 6);
 for (let z = ROAD_START; z < ROAD_END; z += 8) {
   const l = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 3), roadLineMat);
-  l.rotation.x = -Math.PI / 2;
-  l.position.set(ROAD_X, 0.06, z);
+  l.rotation.set(-Math.PI / 2, 0, Math.atan(roadSlope(z)));
+  l.position.set(roadX(z), 0.06, z);
   scene.add(l);
 }
 const railMat = new THREE.MeshStandardMaterial({ color: '#6d6a62', roughness: 0.8 });
 if (SC.river)
   for (const s of [-1, 1]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1, 34), railMat);
-    rail.position.set(BASE.x + s * 4.4, 0.5, riverZ(BASE.x));
+    rail.position.set(BRIDGE.x + s * 4.4 * Math.cos(BRIDGE.yaw), 0.5, BRIDGE.z - s * 4.4 * Math.sin(BRIDGE.yaw));
+    rail.rotation.y = BRIDGE.yaw;
     rail.castShadow = true;
     scene.add(rail);
   }
@@ -235,14 +244,14 @@ for (const t of TOWNS)
     building(x, z, w, d, 3 + rnd() * 6);
   }
 // torre alta y depósitos
-building(MX * -54, -150, 6, 6, 22);
+building(MX * TOWER.x, TOWER.z, 6, 6, 22);
 const tankMat = new THREE.MeshStandardMaterial({ color: '#9aa1a6', metalness: 0.4, roughness: 0.5 });
 for (let i = 0; i < 4; i++) {
   const t = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 6, 24), tankMat);
-  t.position.set(MX * (-90 + i * 8), 3, 12);
+  t.position.set(MX * (FUEL.x - 12 + i * 8), 3, FUEL.z);
   t.castShadow = t.receiveShadow = true;
   scene.add(t);
-  obstacles.push({ x: t.position.x, z: 12, hw: 3, hd: 3, h: 6 });
+  obstacles.push({ x: t.position.x, z: FUEL.z, hw: 3, hd: 3, h: 6 });
 }
 
 // → requirements.md §3.2 Escenarios
@@ -260,14 +269,15 @@ const TRACK_W = 5,
     const ex = s.x * MX,
       ez = s.z,
       sz = THREE.MathUtils.clamp(ez + 40, ROAD_START + 20, ROAD_END - 20),
-      mx0 = (ROAD_X + ex) / 2 + (R() - 0.5) * 80,
+      rx = roadX(sz),
+      mx0 = (rx + ex) / 2 + (R() - 0.5) * 80,
       mz0 = (sz + ez) / 2 + (R() - 0.5) * 80,
       pts = [
-        [ROAD_X, sz],
+        [rx, sz],
         [mx0, mz0],
         [ex, ez],
       ];
-    if (Math.hypot(ex - ROAD_X, ez - sz) < 60) continue;
+    if (Math.hypot(ex - rx, ez - sz) < 60) continue;
     // sin cruzar el agua ni los pueblos
     let ok = true;
     for (let k = 0; k < 2 && ok; k++)
@@ -341,9 +351,9 @@ const TER_MAX = 25,
     if (m <= 0) return 0;
     m *= ss(320, 430, Math.hypot(x - BASE.x, z - BASE.z));
     m *= ss(30, 100, rectD(x, z, RW.x, RW.z, RW.w / 2, RW.len / 2));
-    if (z > ROAD_START - 30 && z < ROAD_END + 30) m *= ss(12, 45, Math.abs(x - ROAD_X));
+    if (z > ROAD_START - 30 && z < ROAD_END + 30) m *= ss(12, 45, Math.abs(x - roadX(z)));
     m *= ss(110, 200, Math.hypot(x - DEPOT.x, z - DEPOT.z));
-    m *= ss(20, 70, rectD(x, z, MX * -54, -150, 6, 6)) * ss(20, 70, rectD(x, z, MX * -78, 12, 18, 6));
+    m *= ss(20, 70, rectD(x, z, MX * TOWER.x, TOWER.z, 6, 6)) * ss(20, 70, rectD(x, z, MX * FUEL.x, FUEL.z, 18, 6));
     if (m <= 0) return 0;
     for (const t of TOWNS) m *= ss(10, 50, rectD(x, z, t.x * MX, t.z, t.hw, t.hd));
     if (SC.river) m *= ss(28, 75, Math.abs(z - riverZ(x)));
@@ -480,7 +490,7 @@ for (let i = 0; i < 1650; i++) {
   const s = GROUND && s0 > 3.2 ? s0 * ROCK_BIG : s0;
   if (GROUND) {
     if (
-      Math.abs(x - ROAD_X) < 9 ||
+      Math.abs(x - roadX(z)) < 9 ||
       inTown(x * MX, z, 8) ||
       Math.hypot(x - DEPOT.x, z - DEPOT.z) < 70 ||
       LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < 14 + s && Math.abs(e.z - z) < 14 + s) // ni sobre un enemigo
@@ -579,7 +589,7 @@ for (let i = 0; i < SC.vegN * 3 && nVeg < SC.vegN * 1.5; i++) {
   }
   const s = (0.8 + rnd() * 0.45) * (SC.vegScale ?? 1),
     ry = rnd() * 6;
-  if (inTown(x * MX, z, 6) || nearBase(x, z) || Math.abs(x - ROAD_X) < 7 || inWater(x, z, 3)) continue;
+  if (inTown(x * MX, z, 6) || nearBase(x, z) || Math.abs(x - roadX(z)) < 7 || inWater(x, z, 3)) continue;
   if (trackDist(x, z) < TRACK_W / 2 + 2 + VEG.hw * s) continue;
   if (LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < 9 + VEG.hw * s && Math.abs(e.z - z) < 9 + VEG.hw * s)) continue;
   _o.position.set(x, terrainH(x, z), z);

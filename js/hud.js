@@ -324,8 +324,14 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
     g.ellipse((x + W) * k, (z + W) * k, rx * k, rz * k, 0, 0, 7);
     g.fill();
   }
-  g.fillStyle = '#4a4844';
-  g.fillRect((ROAD_X - 4 + W) * k, (ROAD_START + W) * k, 8 * k, (ROAD_END - ROAD_START) * k);
+  g.strokeStyle = '#4a4844';
+  g.lineWidth = Math.max(1, 8 * k);
+  g.beginPath();
+  for (let z = ROAD_START; ; z = Math.min(ROAD_END, z + 20)) {
+    g[z > ROAD_START ? 'lineTo' : 'moveTo']((roadX(z) + W) * k, (z + W) * k);
+    if (z >= ROAD_END) break;
+  }
+  g.stroke();
   if (!SC.carrier) {
     g.fillStyle = '#9a978c';
     g.fillRect((BASE.x - 46 + W) * k, (BASE.z - 40 + W) * k, 92 * k, 80 * k);

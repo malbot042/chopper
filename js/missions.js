@@ -10,7 +10,7 @@
 // enemigo se despliega al norte de ENEMY_MAX_Z, a más de medio kilómetro de ella.
 const WORLD = 4000,
   HALF = 1200;
-const BASE0 = { x: 36, z: 920 }; // base propia al sur, lejos del frente
+const BASE0 = { x: 36, z: 920 }; // base propia al sur, lejos del frente (en tierra, x la sortea mapFrame)
 const ENEMY_MAX_Z = BASE0.z - 520; // nada enemigo más al sur de esta línea
 // pueblos (decorado con colisión; sin mirror aplicado): centro, semiancho, semifondo y nº de casas. Los
 // genera el mapa de cada partida (genMap, más abajo)
@@ -351,8 +351,9 @@ const MISSION = randomMissionOf(PARAMS.get('m'), MAP_SEED) ?? MISSIONS.find(m =>
 // espera en la base hasta que le das órdenes en la vista de mando (Y) o en la ventana del mapa (O)
 delete settings.cmd; // (antes se elegía en la ficha de la misión)
 const CMD = !!MISSION && (!!MISSION.training || !MISSION.free);
-const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'],
-  MX = SC.mx; // MX = -1 refleja el despliegue de este a oeste
+const SC = SCENARIOS[MISSION?.scenario ?? 'desierto'];
+mapFrame(SC, MISSION ? MAP_SEED : 7);
+const MX = SC.mx; // MX = -1 refleja el mapa de este a oeste (lo sortea mapFrame)
 // objetivos que cuentan para una aeronave (hoy, todos: el rescate lo hace el Black Hawk aliado)
 const objectivesOf = m => m.objectives;
 // ¿una unidad de ese tipo y grupo es de un objetivo principal? (los que tienen grupos, solo de ellos: la
@@ -387,6 +388,22 @@ function mulberry32(a) {
 // (genMap). terrain.js los suma, los aplana donde hace falta (base, carreteras, pueblos, agua, complejos
 // enemigos…) y da la altura del suelo en cada punto (terrainH)
 const HILLS = [];
+// la torre alta y los depósitos de combustible (el centro de la fila de cuatro): sin reflejar, como los
+// pueblos; los coloca el mapa de cada partida (genMap)
+const TOWER = { x: -54, z: -150 },
+  FUEL = { x: -78, z: 12 };
+// → requirements.md §3.2 Escenarios
+// la carretera: de norte a sur hasta la base (en el Pacífico, hasta la playa), con dos ondas que genera el
+// mapa de cada partida; sin reflejar (roadU, como los pueblos y el despliegue) y en el mundo (roadX). Se
+// endereza poco a poco (250 m) antes de zA: llega recta a la puerta de la base o a la playa
+const ROAD = { zA: 800, a1: 0, p1: 300, f1: 0, a2: 0, p2: 110, f2: 0 };
+function roadU(z) {
+  const t = Math.min(1, Math.max(0, (ROAD.zA - z) / 250)),
+    f = t * t * (3 - 2 * t);
+  return BASE0.x + f * (ROAD.a1 * Math.sin(z / ROAD.p1 + ROAD.f1) + ROAD.a2 * Math.sin(z / ROAD.p2 + ROAD.f2));
+}
+const roadX = z => MX * roadU(z),
+  roadSlope = z => (roadX(z + 1) - roadX(z - 1)) / 2; // (dx/dz en el mundo)
 // el río de la selva: su curso lo genera el mapa de cada partida (genMap)
 const RIVER = { z0: 320, a1: 45, p1: 130, f1: 0, a2: 18, p2: 47, f2: 0 };
 const riverZ = x =>
@@ -460,12 +477,23 @@ const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m &
 // de la base (dentro de su zona segura); en el Pacífico, una cabeza de playa en la costa sur de la isla,
 // al oeste de las defensas de la playa (DEPOT_CLEAR m a su alrededor quedan libres de enemigos).
 // → requirements.md §3.2 Escenarios
-// El mapa de cada partida: sale de su semilla (en el menú, siempre la misma) y nunca es igual. Cambia el
-// curso del río (selva), la forma de la isla (Pacífico), los lagos helados (Ártico) y dónde están los
-// pueblos y cuántos hay; los
-// árboles, las rocas y los bosques también se reparten con ella (terrain.js). La base, la carretera y el
-// portaaviones siguen en su sitio.
+// El marco del mapa, lo primero (de él salen la base, la pista y el despliegue): en tierra, la base cae en
+// cualquier punto del borde sur (a ±650 m del centro) y el mapa sale reflejado de este a oeste (mx = -1)
+// la mitad de las veces. El Pacífico conserva el portaaviones en su sitio (frente a la playa del
+// desembarco) y sin reflejar
+function mapFrame(sc, seed) {
+  if (sc.carrier) return void (BASE0.x = 36);
+  const R = mulberry32(seed ^ 0x6a09e667);
+  BASE0.x = Math.round((R() * 2 - 1) * 650);
+  sc.mx = R() < 0.5 ? 1 : -1;
+}
+// → requirements.md §3.2 Escenarios
+// El mapa de cada partida: sale de su semilla (en el menú, siempre la misma) y nunca es igual. Cambia
+// (además del marco, mapFrame) el relieve, el curso del río (selva), la forma de la isla (Pacífico), los
+// lagos helados (Ártico), las curvas de la carretera, dónde están la torre, los depósitos y los pueblos,
+// y cuántos pueblos hay; los árboles, las rocas y los bosques también se reparten con ella (terrain.js).
 function genMap(sc, seed) {
+  mapFrame(sc, seed);
   const R = mulberry32(seed ^ 0x2f6b1c3d),
     rr = (a, b) => a + R() * (b - a);
   Object.assign(RIVER, { z0: rr(230, 350), a1: rr(25, 60), p1: rr(100, 170), f1: rr(0, 6.28) });
@@ -475,6 +503,17 @@ function genMap(sc, seed) {
     rz: rr(730, 770),
     h: [rr(0.02, 0.05), rr(0, 6.28), rr(0.01, 0.03), rr(0, 6.28)],
   });
+  // la carretera: una onda larga (de 30 a 70 m, cada 1,6–2,6 km) y otra corta (de 6 a 18 m)
+  Object.assign(ROAD, {
+    zA: sc.island ? coastZ(BASE0.x) - 60 : BASE0.z - 120,
+    a1: rr(30, 70),
+    p1: rr(260, 420),
+    f1: rr(0, 6.28),
+    a2: rr(6, 18),
+    p2: rr(90, 150),
+    f2: rr(0, 6.28),
+  });
+  const offRoad = (x, z, hd, m) => [-1, -0.5, 0, 0.5, 1].every(k => Math.abs(x - roadU(z + k * hd)) > m);
   // relieve: de 10 a 14 lomas anchas (de 140 a 300 m de radio y de 10 a 22 m de alto) y de 50 a 70
   // montículos (de 25 a 80 m y de 3 a 10 m) por el frente
   HILLS.length = 0;
@@ -498,7 +537,7 @@ function genMap(sc, seed) {
         rz = rr(45, 90),
         x = rr(-HALF + 120, HALF - 120),
         z = rr(-HALF + 120, ENEMY_MAX_Z + 200);
-      if (Math.abs(x - BASE0.x * sc.mx) < rx + 40 || Math.hypot(x - BASE0.x, z - BASE0.z) < 420) continue;
+      if (!offRoad(x * sc.mx, z, rz, rx + 40) || Math.hypot(x - BASE0.x * sc.mx, z - BASE0.z) < 420) continue;
       if (
         sc.lakes.some(([lx, lz, lrx, lrz]) => Math.hypot(lx - x, lz - z) < Math.max(lrx, lrz) + Math.max(rx, rz) + 120)
       )
@@ -506,6 +545,19 @@ function genMap(sc, seed) {
       sc.lakes.push([x, z, rx, rz]);
     }
   }
+  // la torre y los depósitos: cada uno en su sitio del frente, lejos de la carretera, del agua y entre sí
+  const spot = (r, o) => {
+    for (let i = 0; i < 400; i++) {
+      const x = rr(-HALF + 220, HALF - 220),
+        z = rr(-HALF + 220, 250);
+      if (Math.abs(x - roadU(z)) < 50 + r || waterAt(sc, x * sc.mx, z, r + 25)) continue;
+      if (o && Math.hypot(x - o.x, z - o.z) < 150) continue;
+      return { x, z };
+    }
+    return { x: BASE0.x - 120, z: o ? 60 : -150 };
+  };
+  Object.assign(TOWER, spot(6));
+  Object.assign(FUEL, spot(16, TOWER));
   // pueblos: de 4 a 6, el primero grande; lejos de la base, de la carretera, del agua y entre sí
   TOWNS = [];
   const n = 4 + ((R() * 3) | 0);
@@ -517,9 +569,9 @@ function genMap(sc, seed) {
       z = rr(-HALF + 160, 300),
       wx = x * sc.mx,
       ok =
-        Math.abs(x - BASE0.x) > hw + 16 &&
-        Math.hypot(x + 54, z + 150) > hw + hd + 20 && // torre y depósitos
-        !(x > -100 - hw && x < -56 + hw && Math.abs(z - 12) < hd + 8) &&
+        offRoad(x, z, hd, hw + 16) &&
+        Math.hypot(x - TOWER.x, z - TOWER.z) > hw + hd + 20 && // torre y depósitos
+        !(Math.abs(x - FUEL.x) < hw + 22 && Math.abs(z - FUEL.z) < hd + 8) &&
         // (el río, medido en los dos bordes y el centro del pueblo: entre ellos se curva)
         !(sc.river && [-hw, 0, hw].some(d => Math.abs(z - riverZ((x + d) * sc.mx)) < hd + 40)) &&
         !(sc.island && !onIsland(wx, z, -(Math.max(hw, hd) + 40))) &&
@@ -529,6 +581,26 @@ function genMap(sc, seed) {
   }
 }
 genMap(SC, MISSION ? MAP_SEED : 7);
+// los extremos de la carretera (en el Pacífico cruza la isla de costa a costa: llega a la playa, no al
+// portaaviones) y el puente sobre el río (selva): donde lo cruza
+const ROAD_END = SC.carrier ? coastZ(BASE0.x) - 40 : BASE.z - 40;
+const ROAD_START = (() => {
+  if (!SC.island) return -WORLD / 2;
+  let z = ISLAND.z - ISLAND.rz * 1.1;
+  while (z < ROAD_END && !onIsland(roadX(z), z, -30)) z += 4;
+  return z;
+})();
+const BRIDGE = { x: 0, z: 0, yaw: 0 };
+if (SC.river) {
+  let lo = RIVER.z0 - 160,
+    hi = RIVER.z0 + 160;
+  for (let i = 0; i < 40; i++) {
+    const z = (lo + hi) / 2;
+    if (z > riverZ(roadX(z))) hi = z;
+    else lo = z;
+  }
+  Object.assign(BRIDGE, { x: roadX(lo), z: lo, yaw: Math.atan(roadSlope(lo)) });
+}
 const DEPOT_CLEAR = 170;
 function depotOf(sc) {
   if (!sc.island) return { x: (BASE0.x - 34) * sc.mx, z: BASE0.z - 72 };
@@ -585,8 +657,9 @@ function layoutMission(m, seed) {
   const free = (x, z, r, sep, zone) => {
     if (Math.abs(x) > HALF - 110 || z < -HALF + 110 || z > ENEMY_MAX_Z) return false;
     if (zone && (x < zone[0] || x > zone[1] || z < zone[2] || z > zone[3])) return false;
-    if (inTown(x, z, r) || Math.abs(x - BASE0.x) < 14 + r) return false; // pueblos y carretera
-    if (Math.hypot(x + 54, z + 150) < 8 + r || (x > -100 && x < -56 && Math.abs(z - 12) < 6 + r)) return false; // torre y depósitos
+    if (inTown(x, z, r) || Math.abs(x - roadU(z)) < 14 + r) return false; // pueblos y carretera
+    if (Math.hypot(x - TOWER.x, z - TOWER.z) < 8 + r || (Math.abs(x - FUEL.x) < 22 && Math.abs(z - FUEL.z) < 6 + r))
+      return false; // torre y depósitos
     if (waterAt(sc, x * mx, z, r)) return false;
     if (sc.island && Math.hypot(x - dep.x, z - dep.z) < DEPOT_CLEAR + r) return false; // la cabeza de playa de los blindados
     return !sep || sites.every(s => Math.hypot(s.x - x, s.z - z) > s.r + sep);
@@ -675,9 +748,10 @@ function layoutMission(m, seed) {
       for (let i = 0; i < 3; i++) {
         const north = i !== 1,
           z = rr(-HALF + 80, ENEMY_MAX_Z - 40);
-        const s = { grp, x: BASE0.x + (north ? -2 : 2), z, r: 0, i: sites.length };
+        const s = { grp, x: roadU(z) + (north ? -2 : 2), z, r: 0, i: sites.length },
+          a = Math.atan((roadU(z + 1) - roadU(z - 1)) / 2);
         sites.push(s);
-        add(s, 'truck', 'camión', 0, 0, { rot: north ? 0 : Math.PI, speed: north ? -9 : 9 });
+        add(s, 'truck', 'camión', 0, 0, { rot: north ? a : a + Math.PI, speed: north ? -9 : 9 });
       }
     } else if (grp === 'aa') {
       // tres baterías, cada una por su lado

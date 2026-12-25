@@ -454,7 +454,7 @@ const groundWater = (x, z) =>
   (SC.river &&
     !mechOn() && // (el caminante vadea el río: mech.js)
     Math.abs(z - riverZ(x)) < 15 &&
-    !(Math.abs(x - ROAD_X) < 4 && Math.abs(z - riverZ(ROAD_X)) < 18));
+    !(Math.abs(x - roadX(z)) < 4 && Math.abs(z - BRIDGE.z) < 18));
 // → requirements.md §3.2 Escenarios
 // el río se cruza por el puente de la carretera: si (x, z) y el destino (gx, gz) quedan a lados distintos
 // del río, el punto al que ir antes: la entrada del puente por su lado (34 m antes del centro, sobre la
@@ -465,15 +465,15 @@ const groundWater = (x, z) =>
 const BRIDGE_IN = 34;
 function bridgeWay(x, z, gx, gz) {
   if (!SC.river) return null;
-  const rz = riverZ(ROAD_X),
-    deck = Math.abs(x - ROAD_X) < 4.5 && Math.abs(z - rz) < 20,
+  const rz = BRIDGE.z,
+    deck = Math.abs(x - roadX(z)) < 4.5 && Math.abs(z - rz) < 20,
     south = z > riverZ(x),
     goalSouth = gz > riverZ(gx),
     s = goalSouth ? -1 : 1; // 1: hacia el norte
-  if (deck || (south !== goalSouth && Math.abs(x - ROAD_X) < 2.5 && Math.abs(z - rz) < BRIDGE_IN + 3))
-    return { x: ROAD_X, z: rz - s * BRIDGE_IN };
+  if (deck || (south !== goalSouth && Math.abs(x - roadX(z)) < 2.5 && Math.abs(z - rz) < BRIDGE_IN + 3))
+    return { x: roadX(rz - s * BRIDGE_IN), z: rz - s * BRIDGE_IN };
   const cross = south !== goalSouth,
-    tx = cross ? ROAD_X : gx,
+    tx = cross ? roadX(rz + s * BRIDGE_IN) : gx,
     tz = cross ? rz + s * BRIDGE_IN : gz;
   for (let i = 1; i < 24; i++) {
     const k = i / 24,

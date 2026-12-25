@@ -24,7 +24,7 @@ ctx.checkSeed = vm.runInContext(
       L = layoutMission(m, seed);
     if (TOWNS.length < 4) bad.push('solo ' + TOWNS.length + ' pueblos');
     TOWNS.forEach((t, i) => {
-      if (Math.abs(t.x - BASE0.x) < t.hw) bad.push('pueblo ' + i + ' sobre la carretera');
+      if ([-1, 0, 1].some(k => Math.abs(t.x - roadU(t.z + k * t.hd)) < t.hw)) bad.push('pueblo ' + i + ' sobre la carretera');
       for (const [dx, dz] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]])
         if (waterAt(S, (t.x + dx * t.hw) * S.mx, t.z + dz * t.hd, 0)) {
           bad.push('pueblo ' + i + ' en el agua');
@@ -35,6 +35,11 @@ ctx.checkSeed = vm.runInContext(
           bad.push('pueblos ' + i + ' y ' + (i + j + 1) + ' solapados');
       });
     });
+    for (const [n, p] of [['torre', TOWER], ['depósitos', FUEL]]) {
+      if (waterAt(S, p.x * S.mx, p.z, 6)) bad.push(n + ' en el agua');
+      if (inTown(p.x, p.z, 6)) bad.push(n + ' en un pueblo');
+      if (Math.abs(p.x - roadU(p.z)) < 30) bad.push(n + ' en la carretera');
+    }
     for (const e of L.entries) {
       if (e.grp === 'road') continue; // (los camiones van por la carretera)
       const where = e.grp + '/' + e.kind + ' (' + Math.round(e.x) + ', ' + Math.round(e.z) + ')';
