@@ -5,10 +5,9 @@
 <rect x="16" y="101" width="59" height="3" rx="1.5" fill="#8fe08f"/>
 <text x="22" y="62" font-size="14" font-weight="bold" fill="#fff">Esc</text>
 <text x="22" y="95" font-size="10" fill="#8fe08f">VACIAR</text>
-<rect x="16" y="109" width="59" height="58" rx="6" fill="#c9b2ff" fill-opacity="0.14" stroke="#c9b2ff"/>
-<rect x="16" y="164" width="59" height="3" rx="1.5" fill="#c9b2ff"/>
-<text x="22" y="125" font-size="14" font-weight="bold" fill="#fff">º</text>
-<text x="22" y="158" font-size="9.8" fill="#c9b2ff">ALCANCES</text>
+<rect x="16" y="109" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
+<rect x="16" y="164" width="59" height="3" rx="1.5" fill="#3a423a"/>
+<text x="22" y="125" font-size="14" font-weight="normal" fill="#5d665c">º</text>
 <rect x="80" y="109" width="59" height="58" rx="6" fill="#8fe08f" fill-opacity="0.14" stroke="#8fe08f"/>
 <rect x="80" y="164" width="59" height="3" rx="1.5" fill="#8fe08f"/>
 <text x="86" y="125" font-size="14" font-weight="bold" fill="#fff">1</text>
@@ -69,11 +68,9 @@
 <rect x="848" y="164" width="123" height="3" rx="1.5" fill="#ffc857"/>
 <text x="854" y="125" font-size="14" font-weight="bold" fill="#fff">⌫</text>
 <text x="854" y="158" font-size="10" fill="#ffc857">AVISO: A LA BASE</text>
-<rect x="16" y="172" width="91" height="58" rx="6" fill="#c9b2ff" fill-opacity="0.14" stroke="#c9b2ff"/>
-<rect x="16" y="227" width="91" height="3" rx="1.5" fill="#c9b2ff"/>
-<text x="22" y="188" font-size="14" font-weight="bold" fill="#fff">Tab</text>
-<text x="22" y="201" font-size="9" fill="#ff9f5a">ANTERIOR</text>
-<text x="22" y="221" font-size="10" fill="#c9b2ff">PESTAÑA</text>
+<rect x="16" y="172" width="91" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
+<rect x="16" y="227" width="91" height="3" rx="1.5" fill="#3a423a"/>
+<text x="22" y="188" font-size="14" font-weight="normal" fill="#5d665c">Tab</text>
 <rect x="112" y="172" width="59" height="58" rx="6" fill="#7fd8ff" fill-opacity="0.14" stroke="#7fd8ff"/>
 <rect x="112" y="227" width="59" height="3" rx="1.5" fill="#7fd8ff"/>
 <text x="118" y="188" font-size="14" font-weight="bold" fill="#fff">Q</text>
@@ -107,10 +104,9 @@
 <rect x="560" y="227" width="59" height="3" rx="1.5" fill="#ffc857"/>
 <text x="566" y="188" font-size="14" font-weight="bold" fill="#fff">I</text>
 <text x="566" y="221" font-size="10" fill="#ffc857">IR</text>
-<rect x="624" y="172" width="59" height="58" rx="6" fill="#c9b2ff" fill-opacity="0.14" stroke="#c9b2ff"/>
-<rect x="624" y="227" width="59" height="3" rx="1.5" fill="#c9b2ff"/>
-<text x="630" y="188" font-size="14" font-weight="bold" fill="#fff">O</text>
-<text x="630" y="221" font-size="10" fill="#c9b2ff">PANEL</text>
+<rect x="624" y="172" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
+<rect x="624" y="227" width="59" height="3" rx="1.5" fill="#3a423a"/>
+<text x="630" y="188" font-size="14" font-weight="normal" fill="#5d665c">O</text>
 <rect x="688" y="172" width="59" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
 <rect x="688" y="227" width="59" height="3" rx="1.5" fill="#ffc857"/>
 <text x="694" y="188" font-size="14" font-weight="bold" fill="#fff">P</text>
@@ -155,10 +151,9 @@
 <rect x="512" y="290" width="59" height="3" rx="1.5" fill="#ffc857"/>
 <text x="518" y="251" font-size="14" font-weight="bold" fill="#fff">J</text>
 <text x="518" y="284" font-size="10" fill="#ffc857">ACTITUD</text>
-<rect x="576" y="235" width="59" height="58" rx="6" fill="#ff8a7a" fill-opacity="0.14" stroke="#ff8a7a"/>
-<rect x="576" y="290" width="59" height="3" rx="1.5" fill="#ff8a7a"/>
-<text x="582" y="251" font-size="14" font-weight="bold" fill="#fff">K</text>
-<text x="582" y="284" font-size="7.9" fill="#ff8a7a">PREFERENTE</text>
+<rect x="576" y="235" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
+<rect x="576" y="290" width="59" height="3" rx="1.5" fill="#3a423a"/>
+<text x="582" y="251" font-size="14" font-weight="normal" fill="#5d665c">K</text>
 <rect x="640" y="235" width="59" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
 <rect x="640" y="290" width="59" height="3" rx="1.5" fill="#ffc857"/>
 <text x="646" y="251" font-size="14" font-weight="bold" fill="#fff">L</text>
@@ -172,6 +167,7 @@
 <rect x="832" y="235" width="139" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
 <rect x="832" y="290" width="139" height="3" rx="1.5" fill="#ffc857"/>
 <text x="838" y="251" font-size="14" font-weight="bold" fill="#fff">Intro</text>
+<text x="838" y="264" font-size="9" fill="#ff9f5a">ANTIAÉREO</text>
 <text x="838" y="284" font-size="10" fill="#ffc857">DAR LA ORDEN</text>
 <rect x="16" y="298" width="139" height="58" rx="6" fill="#c9b2ff" fill-opacity="0.14" stroke="#c9b2ff"/>
 <rect x="16" y="353" width="139" height="3" rx="1.5" fill="#c9b2ff"/>
@@ -201,7 +197,7 @@
 <rect x="480" y="353" width="59" height="3" rx="1.5" fill="#ff8a7a"/>
 <text x="486" y="314" font-size="14" font-weight="bold" fill="#fff">N</text>
 <text x="486" y="327" font-size="9" fill="#ff9f5a">ANTERIOR</text>
-<text x="486" y="347" font-size="10" fill="#ff8a7a">ENEMIGO</text>
+<text x="486" y="347" font-size="8.7" fill="#ff8a7a">SIGUIENTE</text>
 <rect x="544" y="298" width="59" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
 <rect x="544" y="353" width="59" height="3" rx="1.5" fill="#ffc857"/>
 <text x="550" y="314" font-size="14" font-weight="bold" fill="#fff">M</text>

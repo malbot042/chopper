@@ -65,10 +65,6 @@ function mapKey(code, shift = false) {
   return false;
 }
 function openMap() {
-  if (cmdOpen && !menuMode) {
-    // (desde la pausa de la vista de mando: su panel MISIÓN)
-    return cmdPanel('mision');
-  }
   if (!MISSION || menuMode || mapOpen || cmdOpen) return;
   mapOpen = true;
   // en pausa solo si así está en Opciones («PAUSA EN EL MAPA»; por defecto, no: el juego sigue)

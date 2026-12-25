@@ -51,16 +51,14 @@
       <div class="cw-help-body"></div>
     </div>
   </div>
-  <!-- todo el cuadro de mando, abajo: arriba de la consola, el título, sus pestañas (FUERZA: lo elegido y las
-       órdenes; MISIÓN; ENEMIGO: los complejos, con ATACAR; GRUPOS), el mensaje y los botones; debajo, la
-       leyenda de teclas y el minimapa, las fichas y la pestaña abierta -->
+  <!-- todo el cuadro de mando, en una barra a un lado (en vertical, abajo), sin pestañas: el título con el
+       estado de la misión, el mensaje (las teclas de ahora), la fuerza por tipos, lo elegido (o quién va a
+       por el objetivo), las órdenes y la lista de enemigos y posiciones -->
   <div class="cw-bar">
     <div class="cw-head">
       <b class="mw-title">MANDO</b>
-      <div class="cw-tabs"><button data-tac=""><span>FUERZA</span></button><button data-tac="mision"><span>MISIÓN</span></button><button data-tac="enemigo"><span>ENEMIGO</span></button><button data-tac="grupos"><span>GRUPOS</span></button><button data-tac="posiciones"><span>POSICIONES</span></button></div>
       <span class="cw-hint"></span>
-      <div class="cw-btns"><button data-cw="layer"><span>ALCANCES</span><kbd>º</kbd></button><button data-cw="help"><span>AYUDA</span><kbd>H</kbd></button>
-      <button data-cw="pause"><span>PAUSA</span><kbd>␣</kbd></button><button data-cw="menu"><span>MENÚ</span><kbd>X</kbd></button>
+      <div class="cw-btns"><button data-cw="pause" class="t-only"><span>PAUSA</span></button><button data-cw="menu"><span>MENÚ</span><kbd>X</kbd></button>
       <button data-cw="close" class="go"><span>VOLVER A MI UNIDAD</span><kbd>Y</kbd></button></div>
     </div>
     <div class="cw-keys"></div>
@@ -75,14 +73,13 @@
       <button data-cw="tipo" class="wide"><span>TAREAS POR TIPO</span><kbd>P</kbd></button><button data-cw="ver"><span>CENTRAR</span><kbd>F</kbd></button>
       <button data-cw="take" class="go"><span>TOMAR EL MANDO</span><kbd>↵</kbd></button>
     </div>
-    <div class="cw-side" hidden>
-      <div class="cw-mis">
-        <div class="cw-mis-obj"><div></div></div>
-        <div class="cw-mis-btns">
-          <button data-mis="Backquote">ARMA</button><button data-mis="KeyC">CÁMARA</button><button data-mis="KeyZ">ZOOM</button><button data-mis="KeyB" hidden>MIRA</button>
-          <button data-mis="KeyV">FLIR</button><button data-mis="KeyN">NVG</button><button data-mis="KeyH">LUCES</button>
-        </div>
-      </div>
+    <!-- en táctil (sin teclas de vuelo), los ajustes de vuelo de tu unidad -->
+    <div class="cw-mis-btns t-only">
+      <button data-mis="Backquote">ARMA</button><button data-mis="KeyC">CÁMARA</button><button data-mis="KeyZ">ZOOM</button><button data-mis="KeyB" hidden>MIRA</button>
+      <button data-mis="KeyV">FLIR</button><button data-mis="KeyN">NVG</button><button data-mis="KeyH">LUCES</button>
+    </div>
+    <!-- los enemigos y las posiciones, del más cercano a tu base al más lejano (N / Mayús N) -->
+    <div class="cw-side">
       <div class="cw-tac-body"><div></div></div>
     </div>
   </div>

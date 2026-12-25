@@ -57,9 +57,8 @@ const POS_OWNER = { propia: 'PROPIA', enemiga: 'ENEMIGA', neutral: 'NEUTRAL' };
 const POS_FOE_KINDS = new Set(['tanque', 'soldado', 'antiaéreo']);
 
 const supply = { own: SUP_START, foe: SUP_FOE_START[settings.diff] ?? 150 };
-// t, supT: esperas del paso y de los suministros; colT, fortT: de la IA enemiga; won, lost: el final;
-// sel: la posición elegida en la pestaña POSICIONES
-const posAI = { t: 0, supT: 0, colT: 40, fortT: 30, won: false, lost: false, sel: 0 };
+// t, supT: esperas del paso y de los suministros; colT, fortT: de la IA enemiga; won, lost: el final
+const posAI = { t: 0, supT: 0, colT: 40, fortT: 30, won: false, lost: false };
 
 // ---- las posiciones ----
 const posMats = Object.fromEntries(
@@ -367,29 +366,8 @@ function foeColumn(hq, p) {
 }
 
 // ---- en la vista de mando: la pestaña POSICIONES ----
-// cada fila, una posición (tu base y la enemiga incluidas): su dueño, la barra de control (azul: tuya), lo
-// que hay dentro, su relevo y tus antiaéreos; con la elegida, DEFENDER (Intro: lo elegido va a defenderla,
-// ZONA con su radio) y ANTIAÉREO (Mayús + 1)
-const posSel = () => posts[posAI.sel] ?? posts[0];
-function posNext(dir) {
-  if (!posts.length) return;
-  posAI.sel = (posAI.sel + dir + posts.length) % posts.length;
-  const p = posSel();
-  cmdCam.tx = p.x;
-  cmdCam.tz = p.z;
-  beep(800, 0.03, 'square', 0.02);
-  drawCmdWin(true);
-}
-function posDefend() {
-  const p = posSel();
-  if (p) cmdZone(p.x, p.z, p.r);
-}
-// en táctil o en pantalla pequeña (móvil), la versión compacta: una línea por posición y los botones solo
-// para la elegida, en una fila arriba
-const posCompact = () =>
-  document.body.classList.contains('touch') ||
-  matchMedia('(max-width: 760px), (max-height: 420px), (orientation: portrait)').matches;
-// lo que pasa en ella (EN DISPUTA, TOMANDO, EL ENEMIGO LA TOMA) y tus defensas (por tipo)
+// (en la consola, las posiciones van en la lista de la barra con los enemigos: cmdListItems, command.js)
+// lo que pasa en ella (EN DISPUTA, TOMANDO, EL ENEMIGO LA TOMA)
 function posStateTxt(p) {
   return p.own && p.foe
     ? tr('EN DISPUTA')
@@ -399,12 +377,8 @@ function posStateTxt(p) {
         ? tr('EL ENEMIGO LA TOMA')
         : '';
 }
-function posDefsTxt(p) {
-  const n = posDefCount(p);
-  return n ? [`${tr('ANTIAÉREO')} ×${n}`] : [];
-}
 // el relevo: EN POSICIÓN (con cuántos quedan), EN CAMINO o SALE EN 0:32 (solo en las posiciones; corto:
-// para la versión compacta)
+// con símbolos)
 function reliefTxt(p, short = false) {
   if (p.kind !== 'post') return '';
   const n = reliefOf(p).length;
@@ -416,72 +390,6 @@ function reliefTxt(p, short = false) {
     return short ? `⚑${fmtTime(p.reliefT)}` : `${tr('RELEVO')}: ${tr('SALE EN')} ${fmtTime(p.reliefT)}`;
   return '';
 }
-// DEFENDER (con las elegidas) y, en una tuya, lo que se puede construir
-function posBtnsHtml(p, i, keys) {
-  const nSel = cmdSelected().length,
-    build =
-      p.kind === 'post' && p.owner === 'propia'
-        ? POS_BUILD_IDS.map(
-            (id, j) =>
-              `<button data-pbuild="${id}" data-pn="${i}"${supply.own < POS_BUILD[id].cost ? ' disabled' : ''}>${tr(POS_BUILD[id].name)} · ${POS_BUILD[id].cost}${keys ? cmdKeysHtml([[`Mayús ${j + 1}`, '']]) : ''}</button>`,
-          ).join('')
-        : '';
-  return `<button data-pdef="${i}"${nSel ? '' : ' disabled'}>${tr('DEFENDER')}${nSel ? ` · ${nSel}` : ''}${keys ? cmdKeysHtml([['Intro', '']]) : ''}</button>${build}`;
-}
-function tacPostsCompactHtml() {
-  const sel = posSel(),
-    si = posts.indexOf(sel),
-    nPost = posts.filter(p => p.kind === 'post').length;
-  return `<p class="tac-sup">${tr('SUMINISTROS')} <b>${Math.floor(supply.own)}</b> · +${SUP_BASE + SUP_POST * postsOf('propia').length} · ${postsOf('propia').length}/${nPost}</p>
-    <div class="tac-pact" data-post="${si}"><b style="color:${POS_COL[sel.owner]}">${sel.short}</b>${posBtnsHtml(sel, si, false)}</div>${posts
-      .map((p, i) => {
-        const st = posStateTxt(p),
-          nd = posDefCount(p),
-          rl = reliefTxt(p, true);
-        return `<div class="tac-pline${i === si ? ' sel' : ''}" data-post="${i}"><b style="color:${POS_COL[p.owner]}">${p.short}</b><span class="pbar"><i style="width:${Math.round(((p.prog + 1) / 2) * 100)}%"></i></span><span>${st || tr(POS_OWNER[p.owner])}</span><em>${p.own}·${p.foe}${rl ? ` ${rl}` : ''}${nd ? ` ◆${nd}` : ''}</em></div>`;
-      })
-      .join('')}`;
-}
-function tacPostsHtml() {
-  if (!posts.length) return `<p class="tac-none">${tr('SIN POSICIONES EN ESTA MISIÓN')}</p>`;
-  if (posCompact()) return tacPostsCompactHtml();
-  return `<p class="tac-sup">${tr('SUMINISTROS')} <b>${Math.floor(supply.own)}</b> · +${SUP_BASE + SUP_POST * postsOf('propia').length} / ${SUP_TICK} s · ${tr('POSICIONES')} ${postsOf('propia').length}/${posts.filter(p => p.kind === 'post').length}</p>${posts
-    .map((p, i) => {
-      const on = i === posAI.sel,
-        defs = posDefsTxt(p),
-        state = posStateTxt(p),
-        rl = reliefTxt(p);
-      return `<div class="tac-site tac-post${on ? ' sel' : ''}" data-post="${i}">
-        <div><span><b style="color:${POS_COL[p.owner]}">${p.short} ${posName(p)}</b><i>${tr(POS_OWNER[p.owner])}${state ? ' · ' + state : ''}</i></span>
-        <span class="pbar"><i style="width:${Math.round(((p.prog + 1) / 2) * 100)}%"></i></span>
-        <span>${tr('DENTRO')}: ${tr('PROPIAS')} ${p.own} · ${tr('ENEMIGAS')} ${p.foe}${defs.length ? ' · ' + defs.join(', ') : ''}</span>${rl ? `<span>${rl}</span>` : ''}</div>
-        <div class="tac-pbtn">${posBtnsHtml(p, i, on)}</div></div>`;
-    })
-    .join('')}`;
-}
-cwSide.addEventListener('click', e => {
-  const row = e.target.closest('[data-post]'),
-    b = e.target.closest('[data-pbuild]'),
-    df = e.target.closest('[data-pdef]');
-  if (!row) return;
-  posAI.sel = +row.dataset.post;
-  const p = posSel();
-  if (b && !b.disabled) return posBuild(p, b.dataset.pbuild);
-  if (df && !df.disabled) return posDefend();
-  cmdCam.tx = p.x;
-  cmdCam.tz = p.z;
-  drawCmdWin(true);
-});
-// sus teclas, con la pestaña abierta (command.js, cmdKey): N / Mayús N, Intro y Mayús + 1
-function posKey(code, shift, enter) {
-  const d = /^(Digit|Numpad)([1-9])$/.exec(code)?.[2];
-  if (code === 'KeyN') posNext(shift ? -1 : 1);
-  else if (enter && cmdSelected().length) posDefend();
-  else if (shift && POS_BUILD_IDS[d - 1]) posBuild(posSel(), POS_BUILD_IDS[d - 1]);
-  else return false;
-  return true;
-}
-
 // ---- en el campo (vista de mando y tu mapa): el aro de cada posición, su nombre y su estado ----
 function drawPosts(g) {
   if (!POS_ON) return;
@@ -502,7 +410,7 @@ function drawPosts(g) {
     g.fillStyle = POS_COL[p.owner] + '22';
     g.fill();
     g.strokeStyle = POS_COL[p.owner];
-    g.lineWidth = p === posSel() && cmdOpen && cw.panel === 'posiciones' ? 3 : 1.6;
+    g.lineWidth = cmdOpen && p === cmdListPost() ? 3 : 1.6;
     g.stroke();
     const c = cwScreen(p.x, y + 12, p.z);
     if (!c) continue;

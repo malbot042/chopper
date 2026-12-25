@@ -144,7 +144,16 @@ Es solo tuyo: tus otras unidades siguen con sus órdenes.
 
 En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 A-10 y 2 F-14**. Una de esas unidades es la tuya. Las demás esperan en la base hasta que les das una orden.
 
-**Y** abre la vista de mando: el campo de batalla en vivo, desde arriba, como en un juego de estrategia. A un lado está la consola, con las pestañas FUERZA (tus unidades y sus órdenes), MISIÓN, ENEMIGO, GRUPOS y POSICIONES.
+**Y** abre la vista de mando: el campo de batalla en vivo, desde arriba, como en un juego de estrategia. A un lado (en Opciones, derecha o izquierda) va **una sola barra, sin pestañas**, con lo imprescindible para ir rápido. De arriba abajo:
+
+1. **El título:** el tiempo, los suministros y cuántas posiciones son tuyas («MANDO · 4:12 · SUMINISTROS 135 · POSICIONES 2/5»), y PAUSA o ×2 cuando lo están.
+2. **El mensaje**, con las teclas que sirven ahora.
+3. **Tu fuerza:** una línea por tipo con su número (1–5) y una ficha por unidad, con su estado, su barra de blindaje, las letras de sus grupos y un ! si va mal de blindaje, munición o combustible.
+4. **Lo elegido** o, con un enemigo elegido, **quién va** a por él.
+5. **Las órdenes**, con su tecla (no salen con un enemigo o una posición elegidos: ahí Intro envía).
+6. **ENEMIGOS Y POSICIONES:** la lista de los complejos enemigos a la vista y de las posiciones, de la más cercana a tu base a la más lejana. Cada fila lleva su amenaza (BAJA, MEDIA, ALTA; · AA si tiene SAM o antiaéreos), lo que tiene, quién va ya y, en las posiciones, su dueño, su barra de control y su relevo.
+
+Los alcances enemigos se dibujan siempre en el campo.
 
 ![Vista de mando](capturas/52-vista-de-mando.jpg)
 
@@ -156,18 +165,19 @@ En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 
 
 Los colores agrupan las teclas por función: **vista** (azul), **elegir** (verde), **órdenes** (amarillo), **enemigo y objetivo** (rojo) y **consola** (violeta). En naranja, arriba de la tecla, va lo que hace con **Mayús**. En inglés: [keyboard-command.svg](keyboard-command.svg).
 
-**La barra de mensajes** de la consola, bajo las pestañas, dice en cada momento qué teclas sirven (en la ayuda del juego, al pie de la pestaña TECLADO):
+**El mensaje** de la barra, bajo el título, dice en cada momento qué teclas sirven (en la ayuda del juego, al pie de la pestaña TECLADO):
 
 | Cuándo | Qué dice |
 | --- | --- |
-| Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: UN ENEMIGO · H: AYUDA` |
-| Con unidades elegidas | `T ATACAR · C ESCOLTAR · U CUBRIR · I IR · Z ZONA · M MANTENER · B BASE · N UN ENEMIGO · F CENTRAR · ESC VACIAR` |
+| Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: ENEMIGO O POSICIÓN · H: AYUDA` |
+| Con unidades elegidas | `T ATACAR · C ESCOLTAR · U CUBRIR · I IR · Z ZONA · M MANTENER · B BASE · N ENEMIGO O POSICIÓN · F CENTRAR · ESC VACIAR` |
 | Tras T (ATACAR) | `ATACAR: W A S D LLEVAN LA CRUZ AL ENEMIGO · INTRO: ATACARLO · ESC: CANCELAR` |
 | Tras C (ESCOLTAR) | `ESCOLTAR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: ESCOLTARLA · ESC: CANCELAR` |
 | Tras U (CUBRIR) | `CUBRIR: W A S D LLEVAN LA CRUZ A UNA UNIDAD PROPIA · INTRO: CUBRIRLA · ESC: CANCELAR` |
 | Tras I (IR) | `IR: W A S D LLEVAN LA CRUZ ADONDE IR · INTRO: IR AHÍ · ESC: CANCELAR` |
 | Tras Z (ZONA) | `ZONA: W A S D LLEVAN LA CRUZ AL CENTRO · INTRO: DEFENDERLA (LUEGO , . SU RADIO) · ESC: CANCELAR` |
-| Con un objetivo elegido (N, o un enemigo) | `1–5: QUIÉN VA DE CADA TIPO · INTRO: ENVIAR · J: AL TERMINAR · K: PREFERENTE · N: OTRO ENEMIGO · ESC: CANCELAR` |
+| Con un enemigo elegido (N, o un clic en él) | `1–5: QUIÉN VA DE CADA TIPO · , .: Y ALREDEDOR · INTRO: ENVIAR · N: SIGUIENTE · ESC: CANCELAR` |
+| Con una posición elegida (N), sin enemigos | `1–5 6–0: QUIÉN VA · INTRO: TOMARLA O DEFENDERLA · MAYÚS + INTRO: ANTIAÉREO (TUYA) · N: SIGUIENTE · ESC: CANCELAR` |
 | G con unidades elegidas: sus OBJETIVOS | `OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR` |
 | G sin nada elegido: BUSCAR por tipo | `BUSCAR: 1–7 CADA TIPO (OTRA VEZ: EL SIGUIENTE) · 0 CUALQUIERA · G: TERMINAR` |
 
@@ -191,11 +201,11 @@ Cada tipo tiene su número:
 2. luego vacía lo elegido;
 3. la siguiente pulsación cierra la vista.
 
-Ejemplos:
+Ejemplos, desde nada elegido (si tienes algo elegido, Esc lo vacía; con nada elegido, Esc cierra la vista):
 
-- **Un M1A1 y un M2:** Esc, 4 4 4 (M1A1·2) y 5 5 (M2·1).
-- **Todos los blindados:** Esc, 4 y 5.
-- **Los dos A-10 y un Apache:** Esc, 2 y 3 3.
+- **Un M1A1 y un M2:** 4 4 4 (M1A1·2) y 5 5 (M2·1).
+- **Todos los blindados:** 4 y 5.
+- **Los dos A-10 y un Apache:** 2 y 3 3.
 
 **Los grupos (6, 7, 8, 9, 0 = ALFA, BRAVO, CHARLIE, DELTA, ECO):**
 
@@ -224,19 +234,23 @@ Las que necesitan un sitio usan **la cruz del centro de la vista**: **T** ATACAR
 
 Los botones de las órdenes se iluminan con la que ya llevan las elegidas.
 
-### 3. Atacar un objetivo concreto: N, 1–5 e Intro
+### 3. A por un enemigo, o varios: N, 1–5, . e Intro
 
-1. **N** elige como objetivo el complejo enemigo siguiente, del más cercano al más lejano (Mayús + N, el anterior), y lleva allí la vista. Sin nada elegido, **G** busca por tipo de enemigo: con **1–7**.
-2. La consola **propone quién va**: una unidad de cada tipo que sirve contra él. Ajústalo con **1–5**, que ahora recorren las unidades de ese tipo que pueden atacarlo.
-3. **J** decide qué hacen al terminar (esperar o volver a la base) y **K** lo marca como preferente.
-4. **Intro** las envía.
+1. **N** baja por la lista ENEMIGOS Y POSICIONES (Mayús + N, sube) y lleva allí la vista; en un enemigo, lo elige como objetivo. Sin nada elegido, **G** busca por tipo de enemigo, con **1–7**.
+2. **Quién va:** si ya tenías unidades elegidas, van esas. Si no, la consola propone una de cada tipo que sirve contra él. En los dos casos, **1–5** recorren las unidades de ese tipo que pueden atacarlo y **6–0** añaden un grupo.
+3. **Varios enemigos juntos:** **.** amplía el objetivo a lo que tiene alrededor: 250, 400, 600 o 900 m. En el campo sale un círculo rojo y en la lista, ◎ en los complejos que entran. **,** lo reduce hasta SOLO ÉL.
+4. **Intro** las envía: ATACAR ese complejo o, con radio, DEFENDER LA ZONA, que ataca todo lo que hay dentro. Al acabar, esperan allí.
+
+Ejemplos, desde nada elegido:
+
+- **El M1A1·1 y todos los M2 contra el segundo enemigo de la lista:** 4 4, 5, N N e Intro.
+- **Los A-10 contra un grupo de complejos:** 2, N hasta el del centro, . . (400 m) e Intro.
+- **Lo que proponga el juego contra el más cercano:** N e Intro.
 
 ### 4. Seguir la batalla
 
 - **Espacio** pausa y puedes seguir mandando; Mayús + Espacio va a doble velocidad.
 - **F** centra la vista en lo elegido.
-- **º** dibuja los alcances enemigos y las líneas de fuego.
-- **Tab** cambia de pestaña.
 
 Una línea discontinua une cada unidad con lo que hace: roja, hasta su blanco; azul, hasta su sitio.
 
@@ -267,11 +281,13 @@ En las misiones aleatorias se libra una guerra de posiciones. Las posiciones **P
 - reponer unidades destruidas;
 - poner **antiaéreos** en tus posiciones.
 
-**La pestaña POSICIONES:**
+**En la barra**, las posiciones van en la lista ENEMIGOS Y POSICIONES, junto a los enemigos:
 
-- **N** elige una posición.
-- **Intro** la defiende con lo elegido.
-- **Mayús + 1** pone en ella un antiaéreo.
+- **N** elige una posición y lleva allí la vista. Si la ocupa un complejo enemigo, es un objetivo como cualquier otro.
+- Si no la ocupa ninguno, **Intro** manda lo elegido a tomarla o, si ya es tuya, a defenderla. Los blindados que van llevan detrás su relevo.
+- **Mayús + Intro** pone un antiaéreo en una posición tuya (50 de suministros; hasta 4).
+
+Ejemplo, desde nada elegido: 4 4 5 5 (M1A1·1 y M2·1), N hasta la posición neutral e Intro.
 
 **El enemigo** también juega: lanza columnas contra tus posiciones, fortifica las suyas y contraataca.
 
