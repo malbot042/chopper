@@ -29,7 +29,6 @@ Cómo jugar, con capturas y el teclado del modo Mando: [docs/HOWTO.md](docs/HOWT
 - **Cazas Sukhoi** (Su-27, Su-30, Su-35) con maniobras, misiles y aviso de radar (seguimiento y fijado).
 - **Aliados:** Black Hawk en los rescates, tropas propias que avanzan, defensa antiaérea de la base y apoyo conjunto entre aeronaves.
 - **Modo Mando** (experimental): diriges una fuerza de 12 unidades desde una vista de estrategia.
-- **Guerra de posiciones:** en las misiones aleatorias, los dos bandos se disputan posiciones estratégicas con suministros limitados. Las tomas con unidades de tierra, las defiendes con antiaéreos, pelotones y carros, y el enemigo contraataca. Gana quien toma la base del otro.
   - Órdenes encadenadas y actitud (agresiva, defensiva, no disparar).
   - Retirada inteligente y búsqueda de enemigos por tipo.
   - Velocidad ×2.

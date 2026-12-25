@@ -23,8 +23,6 @@ const OBJ_ICON = {
   radar:
     '<path d="M4 1 A9 7 0 0 0 22 1 Z"/><rect x="12" y="7" width="2" height="5"/><path d="M8 16 L12 11.5 L14 11.5 L18 16Z"/>',
   lz: '<circle cx="13" cy="8" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="9" y="4" width="1.8" height="8"/><rect x="15.2" y="4" width="1.8" height="8"/><rect x="10" y="7.1" width="6" height="1.8"/>',
-  posición:
-    '<rect x="5" y="1" width="1.6" height="14"/><path d="M6.6 1.5 H20 L17 5 L20 8.5 H6.6Z"/><rect x="2" y="14" width="8" height="1.8" rx=".9"/>',
   lancha:
     '<path d="M1 9 H25 L22.5 14.5 H4Z"/><rect x="17" y="3.5" width="5" height="5.5"/><path d="M1 9 L3.5 3 H5.5 L3.5 9Z"/>',
   rehén:
@@ -42,23 +40,6 @@ function objectiveStatus(o) {
     const n = Math.min(BOATS_PER_WAVE, allies.unloaded);
     const sites = Array.from({ length: BOATS_PER_WAVE }, (_, i) => ({ clear: i < n }));
     return { list: [], sites, total: BOATS_PER_WAVE, count: n, done: n >= BOATS_PER_WAVE };
-  }
-  if (o.hq) {
-    // la base enemiga, tomada (positions.js)
-    const c = posAI.won ? 1 : 0;
-    return { list: [], sites: [{ clear: !!c }], total: posts.some(p => p.kind === 'hq') ? 1 : 0, count: c, done: !!c };
-  }
-  if (o.posts) {
-    // las posiciones tuyas, de todas
-    const ps = posts.filter(p => p.kind === 'post'),
-      n = ps.filter(p => p.owner === 'propia').length;
-    return {
-      list: [],
-      sites: ps.map(p => ({ clear: p.owner === 'propia' })),
-      total: ps.length,
-      count: n,
-      done: ps.length > 0 && n === ps.length,
-    };
   }
   if (o.capture) {
     const c = allies.captured ? 1 : 0;
@@ -364,25 +345,15 @@ function checkMission(dt) {
     flashMsg('MISIÓN FALLIDA · SIN AERONAVES', C.red, 4.5);
     [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'sawtooth', 0.05), i * 160));
   }
-  // → requirements.md §8.8 Posiciones estratégicas y suministros
-  // el enemigo ha tomado tu base (positions.js): misión fallida
-  if (!missionDone && posAI.lost) {
-    missionDone = missionFailed = true;
-    endTimer = 4.5;
-    flashMsg('MISIÓN FALLIDA · EL ENEMIGO HA TOMADO TU BASE', C.red, 4.5);
-    [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'sawtooth', 0.05), i * 160));
-  }
-  // (o has tomado la base enemiga, positions.js: también la gana)
   if (
     !missionDone &&
     !MISSION.free &&
-    (posAI.won ||
-      objectivesOf(MISSION)
-        .filter(o => o.primary)
-        .every(o => {
-          const st = objectiveStatus(o);
-          return st.done || !st.total;
-        }))
+    objectivesOf(MISSION)
+      .filter(o => o.primary)
+      .every(o => {
+        const st = objectiveStatus(o);
+        return st.done || !st.total;
+      })
   ) {
     missionDone = true;
     endTimer = 3.5;
@@ -535,9 +506,7 @@ function handOver() {
     // combate aéreo: oleada, derribos y los cazas que siguen en el aire (se recrean en la otra aeronave)
     air: { i: waves.i, down: airDown, alive: targets.filter(t => t.fighter && t.alive).map(t => t.kind) },
     // desembarco: lanchas y tropas propias (landing.js)
-    allies: alliesState(), // (sin tropas en la misión, las guarniciones de las posiciones)
-    // posiciones estratégicas y suministros (positions.js)
-    posts: postsState(),
+    allies: alliesState(),
     // árboles caídos (terrain.js): índice, rumbo de la caída y si están quemados
     trees: fallenTrees,
   };
@@ -609,7 +578,6 @@ function handOver() {
       if (st.air.alive.length) waves.site = spawnFighters(st.air.alive)[0].site;
     }
     if (st.allies) alliesRestore(st.allies);
-    postsRestore(st.posts);
     waypoint = st.waypoint ?? null;
     flashMsg(
       `${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}${

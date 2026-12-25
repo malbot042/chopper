@@ -165,8 +165,6 @@ function advanceGoal() {
     if (!best || Math.hypot(p.x - BASE.x, p.z - BASE.z) < Math.hypot(best.x - BASE.x, best.z - BASE.z)) best = p;
   return best && { x: best.x, z: best.z };
 }
-// de la columna de la misión (no guarnición ni relevo de una posición, positions.js)
-const inColumn = u => !u.hold && !u.relief;
 // el río se cruza por el puente de la carretera
 const onBridge = (x, z) => SC.river && Math.abs(x - ROAD_X) < 3.6 && Math.abs(z - riverZ(ROAD_X)) < 17;
 const blockedWater = (x, z) => inWater(x, z) && !onBridge(x, z);
@@ -345,7 +343,7 @@ function alliesStep(dt) {
   }
   // oleada de reserva si caen todas las tropas antes de tomar el puesto de mando
   const busy = allies.boats.some(b => b.state === 'go' || b.state === 'unload') || allies.replace.length;
-  if (allies.launched && !allies.captured && !busy && !allies.units.some(u => u.alive && inColumn(u))) {
+  if (allies.launched && !allies.captured && !busy && !allies.units.some(u => u.alive)) {
     if (!allies.waveT) {
       allies.waveT = WAVE_RESPAWN;
       flashMsg('SIN TROPAS EN TIERRA · NUEVA OLEADA EN PREPARACIÓN', C.red, 4);
@@ -367,8 +365,7 @@ function alliesStep(dt) {
   for (const u of allies.units) unitStep(u, dt, goal);
   alliesThreats(dt);
   // base enemiga tomada: un aliado junto al puesto de mando y ningún enemigo armado cerca
-  // (con la guerra de posiciones, la toma la decide positions.js: allí cuentan las tropas, §8.8)
-  if (!allies.captured && adv && hq && !POS_ON) {
+  if (!allies.captured && adv && hq) {
     const hp = hq.group.position;
     if (
       allies.units.some(u => u.alive && Math.hypot(u.pos.x - hp.x, u.pos.z - hp.z) < CAPTURE_R) &&
@@ -481,15 +478,7 @@ function unitStep(u, dt, goal) {
   } else {
     // a su hueco: en la cabeza de playa (o junto a la base) o, en el avance, al sur de su objetivo
     let gx, gz;
-    if (u.hold) {
-      // de guarnición en una posición (positions.js): a su sitio en ella
-      gx = u.hold.x + u.ox;
-      gz = u.hold.z + u.oz;
-    } else if (u.dest) {
-      // relevo en camino (positions.js): detrás de la unidad a la que sigue o esperando cerca de la posición
-      gx = u.dest.x + u.ox;
-      gz = u.dest.z + u.oz;
-    } else if (goal) {
+    if (goal) {
       gx = goal.x + (u.lane - 1) * 22 + u.ox * 0.6;
       gz = goal.z + 26 + u.oz * 0.6;
     } else {
@@ -510,7 +499,7 @@ function unitStep(u, dt, goal) {
     // → requirements.md §8.7 Coordinación del bando propio
     // bajo fuego, en el avance, por turnos de 6 s: los carriles pares avanzan mientras los impares se paran
     // a cubrirlos, y al revés
-    const cover = goal && inColumn(u) && allies.fireT > 0 && (Math.floor(missionTime / 6) + u.lane) % 2 === 1;
+    const cover = goal && allies.fireT > 0 && (Math.floor(missionTime / 6) + u.lane) % 2 === 1;
     if (d > 3 && !cover) {
       // rodea edificios y no se mete en el agua (los árboles los atraviesa)
       const base = Math.atan2(-dx, -dz);
@@ -581,7 +570,7 @@ function landingStatus() {
   if (!LANDING || allies.captured || missionDone) return '';
   const fire = allies.fireT > 0 ? ' · ¡BAJO FUEGO!' : '';
   if (allies.boats.some(b => b.state === 'go')) return `LANCHAS DE DESEMBARCO EN CAMINO · CÚBRELAS${fire}`;
-  if (!allies.units.some(u => u.alive && inColumn(u))) return '';
+  if (!allies.units.some(u => u.alive)) return '';
   return advancing()
     ? MISSION.rescue
       ? `TROPAS AVANZANDO HACIA LOS REHENES · APÓYALAS${fire}`
@@ -618,10 +607,6 @@ function alliesState() {
         x: u.pos.x,
         z: u.pos.z,
         hp: u.hp,
-        hold: u.hold ?? null,
-        post: u.post ?? null,
-        postKind: u.postKind ?? null,
-        relief: u.relief ?? null,
       })),
   };
 }
@@ -642,14 +627,7 @@ function alliesRestore(st) {
     });
     for (const b of st.boats) makeBoat(b.lane, b.state, b.x, b.z).hp = b.hp;
   }
-  // (las guarniciones de las posiciones, también sin tropas en la misión)
-  for (const u of st.units)
-    Object.assign(makeUnit(u.type, u.lane, u.ox, u.oz, u.x, u.z, u.hp), {
-      hold: u.hold,
-      post: u.post,
-      postKind: u.postKind,
-      relief: u.relief,
-    });
+  for (const u of st.units) makeUnit(u.type, u.lane, u.ox, u.oz, u.x, u.z, u.hp);
 }
 
 // las lanchas esperan junto al portaaviones desde el principio; en tierra, la columna junto a la base

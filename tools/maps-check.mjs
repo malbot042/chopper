@@ -44,13 +44,6 @@ ctx.checkSeed = vm.runInContext(
       if (waterAt(S, e.x * S.mx, e.z, 0)) bad.push(where + ' en el agua');
     }
     for (const g of m.groups) if (!L.entries.some(e => e.grp === g)) bad.push('grupo ' + g + ' sin desplegar');
-    // las posiciones estratégicas (§8.8): al menos cuatro, en tierra y fuera de los pueblos
-    if (L.posts.length < 4) bad.push('solo ' + L.posts.length + ' posiciones');
-    for (const q of L.posts) {
-      const where = 'posición (' + Math.round(q.x) + ', ' + Math.round(q.z) + ')';
-      if (inTown(q.x, q.z, 20)) bad.push(where + ' en un pueblo');
-      if (waterAt(S, q.x * S.mx, q.z, 20)) bad.push(where + ' en el agua');
-    }
     for (const o of m.objectives.filter(o => o.primary && o.grps))
       for (const g of o.grps) if (!m.groups.includes(g)) bad.push('principal sin su grupo ' + g);
     return bad.map(b => m.type + ' · ' + b);

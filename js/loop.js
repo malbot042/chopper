@@ -50,7 +50,6 @@ renderer.setAnimationLoop(() => {
     hostRunning = hostagesStep(STEP);
     bhStep(STEP);
     alliesStep(STEP);
-    positionsStep(STEP); // posiciones estratégicas y suministros (positions.js)
     ferryStep(STEP);
     wingStep(STEP);
     supportStep(STEP);

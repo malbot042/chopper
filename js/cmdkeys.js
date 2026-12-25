@@ -93,16 +93,18 @@ const CMD_KB_ROWS = [
       k: 'T',
       g: 'orden',
       t: ['ATACAR', 'ATTACK'],
-      d: ['ATACAR: la cruz al enemigo e Intro.', 'ATTACK: the cross on the enemy and Enter.'],
+      d: [
+        'ATACAR: con un enemigo elegido (N), al momento; si no, la cruz al enemigo e Intro.',
+        'ATTACK: with an enemy picked (N), at once; if not, the cross on the enemy and Enter.',
+      ],
     },
     {
       k: 'Y',
       g: 'consola',
       t: ['MI UNIDAD', 'MY UNIT'],
-      s: ['SUS MANDOS', 'ITS CONTROLS'],
       d: [
-        'Vuelve a tu unidad, la que llevabas (elijas lo que elijas). Mayús + Y: a los mandos de la elegida (una sola).',
-        'Back to your unit, the one you were flying (whatever is picked). Shift + Y: at the controls of the picked one (just one).',
+        'A los mandos de la elegida (una sola); sin nada elegido, vuelve a la unidad con la que empezaste la misión.',
+        'At the controls of the picked unit (just one); with nothing picked, back to the unit you started the mission with.',
       ],
     },
     { k: 'U' },
@@ -162,10 +164,10 @@ const CMD_KB_ROWS = [
       w: 2.25,
       g: 'orden',
       t: ['DAR LA ORDEN', 'GIVE ORDER'],
-      s: ['ANTIAÉREO', 'ANTI-AIR'],
+      s: ['UN PASO MÁS', 'ONE MORE STEP'],
       d: [
-        'Con un objetivo elegido, ATACAR con lo elegido; con una posición elegida, tomarla o defenderla con lo elegido (Mayús + Intro, en una tuya: un antiaéreo); con una orden a medias, la da en la cruz del centro.',
-        'With a target picked, ATTACK with the selection; with a position picked, take or defend it with the selection (Shift + Enter, in one of yours: an anti-air gun); with an order half-given, gives it at the center cross.',
+        'Con un objetivo elegido, ATACAR con lo elegido; con una orden a medias, la da en la cruz del centro (Mayús + Intro: como un paso más, tras la que llevan).',
+        'With a target picked, ATTACK with the selection; with an order half-given, gives it at the center cross (Shift + Enter: as one more step, after the current one).',
       ],
     },
   ],
@@ -204,8 +206,8 @@ const CMD_KB_ROWS = [
       t: ['SIGUIENTE', 'NEXT'],
       s: ['ANTERIOR', 'PREVIOUS'],
       d: [
-        'Recorre la lista de enemigos y posiciones de la barra, de la más cercana a tu base a la más lejana (Mayús, hacia atrás), y lleva allí la vista. Un enemigo queda elegido como objetivo (van las elegidas); una posición, para tomarla o defenderla.',
-        'Goes through the bar’s list of enemies and positions, from nearest your base to farthest (Shift: backwards), and takes the view there. An enemy becomes the target (the picked units go); a position, to take or defend it.',
+        'Recorre la lista de enemigos de la barra, del más cercano a tu base al más lejano (Mayús, hacia atrás), y lleva allí la vista. El enemigo queda elegido como objetivo (van las elegidas).',
+        'Goes through the bar’s list of enemies, from nearest your base to farthest (Shift: backwards), and takes the view there. The enemy becomes the target (the picked units go).',
       ],
     },
     { k: 'M' },
@@ -276,16 +278,16 @@ const CMD_KB_HINTS = [
     id: 'nada',
     when: ['Sin nada elegido (en el recuadro de lo elegido)', 'With nothing picked (in the selection box)'],
     t: [
-      'NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: ENEMIGO O POSICIÓN · H: AYUDA',
-      'NOTHING SELECTED · 1–5: PICK BY TYPE · 6–0: A GROUP · N: ENEMY OR POSITION · H: HELP',
+      'NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: ENEMIGO · H: AYUDA',
+      'NOTHING SELECTED · 1–5: PICK BY TYPE · 6–0: A GROUP · N: ENEMY · H: HELP',
     ],
   },
   {
     id: 'sel',
     when: ['Con unidades elegidas', 'With units picked'],
     t: [
-      'T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO O POSICIÓN · F CENTRAR · ESC VACIAR',
-      'T ATTACK · I GO · Z ZONE · L FREE · B BASE · N ENEMY OR POSITION · F CENTER · ESC CLEAR',
+      'T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO · F CENTRAR · ESC VACIAR',
+      'T ATTACK · I GO · Z ZONE · L FREE · B BASE · N ENEMY · F CENTER · ESC CLEAR',
     ],
   },
   {
@@ -316,16 +318,8 @@ const CMD_KB_HINTS = [
     id: 'obj',
     when: ['Con un enemigo elegido (N, o un clic en él)', 'With an enemy picked (N, or a click on it)'],
     t: [
-      '1–5 6–0: QUIÉN VA · INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR',
-      '1–5 6–0: WHO GOES · ENTER: ATTACK · N: NEXT · ESC: CANCEL',
-    ],
-  },
-  {
-    id: 'post',
-    when: ['Con una posición elegida (N), sin enemigos', 'With a position picked (N), no enemies'],
-    t: [
-      '1–5 6–0: QUIÉN VA · INTRO: TOMARLA O DEFENDERLA · MAYÚS + INTRO: ANTIAÉREO (TUYA) · N: SIGUIENTE · ESC: CANCELAR',
-      '1–5 6–0: WHO GOES · ENTER: TAKE OR DEFEND IT · SHIFT + ENTER: ANTI-AIR (YOURS) · N: NEXT · ESC: CANCEL',
+      '1–5 6–0: QUIÉN VA · T O INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR',
+      '1–5 6–0: WHO GOES · T OR ENTER: ATTACK · N: NEXT · ESC: CANCEL',
     ],
   },
 ];

@@ -1,21 +1,20 @@
 # Cómo jugar
 
-Una guía de cómo funciona el juego, de la primera misión a la toma de la base enemiga. Todas las teclas se pueden cambiar en **Menú › TECLADO**; aquí van las de fábrica. La referencia completa del comportamiento está en [requirements.md](../requirements.md).
+Una guía de cómo funciona el juego, de la primera misión a la destrucción de la base enemiga. Todas las teclas se pueden cambiar en **Menú › TECLADO**; aquí van las de fábrica. La referencia completa del comportamiento está en [requirements.md](../requirements.md).
 
 ## Índice
 
 1. [Empezar](#empezar)
-2. [El objetivo: tomar la base enemiga](#el-objetivo-tomar-la-base-enemiga)
+2. [El objetivo: destruir la base enemiga](#el-objetivo-destruir-la-base-enemiga)
 3. [Pilotar](#pilotar)
 4. [Armas y puntería](#armas-y-punteria)
 5. [Cámaras y visión](#camaras-y-vision)
 6. [Tu mapa (O)](#tu-mapa-o)
 7. [El modo Mando (Y)](#el-modo-mando-y)
-8. [Posiciones, relevos y suministros](#posiciones-relevos-y-suministros)
-9. [La base, el rearme y el relevo de aeronave](#la-base-el-rearme-y-el-relevo-de-aeronave)
-10. [Entrenamiento, noche y opciones](#entrenamiento-noche-y-opciones)
-11. [En el móvil (pantalla táctil)](#en-el-movil-pantalla-tactil)
-12. [Teclado del vehículo](#teclado-del-vehiculo)
+8. [La base, el rearme y el relevo de aeronave](#la-base-el-rearme-y-el-relevo-de-aeronave)
+9. [Entrenamiento, noche y opciones](#entrenamiento-noche-y-opciones)
+10. [En el móvil (pantalla táctil)](#en-el-movil-pantalla-tactil)
+11. [Teclado del vehículo](#teclado-del-vehiculo)
 
 ## Empezar
 
@@ -44,11 +43,9 @@ Otras opciones del menú:
 - **AYUDA:** la ayuda del juego, por apartados.
 - **TECLADO:** cambia cualquier tecla.
 
-## El objetivo: tomar la base enemiga
+## El objetivo: destruir la base enemiga
 
-En todas las misiones **ganas al tomar la base enemiga**, y **pierdes si el enemigo toma la tuya**.
-
-La base enemiga se toma con unidades de tierra: tus blindados o las tropas propias. Por el camino hay **posiciones** (P1…P5) que se disputan los dos bandos. Cada posición que controlas te da suministros y te deja avanzar más seguro (ver [Posiciones](#posiciones-relevos-y-suministros)).
+En todas las misiones **ganas al destruir la base enemiga**: sus defensas (tanques, antiaéreos, soldados, SAM) y su cuartel.
 
 Cada tipo de misión añade además su objetivo propio, que es secundario y suma a la nota:
 
@@ -147,10 +144,10 @@ En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 
 
 **Y** abre la vista de mando: el campo de batalla en vivo, desde arriba, como en un juego de estrategia. A un lado (en Opciones, derecha o izquierda) va **una sola barra, sin pestañas**, con lo imprescindible para ir rápido. **Arriba, lo fijo y siempre a la vista; abajo, lo que cambia**, para que nada salte de sitio:
 
-1. **El título:** el tiempo, los suministros y cuántas posiciones son tuyas («MANDO · 4:12 · SUMINISTROS 135 · POSICIONES 2/5»), y PAUSA o ×2 cuando lo están. Debajo, MENÚ (X) y VOLVER A MI UNIDAD (Y).
+1. **El título:** el tiempo («MANDO · 4:12»), y PAUSA o ×2 cuando lo están. Debajo, MENÚ (X) y VOLVER A MI UNIDAD (Y).
 2. **Tu fuerza:** una línea por tipo con su número (1–5) y una ficha por unidad, con su estado, su barra de blindaje, las letras de sus grupos y un ! si va mal de blindaje, munición o combustible.
 3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas. Debajo, siempre en su sitio, **ACTITUD** (J) y **OBJETIVOS** (G): TODO, AIRE, DEFENSAS o TIERRA. Cada pulsación de J o G pasa a la siguiente opción.
-4. **ENEMIGOS Y POSICIONES:** la lista de los complejos enemigos a la vista y de las posiciones, de la más cercana a tu base a la más lejana. Cada enemigo, en una línea: lo que tiene («◆ TANQUE ×3, ANTIAÉREO»), en el color de su amenaza (rojo, alta; amarillo, media), ▲ si tiene SAM o antiaéreos y quién va ya («← 2 M2»). Cada posición, su nombre, lo que pasa en ella y su barra de control. Si no cabe todo, las más lejanas se resumen en «+3 MÁS».
+4. **ENEMIGOS:** la lista de los complejos enemigos a la vista, del más cercano a tu base al más lejano. Cada enemigo, en una línea: lo que tiene («◆ TANQUE ×3, ANTIAÉREO»), en el color de su amenaza (rojo, alta; amarillo, media), ▲ si tiene SAM o antiaéreos y quién va ya («← 2 M2»). Si no cabe todo, los más lejanos se resumen en «+3 MÁS».
 5. **Lo que cambia, abajo:** lo elegido o, con un enemigo elegido, **quién va** a por él (o la posición elegida); el aviso pendiente; y, al pie, **el mensaje** con las teclas que sirven ahora.
 
 Los alcances enemigos se dibujan siempre en el campo.
@@ -169,13 +166,12 @@ Los colores agrupan las teclas por función: **vista** (azul), **elegir** (verde
 
 | Cuándo | Qué dice |
 | --- | --- |
-| Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: ENEMIGO O POSICIÓN · H: AYUDA` |
-| Con unidades elegidas | `T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO O POSICIÓN · F CENTRAR · ESC VACIAR` |
+| Sin nada elegido (en el recuadro de lo elegido) | `NADA ELEGIDO · 1–5: ELEGIR POR TIPO · 6–0: UN GRUPO · N: ENEMIGO · H: AYUDA` |
+| Con unidades elegidas | `T ATACAR · I IR · Z ZONA · L LIBRE · B BASE · N ENEMIGO · F CENTRAR · ESC VACIAR` |
 | Tras T (ATACAR) | `ATACAR: W A S D LLEVAN LA CRUZ AL ENEMIGO · INTRO: ATACARLO · ESC: CANCELAR` |
 | Tras I (IR) | `IR: W A S D LLEVAN LA CRUZ ADONDE IR · INTRO: IR AHÍ · ESC: CANCELAR` |
 | Tras Z (ZONA) | `ZONA: W A S D LLEVAN LA CRUZ AL CENTRO · INTRO: DEFENDERLA (LUEGO , . SU RADIO) · ESC: CANCELAR` |
-| Con un enemigo elegido (N, o un clic en él) | `1–5 6–0: QUIÉN VA · INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR` |
-| Con una posición elegida (N), sin enemigos | `1–5 6–0: QUIÉN VA · INTRO: TOMARLA O DEFENDERLA · MAYÚS + INTRO: ANTIAÉREO (TUYA) · N: SIGUIENTE · ESC: CANCELAR` |
+| Con un enemigo elegido (N, o un clic en él) | `1–5 6–0: QUIÉN VA · T O INTRO: ATACAR · N: SIGUIENTE · ESC: CANCELAR` |
 | G con unidades elegidas: sus OBJETIVOS | `OBJETIVOS: 1–7 CADA TIPO · 0 TODOS · G: TERMINAR` |
 | G sin nada elegido: BUSCAR por tipo | `BUSCAR: 1–7 CADA TIPO (OTRA VEZ: EL SIGUIENTE) · 0 CUALQUIERA · G: TERMINAR` |
 
@@ -234,9 +230,9 @@ Los botones de las órdenes se iluminan con la que ya llevan las elegidas.
 
 ### 3. A por un enemigo: N, 1–5 e Intro
 
-1. **N** baja por la lista ENEMIGOS Y POSICIONES (Mayús + N, sube) y lleva allí la vista; en un enemigo, lo elige como objetivo.
+1. **N** baja por la lista ENEMIGOS (Mayús + N, sube), lleva allí la vista y lo elige como objetivo.
 2. **Quién va:** las unidades elegidas, antes o después de elegir el objetivo (1–5, 6–0). La consola dice cuáles van: las que pueden atacarlo.
-3. **Intro** les da ATACAR ese complejo. Al acabar, esperan allí.
+3. **T** o **Intro** les dan ATACAR ese complejo, al momento. Al acabar, esperan allí.
 
 Para ir a por varios enemigos juntos, usa **ZONA** en medio de ellos y ajusta el radio con **,** y **.**.
 
@@ -255,38 +251,9 @@ Las unidades sin munición o sin combustible vuelven solas a rearmarse y luego s
 
 ### 5. Volver o tomar el mando
 
-- **Y** te devuelve siempre a tu unidad, la que llevabas, tengas elegida la que tengas.
-- **Mayús + Y**, con una sola unidad elegida, te pone a sus mandos; la que dejas sigue con su orden.
+- **Y**, con una unidad elegida, te pone a sus mandos; la que dejas sigue con su orden.
+- **Y** sin nada elegido (o **Esc**) te devuelve a la unidad con la que empezaste la misión.
 - **H** abre la ayuda del Mando, con ejemplos, y **X** el menú.
-
-## Posiciones, relevos y suministros
-
-En las misiones aleatorias se libra una guerra de posiciones. Las posiciones **P1…P5** llevan una bandera y un aro del color de su dueño. Las dos bases también cuentan como posiciones.
-
-**Tomar una posición.** Una posición la toman las unidades de tierra (blindados o tropas) que estén dentro sin enemigos: la barra se llena en unos 20 s, y en las bases tarda más. Los aviones y los helicópteros no toman posiciones; las despejan.
-
-**El relevo.** Al mandar un blindado hacia una posición, de tu base (en el Pacífico, de la playa) sale solo un **relevo gratuito**: un carro y 4 soldados.
-
-- El relevo sigue al blindado.
-- Cuando la posición es tuya, el relevo se queda a defenderla. Tus unidades quedan libres para seguir avanzando.
-- Si eliminan el relevo, sale otro.
-
-**Suministros.** Cada posición tuya te da suministros (la cuenta va en el título de la consola). Sirven para:
-
-- reponer unidades destruidas;
-- poner **antiaéreos** en tus posiciones.
-
-**En la barra**, las posiciones van en la lista ENEMIGOS Y POSICIONES, junto a los enemigos:
-
-- **N** elige una posición y lleva allí la vista. Si la ocupa un complejo enemigo, es un objetivo como cualquier otro.
-- Si no la ocupa ninguno, **Intro** manda lo elegido a tomarla o, si ya es tuya, a defenderla. Los blindados que van llevan detrás su relevo.
-- **Mayús + Intro** pone un antiaéreo en una posición tuya (50 de suministros; hasta 4).
-
-Ejemplo, desde nada elegido: 4 4 5 5 (M1A1·1 y M2·1), N hasta la posición neutral e Intro.
-
-**El enemigo** también juega: lanza columnas contra tus posiciones, fortifica las suyas y contraataca.
-
-**Toma la base enemiga y ganas; si cae la tuya, pierdes.**
 
 ## La base, el rearme y el relevo de aeronave
 
@@ -346,8 +313,7 @@ Abajo, en lugar del panel de instrumentos, va una **línea de datos**: velocidad
 - **De noche**, la visión nocturna va puesta.
 - **En los blindados**, la torreta y la mira siguen solas al blanco de la cámara, y la distancia se mide sola.
 - **Tu fuerza va sola.** En el móvil no hay vista de mando:
-  - los aviones y los Apache salen a lo suyo por todo el frente: el F-14, a por cazas y helicópteros; el A-10, a por SAM y radares; el Apache, a por blindados;
-  - los blindados toman las posiciones una tras otra, de la más cercana a tu base hasta la base enemiga, con su relevo detrás.
+  - todas salen a lo suyo por todo el frente: el F-14, a por cazas y helicópteros; el A-10, a por SAM y radares; el Apache, a por blindados; los M1A1 y los M2, a por infantería y blindados.
 
   Tú pilotas y los apoyas: despeja el camino a los blindados y la base enemiga caerá.
 

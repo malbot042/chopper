@@ -116,18 +116,14 @@ const O = {
   },
   landing: { label: 'Desembarcar las tropas', kinds: [], landing: true, icon: 'lancha' },
   capture: { label: 'Tomar la base enemiga', kinds: [], capture: true, icon: 'edificio' },
-  // → requirements.md §8.8 Posiciones estratégicas y suministros
-  // la guerra de posiciones (positions.js): la base enemiga, tomada por tierra, gana la partida (sus
-  // defensores, los que hay que barrer: se marcan como principales y se proponen de objetivo); las
-  // posiciones, el control del tablero
+  // → requirements.md §9.2 Tipos de misión
+  // la base enemiga: destruirla (sus defensas y edificios) gana la partida, en todas las misiones aleatorias
   hq: {
-    label: 'Tomar la base enemiga',
+    label: 'Destruir la base enemiga',
     kinds: ['tanque', 'antiaéreo', 'soldado', 'sam', 'edificio'],
     grps: ['fortress'],
-    hq: true,
     icon: 'edificio',
   },
-  posts: { label: 'Controlar las posiciones', kinds: [], posts: true, icon: 'posición' },
 };
 // vuelo libre: sin objetivos ni enemigos, para volar por el escenario (freeflight.js)
 const SCENARIO_IDS = ['desierto', 'selva', 'pacifico'];
@@ -244,7 +240,7 @@ function randomMission(scenario, seed, diff = 1) {
   const main =
     type === 'asalto' ? ['fortress'] : type === 'rescate' ? ['compoundA', 'compoundB'] : strike ? [strike] : ['helis'];
   // en el ATAQUE, el objetivo con su escolta al lado (sin tropas propias, si no, se quedaba en nada)
-  // (la base enemiga, en todas: tomarla gana la partida, §8.8; la última, para no mover el resto del despliegue)
+  // (la base enemiga, en todas: destruirla gana la partida; la última, para no mover el resto del despliegue)
   const groups = [
     ...new Set([...main, ...(strike ? ['escort'] : []), ...(troops && sea ? ['beach'] : []), ...defs, 'fortress']),
   ];
@@ -268,7 +264,6 @@ function randomMission(scenario, seed, diff = 1) {
   // (el único principal, en todas, es tomar la base enemiga, §8.8: los del tipo de misión pasan a
   // secundarios, y el «Tomar la base enemiga» del asalto, por las tropas, es ese mismo)
   const second = [
-    O.posts,
     ...primaries.filter(o => o !== O.capture),
     waves && type !== 'aire' && O.fighters,
     sea && has('beach') && O.beach,
@@ -487,7 +482,6 @@ const GROUP_INFO = {
   compoundB: 'Complejo',
   hq: 'Puesto de mando',
   fortress: 'Base enemiga',
-  post: 'Posición',
   contra: 'Contraataque',
   beach: 'Defensas de la playa',
   refinery: 'Refinería',
@@ -713,41 +707,7 @@ function layoutMission(m, seed) {
       add(s, 'aa', 'antiaéreo', 23, -27, { rot: rr(0, 6.28) });
     }
   }
-  // → requirements.md §8.8 Posiciones estratégicas y suministros
-  // las posiciones estratégicas que se disputan los dos bandos (positions.js), solo en las misiones
-  // aleatorias: hasta cinco puntos entre el frente y la base enemiga, en tres filas (dos al oeste y al
-  // este, otras dos y una en el centro), a más de 380 m unas de otras y lejos de los complejos. La primera
-  // fila, de nadie; las otras, del enemigo, con una guarnición: un tanque y un pelotón (la del centro,
-  // además, un antiaéreo)
-  const posts = [],
-    fort = sites.find(s => s.grp === 'fortress');
-  if (m.random && fort) {
-    const zS = ENEMY_MAX_Z - 40,
-      zN = fort.z + 180;
-    for (const [row, k, cols] of [
-      [0, 0.05, [-1, 1]],
-      [1, 0.45, [-1, 1]],
-      [2, 0.8, [0]],
-    ])
-      for (const c of cols)
-        for (let i = 0; i < 400; i++) {
-          const x = c ? c * rr(180, HALF - 220) : rr(-260, 260),
-            z = zS + (zN - zS) * k + rr(-90, 90) * (i < 200 ? 1 : 2);
-          if (z > ENEMY_MAX_Z - 20 || !free(x, z, 30, 0)) continue;
-          if (sites.some(s => Math.hypot(s.x - x, s.z - z) < 110)) continue;
-          if (posts.some(p => Math.hypot(p.x - x, p.z - z) < 380)) continue;
-          const s = { grp: 'post', x, z, r: 70, i: sites.length };
-          sites.push(s);
-          posts.push({ x, z, site: s.i, row, enemy: row > 0 });
-          if (row > 0) {
-            add(s, 'tank', 'tanque', rr(-15, 15), -18, { rot: Math.PI + rr(-0.4, 0.4) }); // de cara al sur
-            add(s, 'squad', 'soldado', rr(-12, 12), 10, { n: 4 });
-            if (row === 2) add(s, 'aa', 'antiaéreo', 20, 22, { rot: rr(0, 6.28) });
-          }
-          break;
-        }
-  }
-  return { entries: out, sites, posts };
+  return { entries: out, sites };
 }
 // en el menú principal (sin misión) se ve una ofensiva completa en el desierto, siempre la misma
 const LAYOUT = layoutMission(MISSION ?? { scenario: 'desierto', groups: ALL_GROUPS }, MISSION ? LAYOUT_SEED : 7);

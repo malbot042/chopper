@@ -60,6 +60,10 @@ const cmdYou = () => squad.find(u => u.state === 'you');
 const cmdUp = () => squad.filter(u => u.state === 'out');
 // la unidad que llevas (o la última que llevaste, si estás en la vista de mando)
 let cmdMine = cmdYou()?.id ?? null;
+// → requirements.md §8.6 Modo Mando
+// la unidad con la que empezaste la misión: Y (VOLVER A MI UNIDAD) sin nada elegido vuelve a ella, aunque
+// luego hayas tomado los mandos de otra (si está destruida, a la que llevas). Viaja en el relevo
+let cmdFirst = cmdMine;
 
 // ---- órdenes ----
 // k: libre · tareas (cats) · escolta (refs) · cubrir (refs) · atacar (site) · zona (x, z) · ir (x, z) · base
@@ -466,31 +470,16 @@ function cmdStep(dt) {
   if (!missionDone) squadThreats(dt);
 }
 // → requirements.md §15.3 Pantalla táctil
-// en el móvil no hay vista de mando: la fuerza va sola. Cada 3 s, las aeronaves en reserva salen a sus
-// TAREAS POR TIPO por todo el frente; los blindados, con posiciones, a tomar la que no es tuya más cercana
-// a tu base (DEFENDER LA ZONA en ella, con su radio: su relevo los sigue, positions.js), una tras otra
-// hasta la base enemiga; sin posiciones, también a sus tareas. Salen escalonados
+// en el móvil no hay vista de mando: la fuerza va sola. Cada 3 s, las unidades en reserva salen a sus
+// TAREAS POR TIPO por todo el frente, escalonadas
 let cmdAutoT = 0;
 function cmdAutoStep(dt) {
   if (!MOBILE || missionDone || (cmdAutoT -= dt) > 0) return;
   cmdAutoT = 3;
-  const own = POS_ON && posts.find(p => p.kind === 'base' && p.owner === 'propia'),
-    from = own ?? BASE,
-    tgt = POS_ON
-      ? posts
-          .filter(p => p.owner !== 'propia')
-          .sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0]
-      : null;
   let k = 0;
   for (const u of squad) {
-    if (u.state === 'you' || u.state === 'down') continue;
-    let o = null;
-    if (u.ground && tgt) {
-      if (u.order.k !== 'zona' || u.order.x !== tgt.x || u.order.z !== tgt.z)
-        o = { k: 'zona', x: tgt.x, z: tgt.z, r: tgt.r };
-    } else if (u.order.k === 'base') o = { k: 'tareas', cats: [...CMD_TASKS[u.type]] };
-    if (!o) continue;
-    cmdOrder(u, o);
+    if (u.state === 'you' || u.state === 'down' || u.order.k !== 'base') continue;
+    cmdOrder(u, { k: 'tareas', cats: [...CMD_TASKS[u.type]] });
     u.queue = [];
     if (u.state === 'base') u.wait = Math.min(u.wait, k++ * 1.2);
   }
@@ -500,20 +489,8 @@ function cmdUnitStep(u, dt) {
   u.on = u.state === 'out' || u.state === 'rtb';
   if (u.state === 'you') return;
   if (u.state === 'down') {
-    // → requirements.md §8.8 Posiciones estratégicas y suministros
-    // con posiciones (positions.js), reponerla cuesta suministros: sin ellos, espera
-    if (POS_ON && !u.paid) {
-      const cost = CMD_COST[u.type];
-      if (supply.own < cost) {
-        if (!u.broke) flashMsg(`${u.name}: SIN SUMINISTROS PARA REPONERLO (${cost})`, C.yel, 3);
-        u.broke = true;
-        return;
-      }
-      supply.own -= cost;
-      Object.assign(u, { paid: true, broke: false });
-    }
     if ((u.downT -= dt) <= 0) {
-      Object.assign(u, { state: 'base', wait: 0, armor: 100, paid: false });
+      Object.assign(u, { state: 'base', wait: 0, armor: 100 });
       flashMsg(`${u.name} REPARADO EN LA BASE`, CMD_COL, 2.5);
     }
     return;
@@ -760,6 +737,7 @@ function cmdState() {
       time: you ? (CMD_TIME[u.type] ?? 0) * S.fuel : u.time === Infinity ? null : u.time,
       wait: u.wait,
       downT: u.downT,
+      home: u.id === cmdFirst,
     };
   });
 }
@@ -799,6 +777,7 @@ function cmdFleet(fl, st, to) {
 const cmdCanTake = type => !CMD || squad.some(u => u.type === type && u.state !== 'down');
 // tras recargar: cada unidad como estaba; la que tomaste, la tuya
 function cmdRestore(st) {
+  cmdFirst = st.find(s => s.home)?.id ?? cmdFirst;
   for (const s of st) {
     const u = cmdById(s.id);
     if (!u) continue;
@@ -1047,12 +1026,20 @@ function openCmd() {
   return true;
 }
 // vuelves al juego, a tu unidad (o a la elegida: id)
-function closeCmd(id = cmdMine) {
+// Y o VOLVER A MI UNIDAD: a los mandos de la elegida; sin nada elegido, a la unidad con la que empezaste;
+// con varias elegidas, «ELIGE UNA SOLA UNIDAD»
+function cmdBack() {
+  if (cw.sel.size > 1) return cmdSay(tr('ELIGE UNA SOLA UNIDAD (O NINGUNA: LA TUYA)'));
+  return cw.sel.size ? closeCmd([...cw.sel][0]) : closeCmd();
+}
+function closeCmd(id = cmdById(cmdFirst)?.state !== 'down' ? cmdFirst : cmdMine) {
   if (!cmdOpen) return;
   cw.fast = false; // (×2, solo en la vista de mando)
   const u = cmdById(id);
   if (!u || u.state === 'down')
-    return cmdSay(tr(id === cmdMine ? 'TU UNIDAD ESTÁ EN REPARACIÓN: TOMA EL MANDO DE OTRA' : 'EN REPARACIÓN'));
+    return cmdSay(
+      tr(id === cmdMine || id === cmdFirst ? 'TU UNIDAD ESTÁ EN REPARACIÓN: TOMA EL MANDO DE OTRA' : 'EN REPARACIÓN'),
+    );
   if (u.type !== AIRCRAFT) {
     // de otro tipo: el relevo de T (recarga); la tuya sigue con la IA
     if (!canSwap()) return cmdSay(tr('AHORA NO SE PUEDE CAMBIAR'));
@@ -1117,10 +1104,9 @@ const CMD_KEYS = {
 // teclas con la vista de mando abierta
 // Todo el cuadro de mando va también con el teclado (cada botón lleva su tecla): la vista (WASD, Q/E, R/V,
 // RePág/AvPág, F), elegir (1–5: las combinaciones de ese tipo; Mayús, hacia atrás; 6–0 los grupos), las
-// órdenes (CMD_KEYS; las que esperan un toque, Intro en la cruz del centro), la lista de enemigos y posiciones
-// (N / Mayús+N; con un objetivo, 1–5: quién va de ese tipo; , y .: lo que hay alrededor; Intro: ENVIAR; con
-// una posición, Intro: tomarla o defenderla, Mayús + Intro: un antiaéreo), los objetivos de las tareas (G y
-// luego 1–7, 0: TODOS), el radio de la zona (, y .) y la barra (H, Espacio, X, Y)
+// órdenes (CMD_KEYS; las que esperan un toque, Intro en la cruz del centro), la lista de enemigos (N /
+// Mayús+N; con un objetivo, Intro: ATACAR), la actitud (J) y los objetivos (G), el radio de la zona (, y .) y
+// la barra (H, Espacio, X, Y: a los mandos de la elegida o, sin nada elegido, de la tuya)
 function cmdKey(code, shift = false) {
   const enter = code === 'Enter' || code === 'NumpadEnter',
     digit = /^(Digit|Numpad)([0-9])$/.exec(code)?.[2];
@@ -1131,7 +1117,7 @@ function cmdKey(code, shift = false) {
     return;
   }
   if (code === 'Escape' && (cw.obj || cw.tool || cw.cur)) {
-    // primero se olvida el objetivo elegido (o la posición de la lista) o la orden a medias
+    // primero se olvida el objetivo elegido o la orden a medias
     cw.obj = cw.tool = cw.cur = null;
     cw.msg = '';
     return drawCmdWin(true);
@@ -1143,15 +1129,11 @@ function cmdKey(code, shift = false) {
     beep(800, 0.03, 'square', 0.025);
     return drawCmdWin(true);
   }
-  // una posición de la lista, sin enemigos: Intro la toma o la defiende con lo elegido; Mayús + Intro, en una
-  // tuya, pone un antiaéreo
-  if (enter && !cw.tool && cmdListPost()) return cmdPostGo(shift);
   if (code === 'KeyH') return cmdHelpOpen();
   if (code === 'Backspace' && cw.alert) return cmdAlertBase();
   if (code === 'KeyX') return cmdButton('menu');
-  // Y: a tu unidad (la que llevabas); Mayús + Y: a los mandos de la elegida (una sola)
-  if (code === 'KeyY' && shift) return cw.sel.size === 1 ? cmdButton('take') : cmdSay(tr('ELIGE UNA SOLA UNIDAD'));
-  if (code === 'Escape' || code === 'KeyY') return closeCmd();
+  if (code === 'KeyY') return cmdBack();
+  if (code === 'Escape') return closeCmd();
   if (code === 'Space') return shift ? cmdButton('fast') : cmdPause();
   if (enter && cw.tool) return cmdKbApply(shift); // (Mayús: un paso más)
   if (enter && cmdObjOk()) return cmdObjSend();
@@ -1585,7 +1567,7 @@ function drawCmdCards() {
       .map(([k, n]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${n > 1 ? ` ×${n}` : ''}`)
       .join(', ')}</div>${going.length ? `<div class="cw-num">${tr('YA VAN')}: ${cmdNames(going)}</div>` : ''}
       <div class="cw-num">${send ? `${tr('VAN')}: ${cmdNames(can)}` : tr(sel.length ? 'NINGUNA ELEGIDA PUEDE ATACARLO' : 'ELIGE QUIÉN VA: 1–5, 6–0')}</div>
-      <div class="cw-tasks"><button data-send class="go"${send ? '' : ' disabled'}>${tr('ATACAR')} ${send || ''}<kbd>↵</kbd></button><button data-obj>${tr('CANCELAR')}<kbd>Esc</kbd></button></div>`;
+      <div class="cw-tasks"><button data-send class="go"${send ? '' : ' disabled'}>${tr('ATACAR')} ${send || ''}<kbd>T ↵</kbd></button><button data-obj>${tr('CANCELAR')}<kbd>Esc</kbd></button></div>`;
   } else if (sel.length) {
     const u = sel[0],
       you = u.state === 'you';
@@ -1614,17 +1596,6 @@ function drawCmdCards() {
         ? tr('TOCA UNA FICHA O UNA MARCA PARA ELEGIRLA · LUEGO TOCA EL TERRENO (IR AHÍ) O UN ENEMIGO (ATACAR)')
         : cmdHint('nada')
     }</div>`;
-  // una posición de la lista (sin enemigos): tomarla o defenderla con lo elegido y, en una tuya, un antiaéreo
-  const lp = !obj && cmdListPost();
-  if (lp) {
-    const mine = lp.owner === 'propia',
-      n = sel.filter(u => u.state !== 'you').length,
-      aa = mine && lp.kind === 'post' && POS_BUILD.aa;
-    html =
-      `<div><b style="color:${POS_COL[lp.owner]}">${lp.short} ${posName(lp)}</b> · ${tr(POS_OWNER[lp.owner])}${posStateTxt(lp) ? ` · ${posStateTxt(lp)}` : ''}</div>
-      <div class="cw-tasks"><button data-pgo class="go"${n ? '' : ' disabled'}>${tr(mine ? 'DEFENDERLA' : 'TOMARLA')}${n ? ` · ${n}` : ''}<kbd>↵</kbd></button>${aa ? `<button data-paa${supply.own < aa.cost ? ' disabled' : ''}>${tr(aa.name)} · ${aa.cost}<kbd>${isEN() ? 'Shift' : 'Mayús'} ↵</kbd></button>` : ''}<button data-obj>${tr('CANCELAR')}<kbd>Esc</kbd></button></div>` +
-      html;
-  }
   cwSel.innerHTML = html;
   cwAdv.innerHTML = cmdAdvHtml(sel);
   cmdAlertStep();
@@ -1650,19 +1621,14 @@ function drawCmdCards() {
           ? touch
             ? tr('ELIGE QUIÉN VA (+ Y −, O TOCA SUS FICHAS) Y PULSA ENVIAR')
             : cmdHint('obj')
-          : lp && !touch
-            ? cmdHint('post')
-            : cw.sel.size
-              ? touch
-                ? tr('TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (IR AHÍ)')
-                : cmdHint('sel')
-              : '')) + kbHint;
-  // el título, con lo imprescindible de la misión: suministros y posiciones tuyas; y si está en pausa o a ×2
+          : cw.sel.size
+            ? touch
+              ? tr('TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (IR AHÍ)')
+              : cmdHint('sel')
+            : '')) + kbHint;
+  // el título: el tiempo y si está en pausa o a ×2
   cmdWin.querySelector('.mw-title').textContent =
-    `${tr('MANDO')} · ${fmtTime(missionTime)}${paused ? ` · ${tr('PAUSA')}` : cw.fast ? ' · ×2' : ''}` +
-    (POS_ON
-      ? ` · ${tr('SUMINISTROS')} ${Math.floor(supply.own)} · ${tr('POSICIONES')} ${postsOf('propia').length}/${posts.filter(p => p.kind === 'post').length}`
-      : '');
+    `${tr('MANDO')} · ${fmtTime(missionTime)}${paused ? ` · ${tr('PAUSA')}` : cw.fast ? ' · ×2' : ''}`;
   // las órdenes que llevan las elegidas (menos tú): sus botones, iluminados
   const cur = new Set(sel.filter(u => u.state !== 'you').map(cmdOrderBtn));
   for (const b of cmdWin.querySelectorAll('[data-cw]')) {
@@ -1755,8 +1721,6 @@ function cwSelDown(e) {
   e.preventDefault();
   if (b.dataset.goal) return cmdGoal(b.dataset.goal);
   if ('send' in b.dataset) return cmdObjSend();
-  if ('pgo' in b.dataset) return cmdPostGo(false);
-  if ('paa' in b.dataset) return cmdPostGo(true);
   if ('obj' in b.dataset) {
     cw.obj = cw.cur = null;
     return drawCmdWin(true);
@@ -2006,7 +1970,6 @@ function cwLabel(g, txt, x, y, col) {
 }
 // las marcas propias de la ventana del mapa: tu aeronave, en amarillo
 function drawMapMarks(g) {
-  drawPosts(g); // las posiciones estratégicas (positions.js)
   // → requirements.md §13.4 Otros elementos
   // en tu mapa, el alcance contra lo que llevas (enemies.js) solo de los enemigos que te alcanzan ahora
   // y del que está bajo el ratón. Un círculo rojo discontinuo en el
@@ -2530,7 +2493,7 @@ for (const b of cmdWin.querySelectorAll('[data-cw]')) b.addEventListener('click'
 function cmdButton(id) {
   const b = cmdWin.querySelector(`[data-cw="${id}"]`);
   if (b?.disabled) return;
-  if (id === 'close') return closeCmd();
+  if (id === 'close') return cmdBack();
   if (id === 'pause') return cmdPause();
   if (id === 'fast') {
     cw.fast = !cw.fast;
@@ -2540,6 +2503,8 @@ function cmdButton(id) {
   if (id === 'menu') return openMenu('pause');
   if (id === 'help') return cmdHelpOpen();
   if (id === 'ver') return cmdCenter3d();
+  // ATACAR con un enemigo ya elegido (N, o un clic en él): al momento, sin cruz ni Intro
+  if (id === 'atacar' && cmdObjOk()) return cmdObjSend();
   if (['atacar', 'zona', 'ir'].includes(id)) {
     cw.tool = cw.tool === id ? null : id;
     cw.msg = '';
@@ -2603,39 +2568,24 @@ function cmdGroupPick(i) {
   drawCmdWin(true);
 }
 
-// ---- el panel: MISIÓN, ENEMIGO y GRUPOS, en pestañas ----
+// ---- la lista de la barra: los enemigos a la vista ----
 // → requirements.md §8.6 Modo Mando
-// En la consola, en el sitio de las órdenes. Tab recorre las pestañas; O alterna FUERZA y la última.
-// La fuerza no se repite aquí: son las fichas de la consola. Nada se desplaza: lo que no cabe se encoge
-// (cmdFit). Los alcances (ALCANCES o º) dibujan sobre el campo los alcances enemigos, las zonas de
-// todas, flechas y líneas de fuego.
-// (POSICIONES, solo en las misiones aleatorias: las posiciones estratégicas, positions.js)
-// ---- la lista de la barra: los enemigos y las posiciones, sin pestañas ----
-// → requirements.md §8.6 Modo Mando
-// Cada fila, un complejo enemigo a la vista o una posición (con el complejo que la ocupa, en la misma fila),
-// de la más cercana a tu base a la más lejana (el orden no cambia al mover la vista). N / Mayús N la
-// recorren y llevan la vista: en un enemigo, lo eligen como objetivo (la consola propone quién va; 1–5 lo
-// ajustan; , y . añaden lo que hay alrededor; Intro los envía); en una posición sin enemigos, Intro la toma
-// o la defiende con lo elegido y, en una tuya, Mayús + Intro pone un antiaéreo
+// Cada fila, un complejo enemigo a la vista, del más cercano a tu base al más lejano (el orden no cambia al
+// mover la vista). N / Mayús N la recorren, llevan la vista y lo eligen como objetivo (van las elegidas;
+// Intro, ATACAR)
 const cwSide = cmdWin.querySelector('.cw-side'),
   cwTacBody = cwSide.querySelector('.cw-tac-body');
 function cmdListItems() {
-  const sites = tacSites(),
-    rows = [];
-  posts.forEach((p, i) => {
-    const s = sites.find(x => !x.used && Math.hypot(x.c.x - p.x, x.c.z - p.z) < p.r + 30);
-    if (s) s.used = true;
-    rows.push({ key: `p${i}`, p, s, c: { x: p.x, z: p.z }, d: Math.hypot(p.x - BASE.x, p.z - BASE.z) });
-  });
-  for (const s of sites) if (!s.used) rows.push({ key: `s${s.site}`, s, c: s.c, d: s.d });
-  return rows.sort((a, b) => a.d - b.d);
+  return tacSites()
+    .map(s => ({ key: `s${s.site}`, s, c: s.c, d: s.d }))
+    .sort((a, b) => a.d - b.d);
 }
-// la fila elegida: la del objetivo o, sin él, la de la posición elegida
+// la fila elegida: la del objetivo
 function cmdListCur(rows) {
   const o = cmdObjOk();
   return rows.findIndex(r => (o ? r.s?.site === o.site : r.key === cw.cur));
 }
-// ir a una fila: un enemigo, como objetivo; una posición sin enemigos, elegida (Intro: tomarla o defenderla)
+// ir a una fila: su enemigo, como objetivo
 function cmdListGo(r) {
   const t = r.s && siteUnits(r.s.site)[0];
   if (t) cmdObjSet(t);
@@ -2655,21 +2605,6 @@ function cmdListStep(d) {
   const i = cmdListCur(rows),
     n = rows.length;
   cmdListGo(rows[((((i < 0 ? (d > 0 ? -1 : 0) : i) + d) % n) + n) % n]);
-}
-// la posición elegida en la lista, si no hay objetivo (sin enemigos en ella)
-function cmdListPost() {
-  if (cmdObjOk() || !cw.cur?.startsWith('p')) return null;
-  return posts[+cw.cur.slice(1)] ?? null;
-}
-// Intro en ella: lo elegido va a tomarla o a defenderla (DEFENDER LA ZONA con su radio: el relevo sigue a
-// los blindados, positions.js); Mayús + Intro, un antiaéreo (en una tuya)
-function cmdPostGo(aa = false) {
-  const p = cmdListPost();
-  if (!p) return;
-  if (aa) return posBuild(p, 'aa');
-  if (!cmdSelected().some(u => u.state !== 'you')) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
-  cw.cur = null;
-  cmdZone(p.x, p.z, p.r);
 }
 // sin barra de desplazamiento: el contenido (su primer hijo) se encoge hasta caber (hasta el 85 %, para
 // que se lea) y, si aun así no cabe, se quitan las últimas filas
@@ -2730,33 +2665,21 @@ function drawCmdTac() {
   cwTacBody.firstElementChild.innerHTML = cmdListHtml();
   cmdFit(cwTacBody);
 }
-// cada fila, una sola línea que se lee de un vistazo: en una posición, su nombre (en el color de su dueño) y
-// su estado, con la barra de quién la tiene; en un complejo enemigo, lo que tiene («◆ TANQUE ×3, ANTIAÉREO»,
-// en el color de su amenaza, con ▲ si tiene defensas antiaéreas) y, si van ya, «← 2 M2». La elegida, resaltada
+// cada fila, una sola línea que se lee de un vistazo: lo que tiene («◆ TANQUE ×3, ANTIAÉREO», en el color
+// de su amenaza, con ▲ si tiene defensas antiaéreas) y, si van ya, «← 2 M2». La elegida, resaltada
 function cmdListHtml() {
   const rows = cmdListItems();
   if (!rows.length) return `<p class="tac-none">${tr('SIN BLANCOS A LA VISTA')}</p>`;
   const cur = cmdListCur(rows);
-  return `<h4>${tr('ENEMIGOS Y POSICIONES')}<kbd>N</kbd></h4>${rows
-    .map((r, i) => {
-      const { s, p } = r,
-        what =
-          s &&
-          Object.entries(s.kinds)
-            .sort((a, b) => (TAC_THREAT[b[0]] ?? 1) - (TAC_THREAT[a[0]] ?? 1))
-            .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
-            .join(', '),
-        head = p
-          ? `<b style="color:${POS_COL[p.owner]}">${p.short} ${posName(p)}</b><i>${posStateTxt(p) || tr(POS_OWNER[p.owner])}</i>`
-          : '',
-        foe = s
-          ? `<b class="foe lv${s.threat}">◆ ${what}${s.air ? ' ▲' : ''}</b>${s.going.length ? `<i>← ${cmdNames(s.going)}</i>` : ''}`
-          : '';
-      return `<div class="tac-row${p ? ' post' : ''}${i === cur ? ' sel' : ''}" data-row="${r.key}">${
-        p ? `<div>${head}</div>` : ''
-      }${s ? `<div>${foe}</div>` : ''}${
-        p ? `<span class="pbar"><i style="width:${Math.round(((p.prog + 1) / 2) * 100)}%"></i></span>` : ''
-      }</div>`;
+  return `<h4>${tr('ENEMIGOS')}<kbd>N</kbd></h4>${rows
+    .map(({ s, key }, i) => {
+      const what = Object.entries(s.kinds)
+        .sort((a, b) => (TAC_THREAT[b[0]] ?? 1) - (TAC_THREAT[a[0]] ?? 1))
+        .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
+        .join(', ');
+      return `<div class="tac-row${i === cur ? ' sel' : ''}" data-row="${key}"><div><b class="foe lv${s.threat}">◆ ${what}${
+        s.air ? ' ▲' : ''
+      }</b>${s.going.length ? `<i>← ${cmdNames(s.going)}</i>` : ''}</div></div>`;
     })
     .join('')}`;
 }
@@ -2851,10 +2774,10 @@ const CMD_HELP = [
       ],
       [
         ['5 · Vuelve', '5 · Go back'],
-        ['Y · Esc · Mayús + Y', 'Y · Esc · Shift + Y'],
+        ['Y · Esc', 'Y · Esc'],
         [
-          'Y te devuelve a tu unidad, la que llevabas, elijas lo que elijas (Esc también, cuando no hay nada a medias ni elegido). Mayús + Y, con una sola elegida, te pone a sus mandos.',
-          'Y takes you back to your unit, the one you were flying, whatever is picked (Esc too, when nothing is half-done or picked). Shift + Y, with just one picked, puts you at its controls.',
+          'Y te pone a los mandos de la elegida (una sola); sin nada elegido, te devuelve a la unidad con la que empezaste la misión (Esc también, cuando no hay nada a medias ni elegido). La que dejas sigue con su orden.',
+          'Y puts you at the controls of the picked unit (just one); with nothing picked, it takes you back to the unit you started the mission with (Esc too, when nothing is half-done or picked). The one you leave keeps its order.',
         ],
       ],
     ],
@@ -2999,10 +2922,7 @@ const CMD_HELP = [
       ],
       [
         ['Tomar el mando', 'Take control'],
-        [
-          'Mayús + Y (con una sola elegida) · doble clic en su marca',
-          'Shift + Y (with one picked) · double-click its marker',
-        ],
+        ['Y (con una sola elegida) · doble clic en su marca', 'Y (with one picked) · double-click its marker'],
         [
           'Te pone a los mandos de la elegida; la tuya sigue con su orden.',
           'Puts you at the controls of the picked unit; yours keeps its order.',
@@ -3059,8 +2979,8 @@ const CMD_HELP = [
         ['Elegirlo', 'Pick it'],
         ['N · Mayús N · clic en un enemigo', 'N · Shift N · click an enemy'],
         [
-          'N recorre la lista de la barra, ENEMIGOS Y POSICIONES, de la más cercana a tu base a la más lejana (Mayús N, hacia atrás), y lleva allí la vista. En un enemigo, lo elige como objetivo.',
-          'N goes through the bar’s list, ENEMIES AND POSITIONS, from nearest your base to farthest (Shift N, backwards), and takes the view there. On an enemy, it picks it as the target.',
+          'N recorre la lista de la barra, ENEMIGOS, del más cercano a tu base al más lejano (Mayús N, hacia atrás), lleva allí la vista y lo elige como objetivo.',
+          'N goes through the bar’s list, ENEMIES, from nearest your base to farthest (Shift N, backwards), takes the view there and picks it as the target.',
         ],
       ],
       [
@@ -3073,10 +2993,13 @@ const CMD_HELP = [
       ],
       [
         ['Atacar o cancelar', 'Attack or cancel'],
-        ['Intro · ATACAR · clic derecho en él · Esc · CANCELAR', 'Enter · ATTACK · right-click it · Esc · CANCEL'],
         [
-          'Intro les da ATACAR ese complejo; al destruirlo esperan allí. Esc lo olvida. Para varios enemigos juntos, ZONA (Z) en medio de ellos.',
-          'Enter gives them ATTACK on that site; once it is destroyed they wait there. Esc drops it. For several enemies at once, ZONE (Z) in their middle.',
+          'T · Intro · ATACAR · clic derecho en él · Esc · CANCELAR',
+          'T · Enter · ATTACK · right-click it · Esc · CANCEL',
+        ],
+        [
+          'T o Intro les dan ATACAR ese complejo, al momento; al destruirlo esperan allí. Esc lo olvida. Para varios enemigos juntos, ZONA (Z) en medio de ellos.',
+          'T or Enter gives them ATTACK on that site, at once; once it is destroyed they wait there. Esc drops it. For several enemies at once, ZONE (Z) in their middle.',
         ],
       ],
       [
@@ -3096,16 +3019,16 @@ const CMD_HELP = [
         ['La barra', 'The bar'],
         ['', ''],
         [
-          'Todo está en una barra (a la derecha; en Opciones, a la izquierda), sin pestañas. Arriba, lo fijo: el título con el tiempo, los suministros y tus posiciones; tu fuerza, una línea por tipo (1–5), con un ! si va baja de blindaje, sin munición o con poco combustible; las órdenes; debajo, ACTITUD (J) y OBJETIVOS (G), una pulsación, la siguiente; y la lista de ENEMIGOS Y POSICIONES (N). Abajo, lo que cambia: lo elegido o quién va, los avisos y, al pie, el mensaje con las teclas de ahora.',
-          'Everything is in one bar (on the right; in Options, on the left), with no tabs. At the top, what stays: the title with the time, supplies and your positions; your force, one line per type (1–5), with a ! when low on armor, out of ammo or low on fuel; the orders; below them, STANCE (J) and TARGETS (G), each press the next; and the list of ENEMIES AND POSITIONS (N). At the bottom, what changes: the selection or who goes, alerts and, last, the message with the keys for now.',
+          'Todo está en una barra (a la derecha; en Opciones, a la izquierda), sin pestañas. Arriba, lo fijo: el título con el tiempo; tu fuerza, una línea por tipo (1–5), con un ! si va baja de blindaje, sin munición o con poco combustible; las órdenes; debajo, ACTITUD (J) y OBJETIVOS (G), una pulsación, la siguiente; y la lista de ENEMIGOS (N). Abajo, lo que cambia: lo elegido o quién va, los avisos y, al pie, el mensaje con las teclas de ahora.',
+          'Everything is in one bar (on the right; in Options, on the left), with no tabs. At the top, what stays: the title with the time; your force, one line per type (1–5), with a ! when low on armor, out of ammo or low on fuel; the orders; below them, STANCE (J) and TARGETS (G), each press the next; and the list of ENEMIES (N). At the bottom, what changes: the selection or who goes, alerts and, last, the message with the keys for now.',
         ],
       ],
       [
         ['La lista', 'The list'],
         ['N · Mayús N · clic en una fila', 'N · Shift N · click a row'],
         [
-          'Cada complejo enemigo a la vista (con su amenaza BAJA, MEDIA o ALTA, · AA si tiene SAM o antiaéreos, lo que tiene y quién va ya) y cada posición (P1…, en el color de su dueño, con su barra, su estado y su relevo), de la más cercana a tu base a la más lejana.',
-          'Every enemy site in sight (with its threat LOW, MEDIUM or HIGH, · AA with SAMs or AA guns, what it has and who is already going) and every position (P1…, in its owner’s color, with its bar, state and relief), nearest your base first.',
+          'Cada complejo enemigo a la vista, en una línea: lo que tiene, en el color de su amenaza (rojo, alta; amarillo, media), ▲ si tiene SAM o antiaéreos y quién va ya («← 2 M2»); del más cercano a tu base al más lejano.',
+          'Every enemy site in sight, in one line: what it has, in its threat color (red, high; yellow, medium), ▲ with SAMs or AA guns and who is already going («← 2 M2»); nearest your base first.',
         ],
       ],
       [
@@ -3154,52 +3077,6 @@ const CMD_HELP = [
         [
           'Cuando una unidad en el campo se queda con el blindaje bajo o poco combustible, se avisa una vez («A-10·2: COMBUSTIBLE BAJO · ⌫ A LA BASE») y, bajo la cabecera, en una línea mientras dure; ⌫ la manda a la base sin cambiar lo que tengas elegido. Sin munición ya vuelve sola.',
           'When a unit in the field gets low armor or low fuel, you are told once («A-10·2: LOW FUEL · ⌫ TO BASE») and, under the header, on a line while it lasts; ⌫ sends it to base without changing your selection. Out of ammo, it already returns by itself.',
-        ],
-      ],
-    ],
-  ],
-  // → requirements.md §8.8 Posiciones estratégicas y suministros
-  [
-    ['POSICIONES', 'POSITIONS'],
-    [
-      [
-        ['La guerra de posiciones', 'The war of positions'],
-        ['', ''],
-        [
-          'En las misiones aleatorias, los dos bandos se disputan unas posiciones entre el frente y la base enemiga (P1…P5, con su bandera) y las dos bases. Toma la base enemiga (★) y ganas; si el enemigo toma la tuya, pierdes.',
-          'In random missions both sides fight over positions between the front and the enemy base (P1…P5, with their flag) and both bases. Take the enemy base (★) and you win; if the enemy takes yours, you lose.',
-        ],
-      ],
-      [
-        ['Tomar una posición', 'Taking a position'],
-        ['', ''],
-        [
-          'Con blindados de tu fuerza o tropas propias dentro de su aro y ningún tanque, antiaéreo o soldado enemigo, en 20 s es tuya (las bases, 40 s; con más unidades, antes). Con los dos bandos dentro, está en disputa. Las aeronaves no toman nada.',
-          'With your force’s armor or friendly troops inside its ring and no enemy tank, AA gun or soldier, it is yours in 20 s (bases, 40 s; faster with more units). With both sides inside, it is contested. Aircraft take nothing.',
-        ],
-      ],
-      [
-        ['Suministros', 'Supplies'],
-        ['', ''],
-        [
-          'Cada 10 s llegan 4, más 6 por cada posición tuya. Reponer una unidad destruida cuesta (M2 40, M1A1 60, Apache 70, A-10 y F-14 80): sin suministros, espera en la base. El enemigo también los gana y los gasta en contraatacar tus posiciones y fortificar las suyas.',
-          'Every 10 s you get 4, plus 6 per position you hold. Replacing a destroyed unit costs supplies (M2 40, M1A1 60, Apache 70, A-10 and F-14 80): without them it waits at base. The enemy earns them too and spends them counterattacking your positions and fortifying its own.',
-        ],
-      ],
-      [
-        ['El relevo', 'The relief'],
-        ['', ''],
-        [
-          'Al mandar un blindado a una posición, sale solo de tu parque un relevo gratis (un carro y 4 soldados) que lo sigue de lejos; al tomarla entra y se queda a defenderla, y tus unidades quedan libres para seguir avanzando. Si lo eliminan, sale otro a los 45 s. No recibe órdenes.',
-          'When you send armor to a position, a free relief (a tank and 4 soldiers) leaves your depot on its own and follows at a distance; once it is taken, the relief moves in and stays to defend it, so your units are free to push on. If it is wiped out, another leaves 45 s later. It takes no orders.',
-        ],
-      ],
-      [
-        ['Tomar, defender y antiaéreos', 'Take, defend and AA guns'],
-        ['N · Intro · Mayús + Intro', 'N · Enter · Shift + Enter'],
-        [
-          'Las posiciones van en la lista de la barra con los enemigos. N elige una (y lleva la vista): si la ocupa un complejo enemigo, es un objetivo como otro cualquiera; si no, Intro manda lo elegido a tomarla (o, si es tuya, a defenderla) y, en una tuya, Mayús + Intro pone un antiaéreo (50 de suministros; hasta 4) contra lo que vuela.',
-          'Positions are in the bar’s list with the enemies. N picks one (and moves the view): if an enemy site holds it, it is a target like any other; if not, Enter sends your selection to take it (or, if yours, to defend it) and, at one you hold, Shift + Enter places an AA gun (50 supplies; up to 4) against aircraft.',
         ],
       ],
     ],
@@ -3264,8 +3141,8 @@ const CMD_HELP = [
         ['Misión', 'Mission'],
         ['', ''],
         [
-          'Lo imprescindible va en el título de la barra: el tiempo, los suministros y tus posiciones (en las misiones aleatorias). Los objetivos con su estado, en tu mapa (O, al pilotar).',
-          'The essentials are in the bar’s title: the time, supplies and your positions (in random missions). The objectives with their state, in your map (O, while flying).',
+          'Lo imprescindible va en el título de la barra: el tiempo. Los objetivos con su estado, en tu mapa (O, al pilotar).',
+          'The essentials are in the bar’s title: the time. The objectives with their state, in your map (O, while flying).',
         ],
       ],
       [

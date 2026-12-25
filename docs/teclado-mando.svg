@@ -94,7 +94,6 @@
 <rect x="432" y="172" width="59" height="58" rx="6" fill="#c9b2ff" fill-opacity="0.14" stroke="#c9b2ff"/>
 <rect x="432" y="227" width="59" height="3" rx="1.5" fill="#c9b2ff"/>
 <text x="438" y="188" font-size="14" font-weight="bold" fill="#fff">Y</text>
-<text x="438" y="201" font-size="9" fill="#ff9f5a">SUS MANDOS</text>
 <text x="438" y="210" font-size="10" fill="#c9b2ff">MI</text>
 <text x="438" y="221" font-size="10" fill="#c9b2ff">UNIDAD</text>
 <rect x="496" y="172" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
@@ -166,7 +165,7 @@
 <rect x="832" y="235" width="139" height="58" rx="6" fill="#ffc857" fill-opacity="0.14" stroke="#ffc857"/>
 <rect x="832" y="290" width="139" height="3" rx="1.5" fill="#ffc857"/>
 <text x="838" y="251" font-size="14" font-weight="bold" fill="#fff">Intro</text>
-<text x="838" y="264" font-size="9" fill="#ff9f5a">ANTIAÉREO</text>
+<text x="838" y="264" font-size="9" fill="#ff9f5a">UN PASO MÁS</text>
 <text x="838" y="284" font-size="10" fill="#ffc857">DAR LA ORDEN</text>
 <rect x="16" y="298" width="139" height="58" rx="6" fill="#c9b2ff" fill-opacity="0.14" stroke="#c9b2ff"/>
 <rect x="16" y="353" width="139" height="3" rx="1.5" fill="#c9b2ff"/>
