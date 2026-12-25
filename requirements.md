@@ -29,7 +29,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ## 2. Plataforma y requisitos técnicos
 
-> Código: `js/boot.js`, `js/core.js` (`gpuNoticeEl`), `js/loop.js`
+> Código: `js/boot.js`, `js/core.js` (`settings`, `gpuNoticeEl`), `js/loop.js`
 
 - **Motor:** three.js 0.180, incluido en `vendor/three.min.js` como script clásico (objeto global `THREE`). No depende de CDN.
 - **Scripts y arranque:**
@@ -629,7 +629,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Mando: curva cuadrática (fino al empezar a inclinar el stick).
   - En la vista del tirador, además, ×2/aumento (×0,67 a ×3, ×0,33 a ×6 y ×0,17 a ×12).
 - **Táctil:** la torreta y la mira siguen solas al centro del blanco de la cámara (§13.1) y lo miden sin parar; la barra sube o baja la mira a mano.
-- **Vista del tirador (B; en el mando, la cruceta derecha; en táctil, el botón MIRA de la ventana del mapa):**
+- **Vista del tirador (B; en el mando, la cruceta derecha; en táctil, no: la mira sigue sola al blanco):**
   - La cámara pasa al visor de la torreta y mira por la línea de mira, sin el propio vehículo a la vista, estabilizada, con plano lejano de 4000 m. Con «MIRA DEL TIRADOR»; al salir, el nombre de la cámara.
   - Aumento ×3, ×6 o ×12 (empieza en ×6): el campo de visión se divide por él. Z lo recorre; + −, la rueda y la cruceta arriba/abajo lo suben o bajan (Z y ZOOM, en la ventana del mapa).
   - Al salir, la persecución arranca desde el visor. Se sale sola al quedar destruido.
@@ -1060,9 +1060,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Los misiles van guiados (giro 3; el cohete 0,6) y nueve segundos como mucho; contra una aeronave, que suelta bengalas, el 45 % se engaña al cabo de 0,6–1,6 s y sigue recto. Explotan al acercarse a menos de 4 m o al tocar el suelo.
 - **Los blindados no se atraviesan:** los de la IA se apartan entre sí y de ti (a menos de 3,4 m más su radio), y tú no puedes atravesarlos.
 - **Indicadores:** rombo azul con su nombre («M2·2») y la distancia en pantalla, punto azul en el minimapa y en el mapa de objetivos.
-- **Vista de mando (tecla Y, también desde tu mapa):** como un juego de estrategia en tiempo real: el **campo de batalla real**, en 3D, a pantalla completa, con una cámara libre sobre el terreno y una capa con las marcas encima. Todo el cuadro de mando va en la **consola**, semitransparente: una columna a la **derecha** (o a la izquierda, en Opciones) y, en vertical, abajo (40 % del alto); el campo queda despejado al lado. (Abajo, por filas: la **cabecera** (el mensaje, MENÚ y VOLVER A MI UNIDAD y, en táctil, PAUSA); el aviso pendiente, si lo hay (§8.6, avisos con acción), en una línea; la fuerza y lo elegido; las órdenes; y la lista de ENEMIGOS Y POSICIONES.) Todo cabe en la pantalla: nada se desplaza. La consola **se ve siempre** (no se pliega: es el cuadro de mando). El HUD de puntería (§13.1) no se ve (tampoco al abrirla en pausa).
+- **Vista de mando (tecla Y, también desde tu mapa; no en el móvil, §15.3):** como un juego de estrategia en tiempo real: el **campo de batalla real**, en 3D, a pantalla completa, con una cámara libre sobre el terreno y una capa con las marcas encima. Todo el cuadro de mando va en la **consola**, semitransparente: una columna a la **derecha** (o a la izquierda, en Opciones) y, en vertical, abajo (40 % del alto); el campo queda despejado al lado. (Abajo, por filas: la **cabecera** (el mensaje, MENÚ y VOLVER A MI UNIDAD y, en táctil, PAUSA); el aviso pendiente, si lo hay (§8.6, avisos con acción), en una línea; la fuerza y lo elegido; las órdenes; y la lista de ENEMIGOS Y POSICIONES.) Todo cabe en la pantalla: nada se desplaza. La consola **se ve siempre** (no se pliega: es el cuadro de mando). El HUD de puntería (§13.1) no se ve (tampoco al abrirla en pausa).
   - **En vivo:** el juego sigue y se ve moverse todo (la capa de marcas, a cada fotograma; la consola, cada medio segundo). **Espacio** o **PAUSA** lo paran («EN PAUSA» arriba, en el centro; el botón dice REANUDAR); en pausa la cámara se sigue moviendo. Los avisos (§13.2) siguen visibles, encima.
-  - **Posición de la consola:** **DERECHA** (la de siempre) o **IZQUIERDA**, solo en Opciones («Consola del Mando»; se guarda). En vertical, abajo. A un lado es **una sola barra** de todo el alto (27 % del ancho, entre 300 y 390 px), **sin pestañas**, con **arriba lo fijo y siempre a la vista y abajo lo que cambia**, para que nada salte: el título (que puede ocupar dos líneas); los botones MENÚ y VOLVER A MI UNIDAD (que ocupa dos tercios; en táctil, PAUSA delante); en táctil, los ajustes de vuelo; la fuerza (una fila por tipo); las órdenes (siempre, también con un objetivo elegido); debajo de ellas, siempre, **ACTITUD** (J; apagada sin nada elegido) y **OBJETIVOS** (G: TODOS y los 7 tipos, siempre en el mismo orden y con el mismo número, apagados los que no puede hacer ninguna elegida; sin nada elegido, en su lugar, **BUSCAR**, con cuántos complejos hay de cada tipo); la **lista de enemigos y posiciones**, que se queda con el sitio que sobra; y debajo, lo que cambia: lo elegido (o quién va a por el objetivo, o la posición elegida), el aviso pendiente si lo hay y, al pie, separado por una raya, el mensaje (las teclas de ahora; hasta dos líneas siempre reservadas). El centro de la vista y la cruz de las órdenes se van al centro de lo que queda a la vista.
+  - **Posición de la consola:** **DERECHA** (la de siempre) o **IZQUIERDA**, solo en Opciones («Consola del Mando»; se guarda). En vertical, abajo. A un lado es **una sola barra** de todo el alto (27 % del ancho, entre 300 y 390 px), **sin pestañas**, con **arriba lo fijo y siempre a la vista y abajo lo que cambia**, para que nada salte: el título (que puede ocupar dos líneas); los botones MENÚ y VOLVER A MI UNIDAD (que ocupa dos tercios; en táctil, PAUSA delante); la fuerza (una fila por tipo); las órdenes (siempre, también con un objetivo elegido); debajo de ellas, siempre, **ACTITUD** (J; apagada sin nada elegido) y **OBJETIVOS** (G: TODOS y los 7 tipos, siempre en el mismo orden y con el mismo número, apagados los que no puede hacer ninguna elegida; sin nada elegido, en su lugar, **BUSCAR**, con cuántos complejos hay de cada tipo); la **lista de enemigos y posiciones**, que se queda con el sitio que sobra; y debajo, lo que cambia: lo elegido (o quién va a por el objetivo, o la posición elegida), el aviso pendiente si lo hay y, al pie, separado por una raya, el mensaje (las teclas de ahora; hasta dos líneas siempre reservadas). El centro de la vista y la cruz de las órdenes se van al centro de lo que queda a la vista.
   - **El título:** «MANDO · 4:12» y, en las misiones aleatorias (§8.8), «· SUMINISTROS 135 · POSICIONES 2/5» (tuyas de las que hay); con la pausa, «· PAUSA», y a doble velocidad, «· ×2». Es lo imprescindible de la misión: la ficha con los objetivos está en tu mapa (O, al pilotar). Sin botones de ALCANCES, AYUDA ni PAUSA: los alcances se ven siempre, y la ayuda y la pausa van con H y Espacio (en táctil, PAUSA sí tiene botón).
   - **La lista de ENEMIGOS Y POSICIONES** (con «N» en su título): cada complejo enemigo a la vista y cada posición (§8.8; con el complejo enemigo que la ocupa, a menos de su radio + 30 m, en la misma fila), de la más cercana a tu base a la más lejana (un orden que no cambia al mover la vista). Cada fila: el nombre corto de la posición en el color de su dueño («P3»), el del complejo («◆ BASE SAM») y su **amenaza** a la derecha (suma por unidad: SAM y caza 3; antiaéreo, tanque y helicóptero 2; radar 1; camión 0,5; soldado 0,3; ALTA desde 6, en rojo; MEDIA desde 3, en amarillo; BAJA, en verde; «· AA» con SAM o antiaéreos); debajo, lo que tiene, quién va ya («YA VAN: …»), lo que pasa en la posición (EN DISPUTA, TOMANDO, EL ENEMIGO LA TOMA o, sin complejo, su dueño), su relevo («RELEVO: EN CAMINO · 5») y tus antiaéreos; y una barra de control (azul, tuya; rojo, del enemigo). La elegida, con borde amarillo; con un objetivo y radio, las que entran, con borde rojo y ◎. No se desplaza: si no cabe, se encoge (hasta el 60 %) y, si aún no cabe, quedan solo los nombres. Se rehace con la consola (cada medio segundo).
     - **N** (Mayús + N, al revés) pasa a la fila siguiente y lleva la vista allí; un clic (o toque) en una fila, igual. En un enemigo, lo elige como objetivo (ver «Elegir el objetivo primero»). En una posición sin enemigos, la elige: en lo elegido, su nombre, su dueño y lo que pasa, **TOMARLA** (o **DEFENDERLA**, si es tuya; «· n» con unidades elegidas) e **Intro**: lo elegido va a DEFENDER LA ZONA en ella, con su radio (los blindados que van llevan detrás su relevo, §8.8); en una tuya, **ANTIAÉREO · 50** (**Mayús + Intro**; apagado sin suministros); **CANCELAR** o Esc la olvidan.
@@ -1231,7 +1231,7 @@ Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el �
 
 ### 9.6 Valoración y progreso
 
-> Código: `js/core.js`, `js/menus.js` (`statsHtml`), `js/objectives.js` (`CLEAN_DMG`, `missionFailed`)
+> Código: `js/core.js` (`settings`), `js/menus.js` (`statsHtml`), `js/objectives.js` (`CLEAN_DMG`, `missionFailed`)
 - **Estrellas:**
   - ★ cumplida.
   - ★ limpia: sin derribos, sin rehenes perdidos, sin daños civiles y con menos de 100 de daño recibido.
@@ -1628,10 +1628,14 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ### 15.3 Pantalla táctil
 
-> Código: `index.html`, `js/hud.js` (`mhudEl`), `js/input.js` (`touchEl`)
+> Código: `index.html`, `js/command.js` (`cmdAutoT`), `js/core.js`, `js/flir.js`, `js/hud.js` (`mhudEl`), `js/input.js` (`touchEl`)
 - **Aparición:** los controles aparecen al tocar la pantalla (o si el dispositivo es táctil), solo en vuelo.
+- **Versión móvil, reducida y simple** (`MOBILE`: el puntero principal del dispositivo es un dedo, `pointer: coarse`; un portátil con pantalla táctil y ratón no lo es): pocos botones y poca información.
+  - **Sin vista de mando** (§8.6): Y no hace nada y Opciones no tiene «Consola del Mando». **La fuerza va sola:** cada 3 s, las aeronaves en reserva salen a sus TAREAS POR TIPO por todo el frente (F-14, cazas y helicópteros; A-10, SAM y radares; Apache, blindados) y los blindados, en las misiones con posiciones (§8.8), van a DEFENDER LA ZONA (con su radio) en la posición que no es tuya más cercana a tu base (la base enemiga incluida), así que la toman y su relevo los sigue; al tomarla, a la siguiente. Sin posiciones, los blindados también van a sus tareas. Las que estaban en la base salen escalonadas (1,2 s). La ayuda (Modo Mando) lo explica.
+  - **De noche, la visión nocturna va puesta** desde el principio.
+  - Sin cámara, zoom, FLIR, visión nocturna, luces ni vista del tirador a mano: la cámara de siempre y, en los blindados, la mira sigue sola al blanco (§6.4).
 - **Disposición:**
-  - **Sin panel inferior:** en su lugar, abajo y centrada, una **línea de datos** con la velocidad (km/h a escala), la altura, el combustible (COMB, con el porcentaje y la autonomía) y la integridad (INT), en ámbar o rojo parpadeando como en el panel. Al tocarla se abre la ventana del mapa. Los mandos quedan justo encima de ella.
+  - **Sin panel inferior:** en su lugar, abajo y centrada, una **línea de datos** con la velocidad (km/h a escala), la altura, el combustible (COMB, con el porcentaje y la autonomía) y la integridad (INT), en ámbar o rojo parpadeando como en el panel. Al tocarla se abre la ventana del mapa (solo con ✕ y ◎, §13.4). Los mandos quedan justo encima de ella.
   - **Stick:** a la derecha.
     - Apache: arriba avanza y los lados giran.
     - Aviones: es la palanca (los lados viran, arriba sube y abajo baja).
@@ -1641,9 +1645,10 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - Aviones: velocidad, con + y −; al soltarla la mantiene.
     - Blindados: sube o baja la línea de mira. La torreta y la mira siguen solas al blanco de la cámara, que se mide solo (§6.4).
   - **Botón FUEGO:** a la izquierda, con el arma elegida y su munición rotuladas debajo (nombre corto: CAÑÓN, HYDRA, HELLFIRE, AIM-9…).
+  - **Botón ARMA:** a la derecha de FUEGO, redondo y más pequeño (54 px, ámbar): pasa a la siguiente arma, como º.
+  - **Botón ☰:** arriba a la izquierda (42 px): pausa y abre el menú de pausa (CONTINUAR, OBJETIVOS, CAMBIAR DE AERONAVE, OPCIONES, AYUDA…), como Esc. La etiqueta de la visión (FLIR, VISIÓN NOCTURNA) pasa a su derecha.
 - **Tren de aterrizaje:** automático (§5.2).
-- **Armas:** se cambian con el botón **ARMA** de la fila de ajustes de vuelo de la barra de la vista de mando, que solo sale en táctil (pasa a la siguiente, como º). Las bengalas (o el humo de los blindados) salen solas cuando se acerca un misil.
-- **Resto de funciones:** en la fila de ajustes de vuelo de la barra del Mando (arma, cámara, zoom, FLIR, visión nocturna y luces; en los blindados y el Apache, además, MIRA: la vista del tirador) y en sus botones PAUSA y MENÚ. La ventana del mapa en táctil solo tiene ✕ y ◎ (§13.4).
+- Las bengalas (o el humo de los blindados) salen solas cuando se acerca un misil.
 - **Ficha de la misión en táctil:** como en escritorio (§16), con márgenes, letra y botones más compactos.
 - Sin control manual ni página TECLADO.
 
@@ -1651,7 +1656,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ## 16. Menús y opciones
 
-> Código: `index.html`, `js/core.js` (`DIFFS`), `js/daylight.js` (`renderDpr`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `setRes`, `bar`)
+> Código: `index.html`, `js/core.js` (`settings`, `DIFFS`), `js/daylight.js` (`renderDpr`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `setRes`, `bar`)
 
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
   - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil). El modo Mando no tiene entrada propia: va integrado en las misiones y los entrenamientos y se abre desde tu mapa o con Y (§8.6).

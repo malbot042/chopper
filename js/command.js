@@ -460,9 +460,40 @@ function cmdDown(u) {
 
 function cmdStep(dt) {
   if (!CMD) return;
+  cmdAutoStep(dt);
   for (const u of squad) cmdUnitStep(u, dt);
   sqMissilesStep(dt);
   if (!missionDone) squadThreats(dt);
+}
+// → requirements.md §15.3 Pantalla táctil
+// en el móvil no hay vista de mando: la fuerza va sola. Cada 3 s, las aeronaves en reserva salen a sus
+// TAREAS POR TIPO por todo el frente; los blindados, con posiciones, a tomar la que no es tuya más cercana
+// a tu base (DEFENDER LA ZONA en ella, con su radio: su relevo los sigue, positions.js), una tras otra
+// hasta la base enemiga; sin posiciones, también a sus tareas. Salen escalonados
+let cmdAutoT = 0;
+function cmdAutoStep(dt) {
+  if (!MOBILE || missionDone || (cmdAutoT -= dt) > 0) return;
+  cmdAutoT = 3;
+  const own = POS_ON && posts.find(p => p.kind === 'base' && p.owner === 'propia'),
+    from = own ?? BASE,
+    tgt = POS_ON
+      ? posts
+          .filter(p => p.owner !== 'propia')
+          .sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0]
+      : null;
+  let k = 0;
+  for (const u of squad) {
+    if (u.state === 'you' || u.state === 'down') continue;
+    let o = null;
+    if (u.ground && tgt) {
+      if (u.order.k !== 'zona' || u.order.x !== tgt.x || u.order.z !== tgt.z)
+        o = { k: 'zona', x: tgt.x, z: tgt.z, r: tgt.r };
+    } else if (u.order.k === 'base') o = { k: 'tareas', cats: [...CMD_TASKS[u.type]] };
+    if (!o) continue;
+    cmdOrder(u, o);
+    u.queue = [];
+    if (u.state === 'base') u.wait = Math.min(u.wait, k++ * 1.2);
+  }
 }
 function cmdUnitStep(u, dt) {
   wingMissilesStep(u, dt); // los misiles que siguen en el aire
@@ -999,7 +1030,7 @@ function cmdTakeBack(u) {
 
 // abre la vista de mando; true si se ha abierto
 function openCmd() {
-  if (!CMD || !MISSION || menuMode || mapOpen || cmdOpen || missionDone) return false;
+  if (MOBILE || !CMD || !MISSION || menuMode || mapOpen || cmdOpen || missionDone) return false;
   cmdLeave();
   cmdOpen = true;
   keys.clear();
@@ -2920,28 +2951,6 @@ function drawTacThreats(g) {
   }
   g.restore();
 }
-
-// ---- en táctil: los ajustes de vuelo de tu unidad (sin teclas de vuelo, es donde se cambian) ----
-const cwMis = cmdWin.querySelector('.cw-mis-btns');
-function drawCmdMission() {
-  if (!cmdOpen || !document.body.classList.contains('touch')) return;
-  const lb = (code, txt) => (cwMis.querySelector(`[data-mis="${code}"]`).textContent = txt);
-  lb('Backquote', `${tr('ARMA')} · ${weaponShort()}`);
-  lb('KeyC', `${tr('CÁMARA')} · ${tr(CAM_SHORT[camMode])}`);
-  lb('KeyZ', `ZOOM · ×${gunner.on ? GUNNER_MAGS[gunner.mag] : ZOOMS[zoomCur()]}`);
-  cwMis.querySelector('[data-mis="KeyB"]').hidden = !GROUND && !TADS;
-  lb('KeyB', `${tr('MIRA')} · ${tr(gunner.on ? 'SÍ' : 'NO')}`);
-  lb('KeyV', `FLIR · ${tr(['NO', 'BLANCO', 'NEGRO'][flir.mode])}`);
-  lb('KeyN', `NVG · ${tr(flir.nvg ? 'SÍ' : 'NO')}`);
-  lb('KeyH', `${tr('LUCES')} · ${tr(acLights.on ? 'SÍ' : 'NO')}`);
-}
-for (const b of cwMis.querySelectorAll('[data-mis]'))
-  b.addEventListener('click', () => {
-    act(b.dataset.mis);
-    beep(900, 0.04, 'square', 0.03);
-    drawCmdMission();
-  });
-setInterval(() => cmdOpen && !menuMode && drawCmdMission(), 1000);
 
 // ---- la ayuda: una ventana con cada acción explicada ----
 // Pausa el juego mientras está abierta (vuelve como estaba). H o AYUDA la abren; Esc, H o CERRAR la cierran.

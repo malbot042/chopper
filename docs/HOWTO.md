@@ -325,59 +325,38 @@ En el Pacífico, la base es un portaaviones.
 
 ## En el móvil (pantalla táctil)
 
-El juego funciona en el móvil y en la tableta sin instalar nada. Los mandos táctiles salen solos en un dispositivo táctil, o la primera vez que tocas la pantalla. En horizontal se juega mejor.
+En el móvil y en la tableta el juego es **más sencillo**: pocos botones, tú pilotas y tu fuerza va sola. Los mandos táctiles salen solos. En horizontal se juega mejor.
 
-**Los menús** se usan tocando cada opción. Las páginas TECLADO y CONTROL MANUAL no salen, porque no hacen falta.
+**Los menús** se usan tocando cada opción.
 
-### Pilotar
-
-En lugar del panel de instrumentos, abajo y en el centro hay una **línea de datos**: velocidad, altura, combustible (con su autonomía) e integridad. Se pone en ámbar o en rojo parpadeando cuando algo va mal.
+### Los mandos
 
 | Mando | Apache | A-10 y F-14 | M1A1 y M2 |
 | --- | --- | --- | --- |
 | **Stick** (a la derecha) | arriba avanza, los lados giran | es la palanca: los lados viran, arriba sube y abajo baja | arriba avanza, abajo marcha atrás, los lados giran el casco |
 | **Barra vertical** (encima del stick) | la altura; al soltarla, la mantiene | la velocidad (+ y −); al soltarla, la mantiene | sube o baja la mira |
-| **FUEGO** (a la izquierda) | dispara el arma elegida, rotulada debajo con su munición | igual | igual |
 
-Hay cosas que en el móvil se hacen solas:
+Y solo tres botones más:
+
+- **FUEGO** (abajo a la izquierda) dispara el arma elegida, rotulada debajo con su munición.
+- **ARMA** (a su derecha) pasa a la siguiente arma.
+- **☰** (arriba a la izquierda) pausa y abre el menú: OBJETIVOS (tu mapa), CAMBIAR DE AERONAVE, OPCIONES, AYUDA…
+
+Abajo, en lugar del panel de instrumentos, va una **línea de datos**: velocidad, altura, combustible (con su autonomía) e integridad. Se pone en ámbar o en rojo parpadeando cuando algo va mal. **Tócala** para ver tu mapa: un dedo desplaza la vista, pellizcar acerca, girar dos dedos la gira, **◎** pone el punto de referencia y **✕** vuelve.
+
+### Lo que se hace solo
 
 - **El tren de aterrizaje** baja y sube solo.
 - **Las bengalas**, o el humo en los blindados, salen solas cuando se acerca un misil.
+- **De noche**, la visión nocturna va puesta.
 - **En los blindados**, la torreta y la mira siguen solas al blanco de la cámara, y la distancia se mide sola.
+- **Tu fuerza va sola.** En el móvil no hay vista de mando:
+  - los aviones y los Apache salen a lo suyo por todo el frente: el F-14, a por cazas y helicópteros; el A-10, a por SAM y radares; el Apache, a por blindados;
+  - los blindados toman las posiciones una tras otra, de la más cercana a tu base hasta la base enemiga, con su relevo detrás.
 
-Con el mech (beta, en el entrenamiento), encima de FUEGO sale el botón **MECH**, que te transforma.
+  Tú pilotas y los apoyas: despeja el camino a los blindados y la base enemiga caerá.
 
-### Tu mapa
-
-**Toca la línea de datos** para abrir tu mapa: el campo de batalla en 3D.
-
-- **Un dedo** desplaza la vista.
-- **Pellizcar** acerca y aleja.
-- **Girar dos dedos** gira la vista.
-- El botón turquesa **◎**, bajo el ✕, pone el punto de referencia en el centro, o lo quita si ya está ahí.
-- El **✕** vuelve al vuelo.
-
-### El modo Mando
-
-En el móvil, la vista de mando es igual que en el escritorio, pero las teclas no salen en los botones. En horizontal, la barra va a un lado y, en vertical, abajo, en una rejilla.
-
-**La barra táctil** tiene dos cosas que en el escritorio no salen:
-
-- **PAUSA**, junto a MENÚ y VOLVER A MI UNIDAD.
-- **Los ajustes de vuelo de tu unidad:** ARMA, CÁMARA, ZOOM, FLIR, NVG y LUCES, y en los blindados y el Apache también MIRA. En el móvil se cambian aquí.
-
-**Mandar con el dedo:**
-
-1. **Elegir:** toca una ficha de la barra o una marca del campo. Cada toque la añade o la quita. Tocar el nombre de un tipo (F-14, M1A1…) elige todas las de ese tipo.
-2. **Ir:** con unidades elegidas, toca el terreno: van allí y se quedan.
-3. **Atacar:** toca un enemigo para elegirlo como objetivo. Ajusta quién va y pulsa **ENVIAR**.
-4. **Otras órdenes:** toca la orden (ATACAR, ESCOLTAR, CUBRIR, IR o ZONA) y luego el sitio. Con ZONA, arrastra un dedo desde el centro para marcar el radio.
-5. **La lista** ENEMIGOS Y POSICIONES: toca una fila para llevar la vista allí. Un enemigo queda elegido como objetivo, y una posición se puede tomar o defender con sus botones.
-6. **Tomar los mandos:** un doble toque en la marca de una unidad te pone a sus mandos.
-
-La vista se mueve igual que en tu mapa: un dedo, pellizcar y girar dos dedos.
-
-**La ayuda del Mando** se abre desde MENÚ › AYUDA.
+La cámara, el zoom, la cámara térmica, las luces y la vista del tirador no están en el móvil.
 
 ## Teclado del vehículo
 

@@ -2,6 +2,11 @@
 // (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
 'use strict';
 
+// → requirements.md §15.3 Pantalla táctil
+// el móvil (o la tableta: el puntero principal es un dedo): una versión reducida y simple, sin vista de
+// mando (la fuerza va sola, command.js) y con pocos botones (input.js)
+const MOBILE = matchMedia('(pointer: coarse)').matches;
+
 // ================================================================ AJUSTES GUARDADOS (localStorage)
 // → requirements.md §2 Plataforma y requisitos técnicos · §16 Menús y opciones · §9.6 Valoración y progreso
 // crt: 0-5 · time: 0 amanecer, 1 día, 2 atardecer, 3 noche · quality: 0 baja, 1 media, 2 alta

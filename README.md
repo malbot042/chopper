@@ -45,7 +45,7 @@ Cómo jugar, con capturas y el teclado del modo Mando: [docs/HOWTO.md](docs/HOWT
 - **Sonido sintetizado** con Web Audio, sin ficheros de audio, y radio.
 
 ### Controles y plataforma
-- **Teclado reasignable,** mando (Gamepad API) y controles táctiles.
+- **Teclado reasignable,** mando (Gamepad API) y, en el móvil, una versión sencilla: stick, barra, FUEGO, ARMA y ☰; tu fuerza va sola.
 - **Entrenamiento** por vehículo y escenario, y **vuelo libre**.
 - **Español e inglés.**
 - **Sin conexión:** funciona sin conexión y se puede instalar como aplicación (PWA). No hace falta compilar nada.

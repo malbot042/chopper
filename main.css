@@ -424,6 +424,34 @@ body.touch #toast {
   background: rgba(10, 14, 9, 0.45);
   border: 2px solid rgba(255, 120, 90, 0.6);
 }
+/* ARMA (pasa a la siguiente), a la derecha de FUEGO; y ☰ (pausa y menú), arriba a la izquierda */
+#touch button.wpn {
+  position: absolute;
+  left: calc(max(var(--panelL, 18px), env(safe-area-inset-left)) + 88px);
+  bottom: calc(var(--panelH, 120px) + 8px);
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  font-size: 10px;
+  color: #ffd76a;
+  background: rgba(10, 14, 9, 0.45);
+  border: 2px solid rgba(255, 215, 106, 0.55);
+}
+#touch button.wpn.on {
+  background: rgba(255, 215, 106, 0.3);
+}
+#touch button.menu {
+  position: absolute;
+  left: max(10px, env(safe-area-inset-left));
+  top: max(10px, env(safe-area-inset-top));
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  font-size: 20px;
+  color: #e8f0e8;
+  background: rgba(10, 14, 9, 0.45);
+  border: 2px solid rgba(232, 240, 232, 0.35);
+}
 #touch button.fire.on {
   background: rgba(255, 120, 90, 0.35);
   color: #fff;
@@ -708,6 +736,11 @@ body.at-title::after {
   letter-spacing: 3px;
   text-shadow: 0 0 3px #000;
   pointer-events: none;
+}
+/* en táctil, a la derecha del botón ☰ */
+body.touch #flirLabel {
+  left: 64px;
+  top: 24px;
 }
 body.at-title #flirLabel {
   display: none;
@@ -1417,20 +1450,6 @@ body.touch #cmdWin.dock-lat .cw-btns {
 #cmdWin.dock-lat .cw-btns button {
   padding: 2px 4px;
 }
-/* en táctil, los ajustes de vuelo: una rejilla de cuatro */
-#cmdWin .cw-mis-btns {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-}
-#cmdWin .cw-mis-btns button {
-  min-height: 28px;
-  padding: 2px 4px;
-  font-size: 10px;
-}
-#cmdWin .cw-mis-btns [hidden] {
-  display: none;
-}
 /* PAUSA, solo en táctil (con teclado, Espacio) */
 body:not(.touch) #cmdWin .t-only {
   display: none;
@@ -1447,9 +1466,6 @@ body:not(.touch) #cmdWin .t-only {
 }
 #cmdWin.dock-lat .cw-btns {
   order: 1;
-}
-#cmdWin.dock-lat .cw-mis-btns {
-  order: 2;
 }
 #cmdWin.dock-lat .cw-units {
   order: 3;
@@ -1567,7 +1583,7 @@ body.touch #cmdWin .cw-keys {
   #cmdWin .cw-bar {
     height: 46vh;
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
   }
   #cmdWin .cw-head {
     flex-wrap: wrap;
@@ -1586,10 +1602,6 @@ body.touch #cmdWin .cw-keys {
   }
   #cmdWin .cw-side {
     grid-row: 6;
-  }
-  #cmdWin .cw-mis-btns {
-    grid-column: 1 / -1;
-    grid-row: 7;
   }
   #cmdWin .mw-btns {
     grid-template-columns: repeat(4, 1fr);

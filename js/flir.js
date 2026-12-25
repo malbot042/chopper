@@ -42,6 +42,12 @@ function toggleNvg() {
   flirLabel.textContent = flir.nvg ? trMsg('VISIÓN NOCTURNA') : '';
   beep(flir.nvg ? 1500 : 700, 0.06, 'square', 0.03);
 }
+// → requirements.md §15.3 Pantalla táctil
+// en el móvil, sin botón: de noche, la visión nocturna va puesta
+if (MOBILE && isNight()) {
+  setNvg(true);
+  flirLabel.textContent = trMsg('VISIÓN NOCTURNA');
+}
 // marca (capa 1) lo caliente; un objeto puede pasar de caliente a frío (un soldado abatido)
 function setHot(obj, hot) {
   obj.traverse(o => {
