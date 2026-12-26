@@ -14,7 +14,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - **AH-64 Apache:** helicóptero de ataque a tierra.
   - **A-10 Thunderbolt II:** avión de apoyo cercano.
   - **F-14 Tomcat:** caza de combate aéreo.
-- Dos blindados conducibles (§4.7), integrados igual que las aeronaves (misiones, relevo con T, entrenamiento y vuelo libre):
+- Dos blindados conducibles (§4.6), integrados igual que las aeronaves (misiones, relevo con T, entrenamiento y vuelo libre):
   - **M1A1 Abrams:** carro de combate.
   - **M2 Bradley:** vehículo de combate de infantería.
 - Tres escenarios: **desierto**, **selva** y **Pacífico** (una isla con un portaaviones como base). El mapa de cada partida se genera con su semilla: nunca es igual.
@@ -124,7 +124,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Rocas y vegetación:**
   - Se dibujan con `InstancedMesh`, repartidas en casillas de 400 m (descarte por cámara).
   - Rocas: 1650 dodecaedros (unos 1100 en el frente, el resto alrededor), de 1 a 4 m de radio y 0,5–1 de alto relativo. Ninguna cae en la carretera (a menos de 5 m más su radio de su centro), en las carreteras secundarias ni en las pistas de tierra.
-  - Las rocas son **coberturas** con cualquier vehículo (para los blindados, §4.7; con T se cambia de vehículo en plena partida sin rehacer el terreno, §8.3):
+  - Las rocas son **coberturas** con cualquier vehículo (para los blindados, §4.6; con T se cambia de vehículo en plena partida sin rehacer el terreno, §8.3):
     - Las de radio mayor de 3,2 se agrandan ×1,6 (peñascos de hasta ~6 m de alto).
     - No cae ninguna a menos de 9 m de la carretera, a menos de 8 m de un pueblo, a menos de 70 m del parque de blindados ni a menos de 14 m más su radio de una posición enemiga del despliegue.
     - Las de más de 1,2 m de alto (cima a 0,3 + 0,9 × su altura) son **obstáculos** de 0,75 × su radio de lado: paran el blindado (§5.6) y las aeronaves que vuelan a ras (como cualquier obstáculo), los proyectiles y la línea de tiro de los enemigos (§7.1), los enemigos las usan para cubrirse y se ven en el minimapa con el color de las rocas del escenario.
@@ -189,7 +189,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `js/aircraft.js` (`CAMO`, `decalTex`)
 - Un grupo `heli` lleva la posición y el rumbo; su hijo `body` lleva el cabeceo y el alabeo.
-- Los aviones se construyen vaciando `body` y montando su modelo dentro, de modo que armas, cámara y luces sirven para todos.
+- Los aviones se construyen vaciando `body` y montando su modelo dentro, de modo que armas y cámara sirven para todos.
 - **Construcción de los modelos:**
   - Formas procedurales: perfiles laterales extruidos con bisel, plantas extruidas (alas), cajas, cilindros, cápsulas y esferas.
   - Sin ficheros de modelo externos.
@@ -279,18 +279,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Cambia a 0,6/s como máximo (unos 1,7 s de un extremo a otro).
   - Con las alas abiertas vira mejor.
 
-### 4.5 Luces de la aeronave
-
-> Código: `js/daylight.js`
-- **Foco bajo el morro:** `SpotLight` con 110 m de alcance.
-- **Luces de navegación:**
-  - Roja a la izquierda, verde a la derecha y blanca en la cola, que destella.
-  - Baliza roja que parpadea.
-- **De día:** las luces de navegación se ven y el foco está apagado.
-- **De noche:** salen **apagadas** y la tecla **H** enciende o apaga el foco y las luces de navegación juntos (ver §12.2).
-- **Blindados:** faros y piloto trasero en vez de foco y luces de navegación (§12.2).
-
-### 4.6 Postquemador (A-10 y F-14)
+### 4.5 Postquemador (A-10 y F-14)
 
 > Código: `js/aircraft.js` (`ab`), `js/flight.js` (`AB_BOOST`)
 
@@ -306,7 +295,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Sonido:** el tono del reactor sube con la intensidad del postquemador.
 - Solo en la aeronave que pilotas (ni en la pareja ni en las que vuelven solas a la base).
 
-### 4.7 Blindados: M1A1 Abrams y M2 Bradley
+### 4.6 Blindados: M1A1 Abrams y M2 Bradley
 
 > Código: `js/armor.js` (`ARMOR_CAMO`), `js/enemies.js` (`groundArmorK`), `js/missions.js` (`GROUND_TYPES`, `mapFrame`)
 
@@ -425,7 +414,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 ### 5.4 Daños y derribo
 
 > Código: `js/cockpit.js` (`ZONE_HP`), `js/enemies.js` (`playerDown`)
-- **Blindaje:** 100. El daño recibido se multiplica por el factor de la dificultad. En el **A-10**, además, el de balas y misiles por **0,6** (en normal aguanta 5 misiles SAM y cae al sexto; las otras, 3 y al cuarto). En los **blindados**, según por dónde entra el impacto respecto al casco (frente, a menos de 0,8 rad del morro; trasera, a más de 2,4 rad; costado, entre medias) y contra armas ligeras (§4.7). La **integridad** que muestra el panel es este blindaje.
+- **Blindaje:** 100. El daño recibido se multiplica por el factor de la dificultad. En el **A-10**, además, el de balas y misiles por **0,6** (en normal aguanta 5 misiles SAM y cae al sexto; las otras, 3 y al cuarto). En los **blindados**, según por dónde entra el impacto respecto al casco (frente, a menos de 0,8 rad del morro; trasera, a más de 2,4 rad; costado, entre medias) y contra armas ligeras (§4.6). La **integridad** que muestra el panel es este blindaje.
 - **Daños por zonas** (solo visuales, para el esquema del armamento y de daños del panel, §13.1):
   - Zonas: cabina, fuselaje, alas izquierda y derecha, motores izquierdo y derecho y cola; el Apache además el rotor. Los blindados: conductor, casco, cadenas izquierda y derecha, motor y torreta.
   - Cada impacto daña la zona por la que entra, según de dónde llega la bala o el misil (con dispersión); sin dirección, una al azar según su tamaño.
@@ -468,7 +457,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Marcha:** W avanza y S frena y da marcha atrás. La velocidad va hacia la pedida con la aceleración del vehículo; sin gas frena a 4 m/s² y al cambiar de sentido a 14 m/s². Con el motor dañado o sin combustible pierde potencia como las aeronaves (`engine()`); sin combustible no se mueve.
 - **Giro:** A/D giran el casco sobre las cadenas, también parado; a toda velocidad, un 30 % más despacio. El giro entra con algo de inercia.
 - **Control manual (§5.3):** el avance se conserva al soltar W/S, como un control de crucero (0,8 por segundo con la tecla pulsada); L lo quita. En los blindados solo con Bloq Mayús o la opción: Mayús mantenida es la puntería fina (§6.4).
-- **Torreta:** Q/E o ← → la giran, hasta su velocidad (§4.7), y mantiene su rumbo aunque gire el casco. **L** la devuelve al frente (a 1,5 veces su velocidad) y pone la línea de mira horizontal, con «TORRETA AL FRENTE». Con el mando, el stick derecho la gira; en táctil sigue sola al blanco de la cámara (§13.1) si está a menos de 1,4 rad del frente, y si no vuelve al frente.
+- **Torreta:** Q/E o ← → la giran, hasta su velocidad (§4.6), y mantiene su rumbo aunque gire el casco. **L** la devuelve al frente (a 1,5 veces su velocidad) y pone la línea de mira horizontal, con «TORRETA AL FRENTE». Con el mando, el stick derecho la gira; en táctil sigue sola al blanco de la cámara (§13.1) si está a menos de 1,4 rad del frente, y si no vuelve al frente.
 - **Mira y cañón:** R/F o ↑ ↓ suben o bajan la línea de mira (en el mando, el stick derecho arriba/abajo; en táctil, la barra) y la computadora de tiro eleva el cañón sobre ella según la distancia medida con el láser. Los detalles, el ajuste fino y la vista del tirador, en §6.4.
 - **Dirección de tiro:** la de la torreta. La usan las armas, el fijado, la cámara del blanco y la persecución.
 - **Choques** (se mira el punto 2,6 m por delante, o por detrás en marcha atrás):
@@ -575,7 +564,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `js/weapons.js` (`onPad`)
 - **Apache:** posado a menos de 7 m del centro del helipuerto y quieto.
 - **Aviones:** parados en la pista.
-- **Blindados:** parados (menos de 0,5 m/s) a menos de 7 m del centro del parque de blindados (§4.7, §6.3).
+- **Blindados:** parados (menos de 0,5 m/s) a menos de 7 m del centro del parque de blindados (§4.6, §6.3).
 - **Ritmo:**
   - Repara 20/s (aviones 45/s) y repone el cañón a 500/s (aviones 900/s).
   - Reposta el depósito entero en 6 s (aviones 4 s); también se rearma si solo falta combustible.
@@ -619,14 +608,14 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Cada salva (cada 1,5 s como mucho) levanta una cortina en abanico por delante de la torreta, a 10–22 m, que dura unos 9 s.
   - Mientras estés a menos de 16 m de su centro, las unidades enemigas a más de 30 m no te ven ni te disparan, y cada misil que viene a por ti pierde el blanco con la probabilidad de las bengalas de la dificultad.
   - En táctil sale sola, como las bengalas (§15.3).
-- **Rearme:** parado en el recuadro amarillo del parque de blindados (§4.7). Las ametralladoras y el cañón se recargan en cintas (el total en 3 s); el resto, una unidad cada 0,15 s, como el Apache, y el lanzador del TOW queda con dos misiles listos.
+- **Rearme:** parado en el recuadro amarillo del parque de blindados (§4.6). Las ametralladoras y el cañón se recargan en cintas (el total en 3 s); el resto, una unidad cada 0,15 s, como el Apache, y el lanzador del TOW queda con dos misiles listos.
 - **Sonido:** la turbina del M1A1 silba (de 320 Hz, subiendo con la velocidad); el diésel del M2 retumba (de 120 Hz), con el traqueteo de las cadenas.
 
 ### 6.4 Puntería de los blindados
 
 > Código: `js/armor.js` (`AIM_TAP`, `GUNNER_MAGS`, `SIGHT_COL`)
 
-- **Línea de mira y cañón:** el jugador mueve la **línea de mira** (rumbo de la torreta `S.tyaw` y elevación `S.losEl`). El cañón (`S.gunEl`) se eleva sobre ella lo que pide la distancia (la **computadora de tiro**), para que el arma elegida dé justo en el punto de la mira a esa distancia, con la caída de su proyectil. Cambiar de arma vuelve a calcularlo. El cañón se mueve a 0,5 rad/s y siempre dentro de sus límites (§4.7).
+- **Línea de mira y cañón:** el jugador mueve la **línea de mira** (rumbo de la torreta `S.tyaw` y elevación `S.losEl`). El cañón (`S.gunEl`) se eleva sobre ella lo que pide la distancia (la **computadora de tiro**), para que el arma elegida dé justo en el punto de la mira a esa distancia, con la caída de su proyectil. Cambiar de arma vuelve a calcularlo. El cañón se mueve a 0,5 rad/s y siempre dentro de sus límites (§4.6).
 - **Distancia:** la medida con el **láser**; sin medir, la de la **mira de combate**, 500 m.
 - **Láser (G; en el mando, pulsar el stick derecho):** recorre la línea de mira, desde el visor, metro a metro hasta 4000 m, y se queda con lo primero que encuentra: un blanco (también rehenes), un obstáculo (edificio, árbol…) o el suelo.
   - Con retorno: pitido agudo y «LÁSER · 1240 m»; la distancia se queda hasta volver a medir (no sigue al blanco).
@@ -665,7 +654,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 7.1 Unidades de tierra
 
-> Código: `js/enemies.js` (`LOW_AGL`, `sees`, `launchAtgm`), `js/secondary.js`, `js/targets.js`, `js/weapons.js` (`simTick`)
+> Código: `js/enemies.js` (`NIGHT_SIGHT`, `LOW_AGL`, `sees`, `launchAtgm`), `js/secondary.js`, `js/targets.js`, `js/weapons.js` (`simTick`)
 - **Modelos:**
   - Construidos con muchas piezas pequeñas.
   - Las piezas fijas se funden en una malla por material y por grupo móvil (casco, torreta, cañones) para reducir las llamadas de dibujo.
@@ -685,7 +674,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Rehén | 4 | Civil con las manos en alto que agita los brazos; aro verde. |
 
 - **Línea de visión (`sees`):** soldados, tanques, antiaéreos y helicópteros solo te ven (y por tanto se alertan, avisan y disparan) si nada se interpone, como las lanzaderas SAM: ni obstáculos duros (rocas, edificios…) ni bosque (dos árboles o más, §3.2) entre sus ojos y tú. Los ojos: el soldado a 1,5 m, el tanque a 2,2 m (la torreta), el antiaéreo a 2,5 m y el helicóptero a su altura. Se mira cada 0,25 s y solo a menos de su alcance de visión.
-- **Contra los blindados** (§4.7; las misiones son las mismas):
+- **Contra los blindados** (§4.6; las misiones son las mismas):
   - **Tanques:** te ven a 450 m y disparan a menos de **380 m** si tienen línea de tiro libre (sin obstáculos duros, rocas incluidas, ni bosque —dos árboles o más, §3.2— entre su cañón, a 2,2 m, y tu torreta, a 0,5 m sobre el punto de impacto; muestras cada 2 m, la misma línea de visión de arriba): proyectil de 30 de daño a 220 m/s, dispersión 0,006, cada 4,5–6,5 s. Alertados, solo buscan cobertura más allá de ese alcance.
   - **Soldados:** te ven a 160 m. Uno de cada tres (al azar, 35 %) lleva **lanzacohetes (RPG)**: a menos de 110 m y si te ve (línea de visión desde 1,5 m), cada 7–11 s, un cohete que sale a 70 m/s (hasta 75), corrige poco (giro 0,5), dura 3 s y hace 18 de daño.
   - **Helicópteros:** además de las ráfagas, un **misil contracarro** cada 10–14 s si estás a menos de 450 m y te ve (si estás a cubierto, lo vuelve a intentar al cabo de 1 s): sale a 40 m/s y acelera hasta 85, giro 2,2, vida 9 s, daño 30.
@@ -700,8 +689,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - En el tanque, el proyectil es más grueso.
 - **Vista nocturna del enemigo (`nightSight`):**
   - De día: alcance ×1 y dispersión ×1.
-  - De noche con las luces apagadas: alcance ×0,7 y dispersión ×1,5.
-  - De noche con las luces encendidas: alcance ×1,15.
+  - De noche: alcance ×0,7 y dispersión ×1,5. Los vehículos del jugador **no llevan luces** (ni foco, ni luces de navegación, ni faros): siempre se vuela a oscuras.
   - El alcance al que te ven y te disparan las unidades de tierra, los helicópteros y el radar se multiplica además por el de la dificultad (**×0,85 / ×1 / ×1,3**, §16). El detector (§13.1) usa el mismo alcance.
 - **Avisos:**
   - Pitido de radar mientras hay una amenaza antiaérea (salvo si alguna te sigue para lanzar: entonces suenan los tonos de §7.5).
@@ -907,12 +895,12 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Cuándo se puede cambiar:** en cualquier misión y en cualquier momento, también en vuelo (no muerto, no en autorrotación, sin menú abierto).
 - **Menú de aeronaves (T, o PAUSA › CAMBIAR DE AERONAVE):** pausa el juego y lista las tres (F-14, A-10, Apache), y después los dos blindados (M1A1, M2), cada uno con su estado: **EN VUELO** (la tuya: elegirla vuelve al vuelo; en un blindado, **EN MARCHA**), **EN LA BASE**, **VOLVIENDO A LA BASE** o **EN APOYO** (§8.5). El foco empieza en la siguiente a la tuya. CONTINUAR o Esc vuelven al vuelo.
 - **Cómo funciona:** al instante, sin recargar la página ni fundido.
-  - El vehículo del jugador cambia en caliente (`setVehicle`): la física, el modelo (uno por tipo, construido la primera vez que se lleva y guardado para las siguientes), las armas y la munición, el esquema de daños, el panel (el radar solo en el F-14), las vistas de cámara, las luces, el sonido del motor y los alcances del enemigo contra lo que llevas. Lo que depende del vehículo se recalcula en cada cambio (`onVehicle`).
+  - El vehículo del jugador cambia en caliente (`setVehicle`): la física, el modelo (uno por tipo, construido la primera vez que se lleva y guardado para las siguientes), las armas y la munición, el esquema de daños, el panel (el radar solo en el F-14), las vistas de cámara, el sonido del motor y los alcances del enemigo contra lo que llevas. Lo que depende del vehículo se recalcula en cada cambio (`onVehicle`).
   - La misión sigue tal cual: enemigos, cazas, oleadas, Black Hawk y rehenes, refuerzos, tropas, árboles caídos, punto de referencia (M), tiempo y marcador.
   - Aviso en pantalla y por radio («Relevo en A-10 · el Apache vuelve a la base»; en el modo Mando, «· el Apache sigue con su orden»).
   - La armadura, el combustible y la munición del que tomas son los suyos: el que estaba en el campo, como estaba; el de la base, reparado, rearmado y con el depósito lleno.
   - Lo que se tenía pulsado se suelta, y la mira del artillero o del tirador se cierra.
-  - Las rocas son coberturas con cualquier vehículo (§4.7): el terreno no se rehace.
+  - Las rocas son coberturas con cualquier vehículo (§4.6): el terreno no se rehace.
   - El caminante (mech, §5.7, oculto) se queda con las medidas del vehículo con el que se cargó la página.
 - **Modo Mando (§8.6):** la tuya pasa a la IA con su orden (en reserva, vuelve a la base; posada en la base, se queda) y tomas una del otro tipo: la elegida en la vista de mando o, si no, una en el campo, una que vuelve o una de la base (nunca una destruida: «… EN REPARACIÓN»). La que estaba en el campo se toma donde está.
 - **La aeronave que dejas** la toma el piloto automático y vuelve sola a la base:
@@ -920,7 +908,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - A-10: crucero a 45 m/s y 60 m de altura; aterriza a 34 m/s.
   - F-14: crucero a 65 m/s y 70 m de altura; aterriza a 46 m/s.
   - Los aviones hacen la aproximación por el sur: van a un punto a 900 m de la cabecera, bajan por el eje de la pista hasta la toma y ruedan hasta parar. Si llegan mal alineados, dan otra vuelta.
-  - Blindados: por tierra hasta su parque (§4.7), a 11 m/s el M1A1 y 12 m/s el M2. Si algo les corta el paso (edificios, vehículos, agua) prueban rumbos a los lados (0, ±0,6, ±1,2, ±1,8 rad); los árboles los atraviesan. Si llevan más de 60 s atascados, llegan igualmente (los recoge una grúa).
+  - Blindados: por tierra hasta su parque (§4.6), a 11 m/s el M1A1 y 12 m/s el M2. Si algo les corta el paso (edificios, vehículos, agua) prueban rumbos a los lados (0, ±0,6, ±1,2, ±1,8 rad); los árboles los atraviesan. Si llevan más de 60 s atascados, llegan igualmente (los recoge una grúa).
   - Un blindado retomado aparece en el suelo, parado y con la torreta al frente.
 - **El que dejas en su parque** (o la aeronave en la base) se queda allí, listo.
 - **Mientras regresa:** no la atacan y se ve en el minimapa y en el mapa con un punto amarillo.
@@ -1314,18 +1302,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 - Cada hora cambia el cielo, la luz hemisférica, el color, la intensidad y la dirección del sol, y la intensidad de las farolas de la base.
 - Las luces apagadas se ocultan (no cuestan en cada píxel) y solo se recompilan los shaders al cambiar la hora.
 
-### 12.2 De noche: luces de la aeronave (tecla H)
-
-> Código: `js/daylight.js` (`acLights`), `js/enemies.js` (`NIGHT_SIGHT`)
-- El foco y las luces de navegación **delatan** la aeronave: salen apagadas.
-- **H** las enciende o apaga:
-  - «LUCES ENCENDIDAS · EL ENEMIGO TE VE DE LEJOS».
-  - «LUCES APAGADAS · VUELO A OSCURAS».
-- De día, H solo avisa «LUCES: SOLO DE NOCHE».
-- El foco se queda siempre en la escena de noche; solo cambia su intensidad, así no se recompilan los shaders.
-- **Blindados:** el foco son los faros (delante del casco, alumbrando el camino) y las «luces de navegación», los dos faros y el piloto rojo trasero, que solo se encienden de noche con H; no llevan baliza.
-
-### 12.3 Visión nocturna (tecla N)
+### 12.2 Visión nocturna (tecla N)
 
 > Código: `index.html`, `js/flir.js` (`NVG_GAIN`)
 - **Imagen:** la escena se dibuja con más luz ambiente según la hora (amanecer ×1,8, día ×1,15, atardecer ×1,8, noche ×3,5).
@@ -1333,7 +1310,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 - La etiqueta superior pasa a verde.
 - Es excluyente con la cámara térmica: activar una apaga la otra.
 
-### 12.4 Cámara térmica FLIR (tecla V)
+### 12.3 Cámara térmica FLIR (tecla V)
 
 > Código: `index.html`, `js/flir.js`
 - **Ciclo:** normal → «blanco caliente» → «negro caliente» (invertido) → normal.
@@ -1346,7 +1323,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 - Las miras del HUD de puntería siguen en color.
 - Etiqueta arriba a la izquierda y líneas de barrido finas.
 
-### 12.5 Meteorología (Opciones)
+### 12.4 Meteorología (Opciones)
 
 > Código: `js/weather.js`
 - **Ajustes:**
@@ -1372,7 +1349,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 > Código: `js/armor.js` (`drawArmorGauges`), `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`P`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWindGauge`, `drawWind`, `weaponEnvelope`)
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud (cinta y altímetro), velocidad, brújula, viento, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
-- **Blindados** (§4.7): la cinta de altitud es la **elevación del cañón** (de su mínima a su máxima, marcas cada 10°, grados y «ELEV»; la línea de mira, en blanco) y el altímetro es el **indicador de la torreta** («TORRETA»): el casco con el morro arriba y la torreta con el cañón girada respecto a él; debajo, la distancia medida con el láser (en verde; sin medir, «B 500», la mira de combate, §6.4). El tren es el **cañón principal** («120»: una luz verde cargado, la recarga en segundos en ámbar) o el **TOW** («TOW»: una luz por misil listo en el lanzador; ABAJO con el lanzador recogido; la recarga). Gases como el Apache. Los km/h, × **1,25** (≈ 68 el M1A1, 72 el M2).
+- **Blindados** (§4.6): la cinta de altitud es la **elevación del cañón** (de su mínima a su máxima, marcas cada 10°, grados y «ELEV»; la línea de mira, en blanco) y el altímetro es el **indicador de la torreta** («TORRETA»): el casco con el morro arriba y la torreta con el cañón girada respecto a él; debajo, la distancia medida con el láser (en verde; sin medir, «B 500», la mira de combate, §6.4). El tren es el **cañón principal** («120»: una luz verde cargado, la recarga en segundos en ámbar) o el **TOW** («TOW»: una luz por misil listo en el lanzador; ABAJO con el lanzador recogido; la recarga). Gases como el Apache. Los km/h, × **1,25** (≈ 68 el M1A1, 72 el M2).
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
   - Cinta de altitud con marcas cada 20 m (40 m en el A-10, 100 m en el F-14), la altitud en metros y flecha de ascenso o descenso.
   - A su derecha, **altímetro analógico clásico:** esfera de 0 a 9 (decenas de metros) con marcas cada 2 m; aguja larga que da una vuelta cada 100 m y aguja corta y ancha que da una vuelta cada 1000 m; dentro, «ALT». Las agujas en amarillo, como la cinta; las dos en rojo pegado al suelo (menos de 4 m sin estar posado).
@@ -1559,7 +1536,6 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Apache: desplazarse · aviones: tonel · blindados: torreta (izquierda / derecha) | Q / E | Vuelo |
 | Control manual: nivelar o estabilizar · blindados y mech: torreta o torso al frente | L | Vuelo |
 | Mech de las aeronaves (§5.7): girar el torso / subir o bajar la mira | ← → / ↑ ↓ | Vuelo |
-| Foco y luces de navegación | H | Vuelo |
 | Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro) | G | Vuelo |
 | Disparar | Espacio | Armas |
 | Siguiente arma (Mayús: anterior) | º | Armas |
@@ -1625,7 +1601,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 - **Versión móvil, reducida y simple** (`MOBILE`: el puntero principal del dispositivo es un dedo, `pointer: coarse`; un portátil con pantalla táctil y ratón no lo es): pocos botones y poca información.
   - **Sin vista de mando** (§8.6): Y no hace nada y Opciones no tiene «Consola del Mando». **La fuerza va sola:** cada 3 s, las unidades en reserva salen a sus TAREAS POR TIPO por todo el frente (F-14, cazas y helicópteros; A-10, SAM y radares; Apache, blindados; M1A1 y M2, infantería y blindados), escalonadas (1,2 s). La ayuda (Modo Mando) lo explica.
   - **De noche, la visión nocturna va puesta** desde el principio.
-  - Sin cámara, zoom, FLIR, visión nocturna, luces ni vista del tirador a mano: la cámara de siempre y, en los blindados, la mira sigue sola al blanco (§6.4).
+  - Sin cámara, zoom, FLIR, visión nocturna ni vista del tirador a mano: la cámara de siempre y, en los blindados, la mira sigue sola al blanco (§6.4).
 - **Disposición:**
   - **Sin panel inferior:** en su lugar, abajo y centrada, una **línea de datos** con la velocidad (km/h a escala), la altura, el combustible (COMB, con el porcentaje y la autonomía) y la integridad (INT), en ámbar o rojo parpadeando como en el panel. Al tocarla se abre la ventana del mapa (solo con ✕ y ◎, §13.4). Los mandos quedan justo encima de ella.
   - **Stick:** a la derecha.
@@ -1661,10 +1637,9 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 | Opción | Valores (por defecto) |
 |---|---|
-| Modo CRT | NO, 1–5 en barra (NO). Líneas de barrido, máscara RGB, viñeta, parpadeo, contraste y saturación crecientes, brillo en el HUD |
 | Hora | Amanecer, DÍA, Atardecer, Noche |
 | Calidad gráfica | Barra de 3: BAJA, Media, Alta (BAJA) |
-| Resolución | Barra de 4: 100 %, 85 %, 70 %, 50 % (100 %). Fracción de la resolución interna, forzada sobre la de la calidad y la rebaja automática |
+| Resolución | Barra de 4: 100 %, 85 %, 70 %, 50 % (50 %). Fracción de la resolución interna, forzada sobre la de la calidad y la rebaja automática |
 | Calidad automática | SÍ / NO (muestra «REBAJADA n» si ha bajado) |
 | Sonido | Volumen general: NO, 1–5 en barra (4). Afecta a todos los sonidos y a la voz de radio |
 | Dificultad | Fácil, NORMAL, Difícil |
@@ -1675,8 +1650,9 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Pausa en el mapa | NO (por defecto) / SÍ: si tu mapa (tecla O, el minimapa u OBJETIVOS) pone el juego en pausa (§13.4) |
 | Control manual | SÍ / NO (no en táctil) |
 
-- En CRT, calidad, resolución y sonido (barras) y en la hora, ← → bajan o suben el valor; Intro o un clic pasan al siguiente (del máximo vuelve al mínimo).
+- En calidad, resolución y sonido (barras) y en la hora, ← → bajan o suben el valor; Intro o un clic pasan al siguiente (del máximo vuelve al mínimo).
 
+- **Gráficos ligeros por defecto:** calidad BAJA y resolución 50 %. Se aplican una vez también a quien tenía otros guardados (`gfxRev`); luego se pueden subir en Opciones.
 - **Calidades:**
   - BAJA: resolución ×1, sombras de 1024, sin antialiasing, árboles sin sombra y el fondo del panel sin desenfoque (más opaco).
   - MEDIA: resolución ×1,25, sombras de 2048, antialiasing, árboles con sombra.
@@ -1783,7 +1759,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 4. En el asalto y el rescate, las tropas propias forman, se acercan y avanzan (por el puente si hay río) y toman la base. En el Pacífico desembarcan de las lanchas. Si caen todas, sale otra columna.
 5. El Black Hawk rescata a los rehenes con la zona despejada.
 6. El entrenamiento genera blancos sin fin para cada aeronave; el vuelo libre no tiene enemigos.
-7. De noche las luces salen apagadas y H las alterna; el enemigo detecta según las luces. N y V son excluyentes.
+7. Los vehículos no llevan luces; de noche el enemigo detecta peor. N y V son excluyentes.
 8. El Apache y el A-10 llevan el camuflaje de cada escenario (el A-10, librea de escuadrón en el Pacífico) y el F-14 su librea, todos con sus calcomanías.
 9. En el entrenamiento, las opciones (I) no tienen PAREJA y nunca aparece una pareja.
 10. Con el Apache sale de la base un A-10 de apoyo y con el A-10, un Apache, y si aparecen Sukhoi o helicópteros, también un F-14; ataca, vuelve a rearmarse, sale otra vez y se puede tomar con T.

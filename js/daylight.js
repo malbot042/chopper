@@ -1,51 +1,11 @@
-// APACHE · A-10 — Hora del día, calidad gráfica y luces de noche
+// APACHE · A-10 — Hora del día y calidad gráfica
 // (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
 'use strict';
 
-// ================================================================ HORA DEL DÍA, CALIDAD Y LUCES DE NOCHE
-// → spec.md §12.1 Hora del día (Opciones › HORA) · §4.5 Luces de la aeronave
-// foco bajo el morro y luces de navegación (se ven sobre todo de noche)
-const searchlight = new THREE.SpotLight('#fff1d0', 0, 110, 0.42, 0.6, 1.3);
-// (blindados: los faros, delante del casco, alumbrando el camino)
-body.add(searchlight);
-body.add(searchlight.target);
+// ================================================================ HORA DEL DÍA Y CALIDAD
+// → spec.md §12.1 Hora del día (Opciones › HORA)
+// (las farolas de la base; los vehículos no llevan luces)
 const navMat = c => new THREE.MeshBasicMaterial({ color: c });
-// (blindados: sin luces de navegación; las tres van en los faros y el piloto trasero)
-const navLights = ['#ff2a2a', '#2aff5a', '#ffffff'].map(c => {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), navMat(c));
-  body.add(m);
-  return m;
-});
-const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), navMat('#ff3030'));
-body.add(beacon);
-// en su sitio en cada vehículo (y con su color: en los blindados, faros blancos y piloto rojo)
-onVehicle(() => {
-  searchlight.position.set(0, GROUND ? 1.1 : -0.6, PLANE ? -5 : GROUND ? -3.2 : -3.4);
-  searchlight.target.position.set(0, GROUND ? -2 : -16, -24);
-  const at = GROUND
-    ? [
-        ['#fff2c0', -1.0, 1.1, -2.66],
-        ['#fff2c0', 1.0, 1.1, -2.66],
-        ['#ff2a2a', 0, 1.0, 2.66],
-      ]
-    : PLANE
-      ? [
-          ['#ff2a2a', -6.2, -0.2, -0.3],
-          ['#2aff5a', 6.2, -0.2, -0.3],
-          ['#ffffff', 0, 0.4, 5.6],
-        ]
-      : [
-          ['#ff2a2a', -1.95, 0.12, 0.25],
-          ['#2aff5a', 1.95, 0.12, 0.25],
-          ['#ffffff', 0, 2.1, 7.9],
-        ];
-  at.forEach(([c, x, y, z], i) => {
-    navLights[i].material.color.set(c);
-    navLights[i].position.set(x, y, z);
-  });
-  beacon.position.set(0, 0.75, PLANE ? 3.0 : 1.6);
-  beacon.visible = !GROUND;
-});
 // (en el portaaviones, sobre la cubierta a estribor, sin pisar la pista)
 const baseLights = (
   SC.carrier
@@ -71,35 +31,7 @@ const baseLights = (
   scene.add(bulb);
   return l;
 });
-// → spec.md §12.2 De noche: luces de la aeronave (tecla H)
-// De noche, el foco y las luces de navegación delatan la aeronave: se encienden y apagan con H y
-// salen apagadas. A oscuras el enemigo te ve más tarde (alcances ×0,7) y apunta peor; con las luces
-// encendidas te ve desde más lejos (×1,15). De día no cambia nada. Ver nightSight() en enemies.js.
-const acLights = { on: false };
 const isNight = () => TIMES[settings.time].lights === 1;
-function applyAcLights() {
-  const night = isNight();
-  // de noche el foco está siempre en la escena: encenderlo y apagarlo no recompila los shaders
-  searchlight.visible = night;
-  searchlight.intensity = night && acLights.on ? 1400 : 0;
-}
-// las luces de navegación se ven (y parpadean) salvo de noche con las luces apagadas
-const navLightsOn = () => !isNight() || acLights.on;
-function toggleLights() {
-  if (!MISSION || S.dead) return;
-  if (!isNight()) {
-    flashMsg('LUCES: SOLO DE NOCHE', C.yel, 1.5);
-    return;
-  }
-  acLights.on = !acLights.on;
-  applyAcLights();
-  flashMsg(
-    acLights.on ? 'LUCES ENCENDIDAS · EL ENEMIGO TE VE DE LEJOS' : 'LUCES APAGADAS · VUELO A OSCURAS',
-    acLights.on ? C.red : C.grn,
-    2.5,
-  );
-  beep(acLights.on ? 880 : 520, 0.06, 'square', 0.03);
-}
 // → spec.md §12.1 Hora del día (Opciones › HORA)
 // amanecer, día, atardecer, noche: cielo, luces y dirección del sol (rasante al amanecer y al atardecer)
 const TIMES = [
@@ -153,7 +85,6 @@ function applyTimeOfDay(i) {
   sunOffset = T.sunPos;
   // las luces a intensidad 0 siguen costando en cada píxel: se ocultan (cambiar el número de luces
   // recompila los shaders, por eso solo se hace al cambiar la hora, no durante el juego)
-  applyAcLights(); // el foco, solo de noche y si lo enciendes (H)
   for (const l of baseLights) {
     l.intensity = 160 * T.lights;
     l.visible = l.intensity > 0;
@@ -228,8 +159,6 @@ function autoQualityStep(dt) {
 }
 function applySettings() {
   saveSettings();
-  document.body.classList.toggle('crt', settings.crt > 0);
-  document.body.style.setProperty('--crt', settings.crt / 5);
   applyLang();
   pickVoice();
   applyTimeOfDay(settings.time);

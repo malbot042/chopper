@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ METEOROLOGÍA
-// → spec.md §12.5 Meteorología (Opciones)
+// → spec.md §12.4 Meteorología (Opciones)
 // Opciones › METEOROLOGÍA: despejado, variable (cada misión, según su despliegue) o tormenta.
 //  · Viento: empuja cohetes no guiados, bombas y submuniciones (las retículas ya lo tienen en
 //    cuenta) y hace derivar al Apache en estacionario.

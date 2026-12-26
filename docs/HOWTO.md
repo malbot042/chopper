@@ -39,7 +39,7 @@ Otras opciones del menú:
 
 - **ENTRENAMIENTO:** blancos sin fin para cada vehículo.
 - **VUELO LIBRE:** sin enemigos.
-- **OPCIONES:** dificultad, hora del día, idioma, calidad, sonido, controles…
+- **OPCIONES:** dificultad, hora del día, idioma, calidad (de fábrica, BAJA y resolución 50 %), sonido, controles…
 - **AYUDA:** la ayuda del juego, por apartados. En cada apartado, **🔊 ESCUCHAR** lo lee en voz alta (otra vez, PARAR).
 - **TECLADO:** cambia cualquier tecla.
 
@@ -124,7 +124,7 @@ Contra un misil ya lanzado, las bengalas (**X**). Por debajo de 5 m del suelo, e
 
 ![Cámara de persecución](capturas/21-camara-de-persecucion.jpg)
 
-De noche, **H** enciende el foco y las luces, aunque te delatan. **N** pone la visión nocturna y **V**, la cámara térmica.
+De noche los vehículos van sin luces y el enemigo te ve más tarde. **N** pone la visión nocturna y **V**, la cámara térmica.
 
 ![Cámara térmica (FLIR)](capturas/57-camara-termica-flir.jpg)
 
@@ -327,7 +327,7 @@ Abajo, en lugar del panel de instrumentos, va una **línea de datos**: velocidad
 
   Tú pilotas y los apoyas: despeja el camino a los blindados y la base enemiga caerá.
 
-La cámara, el zoom, la cámara térmica, las luces y la vista del tirador no están en el móvil.
+La cámara, el zoom, la cámara térmica y la vista del tirador no están en el móvil.
 
 ## Teclado del vehículo
 
@@ -350,7 +350,6 @@ Las teclas de fábrica cuando pilotas. Todas se cambian en **Menú › TECLADO**
 | B | Mira del tirador (Apache y blindados) |
 | V · N | Cámara térmica · visión nocturna |
 | Tab | Objetivo designado: el siguiente enemigo, del más cercano al más lejano (Mayús + Tab, el anterior) |
-| H | Luces |
 | G | Tren de aterrizaje (blindados: láser) |
 | J | HUD de objetivos (Mayús: etiquetas de enemigos) |
 | M | Zoom del minimapa |

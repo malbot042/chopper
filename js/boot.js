@@ -11,7 +11,7 @@
 //    3. Escenarios y misiones (datos)            13. Armas: cañón, cohetes, misiles, bombas
 //    4. Terreno: suelo, agua, pista, pueblo,     14. Cámara
 //       rocas y vegetación (instanciadas)        15. HUD inferior y minimapa
-//    5. Aeronaves: modelos Apache y A-10         16. Hora del día, calidad, luces de noche
+//    5. Aeronaves: modelos Apache y A-10         16. Hora del día y calidad
 //    6. Entrada (teclado)                        17. Menús: principal, pausa, opciones, fichas
 //    7. Vuelo arcade (Apache y A-10)             18. Objetivos de misión (tecla O), fin de misión
 //    8. Audio sintetizado (Web Audio)            19. Bucle principal (paso fijo de 1/120 s)

@@ -29,11 +29,11 @@ const angleDiff = (a, b) => Math.abs(THREE.MathUtils.euclideanModulo(a - b + Mat
 // tgt: otro blanco ({ pos, vel, alive }, el Black Hawk aliado; con hy, la altura a la que apuntar, y
 // hit(dmg), lo que pasa al darle: las tropas del desembarco y los enemigos a los que ellas disparan,
 // ver landing.js); por defecto, tu aeronave. mat: color de la trazadora (por defecto, la enemiga)
-// → spec.md §12.2 De noche: luces de la aeronave (tecla H)
-// de noche el enemigo te ve según tus luces (H, daylight.js): a oscuras, más tarde y apunta peor
+// → spec.md §7.1 Unidades de tierra
+// de noche el enemigo te ve más tarde y apunta peor (los vehículos no llevan luces)
 // (r: alcance de detección, acc: dispersión del disparo)
-const NIGHT_SIGHT = { day: { r: 1, acc: 1 }, dark: { r: 0.7, acc: 1.5 }, lit: { r: 1.15, acc: 1 } };
-const nightSight = () => NIGHT_SIGHT[!isNight() ? 'day' : acLights.on ? 'lit' : 'dark'];
+const NIGHT_SIGHT = { day: { r: 1, acc: 1 }, night: { r: 0.7, acc: 1.5 } };
+const nightSight = () => NIGHT_SIGHT[isNight() ? 'night' : 'day'];
 // alcance al que te ven y te disparan: el de la noche por el de la dificultad (D().see)
 const sightR = () => nightSight().r * D().see;
 function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = null) {
@@ -71,7 +71,7 @@ function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = n
 // el A-10 va blindado: las balas y los misiles le hacen un 40 % menos de daño
 let ARMOR_K;
 onVehicle(() => (ARMOR_K = AIRCRAFT === 'a10' ? 0.6 : 1));
-// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.6 Blindados: M1A1 Abrams y M2 Bradley
 // blindados: el factor depende de por dónde entra el impacto (frente, costado o trasera del casco) y las
 // armas ligeras (menos de 5 de daño: fusiles, ametralladoras, cañones antiaéreos) apenas les hacen nada
 function groundArmorK(dmg, from) {

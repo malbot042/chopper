@@ -336,7 +336,7 @@ const MISSIONS = [
     }
 }
 const PARAMS = new URLSearchParams(location.hash.slice(1));
-// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.6 Blindados: M1A1 Abrams y M2 Bradley
 // el vehículo del jugador: las tres aeronaves y los dos blindados (GROUND_TYPES), que van por tierra
 const GROUND_TYPES = ['m1a1', 'm2'];
 // → spec.md §8.3 Flota y relevo de aeronave (tecla T)
@@ -492,7 +492,7 @@ const waterAt = (sc, x, z, m = 0) =>
   (sc.river && Math.abs(z - riverZ(x)) < 15 + m) ||
   (sc.lakes ?? []).some(([lx, lz, rx, rz]) => ((x - lx) / (rx + m)) ** 2 + ((z - lz) / (rz + m)) ** 2 < 1);
 const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m && Math.abs(z - t.z) < t.hd + m);
-// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.6 Blindados: M1A1 Abrams y M2 Bradley
 // Parque de blindados: donde salen, se rearman y vuelven los blindados. En tierra, junto a la puerta norte
 // de la base (dentro de su zona segura); en el Pacífico, una cabeza de playa en la costa sur de la isla,
 // al oeste de las defensas de la playa (DEPOT_CLEAR m a su alrededor quedan libres de enemigos).

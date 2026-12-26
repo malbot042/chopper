@@ -285,8 +285,8 @@ const HELP = () =>
         [
           'De noche',
           'At night',
-          `El foco y las luces de navegación te delatan: salen apagadas y se encienden con ${keyLabel('lights')}. A oscuras el enemigo te ve más tarde y apunta peor. ${keyLabel('nvg')}: visión nocturna (verde), que aclara la escena; ${keyLabel('flir')}: cámara térmica.`,
-          `The searchlight and navigation lights give you away: they start off and ${keyLabel('lights')} turns them on. Flying dark, the enemy spots you later and aims worse. ${keyLabel('nvg')}: night vision (green), which brightens the scene; ${keyLabel('flir')}: thermal camera.`,
+          `Los vehículos no llevan luces: de noche el enemigo te ve más tarde y apunta peor. ${keyLabel('nvg')}: visión nocturna (verde), que aclara la escena; ${keyLabel('flir')}: cámara térmica.`,
+          `Vehicles carry no lights: at night the enemy spots you later and aims worse. ${keyLabel('nvg')}: night vision (green), which brightens the scene; ${keyLabel('flir')}: thermal camera.`,
           false,
         ],
         [
@@ -475,11 +475,6 @@ function pages() {
     options: {
       title: tr('OPCIONES'),
       items: [
-        [
-          `${tr('MODO CRT')} <span class="val">${settings.crt ? bar(settings.crt, 5) + ' ' + settings.crt : tr('NO')}</span>`,
-          () => setCrt((settings.crt + 1) % 6),
-          'crt-opt',
-        ],
         [`${tr('HORA')} <span class="val">${tr(TIMES[settings.time].name)}</span>`, () => setTime(settings.time + 1)],
         [
           `${tr('CALIDAD GRÁFICA')} <span class="val">${bar(settings.quality + 1, 3)} ${tr(QUALITY[settings.quality].name)}</span>`,
@@ -495,7 +490,7 @@ function pages() {
             settings.autoQ = !settings.autoQ;
             if (!settings.autoQ) setAutoLevel(gpuSafe ? GPU_SAFE_LEVEL : 0);
             saveSettings();
-            go('options', 4);
+            go('options', 3);
           },
         ],
         [
@@ -508,7 +503,7 @@ function pages() {
           () => {
             settings.weather = (settings.weather + 1) % 3;
             applySettings();
-            go('options', 7);
+            go('options', 6);
           },
         ],
         [
@@ -517,7 +512,7 @@ function pages() {
             settings.voice = !settings.voice;
             saveSettings();
             if (!settings.voice) radioStop();
-            go('options', 8);
+            go('options', 7);
           },
         ],
         [
@@ -525,7 +520,7 @@ function pages() {
           () => {
             settings.lang = isEN() ? 'es' : 'en';
             applySettings();
-            go('options', 9);
+            go('options', 8);
           },
         ],
         // dónde va la consola de la vista de mando (command.js); en vertical, siempre abajo (en el móvil, sin
@@ -537,7 +532,7 @@ function pages() {
                 `${tr('CONSOLA DEL MANDO')} <span class="val">${tr(CMD_DOCK_NAME[cmdDockSet()])}</span>`,
                 () => {
                   cmdDockNext();
-                  go('options', 10);
+                  go('options', 9);
                 },
               ],
             ]),
@@ -547,7 +542,7 @@ function pages() {
           () => {
             settings.mapPause = !settings.mapPause;
             saveSettings();
-            go('options', MOBILE ? 10 : 11);
+            go('options', MOBILE ? 9 : 10);
           },
         ],
         // solo con teclado: en táctil el stick ya vuelve solo al centro
@@ -562,7 +557,7 @@ function pages() {
                   holdRoll = holdVy = HH.thr = HH.turn = HH.lift = 0;
                   leveling = false;
                   saveSettings();
-                  go('options', 12);
+                  go('options', 11);
                 },
               ],
             ]),
@@ -727,31 +722,31 @@ function pages() {
 function setQuality(v) {
   settings.quality = THREE.MathUtils.clamp(v, 0, 2);
   applySettings();
-  go('options', 2);
+  go('options', 1);
 }
 // → spec.md §16 Menús y opciones · §18 Rendimiento
 function setRes(v) {
   settings.res = THREE.MathUtils.clamp(v, 0, RES.length - 1);
   applySettings();
-  go('options', 3);
+  go('options', 2);
 }
 function setDiff(v) {
   settings.diff = v;
   saveSettings();
-  go('options', 6);
+  go('options', 5);
 }
 function setTime(v) {
   settings.time = (v + 4) % 4;
   applySettings();
-  go('options', 1);
+  go('options', 0);
 }
 // → spec.md §16 Menús y opciones
-// barra de nivel para Opciones (como el modo CRT): ▮▮▮▯▯
+// barra de nivel para Opciones (calidad, resolución, sonido): ▮▮▮▯▯
 const bar = (n, max) => '▮'.repeat(n) + '▯'.repeat(max - n);
 function setVolume(v) {
   settings.volume = THREE.MathUtils.clamp(v, 0, 5);
   applySettings();
-  go('options', 5);
+  go('options', 4);
 }
 // fila de las opciones del entrenamiento: Intro o clic avanzan (+1); ← → cambian (−1 / +1)
 function trainItem(label, val, change) {
@@ -765,19 +760,13 @@ function setDiffTrain(v) {
   settings.diff = (v + 3) % 3;
   saveSettings();
 }
-function setCrt(v) {
-  settings.crt = THREE.MathUtils.clamp(v, 0, 5);
-  applySettings();
-  go('options', 0);
-}
 // opciones de barra por fila de la página de opciones: [función, ajuste] (← → las bajan o suben)
 // (RESOLUCIÓN: → llena la barra, más resolución; su índice va al revés)
 const OPT_SLIDERS = {
-  0: [setCrt, 'crt'],
-  1: [setTime, 'time'],
-  2: [setQuality, 'quality'],
-  3: [v => setRes(2 * settings.res - v), 'res'],
-  5: [setVolume, 'volume'],
+  0: [setTime, 'time'],
+  1: [setQuality, 'quality'],
+  2: [v => setRes(2 * settings.res - v), 'res'],
+  4: [setVolume, 'volume'],
 };
 const isTouch = () => document.body.classList.contains('touch');
 // columnas de la página (p.cols): menuCols guarda dónde empieza y acaba cada una, para ← →
@@ -862,7 +851,7 @@ function menuKey(e) {
     OPT_SLIDERS[menuFocus] &&
     ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)
   ) {
-    // ← →: bajar o subir las opciones de barra (CRT, hora, calidad, sonido)
+    // ← →: bajar o subir las opciones de barra (hora, calidad, resolución, sonido)
     const d = ['ArrowRight', 'KeyD'].includes(e.code) ? 1 : -1,
       [set, key] = OPT_SLIDERS[menuFocus];
     set(settings[key] + d);

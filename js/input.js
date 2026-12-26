@@ -56,7 +56,6 @@ const ACTIONS = [
     'armas',
     'Objetivo designado: el siguiente enemigo, del más cercano al más lejano (Mayús: el anterior)',
   ],
-  ['lights', 'KeyH', 'vuelo', 'Foco y luces de navegación (de noche te delatan)'],
   ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro)'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa (Mayús: alejar)'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
@@ -68,6 +67,7 @@ const KEY_GROUPS = { vuelo: 'VUELO', armas: 'ARMAS', vista: 'VISTA', mision: 'MI
 const ACTION = Object.fromEntries(ACTIONS.map(a => [a.id, a]));
 const DEFAULT_CODES = new Set(ACTIONS.map(a => a.code));
 settings.keys ??= {};
+delete settings.keys.lights; // (la tecla de las luces ya no existe)
 const keyOf = id => settings.keys[id] ?? ACTION[id].code; // tecla asignada a la acción
 let keyMap = new Map(); // tecla física → tecla canónica
 function buildKeyMap() {
@@ -249,7 +249,6 @@ function act(code, shift = false) {
   if (e.code === 'KeyV') toggleFlir();
   if (e.code === 'KeyN') toggleNvg();
   if (e.code === 'Tab') desigNext(e.shiftKey ? -1 : 1); // objetivo designado (mapwin.js)
-  if (e.code === 'KeyH') toggleLights();
 }
 addEventListener('keyup', e => {
   readCaps(e);

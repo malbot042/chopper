@@ -913,55 +913,6 @@ body.touch .menu-hint {
   box-shadow: none;
 }
 
-/* modo CRT */
-#crt {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  display: none;
-  z-index: 1; /* sobre la escena 3D, bajo el HUD y los menús */
-  background:
-    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(
-      to right,
-      rgba(255, 0, 0, 0.05) 0 1px,
-      rgba(0, 255, 0, 0.05) 1px 2px,
-      rgba(0, 0, 255, 0.05) 2px 3px
-    );
-  box-shadow: inset 0 0 18vmin rgba(0, 0, 0, 0.8);
-  opacity: calc(0.25 + var(--crt, 0) * 0.75);
-}
-body.crt #crt {
-  display: block;
-}
-body.crt > canvas {
-  filter: contrast(calc(1 + var(--crt) * 0.22)) saturate(calc(1 + var(--crt) * 0.35))
-    brightness(calc(1 + var(--crt) * 0.1));
-}
-body.crt #crt::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.025);
-  opacity: var(--crt);
-  animation: flicker 0.15s infinite;
-}
-body.crt #panel,
-body.crt #toast,
-body.crt #menu {
-  filter: drop-shadow(0 0 calc(var(--crt) * 4px) rgba(255, 215, 106, calc(var(--crt) * 0.55)));
-}
-@keyframes flicker {
-  0% {
-    opacity: 0.93;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.96;
-  }
-}
 b {
   color: #ffd76a;
 }

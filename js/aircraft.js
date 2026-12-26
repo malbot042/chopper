@@ -5,7 +5,7 @@
 // ================================================================ AERONAVES
 // → spec.md §4.1 Estructura común
 // heli (grupo) lleva posición y rumbo; body (hijo) lleva cabeceo y alabeo. Con el A-10 se vacía body
-// y se monta el avión dentro, así el resto del código (armas, cámara, luces) sirve para los dos.
+// y se monta el avión dentro, así el resto del código (armas, cámara) sirve para los dos.
 // morro hacia -Z
 const heli = new THREE.Group();
 const body = new THREE.Group();
@@ -938,7 +938,7 @@ function apacheDetails(b) {
   }
 }
 // ---- Postquemador (A-10 y F-14) ----
-// → spec.md §4.6 Postquemador (A-10 y F-14)
+// → spec.md §4.5 Postquemador (A-10 y F-14)
 // Llama en cada tobera: cono exterior naranja, núcleo azulado, diamantes de choque y disco
 // incandescente, todo aditivo y sin sombra. Se enciende con el gas (R) y tiembla; ab.k (0–1) es su
 // intensidad, que también sube el tono del reactor (weapons.js).
@@ -1064,7 +1064,7 @@ function airKit(type) {
   root.traverse(o => o.isMesh && (o.castShadow = o.renderOrder !== 2)); // (las calcomanías no)
   return (vehKits[type] = k);
 }
-// pone en body el modelo (las luces y el foco, daylight.js, siguen en body)
+// pone en body el modelo
 let bodyModel = apacheModel;
 function setBodyModel(root) {
   if (bodyModel === root) return;

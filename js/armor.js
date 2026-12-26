@@ -3,10 +3,10 @@
 'use strict';
 
 // ================================================================ BLINDADOS
-// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.6 Blindados: M1A1 Abrams y M2 Bradley
 // Dos vehículos de tierra para el jugador, junto a las tres aeronaves: el carro de combate M1A1 Abrams y
 // el vehículo de combate de infantería M2 Bradley. Como los aviones, se montan dentro de body (heli lleva
-// la posición y el rumbo del casco), así armas, cámara y luces sirven para todos. La torreta va aparte:
+// la posición y el rumbo del casco), así armas y cámara sirven para todos. La torreta va aparte:
 // S.tyaw es su rumbo en el mundo (estabilizada: no gira con el casco) y S.gunEl, la elevación del cañón.
 // Salen y se rearman en el parque de blindados (DEPOT, missions.js).
 // Parámetros de cada uno: aceleración, velocidad máxima y marcha atrás (m/s), giro del casco y de la
@@ -47,7 +47,7 @@ const GROUND_P = {
 let GP = null; // los del blindado que llevas (onVehicle, más abajo)
 
 // ---- Modelos (morro hacia -Z; 1 unidad ≈ 1,5 m; el suelo en y = 0) ----
-// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.6 Blindados: M1A1 Abrams y M2 Bradley
 // Camuflaje propio de los blindados (en el Pacífico, verde boscoso de la Infantería de Marina, no gris)
 const ARMOR_CAMO = {
   desierto: ['#c9b285', '#b8a172', '#9c8659'], // arena casi lisa, como en la Tormenta del Desierto
@@ -362,7 +362,7 @@ onVehicle(() => {
 });
 
 // ---- Parque de blindados (DEPOT) ----
-// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.6 Blindados: M1A1 Abrams y M2 Bradley
 // Explanada de grava con el recuadro amarillo del punto de rearme, terraplén de sacos, cajas de munición,
 // depósito flexible de combustible y mástil con bandera; en el Pacífico, además, una lancha varada en la
 // orilla. Aparcados a un lado, un M1A1 y un M2.

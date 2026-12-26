@@ -15,7 +15,7 @@ Cómo funcionan las misiones y el entrenamiento, y cómo se comporta cada unidad
 ### Vehículos
 - **Cinco vehículos jugables:** tres aeronaves (AH-64 Apache, A-10 Thunderbolt II y F-14 Tomcat) y dos blindados (M1A1 Abrams y M2 Bradley), cada uno con su modelo de vuelo o conducción.
 - **Arsenal propio de cada uno:** cañón y tres armas (Hydra, Hellfire, racimo, Maverick, MK-82, Sidewinder, Sparrow, Phoenix, el cañón y los misiles de los blindados…), bengalas o humo, rearme y repostaje en la base.
-- **Daños, combustible y derribo:** autorrotación del Apache, tren de aterrizaje, postquemador, luces de navegación y foco.
+- **Daños, combustible y derribo:** autorrotación del Apache, tren de aterrizaje y postquemador.
 - **Relevo de vehículo (T):** cambias a otro de la flota a mitad de misión y el que dejas vuelve solo a la base.
 - **Mira del tirador:** la TADS del Apache y la mira de los blindados, con telémetro láser.
 

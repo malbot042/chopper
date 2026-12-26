@@ -510,7 +510,7 @@ function heliHold(dt) {
   const c = v => THREE.MathUtils.clamp(v, -1, 1);
   return { thr: c(HH.thr + analog.thr), turn: c(HH.turn + analog.turn), lift: c(HH.lift + analog.lift) };
 }
-// → spec.md §4.6 Postquemador (A-10 y F-14)
+// → spec.md §4.5 Postquemador (A-10 y F-14)
 // postquemador encendido del todo (ab.k = 1): velocidad máxima +30 % en el F-14 y +20 % en el A-10, y
 // aceleración +50 %; se enciende con R y la palanca a fondo (abIn); al apagarlo, vuelve poco a poco a su máxima
 let AB_BOOST;

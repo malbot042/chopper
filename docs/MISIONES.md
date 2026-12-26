@@ -187,9 +187,7 @@ Tienes la **fuerza entera del modo Mando**, en la base y en reserva. Solo sale s
 ### 4.1 Lo que todas tienen en común
 
 - **Solo te ven si nada se interpone.** Una roca, un edificio o un bosque (dos árboles o más) entre ellas y tú las ciega. Lo comprueban cada 0,25 s.
-- **De noche ven menos:**
-  - con las luces apagadas, su alcance baja a ×0,7 y fallan más (dispersión ×1,5);
-  - con las luces encendidas, te ven más lejos (×1,15).
+- **De noche ven menos:** su alcance baja a ×0,7 y fallan más (dispersión ×1,5). Tus vehículos no llevan luces.
 - **La dificultad** multiplica el alcance al que te ven: ×0,85 en fácil, ×1 en normal y ×1,3 en difícil.
 - Todas llevan un **aro rojo** en el suelo mientras viven.
 

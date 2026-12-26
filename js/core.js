@@ -9,9 +9,9 @@ const MOBILE = matchMedia('(pointer: coarse)').matches;
 
 // ================================================================ AJUSTES GUARDADOS (localStorage)
 // → spec.md §2 Plataforma y requisitos técnicos · §16 Menús y opciones · §9.6 Valoración y progreso
-// crt: 0-5 · time: 0 amanecer, 1 día, 2 atardecer, 3 noche · quality: 0 baja, 1 media, 2 alta
+// time: 0 amanecer, 1 día, 2 atardecer, 3 noche · quality: 0 baja, 1 media, 2 alta
 const settings = Object.assign(
-  { crt: 0, time: 1, quality: 0, sound: true, autoQ: true, attHold: false }, // attHold: control manual de las tres aeronaves (flight.js)
+  { time: 1, quality: 0, res: 3, sound: true, autoQ: true, attHold: false }, // attHold: control manual de las tres aeronaves (flight.js)
   (() => {
     try {
       return JSON.parse(localStorage.getItem('apache-a10:settings')) || {};
@@ -24,17 +24,19 @@ if ('night' in settings) {
   settings.time = settings.night ? 3 : 1;
   delete settings.night;
 } // ajuste antiguo día/noche
-if (typeof settings.crt !== 'number') settings.crt = settings.crt ? 3 : 0; // ajustes antiguos (sí/no)
+delete settings.crt; // (el modo CRT ya no existe)
 // → spec.md §16 Menús y opciones · §14 Audio y radio
 // volumen 0-5 (0: sin sonido); settings.sound se deriva de él (volume > 0) para el resto del código
 if (typeof settings.volume !== 'number') settings.volume = settings.sound === false ? 0 : 4; // antes, sí/no
 settings.sound = settings.volume > 0;
-// gráficos ligeros por defecto (con la GPU cargada los mandos respondían tarde): una sola vez, también
-// a quien ya tenía otra calidad guardada; luego se puede volver a subir en Opciones
-if ((settings.gfxRev ?? 0) < 1) {
+// gráficos ligeros por defecto (con la GPU cargada los mandos respondían tarde y se perdían los gráficos):
+// calidad BAJA y resolución 50 %; una sola vez, también a quien ya tenía otra guardada; luego se puede
+// volver a subir en Opciones
+if ((settings.gfxRev ?? 0) < 2) {
   settings.quality = 0;
+  settings.res = 3;
   settings.autoQ = true;
-  settings.gfxRev = 1;
+  settings.gfxRev = 2;
 }
 const saveSettings = () => {
   try {

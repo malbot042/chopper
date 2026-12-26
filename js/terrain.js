@@ -610,7 +610,7 @@ function scatter(inner) {
     if (Math.abs(x) > HALF || Math.abs(z) > HALF) return [x, z];
   }
 }
-// Las rocas son coberturas (para los blindados, §4.7, y con cualquier vehículo: con T se cambia en plena
+// Las rocas son coberturas (para los blindados, §4.6, y con cualquier vehículo: con T se cambia en plena
 // partida sin rehacer el terreno): las de más de ROCK_MIN m de alto se registran como
 // obstáculos (paran el paso, los proyectiles y la línea de tiro), las más grandes se agrandan a
 // peñascos (×ROCK_BIG) y ninguna cae en la carretera, los pueblos, el parque de blindados ni sobre las

@@ -88,7 +88,6 @@ const EN = {
   AERONAVE: 'AIRCRAFT',
   VOLVER: 'BACK',
   DESPEGAR: 'TAKE OFF',
-  'MODO CRT': 'CRT MODE',
   HORA: 'TIME OF DAY',
   'CALIDAD GRÁFICA': 'GRAPHICS QUALITY',
   'CALIDAD AUTOMÁTICA': 'AUTO QUALITY',
@@ -660,19 +659,12 @@ const EN = {
   CÚBREME: 'COVER ME',
   'LÍDER: TE HAS SEPARADO': "LEAD: YOU'VE STRAYED",
   'VUELVE A LA FORMACIÓN': 'REJOIN THE FORMATION',
-  // luces y visión nocturna
+  // visión nocturna
   'Visión nocturna': 'Night vision',
   'Objetivo designado: el siguiente enemigo, del más cercano al más lejano (Mayús: el anterior)':
     'Designated target: the next enemy, nearest to farthest (Shift: the previous one)',
   'OBJETIVO DESIGNADO DESTRUIDO': 'DESIGNATED TARGET DESTROYED',
-  'Foco y luces de navegación (de noche te delatan)': 'Searchlight and navigation lights (at night they give you away)',
-  'LUCES: SOLO DE NOCHE': 'LIGHTS: NIGHT ONLY',
-  'LUCES ENCENDIDAS': 'LIGHTS ON',
-  'EL ENEMIGO TE VE DE LEJOS': 'THE ENEMY SEES YOU FROM AFAR',
-  'LUCES APAGADAS': 'LIGHTS OFF',
-  'VUELO A OSCURAS': 'FLYING DARK',
   'VISIÓN NOCTURNA': 'NIGHT VISION',
-  LUCES: 'LIGHTS',
   // misiones combinadas, entrenamiento y vuelo libre
   Asalto: 'Assault',
   'Tomar la base enemiga': 'Take the enemy base',
