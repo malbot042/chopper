@@ -346,6 +346,8 @@ const buildArmor = type => (type === 'm1a1' ? buildM1A1() : buildM2());
 // el blindado del jugador, dentro de body (como los aviones; uno por tipo, construido la primera vez que se
 // lleva: vehKits, aircraft.js)
 let AV = null;
+// la torreta fijada al casco (F): el ángulo respecto al casco, o null si va libre (toggleTurretLock)
+let turretLock = null;
 onVehicle(() => {
   GP = GROUND ? GROUND_P[AIRCRAFT] : null;
   AV = null;
@@ -520,8 +522,7 @@ function groundCell(x, z, r = 1.7, self = null) {
 // rumbo de la torreta respecto al casco (−π…π; positivo, a la izquierda)
 // → spec.md §5.6 Blindados (conducción)
 // F fija la torreta al casco en el ángulo de ahora (gira con él; Q/E o ← → mueven ese ángulo); F otra vez
-// la libera (vuelve a estar estabilizada). turretLock: el ángulo respecto al casco, o null si va libre
-let turretLock = null;
+// la libera (vuelve a estar estabilizada). turretLock (declarado arriba, antes de onVehicle)
 function toggleTurretLock() {
   if (!GROUND || S.dead || mechOn()) return;
   turretLock = turretLock === null ? turretRel() : null;
