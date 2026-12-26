@@ -15,7 +15,7 @@ Igual que el Abrams: se conduce con **W A S D** y se apunta con las **flechas** 
 | Girar la torreta | ← → o Q / E | stick derecho ↔ |
 | Subir / bajar la mira | ↑ ↓ (R también sube) | stick derecho ↕ |
 | Fijar la torreta al casco / liberarla | F | |
-| Láser (mide la distancia) | G | pulsar el stick derecho |
+| Láser: fija la mira en el blanco y lo sigue (otra vez, lo suelta) | G | pulsar el stick derecho |
 | Vista del tirador | B | cruceta derecha |
 | Torreta al frente | L | |
 | Humo | X | A |
@@ -71,7 +71,7 @@ La vida de los enemigos: soldado 10, camión 50, helicóptero 90, antiaéreo 110
 
 ### La puntería
 
-Como en el Abrams: mueves la **línea de mira** y la **computadora de tiro** eleva el cañón según la distancia medida con el **láser** (G; sin medir, 500 m), para que el arma elegida dé en la mira. La **vista del tirador** (B) tiene aumento ×3, ×6 o ×12 y muestra el estado del TOW («TOW LISTO ×2», «LANZADOR ABAJO», «RECARGANDO…»).
+Como en el Abrams: mueves la **línea de mira** y la **computadora de tiro** eleva el cañón según la distancia medida con el **láser** (G; sin medir, 500 m; con un blanco elegido o en la mira, fija la mira en él y lo sigue hasta que vuelves a pulsar G o mueves la mira), para que el arma elegida dé en la mira. La **vista del tirador** (B) tiene aumento ×3, ×6 o ×12 y muestra el estado del TOW («TOW LISTO ×2», «LANZADOR ABAJO», «RECARGANDO…»).
 
 ### Rearme
 

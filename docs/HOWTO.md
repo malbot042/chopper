@@ -74,7 +74,7 @@ Arriba, el HUD lleva una brújula con la base (⌂) y el punto de referencia (�
 | **A / D** | girar | alabear | girar el casco |
 | **R / F** | subir / bajar | más / menos gas (R a fondo: postquemador) | R sube el cañón · **F fija la torreta al casco** (otra vez, la libera) |
 | **Q / E** | desplazarse de lado | tonel a un lado | girar la torreta |
-| **G** | — | tren de aterrizaje | láser (mide la distancia) |
+| **G** | — | tren de aterrizaje | láser: fija la mira en el blanco elegido y lo sigue |
 
 ![AH-64 Apache](capturas/09-ah-64-apache.jpg)
 
@@ -107,7 +107,7 @@ Las miras rojas del HUD marcan dónde impacta cada arma: el retículo del cañó
 **B** abre la mira del tirador:
 
 - **Apache:** la mira TADS, con aumento ×3, ×6 o ×12 (**Z** más, **Mayús + Z** menos). Las flechas apuntan mientras W A S D siguen pilotando.
-- **Blindados:** la mira del tirador, con aumento ×3, ×6 o ×12 (**Z** más, **Mayús + Z** menos). Mide la distancia con el láser (**G**) y el cañón se eleva solo.
+- **Blindados:** la mira del tirador, con aumento ×3, ×6 o ×12 (**Z** más, **Mayús + Z** menos). El láser (**G**) fija la mira en el blanco elegido (o en el que tengas en la mira) y lo sigue: la torreta gira sola y el cañón se eleva solo. **G** otra vez, o mover la mira, lo suelta.
 
 ![Apache: mira del tirador (TADS)](capturas/42-apache-mira-del-tirador-tads.jpg)
 
@@ -356,7 +356,7 @@ Las teclas de fábrica cuando pilotas. Todas se cambian en **Menú › TECLADO**
 | B | Mira del tirador (Apache y blindados) |
 | V · N | Cámara térmica · visión nocturna |
 | Tab | Objetivo designado: el siguiente enemigo, del más cercano al más lejano (Mayús + Tab, el anterior) |
-| G | Tren de aterrizaje (blindados: láser) |
+| G | Tren de aterrizaje (blindados: láser, sigue al blanco) |
 | J | HUD de objetivos (Mayús: etiquetas de enemigos) |
 | M | Zoom del minimapa |
 | O | Tu mapa |

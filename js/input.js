@@ -62,7 +62,7 @@ const ACTIONS = [
     'armas',
     'Objetivo designado: el siguiente enemigo, del más cercano al más lejano (Mayús: el anterior)',
   ],
-  ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro)'],
+  ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (sigue al blanco)'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa (Mayús: alejar)'],
   ['obj', 'KeyO', 'mision', 'Objetivos y mapa'],
   ['cmd', 'KeyY', 'mision', 'Modo Mando: vista de mando'],

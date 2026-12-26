@@ -296,8 +296,8 @@ const EN = {
   'SUBIENDO EL TREN': 'GEAR UP',
   '¡TREN ARRIBA!': 'GEAR UP!',
   'TREN ABAJO': 'GEAR DOWN',
-  'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro)':
-    'Jets: lower or raise the landing gear · armor: laser rangefinder',
+  'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (sigue al blanco)':
+    'Jets: lower or raise the landing gear · armor: laser (tracks the target)',
   'Apache y blindados: vista del tirador (mira)': "Apache and armor: gunner's sight view",
   'LÁSER AUTOMÁTICO': 'AUTO LASER',
   FIJADO: 'LOCKED',
@@ -820,6 +820,9 @@ const EN = {
   MIRA: 'SIGHT',
   LÁSER: 'LASER',
   'LÁSER · SIN RETORNO': 'LASER · NO RETURN',
+  'LÁSER · SEGUIMIENTO LIBRE': 'LASER · TRACK OFF',
+  'LÁSER · BLANCO PERDIDO': 'LASER · TARGET LOST',
+  SIGUE: 'TRACK',
   RECARGANDO: 'RELOADING',
   CARGADO: 'LOADED',
   'LANZADOR ABAJO': 'LAUNCHER DOWN',
@@ -886,6 +889,7 @@ const EN_PATTERNS = [
   [/^(\S+) BENGALAS$/, '$1 FLARES'],
   [/^(\S+) HUMO$/, '$1 SMOKE'],
   [/^LÁSER · (\d+) m$/, 'LASER · $1 m'],
+  [/^LÁSER · SIGUE · (\d+) m$/, 'LASER · TRACKING · $1 m'],
   [/^(\S+) PIDE RELEVO$/, '$1 FOR ANOTHER VEHICLE'],
   [/^(\S+) ACELERA$/, '$1 THROTTLE UP'],
   [/^(\S+) DESPEGA$/, '$1 TAKE OFF'],

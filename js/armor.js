@@ -526,6 +526,7 @@ function groundCell(x, z, r = 1.7, self = null) {
 function toggleTurretLock() {
   if (!GROUND || S.dead || mechOn()) return;
   turretLock = turretLock === null ? turretRel() : null;
+  fcs.track = null; // (fijar la torreta suelta el seguimiento del láser)
   flashMsg(turretLock === null ? 'TORRETA LIBRE' : 'TORRETA FIJADA AL CASCO', C.grn, 1.2);
   beep(turretLock === null ? 520 : 760, 0.06, 'square', 0.04);
 }
@@ -562,6 +563,7 @@ function stepGround(dt) {
   const lv = held('KeyL');
   if (lv && !levelPrev) {
     leveling = true; // centra la torreta y pone la mira horizontal
+    fcs.track = null; // (suelta el seguimiento del láser)
     if (turretLock !== null) turretLock = 0; // (fijada, queda fijada al frente)
     S.losEl = 0;
     HH.thr = 0;
@@ -627,10 +629,18 @@ function stepGround(dt) {
 
   // torreta estabilizada: Q/E la giran; en táctil sigue sola al blanco de la cámara; L la centra
   if (trav) leveling = false;
+  // seguimiento del láser (G): lo sueltan mover la mira a mano, perder de vista el blanco o destruirlo
+  const trk = fcs.track;
+  if (trk && (trav || elev || mechOn())) trackOff('LÁSER · SEGUIMIENTO LIBRE');
+  else if (trk && (!trk.alive || !canSee(trk) || laseDist(trk) > LASER_MAX)) trackOff('LÁSER · BLANCO PERDIDO');
   const touchT = isTouch() && tgp.t?.alive ? tgp.t : null;
   if (leveling) {
     S.tyaw = angleTo(S.tyaw, S.yaw, P.turretRate * 1.5 * dt);
     if (Math.abs(turretRel()) < 0.01) leveling = false;
+  } else if (fcs.track) {
+    // siguiendo al blanco del láser: la torreta gira hacia él a su velocidad
+    const p = fcs.track.group.position;
+    S.tyaw = angleTo(S.tyaw, Math.atan2(-(p.x - S.pos.x), -(p.z - S.pos.z)), P.turretRate * dt);
   } else if (turretLock !== null) {
     // fijada al casco: gira con él; Q/E mueven el ángulo fijado
     turretLock += trav * P.turretRate * dt;
@@ -643,7 +653,9 @@ function stepGround(dt) {
   } else S.tyaw += trav * P.turretRate * dt;
   S.tyaw = THREE.MathUtils.euclideanModulo(S.tyaw + Math.PI, Math.PI * 2) - Math.PI;
   // línea de mira: R/F (en táctil, al centro del blanco de la cámara, que además se mide solo)
-  if (touchT && !elev) touchAim(touchT, dt);
+  if (fcs.track)
+    touchAim(fcs.track, dt, false); // (y lo mide sin parar)
+  else if (touchT && !elev) touchAim(touchT, dt);
   S.losEl = THREE.MathUtils.clamp(S.losEl + elev * AIM_ELEV_RATE * dt, P.elevMin, P.elevMax);
   // el cañón: la mira más la elevación que pide la distancia medida (computadora de tiro)
   const elWant = THREE.MathUtils.clamp(S.losEl + superElevation(), P.elevMin, P.elevMax);
@@ -694,7 +706,9 @@ function aimAxis(id, k, a, dt) {
   return THREE.MathUtils.clamp(k * kk + a * Math.abs(a), -1, 1);
 }
 // range: distancia medida (null: sin medir); t: el blanco que devolvió el láser; d: la que se muestra
-const fcs = { range: null, t: null, d: 0, auto: false };
+// track: el blanco que sigue la mira (G sobre un blanco; null: mira libre)
+const fcs = { range: null, t: null, d: 0, auto: false, track: null };
+onVehicle(() => (fcs.track = null));
 // visor del tirador en la torreta (modelo) y su posición en el mundo
 const SIGHT_AT = { m1a1: new THREE.Vector3(0.62, 0.85, -1.0), m2: new THREE.Vector3(0.45, 0.8, -0.4) };
 function sightWorld(out) {
@@ -717,11 +731,31 @@ function superElevation() {
     disc = v2 * v2 - g * (g * dh * dh + 2 * dy * v2);
   return disc < 0 ? P.elevMax : Math.atan((v2 - Math.sqrt(disc)) / (g * Math.max(1, dh))) - S.losEl;
 }
-// láser (G): mide a lo primero que encuentra la línea de mira (un blanco, un edificio, un árbol o el suelo)
+// láser (G): con un blanco elegido (el designado o el de la cámara del blanco) a la vista y a su alcance,
+// la mira se fija en él y lo sigue (la torreta gira sola, el cañón se eleva y lo mide sin parar); si no,
+// mide a lo primero que encuentra la línea de mira (un blanco, un edificio, un árbol o el suelo) y, si es un
+// blanco, lo sigue. G otra vez, mover la mira, L o F sueltan el seguimiento
 const _lp = new THREE.Vector3(),
   _ld = new THREE.Vector3();
+const laseDist = t => Math.hypot(t.group.position.x - S.pos.x, t.group.position.z - S.pos.z);
+function trackOn(t) {
+  fcs.track = t;
+  turretLock = null;
+  leveling = false;
+  touchAim(t, 0, false); // (solo lo mide: la mira va hacia él en el paso)
+  beep(1500, 0.05, 'sine', 0.04, 1800);
+  flashMsg(`LÁSER · SIGUE · ${Math.round(fcs.range)} m`, C.grn, 1.2, false);
+}
+function trackOff(msg) {
+  fcs.track = null;
+  beep(500, 0.08, 'square', 0.03);
+  flashMsg(msg, msg === 'LÁSER · SEGUIMIENTO LIBRE' ? C.grn : C.yel, 1.2, false);
+}
 function lase() {
   if (!GROUND || S.dead) return;
+  if (fcs.track) return trackOff('LÁSER · SEGUIMIENTO LIBRE');
+  const sel = mechOn() ? null : [desigT, tgp.t].find(t => t?.alive && canSee(t) && laseDist(t) < LASER_MAX);
+  if (sel) return trackOn(sel);
   const p = sightWorld(_lp),
     d = losDir(_ld);
   p.addScaledVector(d, 4);
@@ -729,6 +763,7 @@ function lase() {
     p.add(d);
     const t = hitTarget(p, 0.3);
     if (t || p.y <= groundHeightAt(p.x, p.z, 0)) {
+      if (t?.alive && !mechOn()) return trackOn(t);
       Object.assign(fcs, { range: r, t: t ?? null, d: r, auto: false });
       beep(1500, 0.05, 'sine', 0.04);
       flashMsg(`LÁSER · ${r} m`, C.grn, 1.2, false);
@@ -740,13 +775,13 @@ function lase() {
   flashMsg('LÁSER · SIN RETORNO', C.yel, 1.2, false);
 }
 // táctil: la mira va sola al centro del blanco de la cámara y lo mide sin parar
-function touchAim(t, dt) {
+function touchAim(t, dt, auto = true) {
   const p = t.group.position,
     s = sightWorld(_lp),
     d = Math.hypot(p.x - s.x, p.z - s.z),
     y = (t.air ? p.y : p.y + Math.min(1.2, (t.h ?? 2) * 0.45)) - s.y;
   S.losEl = THREE.MathUtils.damp(S.losEl, Math.atan2(y, d), 6, dt);
-  Object.assign(fcs, { range: Math.hypot(d, y), t, d: Math.hypot(d, y), auto: true });
+  Object.assign(fcs, { range: Math.hypot(d, y), t, d: Math.hypot(d, y), auto });
 }
 
 // ---- Vista del tirador (B) ----
@@ -1115,7 +1150,11 @@ function drawGunnerSight(ctx, w, h) {
   hudText(ctx, `AZ ${Math.round(-deg(az))}°`, Rx, top + 40, SIGHT_COL);
   hudText(
     ctx,
-    TADS ? tr('LÁSER AUTOMÁTICO') : `${keyLabel('gear')} ${tr('LÁSER')}`,
+    TADS
+      ? tr('LÁSER AUTOMÁTICO')
+      : fcs.track
+        ? `${keyLabel('gear')} ${tr('SIGUE')}`
+        : `${keyLabel('gear')} ${tr('LÁSER')}`,
     Rx,
     top + 60,
     'rgba(125,255,106,.6)',

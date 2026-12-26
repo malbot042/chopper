@@ -622,9 +622,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 - **Línea de mira y cañón:** el jugador mueve la **línea de mira** (rumbo de la torreta `S.tyaw` y elevación `S.losEl`). El cañón (`S.gunEl`) se eleva sobre ella lo que pide la distancia (la **computadora de tiro**), para que el arma elegida dé justo en el punto de la mira a esa distancia, con la caída de su proyectil. Cambiar de arma vuelve a calcularlo. El cañón se mueve a 0,5 rad/s y siempre dentro de sus límites (§4.6).
 - **Distancia:** la medida con el **láser**; sin medir, la de la **mira de combate**, 500 m.
-- **Láser (G; en el mando, pulsar el stick derecho):** recorre la línea de mira, desde el visor, metro a metro hasta 4000 m, y se queda con lo primero que encuentra: un blanco (también rehenes), un obstáculo (edificio, árbol…) o el suelo.
-  - Con retorno: pitido agudo y «LÁSER · 1240 m»; la distancia se queda hasta volver a medir (no sigue al blanco).
-  - Sin retorno: pitido grave, «LÁSER · SIN RETORNO» y vuelve la mira de combate.
+- **Láser (G; en el mando, pulsar el stick derecho):**
+  - **Con un blanco elegido** (el designado o, si no, el de la cámara del blanco; vivo, a la vista y a menos de 4000 m): la mira se fija en él y **lo sigue** (`fcs.track`). La torreta gira sola hacia él a su velocidad, la mira sube o baja a su centro y la distancia se mide sin parar, así que el cañón se eleva solo. Pitido agudo y «LÁSER · SIGUE · 1240 m»; en la vista del tirador, abajo a la derecha, «G SIGUE».
+  - **Sin blanco elegido:** recorre la línea de mira, desde el visor, metro a metro hasta 4000 m, y se queda con lo primero que encuentra: un blanco (también rehenes), un obstáculo (edificio, árbol…) o el suelo. Si es un blanco, lo sigue como arriba; si es otra cosa, pitido agudo y «LÁSER · 1240 m», y la distancia se queda hasta volver a medir. Sin retorno: pitido grave, «LÁSER · SIN RETORNO» y vuelve la mira de combate.
+  - **Soltar el seguimiento:** G otra vez, mover la mira (Q/E, ← →, R, ↑ ↓ o el stick), L (torreta al frente) o F (torreta fijada al casco): «LÁSER · SEGUIMIENTO LIBRE». Si el blanco queda tapado, se destruye o se aleja más de 4000 m: «LÁSER · BLANCO PERDIDO», en ámbar. En los dos casos se queda la última distancia medida. En el modo mech no sigue: solo mide.
 - **Ajuste fino:**
   - Q/E o ← → (torreta) y R o ↑ ↓ (mira): un toque corto mueve muy poco (6 % de la velocidad durante los primeros 0,3 s) y, mantenida, la tecla acelera hasta la velocidad máxima en ~1 s.
   - La mira sube o baja a 0,25 rad/s como máximo.
@@ -638,7 +639,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Al salir, la persecución arranca desde el visor. Se sale sola al quedar destruido.
   - **Simbología** (verde, con contorno oscuro): fuera de un círculo de 0,47 × el lado menor, negro (el ocular). Dentro, barras gruesas desde los lados y desde abajo que dejan un hueco en el centro, un punto central y una escala en milésimas (0,001 rad) en la horizontal y bajo el centro: las marcas cada 1, 2, 5 o 10 milésimas, las más juntas que queden a 9 px o más, más largas cada cinco.
   - A la izquierda: «MIRA ×6», el arma elegida y su munición, el estado del cañón principal («CARGADO» o «RECARGANDO 2,1 s», en ámbar) o del TOW («TOW LISTO ×2», «LANZADOR ABAJO», «RECARGANDO…») y «FINA» con Mayús.
-  - A la derecha: la distancia medida (o «MIRA DE COMBATE 500 m», en ámbar), la elevación de la mira («EL +1,2°»), el rumbo de la torreta respecto al casco («AZ 35°», positivo a la derecha) y la tecla del láser.
+  - A la derecha: la distancia medida (o «MIRA DE COMBATE 500 m», en ámbar), la elevación de la mira («EL +1,2°»), el rumbo de la torreta respecto al casco («AZ 35°», positivo a la derecha) y la tecla del láser («G LÁSER», o «G SIGUE» mientras sigue a un blanco).
   - Siguen las miras de impacto de §13.3 (sin la línea hasta el vehículo) y los cuadros de los blancos.
 - **Miras del HUD** (§13.3): se colocan donde de verdad impacta cada arma, simulando su trayectoria hasta el primer blanco o el suelo (`predictShot`).
 
@@ -1542,7 +1543,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Apache: desplazarse · aviones: tonel · blindados: torreta (izquierda / derecha) | Q / E | Vuelo |
 | Control manual: nivelar o estabilizar · blindados y mech: torreta o torso al frente | L | Vuelo |
 | Mech de las aeronaves (§5.7): girar el torso / subir o bajar la mira | ← → / ↑ ↓ | Vuelo |
-| Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro) | G | Vuelo |
+| Aviones: bajar o subir el tren de aterrizaje · blindados: láser (sigue al blanco) | G | Vuelo |
 | Disparar | Espacio | Armas |
 | Siguiente arma (Mayús: anterior) | º | Armas |
 | Sin arma / cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 / 4 | Armas |

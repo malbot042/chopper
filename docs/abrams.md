@@ -15,7 +15,7 @@ Se conduce con **W A S D** y se apunta con las **flechas** (o Q/E y R). La torre
 | Girar la torreta | ← → o Q / E | stick derecho ↔ |
 | Subir / bajar la mira | ↑ ↓ (R también sube) | stick derecho ↕ |
 | Fijar la torreta al casco / liberarla | F | |
-| Láser (mide la distancia) | G | pulsar el stick derecho |
+| Láser: fija la mira en el blanco y lo sigue (otra vez, lo suelta) | G | pulsar el stick derecho |
 | Vista del tirador | B | cruceta derecha |
 | Torreta al frente | L | |
 | Humo | X | A |
@@ -75,7 +75,8 @@ Las dos municiones del cañón de 120 mm comparten la recarga de 4 s. La vida de
 ### La puntería
 
 - **Línea de mira y computadora de tiro:** mueves la línea de mira y la computadora eleva el cañón sobre ella lo que pide la distancia, para que el arma elegida dé justo en la mira con la caída de su proyectil. Cambiar de arma lo recalcula.
-- **Distancia:** la que mide el **láser** (G), hasta 4000 m, con «LÁSER · 1240 m»; sin medir, la mira de combate, 500 m. El láser no sigue al blanco: mide una vez.
+- **Distancia:** la que mide el **láser** (G), hasta 4000 m; sin medir, la mira de combate, 500 m.
+- **Seguimiento (G):** con un blanco elegido (el designado o el de la cámara del blanco) a la vista, o con un blanco en la mira, el láser fija la mira en él y lo sigue: la torreta gira sola hacia él, la mira se centra y la distancia se mide sin parar («LÁSER · SIGUE · 1240 m»). Lo sueltan G otra vez, mover la mira, L o F; si el blanco queda tapado o se destruye, «LÁSER · BLANCO PERDIDO». Apuntando al suelo o a un edificio, solo mide («LÁSER · 1240 m»).
 - **Ajuste fino:** un toque corto mueve muy poco y, mantenida, la tecla acelera hasta la máxima en un segundo; con Mayús, todo al 20 %.
 - **Vista del tirador (B):** el visor de la torreta, estabilizado, con aumento ×3, ×6 o ×12 (**Z** más, **Mayús + Z** menos), una retícula con escala en milésimas y, a los lados, el arma, la munición, el estado del cañón («CARGADO» o «RECARGANDO»), la distancia medida y la elevación.
 
