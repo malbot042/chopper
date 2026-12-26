@@ -61,7 +61,7 @@ function mapKey(code, shift = false) {
     else setWaypoint(innerWidth / 2, innerHeight / 2);
     return true;
   }
-  if (code === 'KeyN') return (mapNextSite(shift ? -1 : 1), true);
+  if (code === 'KeyN' || code === 'Tab') return (mapNextSite(shift ? -1 : 1), true); // (Tab también, como pilotando)
   if (code === 'KeyY' && CMD && !missionDone) return (closeMap(), openCmd(), true);
   return false;
 }
@@ -91,8 +91,8 @@ function mapNextSite(d) {
   beep(1000, 0.05, 'triangle', 0.035, 1400);
 }
 // → requirements.md §13.3 HUD de puntería (las tres aeronaves)
-// El OBJETIVO DESIGNADO es el grupo enemigo elegido (mapSite): con N en el mapa (arriba) o, pilotando, con K
-// (Mayús + K, hacia atrás), que recorre los grupos del más cercano a ti al más lejano. El HUD lo señala
+// El OBJETIVO DESIGNADO es el grupo enemigo elegido (mapSite): con N en el mapa (arriba) o, pilotando, con Tab
+// (Mayús + Tab, hacia atrás), que recorre los grupos del más cercano a ti al más lejano. El HUD lo señala
 // en todas las vistas (airhud.js, drawDesig), la brújula y el minimapa lo marcan, y el pod y los guiados lo
 // prefieren (cockpit.js, weapons.js). Al destruirlo entero, se quita
 const DESIG_COL = '#ff5af0';
@@ -113,7 +113,7 @@ const siteWhat = kinds =>
     .sort((a, b) => (TAC_THREAT[b[0]] ?? 1) - (TAC_THREAT[a[0]] ?? 1))
     .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
     .join(', ');
-// K: el siguiente grupo enemigo, del más cercano a ti al más lejano (la primera vez, el más cercano)
+// Tab: el siguiente grupo enemigo, del más cercano a ti al más lejano (la primera vez, el más cercano)
 function desigNext(d) {
   if (!MISSION || S.dead) return;
   const near = r => Math.hypot(r.c.x - S.pos.x, r.c.z - S.pos.z),

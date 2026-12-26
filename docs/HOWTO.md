@@ -60,7 +60,7 @@ Cada tipo de misión añade además su objetivo propio, que es secundario y suma
 
 Arriba, el HUD lleva una brújula con la base (⌂) y el punto de referencia (◎). A la derecha van los objetivos con su cuenta; **J** los enciende y los apaga. Sobre cada enemigo salen su nombre, su distancia y su alcance; en rojo con ⚠ si estás dentro de su alcance.
 
-**Tu objetivo:** pilotando, **K** (Mayús + K, hacia atrás) elige el **objetivo designado**, del grupo enemigo más cercano a ti al más lejano (también lo elige **N** en el mapa). En pantalla lo rodean cuatro esquinas magenta con «◆ OBJETIVO», lo que es y la distancia. Si no está a la vista, una flecha magenta en el borde te dice hacia dónde girar y cuántos grados faltan. También sale en la brújula y en el minimapa. El pod y los misiles guiados lo prefieren; al destruirlo entero, se quita.
+**Tu objetivo:** pilotando, **Tab** (Mayús + Tab, hacia atrás) elige el **objetivo designado**, del grupo enemigo más cercano a ti al más lejano (también lo elige **N** en el mapa). En pantalla lo rodean cuatro esquinas magenta con «◆ OBJETIVO», lo que es y la distancia. Si no está a la vista, una flecha magenta en el borde te dice hacia dónde girar y cuántos grados faltan. También sale en la brújula y en el minimapa. El pod y los misiles guiados lo prefieren; al destruirlo entero, se quita.
 
 ## Pilotar
 
@@ -349,7 +349,7 @@ Las teclas de fábrica cuando pilotas. Todas se cambian en **Menú › TECLADO**
 | Z | Zoom (Mayús: alejar) |
 | B | Mira del tirador (Apache y blindados) |
 | V · N | Cámara térmica · visión nocturna |
-| K | Objetivo designado: el siguiente grupo enemigo, del más cercano al más lejano (Mayús + K, el anterior) |
+| Tab | Objetivo designado: el siguiente grupo enemigo, del más cercano al más lejano (Mayús + Tab, el anterior) |
 | H | Luces |
 | G | Tren de aterrizaje (blindados: láser) |
 | J | HUD de objetivos (Mayús: etiquetas de enemigos) |

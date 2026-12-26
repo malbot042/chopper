@@ -465,7 +465,7 @@ function drawMinimap() {
     ctx.arc(wx, wy, 4, 0, 7);
     ctx.stroke();
   }
-  // el objetivo designado (K, o N en el mapa: mapwin.js): cuadrado magenta (en el borde si queda fuera)
+  // el objetivo designado (Tab, o N en el mapa: mapwin.js): cuadrado magenta (en el borde si queda fuera)
   const dg = S.dead ? null : desigUnit();
   if (dg) {
     let [gx, gy] = toMM(dg.group.position.x, dg.group.position.z);

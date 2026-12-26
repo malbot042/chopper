@@ -320,7 +320,7 @@ function drawAirHud() {
   ctx.clearRect(0, 0, AH.w, AH.h);
   drawTopHud(ctx); // brújula, vista y objetivos (J)
   drawTags(ctx); // etiquetas de los enemigos (J; Mayús + J, el filtro)
-  drawDesig(ctx); // el objetivo designado (K, o N en el mapa: mapwin.js)
+  drawDesig(ctx); // el objetivo designado (Tab, o N en el mapa: mapwin.js)
   drawHitMarks(ctx); // impacto confirmado
   drawMissileWarn(ctx); // misiles contra ti
   drawWaypoint(ctx); // el punto de referencia (M en tu mapa)
@@ -737,7 +737,7 @@ function needHome() {
 // el borde de la pantalla en su dirección (como la de los misiles) con la distancia
 const _wp = new THREE.Vector3();
 // → requirements.md §13.3 HUD de puntería (las tres aeronaves)
-// El objetivo designado (K, o N en el mapa: mapwin.js), en magenta y en todas las vistas: a la vista,
+// El objetivo designado (Tab, o N en el mapa: mapwin.js), en magenta y en todas las vistas: a la vista,
 // cuatro esquinas alrededor de su unidad más cercana con «◆ OBJETIVO», lo que es (+n si el grupo tiene
 // más), la distancia, la altura relativa si vuela y, debajo, la orientación que falta («◀ 35°»), y
 // esquinas pequeñas sobre las demás unidades del grupo; fuera de la vista, una flecha en el borde de la

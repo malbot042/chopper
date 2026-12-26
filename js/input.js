@@ -52,7 +52,7 @@ const ACTIONS = [
   ['nvg', 'KeyN', 'vista', 'Visión nocturna'],
   [
     'desig',
-    'KeyK',
+    'Tab',
     'armas',
     'Objetivo designado: el siguiente grupo enemigo, del más cercano al más lejano (Mayús: el anterior)',
   ],
@@ -235,7 +235,7 @@ function act(code, shift = false) {
   if (e.code === 'Equal' || e.code === 'NumpadAdd') sight ? gunnerZoom(1) : zoomStep(-1);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') sight ? gunnerZoom(-1) : zoomStep(1);
   if (e.code === 'KeyB') toggleGunner(); // blindados y Apache: vista del tirador
-  // 0 cañón · 1 2 3 armas del soporte · Tab las recorre todas (cañón incluido)
+  // 0 cañón · 1 2 3 armas del soporte · º (Backquote) las recorre todas (cañón incluido)
   if (e.code === 'Digit0' || e.code === 'Numpad0') selectWeapon(0);
   if (/^Digit[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
   if (e.code === 'Backquote')
@@ -248,7 +248,7 @@ function act(code, shift = false) {
   if (e.code === 'KeyG') GROUND ? lase() : toggleGear(); // aviones: tren de aterrizaje (flight.js); blindados: láser (armor.js)
   if (e.code === 'KeyV') toggleFlir();
   if (e.code === 'KeyN') toggleNvg();
-  if (e.code === 'KeyK') desigNext(e.shiftKey ? -1 : 1); // objetivo designado (mapwin.js)
+  if (e.code === 'Tab') desigNext(e.shiftKey ? -1 : 1); // objetivo designado (mapwin.js)
   if (e.code === 'KeyH') toggleLights();
 }
 addEventListener('keyup', e => {
