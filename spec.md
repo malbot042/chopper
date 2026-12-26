@@ -339,7 +339,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Rozamiento 1,2/s.
   - Giro: máximo 1,05 rad/s, con inercia (entra a 1,3/s y sale a 2/s).
   - Ascenso: aceleración 32, máximo 11 m/s.
-  - Altura mínima 1,5 m sobre el suelo o un obstáculo; techo 120 m.
+  - Altura mínima de vuelo 4 m sobre el suelo o un obstáculo; techo 120 m. Solo se posa (a 1,5 m, los patines en el suelo) en el helipuerto (a menos de 12 m de él) y en la autorrotación; al salir del helipuerto sube a los 4 m a 8 m/s.
 - **Mandos:** W/S avanza o frena, A/D gira, Q/E se desplaza de lado y R/F (o AvPág/RePág) sube o baja.
 - **Integración:** la velocidad se calcula en ejes locales, con límite por eje.
 - **Viento:** deriva con él cuando no está posado (0,12 × viento).

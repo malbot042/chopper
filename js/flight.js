@@ -38,7 +38,8 @@ const vehP = () =>
             yawDrag: 2, // giro: rapidez al entrar / al soltar (1/s), máximo (rad/s)
             climb: 32,
             climbMax: 11,
-            minAlt: 1.5,
+            minAlt: 4, // altura mínima de vuelo sobre el suelo (o lo que tenga debajo)
+            landAlt: 1.5, // posado (los patines en el suelo): solo en el helipuerto y en la autorrotación
             maxAlt: 120,
           };
 // los aviones, en la cabecera de la pista (o a popa en la cubierta del portaaviones); el Apache, en el helipuerto
@@ -270,7 +271,8 @@ function step(dt) {
   }
 
   const next = S.pos.clone().addScaledVector(S.vel, dt);
-  if (S.pos.y > groundHeightAt(S.pos.x, S.pos.z) + P.minAlt + 0.3) next.addScaledVector(wind, 0.12 * dt); // deriva con el viento
+  const LAND = P.landAlt ?? P.minAlt; // (los patines; en el mech, su altura de pie)
+  if (S.pos.y > groundHeightAt(S.pos.x, S.pos.z) + LAND + 0.3) next.addScaledVector(wind, 0.12 * dt); // deriva con el viento
   next.y += S.vy * dt;
   const half = WORLD / 2 - 10;
   next.x = THREE.MathUtils.clamp(next.x, -half, half);
@@ -285,8 +287,8 @@ function step(dt) {
   let th = terrainH(next.x, next.z),
     under = obstacleAt(next.x, next.z, 2.5, mw),
     floorNext = under?.h ?? 0;
-  let wasAbove = S.pos.y - P.minAlt - th >= floorNext - 0.05;
-  if (floorNext > 0 && !wasAbove && mw && floorNext - (S.pos.y - P.minAlt - th) > MECH_STEP) {
+  let wasAbove = S.pos.y - LAND - th >= floorNext - 0.05;
+  if (floorNext > 0 && !wasAbove && mw && floorNext - (S.pos.y - LAND - th) > MECH_STEP) {
     next.x = S.pos.x;
     next.z = S.pos.z;
     S.vel.x = S.vel.z = 0;
@@ -296,17 +298,27 @@ function step(dt) {
     wasAbove = true;
   }
   if (floorNext > 0 && !wasAbove && !mw) return collide();
-  const floor = th + floorNext + P.minAlt;
-  if (next.y < floor) {
+  // el suelo: posado, los patines (LAND); volando, la altura mínima (P.minAlt, 4 m), salvo en el
+  // helipuerto (para posarse y rearmar) y en la autorrotación (toma de tierra). Al salir del helipuerto
+  // sube a la altura mínima a 8 m/s, sin saltos
+  const land = th + floorNext + LAND,
+    onPad = Math.hypot(next.x - BASE.x, next.z - BASE.z) < 12,
+    floor = onPad || S.autorot || mw ? land : th + floorNext + P.minAlt;
+  if (next.y < land) {
     if (under?.tree) return collide();
     // autorrotación: toma de tierra; despacio y sobre suelo llano se salva, si no, se estrella
     if (S.autorot) {
       if (Math.hypot(S.vel.x, S.vel.z) < 9 && !obstacleAt(next.x, next.z, 3)) emergencyLanding();
       else playerDown();
     }
-    next.y = floor;
+    next.y = land;
     S.vy = Math.max(0, S.vy);
     HH.lift = Math.max(0, HH.lift); // posado: se anula la bajada mantenida
+  }
+  if (next.y < floor) {
+    next.y = Math.min(floor, Math.max(next.y, S.pos.y) + 8 * dt);
+    S.vy = Math.max(0, S.vy);
+    HH.lift = Math.max(0, HH.lift);
   }
   if (next.y >= P.maxAlt) HH.lift = Math.min(0, HH.lift);
   next.y = Math.min(next.y, P.maxAlt);

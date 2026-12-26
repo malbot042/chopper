@@ -1051,7 +1051,7 @@ function weaponsStep(dt) {
       : PLANE
         ? S.onGround && S.speed < 1 && onRunwayAt(S.pos.x, S.pos.z)
         : Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < 7 &&
-          S.pos.y < BASE_Y + P.minAlt + 0.6 &&
+          S.pos.y < BASE_Y + (P.landAlt ?? P.minAlt) + 0.6 &&
           S.vel.length() < 3);
   atBase = onPad;
   rearming =

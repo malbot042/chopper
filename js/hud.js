@@ -104,7 +104,7 @@ function drawInstruments(alt, speed, hdg) {
       bot = h - 8,
       frac = Math.min(1, alt / P.maxAlt),
       y = bot - (bot - top) * frac,
-      low = alt < 4 && alt > P.minAlt + 0.3;
+      low = alt < 4 && alt > (P.landAlt ?? P.minAlt) + 0.3;
     ctx.fillStyle = 'rgba(0,0,0,.45)';
     ctx.fillRect(tx - 5, top, 10, bot - top);
     ctx.fillStyle = low ? C.red : C.yel;

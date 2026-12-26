@@ -26,7 +26,7 @@ Con **Mayús**, **Bloq Mayús** o la opción «Control manual», el avance, el g
 | Aceleración | 40 m/s², con rozamiento de 1,2/s: llega a tope en un segundo y frena casi igual |
 | Giro | 1,05 rad/s (~60°/s: una vuelta en 6 s), con algo de inercia al entrar y al salir |
 | Subida / bajada | hasta 11 m/s |
-| Altura | de 1,5 m sobre el suelo (o sobre lo que tenga debajo) a 120 m |
+| Altura | de 4 m sobre el suelo (o sobre lo que tenga debajo) a 120 m; solo se posa en el helipuerto o en una autorrotación |
 | Combustible | 9 min a toda potencia |
 | Blindaje | 100 |
 | Bengalas | 20 |
