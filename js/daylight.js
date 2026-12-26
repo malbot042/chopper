@@ -165,13 +165,15 @@ const renderDpr = (level = autoQ.level) =>
   Math.min(devicePixelRatio, QUALITY[settings.quality].dpr) * AUTO_Q[level].dpr * RES[settings.res].k;
 function applyQuality() {
   const Q = QUALITY[settings.quality];
+  if (gpuSafe && autoQ.level < GPU_SAFE_LEVEL) setAutoLevel(GPU_SAFE_LEVEL); // (core.js: tras perder los gráficos)
   renderer.setPixelRatio(renderDpr());
   // en BAJA el fondo del panel no desenfoca lo que hay detrás (backdrop-filter cuesta en cada fotograma)
   document.body.classList.toggle('lowq', settings.quality === 0);
   renderer.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   for (const m of vegMeshes) m.castShadow = Q.vegShadow; // árboles sin sombra en BAJA
-  if (sun.shadow.mapSize.x !== Q.shadow) {
-    sun.shadow.mapSize.set(Q.shadow, Q.shadow);
+  const shadow = gpuSafe ? Math.min(Q.shadow, 1024) : Q.shadow; // (core.js: tras perder los gráficos)
+  if (sun.shadow.mapSize.x !== shadow) {
+    sun.shadow.mapSize.set(shadow, shadow);
     sun.shadow.map?.dispose();
     sun.shadow.map = null; // se recrea con el nuevo tamaño
   }
@@ -194,6 +196,8 @@ const AUTO_LOW = 50, // por debajo, se nota en la respuesta de los mandos: se ba
   AUTO_HIGH = 58,
   AUTO_WIN = 2; // s por medición
 const autoQ = { level: 0, t: 0, frames: 0, good: 0, warm: 3 };
+// con gpuSafe (core.js) la calidad automática no sube de este escalón: menos píxeles, menos memoria gráfica
+const GPU_SAFE_LEVEL = 1;
 function setAutoLevel(l) {
   autoQ.level = l;
   renderer.setPixelRatio(renderDpr(l));
@@ -215,7 +219,7 @@ function autoQualityStep(dt) {
     setAutoLevel(autoQ.level + 1);
     autoQ.good = 0;
     flashMsg(`${Math.round(fps)} FPS · CALIDAD REDUCIDA`, C.yel, 1.5);
-  } else if (fps > AUTO_HIGH && autoQ.level > 0) {
+  } else if (fps > AUTO_HIGH && autoQ.level > (gpuSafe ? GPU_SAFE_LEVEL : 0)) {
     if (++autoQ.good >= 4) {
       setAutoLevel(autoQ.level - 1); // 12 s seguidos con holgura: se recupera un escalón
       autoQ.good = 0;

@@ -493,7 +493,7 @@ function pages() {
           `${tr('CALIDAD AUTOMÁTICA')} <span class="val">${settings.autoQ ? (autoQ.level ? `${tr('SÍ')} · ${tr('REBAJADA {n}', { n: autoQ.level })}` : tr('SÍ')) : tr('NO')}</span>`,
           () => {
             settings.autoQ = !settings.autoQ;
-            if (!settings.autoQ) setAutoLevel(0);
+            if (!settings.autoQ) setAutoLevel(gpuSafe ? GPU_SAFE_LEVEL : 0);
             saveSettings();
             go('options', 4);
           },

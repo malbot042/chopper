@@ -46,8 +46,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Render (`core.js`):**
   - `WebGLRenderer` con sombras activadas y `powerPreference: 'high-performance'`.
   - El antialiasing depende de la calidad y solo cambia al recargar.
-  - Si no se puede crear el contexto WebGL (p. ej., Chrome lo bloquea un par de minutos tras un fallo de la GPU), aviso a pantalla completa (español o inglés) con botón RECARGAR y recarga automática cada 20 s.
-  - Si se pierde el contexto con el juego en marcha, se pausa y sale un aviso con el mismo botón, que se quita solo al recuperarse.
+  - Si no se puede crear el contexto WebGL, se prueba otra vez de la forma más sencilla (sin antialias y con la GPU que elija el navegador; la sesión sigue con menos carga, abajo). Si tampoco (p. ej., Chrome lo bloquea un par de minutos tras varios fallos de la GPU), aviso a pantalla completa (español o inglés) con botón RECARGAR y recarga automática cada 20 s.
+  - Si se pierde el contexto con el juego en marcha (el navegador reinicia su proceso de la GPU, a menudo por falta de memoria gráfica), se pausa y sale un aviso con el mismo botón: «Se han perdido los gráficos. Se recuperan solos en unos segundos y la partida sigue, con menos calidad…». Al recuperarse, el aviso se quita solo, la partida sigue donde estaba (sin recargar) y, el resto de la sesión, con **menos carga para la GPU**: la sombra del sol, de 1024 como mucho, y la calidad automática (§18) al menos en su primer escalón (resolución ×0,8), aunque esté desactivada. No cambia el ajuste guardado.
   - Cámara en perspectiva: 50° de campo de visión, plano cercano 0,5 m y plano lejano ajustado a cada vista.
   - Luz hemisférica, más una luz direccional (el sol) con sombras en un volumen de ±110 m. El sol sigue a la aeronave para que la sombra llegue siempre.
 - **Bucle principal (`loop.js`):**
@@ -1235,11 +1235,12 @@ Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el �
 
 ## 10. Entrenamiento y vuelo libre
 
-> Código: `js/fighters.js` (`trainingFighter`), `js/freeflight.js`, `js/missions.js`
+> Código: `js/fighters.js` (`trainingFighter`), `js/freeflight.js`, `js/missions.js`, `js/targets.js` (`removeTargets`)
 
 - **Entrenamiento** (menú › ENTRENAMIENTO › aeronave › escenario; id `entreno-<aeronave>-<escenario>`):
   - Funcionamiento: desde el principio, sin esperar a nada, hay siempre en el mapa tantos grupos enemigos como diga **Activos a la vez** (uno por defecto; en el F-14, un caza o los bandidos): al destruir uno, aparece otro enseguida (0,4 s entre uno y el siguiente), entre 380 y 850 m de la aeronave (con un blindado, entre 300 y 600 m). Al aparecer, un aviso dice qué es, su rumbo y su distancia («BATERÍA SAM · RUMBO 045° · 640 m»).
   - No se acaba: se sale desde la pausa.
+  - **Restos:** los de los grupos ya destruidos (el grupo entero, ya contado en el marcador) se quitan del todo a los 40 s de caer y a más de 350 m de ti (se mira cada 5 s): de la escena, de los obstáculos y de la lista de enemigos, liberando la memoria gráfica de sus mallas. Como el entrenamiento no se acaba, si no, la escena y la memoria gráfica crecerían sin parar.
   - El único objetivo es «Blancos destruidos».
   - Variantes:
     - **Aire-aire (F-14):** un caza tras otro. Los 3 primeros son Su-27; hasta el 6.º, Su-30 (60 %) o Su-27; después, cualquiera.

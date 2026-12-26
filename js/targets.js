@@ -105,6 +105,24 @@ function mergeStatic(root, keep) {
     }
   }
 }
+// → spec.md §10 Entrenamiento y vuelo libre
+// Quita del todo unos objetivos (restos): de la escena, de los obstáculos y de la lista, y libera la memoria
+// gráfica de sus mallas (las geometrías que no usa nada más de la escena; los materiales son compartidos).
+function removeTargets(list) {
+  const gone = new Set(list),
+    geos = new Set();
+  for (const t of list) {
+    t.group.traverse(o => o.geometry && geos.add(o.geometry));
+    t.group.removeFromParent();
+    if (t.obstacle) {
+      const i = obstacles.indexOf(t.obstacle);
+      if (i >= 0) obstacles.splice(i, 1);
+    }
+  }
+  for (let i = targets.length - 1; i >= 0; i--) if (gone.has(targets[i])) targets.splice(i, 1);
+  scene.traverse(o => o.geometry && geos.delete(o.geometry)); // (compartidas: se quedan)
+  for (const g of geos) g.dispose();
+}
 // cilindro; axis 'x' o 'z' lo tumba en ese eje
 function cyl(rt, rb, h, seg, mat, x, y, z, parent, axis) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
@@ -476,6 +494,7 @@ function damageArea(p, radius, amount) {
 // quiet: sin explosión, avisos ni fuego (al restaurar una misión tras cambiar de aeronave)
 function destroyTarget(t, quiet = false) {
   t.alive = false;
+  t.deadAt = missionTime; // (freeflight.js: los restos del entrenamiento se quitan pasado un rato)
   if (t.fighter) airDown++; // cazas derribados (fighters.js): cuentan aunque se cambie de aeronave
   t.mark.visible = false;
   if (t.kind === 'rehén') {

@@ -144,6 +144,7 @@ Desde el principio hay siempre en el mapa tantos **grupos enemigos** como diga *
 
 - Al destruir uno, aparece otro enseguida, de 380 a 850 m de ti; de 300 a 600 m si vas en un blindado.
 - Un aviso dice qué es, su rumbo y su distancia: «BATERÍA SAM · RUMBO 045° · 640 m».
+- Los restos de los grupos destruidos desaparecen a los 40 s, cuando estás a más de 350 m: así la memoria gráfica no crece sin parar en una sesión larga.
 
 Qué aparece depende del vehículo:
 

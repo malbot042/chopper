@@ -132,8 +132,12 @@ onVehicle(() => {
 });
 const FREE_DELAY = 0.4, // s entre que falta un grupo y aparece el siguiente (sin esperas: siempre los activos)
   TRAIN_ACTIVE_MAX = 6;
+// Los restos de los grupos ya destruidos se quitan (removeTargets) a los FREE_PURGE.age s de caer y a más
+// de FREE_PURGE.dist m de ti: el entrenamiento no se acaba y, si no, la escena y la memoria gráfica
+// crecerían sin parar hasta que el navegador perdiera los gráficos. Se mira cada FREE_PURGE.every s.
+const FREE_PURGE = { age: 40, dist: 350, every: 5 };
 // los grupos en curso (site → cuándo apareció; null tras un relevo, que no cuenta en el marcador)
-const free = { sites: new Map(), t: 0.3 };
+const free = { sites: new Map(), t: 0.3, purge: FREE_PURGE.every };
 const trainActive = () =>
   MISSION?.training === 'f14' ? 1 : THREE.MathUtils.clamp(settings.train.active, 1, TRAIN_ACTIVE_MAX);
 function freePoint() {
@@ -211,6 +215,17 @@ function freeStep(dt) {
       saveSettings();
     }
     free.sites.delete(site);
+  }
+  if ((free.purge -= dt) <= 0) {
+    free.purge = FREE_PURGE.every;
+    const old = targets.filter(
+      t =>
+        !t.alive &&
+        !free.sites.has(t.site) &&
+        missionTime - (t.deadAt ?? missionTime) > FREE_PURGE.age &&
+        Math.hypot(t.group.position.x - S.pos.x, t.group.position.z - S.pos.z) > FREE_PURGE.dist,
+    );
+    if (old.length) removeTargets(old);
   }
   // siempre los activos que elegiste (opción ACTIVOS A LA VEZ): el que falta aparece enseguida
   if (free.sites.size >= trainActive()) return void (free.t = FREE_DELAY);

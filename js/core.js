@@ -171,12 +171,21 @@ function gpuNotice(es, en) {
 // Tras un fallo de la GPU el navegador puede bloquear WebGL en la página durante un par de minutos:
 // sin renderizador no hay juego, así que se avisa y se reintenta solo.
 const GPU_RETRY = 20; // s entre reintentos
+// gpuSafe: tras perder los gráficos (o si solo se pudo crear el renderizador sin extras), menos carga para
+// la GPU en el resto de la sesión: sombra de 1024 y resolución rebajada (daylight.js, applyQuality)
+let gpuSafe = false;
 const renderer = (() => {
   try {
     return new THREE.WebGLRenderer({
       antialias: QUALITY[settings.quality].aa,
       powerPreference: 'high-performance',
     });
+  } catch {
+    // segundo intento, lo más sencillo: sin antialias y con la GPU que elija el navegador
+  }
+  try {
+    gpuSafe = true;
+    return new THREE.WebGLRenderer({ antialias: false });
   } catch (err) {
     gpuNotice(
       `El navegador no deja usar los gráficos 3D (WebGL). Suele pasar tras un fallo de la tarjeta gráfica y se arregla solo en un par de minutos: se reintenta cada ${GPU_RETRY} s. Si sigue igual, reinicia el navegador y comprueba que la aceleración por hardware está activada.`,
@@ -186,17 +195,21 @@ const renderer = (() => {
     throw err;
   }
 })();
-// contexto perdido con el juego en marcha: pausa y aviso; three.js lo rehace todo si se recupera
+// contexto perdido con el juego en marcha (el navegador reinicia su proceso de la GPU, a menudo por falta de
+// memoria gráfica): pausa y aviso. three.js lo rehace todo si se recupera y la partida sigue donde estaba,
+// con menos carga para la GPU (gpuSafe) para que no vuelva a pasar.
 renderer.domElement.addEventListener('webglcontextlost', () => {
+  gpuSafe = true;
   if (typeof openMenu === 'function' && !paused) openMenu('pause');
   gpuNotice(
-    'Se han perdido los gráficos. Si no vuelven en unos segundos, recarga la página (la misión empieza de nuevo).',
-    'Graphics were lost. If they do not come back in a few seconds, reload the page (the mission restarts).',
+    'Se han perdido los gráficos. Se recuperan solos en unos segundos y la partida sigue, con menos calidad. Si no vuelven, recarga la página (la misión empieza de nuevo).',
+    'Graphics were lost. They come back by themselves in a few seconds and the game goes on, at lower quality. If they do not, reload the page (the mission restarts).',
   );
 });
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   gpuNoticeEl?.remove();
   gpuNoticeEl = null;
+  if (typeof applyQuality === 'function') applyQuality(); // (con gpuSafe: sombra y resolución rebajadas)
   needsRender = true;
 });
 renderer.setSize(innerWidth, innerHeight);
