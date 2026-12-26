@@ -502,12 +502,6 @@ function drawTopHud(ctx) {
       '#7ee07e',
     );
   }
-  // la vista en la que estás, a la izquierda de la brújula (C la cambia; Mayús, hacia atrás)
-  ctx.textAlign = 'right';
-  ctx.font = 'bold 10px ui-monospace, monospace';
-  hudText(ctx, `${tr('VISTA')} · ${keyLabel('cam')}`, x0 - 16, y0 + 9, '#cfd8cf');
-  ctx.font = 'bold 13px ui-monospace, monospace';
-  hudText(ctx, tr(viewName()), x0 - 16, y0 + 23, '#ffd76a');
   ctx.restore();
   drawObjHud(ctx);
 }

@@ -87,7 +87,7 @@ const S = {
 // 0 = cenital con el norte fijo, 1 = cenital orientada al rumbo, 2 = persecución (detrás, con horizonte)
 let camMode = 2; // persecución por defecto en las dos aeronaves
 // (los blindados tienen dos de cabina: la del conductor y la del jefe, en la cúpula)
-let CAM_NAMES, CAM_SHORT;
+let CAM_NAMES;
 onVehicle(() => {
   CAM_NAMES = [
     'CÁMARA CENITAL',
@@ -95,11 +95,8 @@ onVehicle(() => {
     'CÁMARA DE PERSECUCIÓN',
     ...(GROUND ? ['CÁMARA DEL CONDUCTOR', 'CÁMARA DEL JEFE'] : ['CÁMARA DEL PILOTO']),
   ];
-  CAM_SHORT = ['CENITAL', 'ORIENTADA', 'PERSECUCIÓN', ...(GROUND ? ['CONDUCTOR', 'JEFE'] : ['PILOTO'])];
   camMode = Math.min(camMode, CAM_NAMES.length - 1); // (la del jefe de carro no la tienen las aeronaves)
 });
-// la vista en la que estás (el HUD de arriba): con la mira, ARTILLERO (Apache) o TIRADOR (blindados)
-const viewName = () => (gunner.on ? (GROUND ? 'TIRADOR' : 'ARTILLERO') : CAM_SHORT[camMode]);
 // → spec.md §11 Cámara
 // distancia de la cámara (×1 la de siempre): en las cenitales, de ×0,3 (muy cerca) a ×7 (muy lejos);
 // en la persecución, de ×1 a ×2,7. Z acerca y Mayús + Z aleja (+ − y la rueda también)
