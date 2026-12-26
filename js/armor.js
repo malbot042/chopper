@@ -349,6 +349,7 @@ let AV = null;
 onVehicle(() => {
   GP = GROUND ? GROUND_P[AIRCRAFT] : null;
   AV = null;
+  turretLock = null; // (la torreta, libre)
   if (!GROUND) return;
   if (!vehKits[AIRCRAFT]) {
     const root = buildArmor(AIRCRAFT);
@@ -517,6 +518,16 @@ function groundCell(x, z, r = 1.7, self = null) {
   return o?.tree ? 'tree' : null;
 }
 // rumbo de la torreta respecto al casco (−π…π; positivo, a la izquierda)
+// → spec.md §5.6 Blindados (conducción)
+// F fija la torreta al casco en el ángulo de ahora (gira con él; Q/E o ← → mueven ese ángulo); F otra vez
+// la libera (vuelve a estar estabilizada). turretLock: el ángulo respecto al casco, o null si va libre
+let turretLock = null;
+function toggleTurretLock() {
+  if (!GROUND || S.dead || mechOn()) return;
+  turretLock = turretLock === null ? turretRel() : null;
+  flashMsg(turretLock === null ? 'TORRETA LIBRE' : 'TORRETA FIJADA AL CASCO', C.grn, 1.2);
+  beep(turretLock === null ? 520 : 760, 0.06, 'square', 0.04);
+}
 const turretRel = () => THREE.MathUtils.euclideanModulo(S.tyaw - S.yaw + Math.PI, Math.PI * 2) - Math.PI;
 function stepGround(dt) {
   // WASD conducen; las flechas apuntan (← → la torreta, ↑ ↓ la mira), como Q/E y R/F
@@ -531,7 +542,7 @@ function stepGround(dt) {
     elev =
       aimAxis(
         'elev',
-        (held('KeyR', 'ArrowUp', 'PageDown') ? 1 : 0) - (held('KeyF', 'ArrowDown', 'PageUp') ? 1 : 0),
+        (held('KeyR', 'ArrowUp', 'PageDown') ? 1 : 0) - (held('ArrowDown', 'PageUp') ? 1 : 0), // (F fija la torreta)
         analog.lift,
         dt,
       ) * aimK;
@@ -550,6 +561,7 @@ function stepGround(dt) {
   const lv = held('KeyL');
   if (lv && !levelPrev) {
     leveling = true; // centra la torreta y pone la mira horizontal
+    if (turretLock !== null) turretLock = 0; // (fijada, queda fijada al frente)
     S.losEl = 0;
     HH.thr = 0;
     flashMsg('TORRETA AL FRENTE', C.grn, 1);
@@ -618,6 +630,10 @@ function stepGround(dt) {
   if (leveling) {
     S.tyaw = angleTo(S.tyaw, S.yaw, P.turretRate * 1.5 * dt);
     if (Math.abs(turretRel()) < 0.01) leveling = false;
+  } else if (turretLock !== null) {
+    // fijada al casco: gira con él; Q/E mueven el ángulo fijado
+    turretLock += trav * P.turretRate * dt;
+    S.tyaw = S.yaw + turretLock;
   } else if (isTouch() && !trav) {
     const goal = touchT
       ? Math.atan2(-(touchT.group.position.x - S.pos.x), -(touchT.group.position.z - S.pos.z))

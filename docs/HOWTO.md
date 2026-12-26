@@ -72,7 +72,7 @@ Arriba, el HUD lleva una brújula con la base (⌂) y el punto de referencia (�
 | --- | --- | --- | --- |
 | **W / S** | avanzar / frenar | bajar / subir el morro | avanzar / frenar y atrás |
 | **A / D** | girar | alabear | girar el casco |
-| **R / F** | subir / bajar | más / menos gas (R a fondo: postquemador) | subir / bajar el cañón |
+| **R / F** | subir / bajar | más / menos gas (R a fondo: postquemador) | R sube el cañón · **F fija la torreta al casco** (otra vez, la libera) |
 | **Q / E** | desplazarse de lado | tonel a un lado | girar la torreta |
 | **G** | — | tren de aterrizaje | láser (mide la distancia) |
 

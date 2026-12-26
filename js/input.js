@@ -23,7 +23,12 @@ const ACTIONS = [
   ['left', 'KeyA', 'vuelo', 'Girar a la izquierda'],
   ['right', 'KeyD', 'vuelo', 'Girar a la derecha'],
   ['up', 'KeyR', 'vuelo', 'Apache: subir · aviones: más gas · blindados: subir el cañón'],
-  ['down', 'KeyF', 'vuelo', 'Apache: bajar · aviones: menos gas (y frenar en pista) · blindados: bajar el cañón'],
+  [
+    'down',
+    'KeyF',
+    'vuelo',
+    'Apache: bajar · aviones: menos gas (y frenar en pista) · blindados: fijar la torreta al casco o liberarla',
+  ],
   [
     'strafeL',
     'KeyQ',
@@ -236,6 +241,7 @@ function act(code, shift = false) {
   if (e.code === 'Equal' || e.code === 'NumpadAdd') sight ? gunnerZoom(1) : zoomStep(-1);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') sight ? gunnerZoom(-1) : zoomStep(1);
   if (e.code === 'KeyB') toggleGunner(); // blindados y Apache: vista del tirador
+  if (e.code === 'KeyF' && GROUND) toggleTurretLock(); // blindados: fija la torreta al casco o la libera (armor.js)
   // 0 sin arma · 1 cañón · 2 3 4 armas del soporte · º (Backquote) recorre las armas (sin pasar por el 0)
   if (e.code === 'Digit0' || e.code === 'Numpad0') selectWeapon(0);
   if (/^Digit[1-4]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)

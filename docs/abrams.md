@@ -6,14 +6,15 @@ Las cifras salen del código y de [spec.md](../spec.md) (§4.6, §5.6, §6.3 y �
 
 ## Cómo se maneja
 
-Se conduce con **W A S D** y se apunta con las **flechas** (o Q/E y R/F). La torreta está estabilizada: mantiene su rumbo aunque gire el casco.
+Se conduce con **W A S D** y se apunta con las **flechas** (o Q/E y R). La torreta está estabilizada: mantiene su rumbo aunque gire el casco.
 
 | Movimiento | Teclado | Mando |
 |---|---|---|
 | Avanzar / frenar y marcha atrás | W / S | stick izquierdo ↕ |
 | Girar el casco | A / D (también parado) | stick izquierdo ↔ |
 | Girar la torreta | ← → o Q / E | stick derecho ↔ |
-| Subir / bajar la mira | ↑ ↓ o R / F | stick derecho ↕ |
+| Subir / bajar la mira | ↑ ↓ (R también sube) | stick derecho ↕ |
+| Fijar la torreta al casco / liberarla | F | |
 | Láser (mide la distancia) | G | pulsar el stick derecho |
 | Vista del tirador | B | cruceta derecha |
 | Torreta al frente | L | |
@@ -33,6 +34,10 @@ Con **Mayús** mantenida, la puntería va fina (al 20 %). Con **Bloq Mayús** o 
 | Combustible | 9 min a toda potencia |
 | Blindaje | 100; el daño se multiplica por ×0,35 de frente, ×0,7 de costado y ×1,1 por detrás, y por ×0,1 contra armas ligeras (daño menor de 5) |
 | Humo | 6 salvas |
+
+### Torreta fijada (F)
+
+**F** fija la torreta al casco en el ángulo que lleva respecto a él: desde entonces gira con el casco (útil para ir disparando de lado o hacia atrás mientras maniobras), y Q/E o ← → mueven ese ángulo. **F** otra vez la libera y vuelve a estar estabilizada. **L**, con ella fijada, la lleva al frente y la deja fijada ahí.
 
 ### Lo que tiene y lo que no
 

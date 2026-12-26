@@ -6,18 +6,21 @@ Las cifras salen del código y de [spec.md](../spec.md) (§4.6, §5.6, §6.3 y �
 
 ## Cómo se maneja
 
-Igual que el Abrams: se conduce con **W A S D** y se apunta con las **flechas** (o Q/E y R/F). La torreta está estabilizada.
+Igual que el Abrams: se conduce con **W A S D** y se apunta con las **flechas** (o Q/E y R). La torreta está estabilizada.
 
 | Movimiento | Teclado | Mando |
 |---|---|---|
 | Avanzar / frenar y marcha atrás | W / S | stick izquierdo ↕ |
 | Girar el casco | A / D (también parado) | stick izquierdo ↔ |
 | Girar la torreta | ← → o Q / E | stick derecho ↔ |
-| Subir / bajar la mira | ↑ ↓ o R / F | stick derecho ↕ |
+| Subir / bajar la mira | ↑ ↓ (R también sube) | stick derecho ↕ |
+| Fijar la torreta al casco / liberarla | F | |
 | Láser (mide la distancia) | G | pulsar el stick derecho |
 | Vista del tirador | B | cruceta derecha |
 | Torreta al frente | L | |
 | Humo | X | A |
+
+**F** fija la torreta al casco en el ángulo de ahora (gira con él); **F** otra vez la libera (como en el Abrams).
 
 Con **Mayús** mantenida, la puntería va fina (al 20 %). Con **Bloq Mayús** o «Control manual», el avance se queda al soltar W/S; **L** lo quita.
 

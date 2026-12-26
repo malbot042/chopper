@@ -322,8 +322,10 @@ const EN = {
   'Girar a la derecha': 'Turn right',
   'Apache: subir · aviones: más gas · blindados: subir el cañón':
     'Apache: climb · jets: throttle up · armor: raise the gun',
-  'Apache: bajar · aviones: menos gas (y frenar en pista) · blindados: bajar el cañón':
-    'Apache: descend · jets: throttle down (and brake on the runway) · armor: lower the gun',
+  'Apache: bajar · aviones: menos gas (y frenar en pista) · blindados: fijar la torreta al casco o liberarla':
+    'Apache: descend · jets: throttle down (and brake on the runway) · armor: lock the turret to the hull or free it',
+  'TORRETA FIJADA AL CASCO': 'TURRET LOCKED TO HULL',
+  'TORRETA LIBRE': 'TURRET FREE',
   'Apache: desplazarse a la izquierda · aviones: tonel a la izquierda · blindados: torreta a la izquierda':
     'Apache: strafe left · planes: barrel roll left · armor: turret left',
   'Apache: desplazarse a la derecha · aviones: tonel a la derecha · blindados: torreta a la derecha':
