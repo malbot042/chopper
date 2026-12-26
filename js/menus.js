@@ -353,14 +353,6 @@ function statsHtml() {
   <tr><td>${tr('Derribos')}</td><td>${losses}</td></tr>
   <tr><td>${tr('Daños civiles')}</td><td>${tr('{c} ataques en pueblos', { c: collateral })}</td></tr></table>`;
 }
-// marca de misión cumplida en la lista: ✓, mejor tiempo y dificultad superada
-function recordTag(id) {
-  // el mejor resultado, despegara con la aeronave que despegara: más estrellas, mayor dificultad, menos tiempo
-  const r = Object.values(progress[id] ?? {}).sort(
-    (a, b) => (b.stars ?? 1) - (a.stars ?? 1) || b.diff - a.diff || a.time - b.time,
-  )[0];
-  return r ? `<span class="rec">${starsTxt(r.stars ?? 1)} ${fmtTime(r.time)} · ${tr(DIFFS[r.diff].name)}</span>` : '';
-}
 // entrenamiento: la aeronave elegida en su menú (luego, el escenario)
 let trainAircraft = 'f14',
   trainIndex = 0;
@@ -418,7 +410,7 @@ function pages() {
       title: tr('MISIONES'),
       html: MIS_HTML(),
       items: SCENARIO_IDS.map(sc => [
-        `<b>${tr(SCENARIOS[sc].name)}${recordTag(`op-${sc}`)}</b><span class="scn">${tr('MISIÓN ALEATORIA')}</span>`,
+        `<b>${tr(SCENARIOS[sc].name)}</b><span class="scn">${tr('MISIÓN ALEATORIA')}</span>`,
         () => {
           misScenario = sc;
           go('misac');

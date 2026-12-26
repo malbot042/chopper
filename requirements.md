@@ -1229,7 +1229,7 @@ Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el �
   - Si ha fracasado: título «MISIÓN FALLIDA», «Sin aeronaves: n derribadas» en vez de las estrellas, sin SEGUIR VOLANDO y sin guardar récord.
 - **Progreso guardado:**
   - Por escenario (`op-<escenario>`): mejor tiempo, dificultad más alta superada y más estrellas.
-  - La lista de escenarios muestra el mejor resultado de cada uno (estrellas, tiempo y dificultad).
+  - La lista de escenarios no muestra récords ni estrellas: solo el nombre y «MISIÓN ALEATORIA».
   - Al cargar se borran los récords de misiones que ya no existen (las 8 fijas y las de la tundra de antes de las misiones aleatorias).
 
 ---
@@ -1647,7 +1647,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
   - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil). El modo Mando no tiene entrada propia: va integrado en las misiones y los entrenamientos y se abre desde tu mapa o con Y (§8.6).
 - **Navegación:** ↑ ↓ eligen, ← → ajustan o cambian de columna, Intro acepta y Esc vuelve. También se usa con el ratón y con el mando.
-- **MISIONES:** en dos niveles, como el vuelo libre. Primero, una línea que lo explica y los tres escenarios (con su récord y «MISIÓN ALEATORIA»); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…), y los 2 blindados («… · EN MARCHA»); sin opción de pareja (§8.4). Se empieza directamente, sin ficha: la misión es sorpresa hasta despegar (la ficha, con O). VOLVER o Esc vuelven al escenario.
+- **MISIONES:** en dos niveles, como el vuelo libre. Primero, una línea que lo explica y los escenarios (solo el nombre y «MISIÓN ALEATORIA», sin récords ni estrellas); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…), y los 2 blindados («… · EN MARCHA»); sin opción de pareja (§8.4). Se empieza directamente, sin ficha: la misión es sorpresa hasta despegar (la ficha, con O). VOLVER o Esc vuelven al escenario.
 - **ENTRENAMIENTO:** aeronave (aire-aire F-14, ataque A-10, apoyo Apache, combate terrestre M1A1 y M2) → escenario.
 - **VUELO LIBRE:** en dos niveles. Primero el escenario (los 3); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…) y los 2 blindados («… · EN MARCHA»). VOLVER o Esc vuelven al nivel anterior, con el escenario elegido marcado (igual que Esc en el escenario del entrenamiento vuelve a su aeronave).
 - **PAUSA** (Esc en vuelo): CONTINUAR, OBJETIVOS (la ventana del mapa, §13.4), OPCIONES DEL ENTRENAMIENTO (solo en el entrenamiento), OPCIONES, AYUDA, TECLADO, REINICIAR MISIÓN y MENÚ PRINCIPAL.

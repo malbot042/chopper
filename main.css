@@ -267,12 +267,6 @@ body.top-hud #toast {
   letter-spacing: 2px;
   opacity: 0.7;
 }
-.item .rec {
-  font-size: 11px;
-  letter-spacing: 1px;
-  color: #8fe07a;
-  margin-left: 10px;
-}
 .val {
   color: #ffd76a;
 }
