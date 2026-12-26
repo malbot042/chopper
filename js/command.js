@@ -42,7 +42,7 @@ function cmdNewUnit(type, n) {
     state: type === AIRCRAFT && n === 1 ? 'you' : 'base',
     order: { k: 'base' }, // en reserva
     stance: 'agresiva', // actitud (CMD_STANCES)
-    goal: 'todo', // a por qué va con LIBRE o ZONA (CMD_GOALS; O): una preferencia, no una orden
+    goals: [], // a por qué va con LIBRE o ZONA (O + 1–8, CMD_CATS; vacío: TODO): una preferencia, no una orden
     armor: 100,
     msls: CMD_MSLS[type],
     time: CMD_TIME[type] ?? Infinity,
@@ -77,7 +77,8 @@ const CMD_CATS = [
   { id: 'sam', name: 'SAM', kinds: ['sam'] },
   { id: 'radar', name: 'RADAR', kinds: ['radar'] },
   { id: 'aa', name: 'ANTIAÉREOS', kinds: ['antiaéreo'] },
-  { id: 'blind', name: 'BLINDADOS', kinds: ['tanque', 'camión'] },
+  { id: 'tanque', name: 'TANQUES', kinds: ['tanque'] },
+  { id: 'camion', name: 'CAMIONES', kinds: ['camión'] },
   { id: 'inf', name: 'INFANTERÍA', kinds: ['soldado'] },
 ];
 const catKind = t => (t.fighter ? 'caza' : t.kind);
@@ -88,10 +89,10 @@ const cmdCatsOf = u =>
 // blindados; el F-14, los helicópteros y los cazas; el M1A1 y el M2, la infantería y los blindados
 const CMD_TASKS = {
   a10: ['sam', 'radar'],
-  apache: ['blind'],
+  apache: ['tanque', 'camion'],
   f14: ['caza', 'heli'],
-  m1a1: ['inf', 'blind'],
-  m2: ['inf', 'blind'],
+  m1a1: ['inf', 'tanque', 'camion'],
+  m2: ['inf', 'tanque', 'camion'],
 };
 // la zona de una orden (DEFENDER LA ZONA, IR o unas tareas con zona): las tareas la conservan
 const cmdAreaOf = u => {
@@ -105,12 +106,11 @@ const cmdAreaOf = u => {
 const CMD_ZONE_R = [40, 2500];
 const cmdZoneR = u => Math.round(u.order.r ?? CMD_R[u.type]);
 const cmdTypeTasks = u => ({ k: 'tareas', cats: [...CMD_TASKS[u.type]], ...cmdAreaOf(u) });
-// LIBRE y DEFENDER LA ZONA, con los OBJETIVOS de la unidad (AIRE, DEFENSAS o TIERRA: lo que puede de ellos):
+// LIBRE y DEFENDER LA ZONA, con los OBJETIVOS de la unidad (los tipos elegidos con O: lo que puede de ellos):
 // tareas de esos tipos, por todo el frente o en esa zona
 function cmdWithGoal(u, o) {
   if (o.k !== 'libre' && o.k !== 'zona') return o;
-  const g = CMD_GOALS.find(x => x.id === u.goal),
-    cats = (g?.cats ?? []).filter(c => cmdCatsOf(u).some(x => x.id === c));
+  const cats = (u.goals ?? []).filter(c => cmdCatsOf(u).some(x => x.id === c));
   if (!cats.length) return o;
   return { k: 'tareas', cats, ...(o.k === 'zona' ? { x: o.x, z: o.z, ...(o.r ? { r: o.r } : {}) } : {}) };
 }
@@ -1075,6 +1075,13 @@ function cmdKey(code, shift = false) {
     else if (digit != null && (+digit || 10) <= CMD_HELP.length) cmdHelpTab((+digit || 10) - 1); // 0: la décima
     return;
   }
+  // O + 0–8: los objetivos (O espera el número 2,5 s; otra tecla lo deja estar y hace lo suyo)
+  if (cw.oWait) {
+    cw.oWait = false;
+    if (digit != null && +digit <= CMD_CATS.length) return cmdGoal(digit === '0' ? 'todo' : CMD_CATS[+digit - 1].id);
+    cw.msg = '';
+    if (code === 'Escape') return drawCmdWin(true);
+  }
   // G + 1–9: un grupo (G espera el número 1,5 s; otra tecla lo deja estar y hace lo suyo)
   if (cw.gWait) {
     cw.gWait = false;
@@ -1108,7 +1115,7 @@ function cmdKey(code, shift = false) {
   if (code === 'KeyU') return cmdNextUnit(shift ? -1 : 1);
   if (code === 'Comma' || code === 'Period') return cmdZoneResize(code === 'Period' ? 1 : -1);
   if (code === 'KeyJ') return cmdStance();
-  if (code === 'KeyO') return cmdGoal(); // (el siguiente)
+  if (code === 'KeyO') return cmdGoalWait(); // (y un número)
   if (code === 'KeyG') return cmdGroupWait();
   if (CMD_KEYS[code]) return cmdButton(CMD_KEYS[code]);
   if (digit === '0') return cmdPickAll();
@@ -1202,46 +1209,60 @@ function cmdNextSite(d, cat = null) {
 function cmdAdvHtml(sel) {
   const own = sel.filter(u => u.state !== 'you' && u.state !== 'down'),
     sts = new Set(own.map(u => u.stance)),
-    gls = new Set(own.map(cmdGoalOf)),
     off = own.length ? '' : ' disabled';
   return (
     `<div class="cw-tasks"><em>${tr('ACTITUD')}<kbd>J</kbd></em>${CMD_STANCES.map(
       st =>
         `<button data-stance="${st}" class="${sts.size === 1 && sts.has(st) ? 'on' : ''}"${off}>${tr(CMD_STANCE_NAME[st])}</button>`,
     ).join('')}</div>` +
-    `<div class="cw-tasks"><em>${tr('OBJETIVOS')}<kbd>O</kbd></em>${CMD_GOALS.map(
-      g =>
-        `<button data-goal="${g.id}" class="${gls.size === 1 && gls.has(g.id) ? 'on' : ''}"${off}>${tr(g.name)}</button>`,
-    ).join('')}</div>`
+    `<div class="cw-tasks"><em>${tr('OBJETIVOS')}<kbd>O</kbd></em>${[{ id: 'todo', name: 'TODO' }, ...CMD_CATS]
+      .map(
+        c =>
+          `<button data-goal="${c.id}" class="${own.length && own.every(u => cmdHasGoal(u, c.id)) ? 'on' : ''}"${off}>${tr(c.name)}</button>`,
+      )
+      .join('')}</div>`
   );
 }
 // → requirements.md §8.6 Modo Mando
-// OBJETIVOS: a por qué van las elegidas, entre cuatro: TODO (lo que encuentren) o solo lo del AIRE (cazas y
-// helicópteros), las DEFENSAS antiaéreas (SAM, radar y antiaéreos) o lo de TIERRA (blindados e infantería),
-// de lo que cada una puede atacar (en su zona, si tiene). O pasa a la siguiente
-const CMD_GOALS = [
-  { id: 'todo', name: 'TODO', cats: [] },
-  { id: 'aire', name: 'AIRE', cats: ['caza', 'heli'] },
-  { id: 'def', name: 'DEFENSAS', cats: ['sam', 'radar', 'aa'] },
-  { id: 'tierra', name: 'TIERRA', cats: ['blind', 'inf'] },
-];
-// la de una unidad: su preferencia (la guarda O; sigue con LIBRE y ZONA y en otras misiones)
-const cmdGoalOf = u => u.goal ?? 'todo';
-// O (o la fila OBJETIVOS): cambia la preferencia de las elegidas que pueden con algo de ella; las que están
-// en el campo con LIBRE, ZONA o tareas la aplican al momento; las de la base, al salir con LIBRE o ZONA
+// OBJETIVOS: a por qué van las elegidas, tipo a tipo (CMD_CATS, en este orden: 1 CAZAS, 2 HELICÓPTEROS,
+// 3 SAM, 4 RADAR, 5 ANTIAÉREOS, 6 TANQUES, 7 CAMIONES, 8 INFANTERÍA), de lo que cada una puede atacar (en su
+// zona, si tiene); ninguno es TODO (lo que encuentren). O y un número activa o quita ese tipo (como G con los
+// grupos); O 0, TODO
+const cmdHasGoal = (u, id) => (id === 'todo' ? !u.goals?.length : !!u.goals?.includes(id));
+// O: espera el número
+function cmdGoalWait() {
+  if (!cmdSelected().some(u => u.state !== 'you' && u.state !== 'down')) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
+  cw.oWait = true;
+  cw.msg = `O + 0–8: 0 ${tr('TODO')} · ${CMD_CATS.map((c, i) => `${i + 1} ${tr(c.name)}`).join(' · ')}`;
+  beep(1000, 0.03, 'square', 0.02);
+  clearTimeout(cw.oTimer);
+  cw.oTimer = setTimeout(() => {
+    if (!cw.oWait) return;
+    cw.oWait = false;
+    cw.msg = '';
+    drawCmdWin(true);
+  }, 2500);
+  drawCmdWin(true);
+}
+// activa o quita un tipo (id de CMD_CATS) en las elegidas que pueden con él, o TODO ('todo': ninguno); las
+// que están en el campo con LIBRE, ZONA o tareas lo aplican al momento; las de la base, al salir con LIBRE o ZONA
 function cmdGoal(id) {
   const sel = cmdSelected().filter(u => u.state !== 'you' && u.state !== 'down');
   if (!sel.length) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
-  if (!id) {
-    const i = CMD_GOALS.findIndex(g => g.id === cmdGoalOf(sel[0]));
-    id = CMD_GOALS[(i + 1) % CMD_GOALS.length].id; // O: la siguiente
+  const can = id === 'todo' ? sel : sel.filter(u => cmdCatsOf(u).some(x => x.id === id));
+  if (!can.length) {
+    cw.msg = `${tr(CMD_CATS.find(c => c.id === id).name)}: ${tr('NINGUNA ELEGIDA PUEDE')}`;
+    beep(300, 0.08, 'square', 0.03);
+    return drawCmdWin(true);
   }
-  const g = CMD_GOALS.find(x => x.id === id),
-    can = [];
-  for (const u of sel) {
-    if (g.cats.length && !g.cats.some(c => cmdCatsOf(u).some(x => x.id === c))) continue; // (no puede con nada de eso)
-    u.goal = id;
-    can.push(u);
+  const off = id !== 'todo' && can.every(u => cmdHasGoal(u, id)); // (todas lo tenían: se quita)
+  for (const u of can) {
+    u.goals =
+      id === 'todo'
+        ? []
+        : off
+          ? u.goals.filter(c => c !== id)
+          : CMD_CATS.map(c => c.id).filter(c => c === id || u.goals.includes(c));
     const o = u.order;
     if (o.k === 'libre' || o.k === 'zona' || o.k === 'tareas') {
       const area = cmdAreaOf(u);
@@ -1249,12 +1270,16 @@ function cmdGoal(id) {
     }
   }
   cmdPrefsSave();
-  cw.msg = can.length
-    ? `${cmdNames(can)}: ${tr('OBJETIVOS')} ${tr(g.name)}`
-    : `${tr(g.name)}: ${tr('NINGUNA ELEGIDA PUEDE')}`;
-  beep(700, 0.05, 'triangle', 0.04, 950);
+  cw.msg = `${cmdNames(can)}: ${tr('OBJETIVOS')} ${cmdGoalsTxt(can[0])}`;
+  beep(700, 0.05, 'triangle', 0.04, off ? 600 : 950);
   drawCmdWin(true);
 }
+const cmdGoalsTxt = u =>
+  u.goals?.length
+    ? CMD_CATS.filter(c => u.goals.includes(c.id))
+        .map(c => tr(c.name))
+        .join(', ')
+    : tr('TODO');
 // elegir: solo esta (o añadirla o quitarla: add)
 function cmdSelect(id, add = false) {
   if (!add) cw.sel = new Set([id]);
@@ -2509,6 +2534,13 @@ const CMD_GROUPS_N = 9;
 // → requirements.md §8.6 Modo Mando
 // Guardado en el navegador (localStorage), para todas las misiones: los grupos y, de cada unidad (por su
 // id, «m2-1»), su ACTITUD y sus OBJETIVOS. Se cargan al empezar y se guardan al cambiarlos
+// (los OBJETIVOS de antes, por grupos, pasados a tipos)
+const CMD_GOALS_OLD = {
+  todo: [],
+  aire: ['caza', 'heli'],
+  def: ['sam', 'radar', 'aa'],
+  tierra: ['tanque', 'camion', 'inf'],
+};
 const CMD_PREFS_KEY = 'apache-a10:cmd-prefs',
   cmdPrefs = (() => {
     try {
@@ -2526,12 +2558,13 @@ cw.groups =
 for (const u of squad) {
   const p = cmdPrefs.units?.[u.id];
   if (CMD_STANCES.includes(p?.stance)) u.stance = p.stance;
-  if (CMD_GOALS.some(g => g.id === p?.goal)) u.goal = p.goal;
+  if (Array.isArray(p?.goals)) u.goals = CMD_CATS.map(c => c.id).filter(c => p.goals.includes(c));
+  else if (CMD_GOALS_OLD[p?.goal]) u.goals = [...CMD_GOALS_OLD[p.goal]]; // (lo guardado antes: TODO, AIRE…)
 }
 function cmdPrefsSave() {
   if (!CMD) return;
   const units = { ...cmdPrefs.units };
-  for (const u of squad) units[u.id] = { stance: u.stance, goal: u.goal };
+  for (const u of squad) units[u.id] = { stance: u.stance, goals: u.goals };
   Object.assign(cmdPrefs, { groups: cw.groups, units });
   try {
     localStorage.setItem(CMD_PREFS_KEY, JSON.stringify(cmdPrefs));
@@ -2783,8 +2816,8 @@ const CMD_HELP = [
         ['3 · Zona y objetivos', '3 · Zone and targets'],
         ['Z · , . · O', 'Z · , . · O'],
         [
-          'Z, la cruz en el centro e Intro; , y . cambian su radio; O cambia qué atacan en ella: TODO, AIRE, DEFENSAS o TIERRA. Con el ratón, arrastra desde el centro.',
-          'Z, the cross on the center and Enter; , and . change its radius; O changes what they attack there: ALL, AIR, DEFENSES or GROUND. With the mouse, drag from the center.',
+          'Z, la cruz en el centro e Intro; , y . cambian su radio; O y un número eligen qué atacan en ella, tipo a tipo (O 6: TANQUES; O 0: TODO). Con el ratón, arrastra desde el centro.',
+          'Z, the cross on the center and Enter; , and . change its radius; O and a number pick what they attack there, type by type (O 6: TANKS; O 0: ALL). With the mouse, drag from the center.',
         ],
       ],
       [
@@ -2971,10 +3004,10 @@ const CMD_HELP = [
       ],
       [
         ['Qué atacan', 'What they attack'],
-        ['OBJETIVOS · O', 'TARGETS · O'],
+        ['OBJETIVOS · O + 0–8', 'TARGETS · O + 0–8'],
         [
-          'Cada O, el siguiente: TODO (cualquier cosa), AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería), de lo que cada una puede atacar. Es su preferencia: la siguen con LIBRE (por todo el frente) y con ZONA (en ella), y se guarda en el navegador para las próximas misiones.',
-          'Each O, the next: ALL (anything), AIR (fighters and helicopters), DEFENSES (SAM, radar and anti-air) or GROUND (armor and infantry), of what each one can attack. It is their preference: they keep it with FREE (along the whole front) and ZONE (inside it), and it is saved in the browser for the next missions.',
+          'O y un número activa o quita ese tipo: 1 CAZAS, 2 HELICÓPTEROS, 3 SAM, 4 RADAR, 5 ANTIAÉREOS, 6 TANQUES, 7 CAMIONES, 8 INFANTERÍA; se pueden juntar varios (O 6 O 7: tanques y camiones). O 0: TODO (cualquier cosa). Cada una, de lo que puede atacar. Es su preferencia: la siguen con LIBRE (por todo el frente) y con ZONA (en ella), y se guarda en el navegador para las próximas misiones.',
+          'O and a number turns that type on or off: 1 FIGHTERS, 2 HELICOPTERS, 3 SAM, 4 RADAR, 5 AA GUNS, 6 TANKS, 7 TRUCKS, 8 INFANTRY; several can be combined (O 6 O 7: tanks and trucks). O 0: ALL (anything). Each one, of what it can attack. It is their preference: they keep it with FREE (along the whole front) and ZONE (inside it), and it is saved in the browser for the next missions.',
         ],
       ],
       [
@@ -3119,8 +3152,8 @@ const CMD_HELP = [
         ['Zonas por tipo', 'Zones by type'],
         ['', ''],
         [
-          'Esc 4 (los M1A1), Z, la cruz e Intro, . para el radio y O O O (TIERRA). Luego Esc 3 (los Apache), otra zona y O O (DEFENSAS).',
-          'Esc 4 (the M1A1s), Z, the cross and Enter, . for the radius and O O O (GROUND). Then Esc 3 (the Apaches), another zone and O O (DEFENSES).',
+          'Esc 4 (los M1A1), Z, la cruz e Intro, . para el radio y O 6 O 7 O 8 (tanques, camiones e infantería). Luego Esc 2 (los A-10), otra zona y O 3 O 4 O 5 (SAM, radar y antiaéreos).',
+          'Esc 4 (the M1A1s), Z, the cross and Enter, . for the radius and O 6 O 7 O 8 (tanks, trucks and infantry). Then Esc 2 (the A-10s), another zone and O 3 O 4 O 5 (SAM, radar and AA guns).',
         ],
       ],
       [

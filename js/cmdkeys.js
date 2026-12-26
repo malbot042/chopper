@@ -125,8 +125,8 @@ const CMD_KB_ROWS = [
       g: 'enemigo',
       t: ['OBJETIVOS', 'TARGETS'],
       d: [
-        'Los OBJETIVOS de lo elegido, cada pulsación el siguiente: TODO, AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería).',
-        'The picked units’ TARGETS, each press the next: ALL, AIR (fighters and helicopters), DEFENSES (SAM, radar and anti-air) or GROUND (armor and infantry).',
+        'Los OBJETIVOS de lo elegido: O y un número activa o quita ese tipo (1 cazas, 2 helicópteros, 3 SAM, 4 radar, 5 antiaéreos, 6 tanques, 7 camiones, 8 infantería); O 0, TODO.',
+        'The picked units’ TARGETS: O and a number turns that type on or off (1 fighters, 2 helicopters, 3 SAM, 4 radar, 5 AA guns, 6 tanks, 7 trucks, 8 infantry); O 0, ALL.',
       ],
     },
     { k: 'P' },

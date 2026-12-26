@@ -149,7 +149,7 @@ En todas las misiones tienes una fuerza a tu mando: **3 M1A1, 3 M2, 2 Apache, 2 
 
 1. **El título:** el tiempo («MANDO · 4:12»), y PAUSA o ×2 cuando lo están. El menú de pausa se abre con X (sin botón). CONTROL (Y), en amarillo, va junto a ATACAR y LIBRE.
 2. **Tu fuerza:** una línea por tipo con su número (1–5) y una ficha por unidad, con su estado, su barra de blindaje, las letras de sus grupos y un ! si va mal de blindaje, munición o combustible.
-3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas. Debajo, siempre en su sitio, **ACTITUD** (J) y **OBJETIVOS** (O): TODO, AIRE, DEFENSAS o TIERRA. Cada pulsación de J u O pasa a la siguiente opción.
+3. **Las órdenes**, con su tecla; se iluminan con la que llevan las elegidas. Debajo, siempre en su sitio, **ACTITUD** (J) y **OBJETIVOS** (O y un número): TODO y cada tipo de blanco. Cada J pasa a la siguiente actitud.
 4. **ENEMIGOS:** la lista de los complejos enemigos a la vista, del más cercano a tu base al más lejano. Cada enemigo, en una línea: lo que tiene («◆ TANQUE ×3, ANTIAÉREO»), en el color de su amenaza (rojo, alta; amarillo, media), ▲ si tiene SAM o antiaéreos y quién va ya («← 2 M2»). Si no cabe todo, los más lejanos se resumen en «+3 MÁS».
 5. **Lo que cambia, abajo:** lo elegido o, con un enemigo elegido, **quién va** a por él (o la posición elegida); el aviso pendiente; y, al pie, **el mensaje** con las teclas que sirven ahora.
 
@@ -232,7 +232,7 @@ Las otras tres necesitan un sitio y usan **la cruz del centro de la vista**: **T
 **Esc** la cancela.
 
 - Con ZONA, **,** y **.** achican o agrandan después su radio.
-- **O** cambia qué atacan: TODO, AIRE (cazas y helicópteros), DEFENSAS (SAM, radar y antiaéreos) o TIERRA (blindados e infantería). Es una preferencia de cada unidad, no una orden: la siguen con LIBRE (por todo el frente) y con ZONA (en ella), y no las hace salir de la base.
+- **O y un número** eligen qué atacan, tipo a tipo: **1** cazas, **2** helicópteros, **3** SAM, **4** radar, **5** antiaéreos, **6** tanques, **7** camiones y **8** infantería. Cada número activa o quita ese tipo, y se pueden juntar varios: **O 6 O 7** manda a por tanques y camiones. **O 0** vuelve a TODO. Es una preferencia de cada unidad, no una orden: la siguen con LIBRE (por todo el frente) y con ZONA (en ella), y no las hace salir de la base.
 - **J** cambia la actitud: AGRESIVA, DEFENSIVA o NO DISPARAR.
 - Los grupos, la actitud y los objetivos de cada unidad **se guardan en el navegador**: siguen al recargar, en las próximas misiones y al cerrar el navegador.
 
