@@ -253,21 +253,59 @@ function gunAirTarget(out) {
   // hit: dentro de la ayuda de puntería de fireGun (más estrecha y larga en el F-14)
   return { t: best, hit: F14 ? bestA < 0.12 && bestD < 450 : bestA < 0.2 && bestD < 320 };
 }
-// lo mismo para los cohetes (misma aceleración y caída que en weaponsStep)
+// lo mismo para los cohetes (misma aceleración y caída que en weaponsStep); el racimo, dónde cae el centro de
+// sus submuniciones (con la mira del TADS se abre sobre el punto medido: tads.js)
+const rocketSpeed0 = () => 25 + Math.max(0, S.vel.dot(fwd)); // m/s al salir (fireRocket)
 function predictRocket(out) {
   const m = mechPod(), // (en mech, del antebrazo izquierdo)
     p = m ? _sp.copy(m) : body.localToWorld(_sp.set(0, PLANE ? -0.8 : -0.38, PLANE ? -0.25 : -0.35));
-  const dir = aimDir(p, false, _sv);
-  let speed = 25 + Math.max(0, S.vel.dot(fwd));
+  const cluster = ROCKETS[rocketSel].id === 'cluster';
+  return simRocket(p, aimDir(p, false, _sv), cluster, cluster && tadsOn() ? tadsPoint(_bs) : null, out);
+}
+// simula un cohete desde p (se mueve) en la dirección dir (se cambia) hasta el suelo. cluster: se abre como
+// en weaponsStep (clusterOpens; burst, el punto sobre el que abrirse) y da dónde cae el centro del racimo.
+// range: da dónde está al llegar a esa distancia horizontal de donde salió, aunque pase bajo el suelo (para la
+// puntería del TADS: lo que cae o deriva a la distancia del blanco)
+const _sr = new THREE.Vector3();
+function simRocket(p, dir, cluster, burst, out, range = 0) {
+  const x0 = p.x,
+    z0 = p.z;
+  let speed = rocketSpeed0();
   for (let t = 0; t < 7; t += SIM_DT) {
     speed = Math.min(130, speed + 170 * SIM_DT);
     dir.y -= 0.05 * SIM_DT;
     dir.normalize();
     p.addScaledVector(dir, speed * SIM_DT).addScaledVector(wind, WIND_DRIFT * SIM_DT);
-    const gh = groundHeightAt(p.x, p.z, 0);
+    if (range && Math.hypot(p.x - x0, p.z - z0) >= range) return out.copy(p);
+    if (cluster && clusterOpens(p, _sr.copy(dir).multiplyScalar(speed), t + SIM_DT, burst)) {
+      const c = clusterThrow(p, _sr, burst);
+      return out.set(p.x + c.x, 0, p.z + c.z).setY(groundHeightAt(p.x + c.x, p.z + c.z, 0));
+    }
+    const gh = range ? -Infinity : groundHeightAt(p.x, p.z, 0);
     if (p.y <= gh) return out.set(p.x, gh, p.z);
   }
   return null;
+}
+// → spec.md §6.1 Arsenal
+// Racimo: las submuniciones salen con el 35 % de la velocidad del cohete, 2–6 m/s hacia arriba (4 de media)
+// y ±9 m/s a los lados, y caen a 22 m/s² con el viento. clusterThrow: dónde cae su centro respecto a donde
+// se abre (x, z) y en cuánto (t). Sin burst se abre por delante (a 9 m del suelo o a los 1,1 s); con burst
+// (la mira del TADS), cuando su centro caería ya sobre ese punto (o a 3 m del suelo).
+const CLUSTER_K = 0.35,
+  CLUSTER_UP = 4;
+function clusterThrow(pos, vel, burst = null) {
+  const h = Math.max(0, pos.y - (burst ? burst.y : groundHeightAt(pos.x, pos.z, 0))),
+    vy = vel.y * CLUSTER_K + CLUSTER_UP,
+    t = (vy + Math.sqrt(vy * vy + 44 * h)) / 22;
+  return { t, x: (vel.x * CLUSTER_K + wind.x * WIND_DRIFT) * t, z: (vel.z * CLUSTER_K + wind.z * WIND_DRIFT) * t };
+}
+function clusterOpens(pos, vel, age, burst) {
+  if (age <= 0.35) return false;
+  const agl = pos.y - groundHeightAt(pos.x, pos.z, 0);
+  if (!burst) return agl < 9 || age > 1.1;
+  if (agl < 3) return true;
+  const c = clusterThrow(pos, vel, burst);
+  return Math.hypot(burst.x - pos.x, burst.z - pos.z) <= Math.hypot(c.x, c.z);
 }
 
 const _bs = new THREE.Vector3(),
@@ -556,21 +594,20 @@ function fireRocket() {
     return;
   }
   const dir = aimDir(pod, false, new THREE.Vector3());
-  const vf = S.vel.dot(fwd);
   // aire-aire: sale en la dirección del avión (con su velocidad) hacia el blanco fijado, si lo hay
   if (AAM[type] && !mechAiming()) dir.copy(fwd).setY(Math.sin(S.pitch)).normalize();
   const r = launch(
     type,
     pod,
     dir,
-    AAM[type] ? S.speed + 20 : 25 + Math.max(0, vf),
+    AAM[type] ? S.speed + 20 : rocketSpeed0(),
     type === 'hellfire' || AAM[type] ? lockTarget : null,
   );
   // en mech, el racimo se lanza en parábola y se abre sobre la mira (mech.js)
   if (type === 'cluster' && mechAiming()) {
     r.lob = true;
     mechLob(pod, r.vel, 10);
-  }
+  } else if (type === 'cluster' && tadsOn()) r.burst = tadsPoint(new THREE.Vector3()); // se abre sobre él
   ammo[type]--;
   trainShot();
   rocketCd = ROCKETS[rocketSel].cooldown;
@@ -854,13 +891,13 @@ function weaponsStep(dt) {
     // (lanzado en parábola desde el mech: al bajar, a 12 m del suelo)
     if (
       r.type === 'cluster' &&
-      (r.lob ? r.vel.y < 0 && r.pos.y - ground < 12 : r.age > 0.35 && (r.pos.y - ground < 9 || r.age > 1.1))
+      (r.lob ? r.vel.y < 0 && r.pos.y - ground < 12 : clusterOpens(r.pos, r.vel, r.age, r.burst))
     ) {
       for (let k = 0; k < 14; k++) {
         const v = r.vel
           .clone()
-          .multiplyScalar(0.35)
-          .add(_v.set(rv(9), 2 + Math.random() * 4, rv(9)));
+          .multiplyScalar(CLUSTER_K)
+          .add(_v.set(rv(9), CLUSTER_UP - 2 + Math.random() * 4, rv(9)));
         const b = launch('bomblet', r.pos, v.clone().normalize(), v.length());
         b.vel.copy(v);
         b.parent = r; // el acierto cuenta para el racimo (marcador del entrenamiento)

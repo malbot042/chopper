@@ -502,7 +502,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 6.1 Arsenal
 
-> Código: `js/fx.js` (`makeParticles`), `js/weapons.js` (`predictGun`)
+> Código: `js/fx.js` (`makeParticles`), `js/weapons.js` (`predictGun`, `CLUSTER_K`)
 | | Apache | A-10 | F-14 |
 |---|---|---|---|
 | Cañón | M230 de 30 mm: 1200 disparos, 14/s, daño 7, metralla 2,4 m / 11 | GAU-8 de 30 mm: 1150 disparos, 30/s, daño 11, metralla 3,2 m / 12 | M61 Vulcan de 20 mm: 675 disparos, 40/s, daño 6, metralla 1,5 m / 4 |
@@ -528,7 +528,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Impacto directo: 400 de daño, que destruye un tanque.
   - Explosión de potencia 1,8.
   - El viento no lo desvía.
-- **Racimo (Apache):** se abre a menos de 9 m del suelo (o a los 1,1 s) en **14 submuniciones**, de potencia 0,65 cada una.
+- **Racimo (Apache):** vuela como un Hydra y se abre en **14 submuniciones**, de potencia 0,65 cada una, que salen con el 35 % de su velocidad, 2–6 m/s hacia arriba y ±9 m/s a los lados, y caen a 22 m/s² con el viento. Se abre a menos de 9 m del suelo o a los 1,1 s; con la mira del TADS (§6.5), cuando el centro de sus submuniciones caería sobre el punto medido (o a 3 m del suelo). El rombo de la retícula marca dónde cae ese centro.
 - **MK-82 (A-10):**
   - Cae con la inercia del avión (gravedad 22 m/s²) y el viento la desvía.
   - Impacto directo: 400 de daño. Explosión de potencia 2,6.
@@ -645,7 +645,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Controles:** mientras está abierta, solo las **flechas** mueven la mira (↑/↓ la suben y bajan, ←/→ la giran; en el mando, el stick izquierdo, y entonces el helicóptero no avanza ni gira con él). **W A S D, Q E y R F siguen pilotando** el helicóptero como siempre (también en control manual); la mira, estabilizada, mantiene su rumbo al girar hasta su tope a cada lado.
 - **La mira:** estabilizada (mantiene su rumbo aunque el helicóptero se mueva), hasta 1,9 rad a cada lado del morro, entre −1,05 y +0,3 rad de elevación; al abrirla, donde mira el morro y 0,15 rad hacia abajo. Velocidad, 0,6 rad/s a fondo a ×3 (a ×6 la mitad, a ×12 la cuarta parte; la elevación, al 70 %), con el arranque fino y Mayús al 20 % de §6.4.
 - **Telémetro automático:** cada fotograma mide, cada 2 m y hasta 2500 m, lo primero que toca la línea de mira: un blanco o lo duro y el suelo (el follaje no). Arriba a la derecha, la distancia («--- m» si no hay nada), la elevación, el rumbo respecto al morro y «LÁSER AUTOMÁTICO».
-- **Armas:** el cañón, esclavo de la mira, apunta al punto medido (sin medir, a 600 m) con la caída de la bala y la velocidad del helicóptero compensadas, y su dispersión baja al 35 %. Los cohetes van al mismo punto. El Hellfire fija el blanco del centro (o el más cercano a él, a menos de 0,05 rad y 1500 m), con «FIJADO» o «SIN BLANCO» a la izquierda.
+- **Armas:** el cañón, esclavo de la mira, apunta al punto medido (sin medir, a 600 m) con la caída de la bala y la velocidad del helicóptero compensadas, y su dispersión baja al 35 %. Los cohetes van al mismo punto, con su caída y el viento compensados (la puntería se corrige con su trayectoria simulada, en tres pasadas: el rombo de impacto cae sobre la cruz) y el racimo se abre sobre él. El Hellfire fija el blanco del centro (o el más cercano a él, a menos de 0,05 rad y 1500 m), con «FIJADO» o «SIN BLANCO» a la izquierda.
 - El A-10 y el F-14 no tienen esta mira.
 
 ---
