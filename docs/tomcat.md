@@ -27,7 +27,7 @@ Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bl
 | Aceleración | 30 m/s² |
 | Viraje | hasta 1,0 rad/s (×0,9, y hasta ×1,15 con las alas abiertas), con un alabeo máximo de unos 65° |
 | Alabeo | suave: entra poco a poco y como mucho a 1,6 rad/s |
-| Cabeceo | 1,15 rad/s, sin límite (menos despacio) |
+| Cabeceo | hasta 1,15 rad/s, sin límite (menos despacio); entra y sale suave, como el alabeo |
 | Altura | de 3 m sobre el suelo a 520 m |
 | Despegue / aterrizaje | rota a 38 m/s; aterriza a menos de 52 m/s |
 | Combustible | 6 min a toda potencia |
@@ -36,7 +36,7 @@ Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bl
 
 ### Picados y loops
 
-- **La palanca cambia el ángulo de la trayectoria**, sin límite: con **W** picas hasta la vertical (−90°) y con **S** subes.
+- **La palanca cambia el ángulo de la trayectoria**, sin límite: con **W** picas hasta la vertical (−90°) y con **S** subes. Es progresivo: el morro empieza a moverse despacio y va cogiendo ritmo (a fondo, unos 37° en un segundo), y al soltar sigue un poco antes de volver.
 - **Loop:** mantén **S**. Al pasar de la vertical sigue por el otro lado, invertido, y vuelve a bajar hasta salir nivelado. Una vuelta dura unos 5,5 s, sube unos 125 m y acaba más o menos a la altura de la que salió.
 - **Invertido**, si sueltas la palanca, empujas o viras, se endereza solo con medio tonel en un segundo. Invertido no vira, no hace toneles y no aterriza.
 - **Sin palanca y derecho**, la trayectoria vuelve sola a nivel (en manual se conserva).

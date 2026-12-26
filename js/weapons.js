@@ -1063,7 +1063,7 @@ function weaponsStep(dt) {
   if (PLANE && onPad && !rearming && !baseUnderAttack()) {
     if ((readyT += dt) > 1 && S.pos.distanceTo(START) > 3) {
       S.pos.copy(START);
-      S.yaw = S.roll = S.pitch = S.speed = S.vy = S.throttle = S.flip = S.gam = 0;
+      S.yaw = S.roll = S.pitch = S.speed = S.vy = S.throttle = S.flip = S.gam = S.gq = 0;
       S.vel.set(0, 0, 0);
       flashMsg('LISTO PARA DESPEGAR', C.grn, 2.5);
     }

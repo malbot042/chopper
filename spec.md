@@ -388,10 +388,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Aterrizaje:**
   - Solo sobre la pista, con el **tren del todo abajo**, por debajo de la velocidad de aterrizaje y con menos de 0,3 rad de alabeo. Sin tren el avión no toma tierra: sigue a la altura mínima sobre la pista.
   - Si se llega demasiado rápido, aviso: «DEMASIADO RÁPIDO · ATERRIZA A MENOS DE … km/h».
-- **Cabeceo del F-14 (picados y loops):** la palanca cambia el ángulo de la trayectoria a 1,15 rad/s (×0,4 a ×1 según la velocidad: velocidad / mínima − 0,4), sin límite. La velocidad va por la trayectoria (adelante cos, arriba sin) y el modelo cabecea con ella; las balas y los misiles salen por ella (con su velocidad vertical).
+- **Cabeceo del F-14 (picados y loops):** la palanca cambia el ángulo de la trayectoria hasta 1,15 rad/s (×0,4 a ×1 según la velocidad: velocidad / mínima − 0,4), sin límite. **Progresivo, como el alabeo:** la velocidad de cabeceo sigue a la pedida con amortiguación 2,2/s y como mucho 1,6 rad/s² (tirando a fondo, 37° en 1 s y 68° en 1,5 s); al soltar, sigue un poco por inercia antes de volver. La velocidad va por la trayectoria (adelante cos, arriba sin) y el modelo cabecea con ella; las balas y los misiles salen por ella (con su velocidad vertical).
   - Tirar pasada la vertical sigue por el otro lado, **invertido**: el rumbo da media vuelta y se suma medio tonel, sin salto de orientación. Invertido, tirar lleva el morro hacia la cabina, así que mantener S hace un **loop** completo (unos 5,5 s y unos 125 m de alto a 80 m/s). Empujando no pasa de la vertical (picado a −90°).
   - Invertido, al soltar la palanca, empujar o virar, se endereza solo con medio tonel a 3,2 rad/s (~1 s). Invertido no vira ni hace toneles, y no aterriza.
-  - Derecho y sin palanca, la trayectoria vuelve sola a nivel (amortiguación 1,1/s); en manual (§5.3) se conserva.
+  - Derecho y sin palanca, la trayectoria vuelve sola a nivel: pide un cabeceo de −1,1 × su ángulo (con la misma entrada suave); en manual (§5.3) se conserva.
   - Tirar cuesta 3 m/s² por rad/s de cabeceo; subir y picar, la energía de arriba.
   - Contra el suelo (a su altura mínima) sale nivelado; en el techo, igual.
   - **Alabeo más suave:** entra con amortiguación 2,2/s (antes 4) y como mucho a 1,6 rad/s. El viraje se multiplica por cos(trayectoria) (al menos ×0,25): en vertical apenas cambia de rumbo.

@@ -71,6 +71,7 @@ const S = {
   pitch: 0,
   roll: 0,
   flip: 0, // F-14: medio tonel de más (π: invertido; el loop, §5.2)
+  gq: 0, // F-14: velocidad de cabeceo (rad/s)
   gam: 0, // F-14: ángulo de la trayectoria (rad, + subiendo)
   rotorSpin: 0,
   crash: 0,
@@ -534,8 +535,8 @@ const THR_RATE = 0.6,
 let throttleIn = 0,
   abIn = 0; // postquemador pedido: R con la palanca a fondo (afterburnerStep, aircraft.js)
 // → spec.md §5.2 Aviones (A-10 y F-14)
-// F-14: cabeceo de verdad. La palanca (W/S) cambia el ángulo de la trayectoria (gam) a F14_PITCH rad/s
-// (menos despacio), sin límite: picados hasta la vertical y loops. Al pasar de la vertical (±90°) sigue
+// F-14: cabeceo de verdad. La palanca (W/S) cambia el ángulo de la trayectoria (gam) hasta F14_PITCH rad/s
+// (menos despacio), progresivo (S.gq la sigue con F14_PITCH_K y F14_PITCH_ACC), sin límite: picados hasta la vertical y loops. Al pasar de la vertical (±90°) sigue
 // por el otro lado, invertido: el rumbo da media vuelta y flip suma π (medio tonel), con lo que la
 // orientación no salta. Invertido, tirar sigue llevando el morro hacia la cabina: un loop completo es
 // mantener S. Al soltar la palanca (o con A/D, o empujando) invertido, se endereza solo con medio tonel
@@ -543,6 +544,8 @@ let throttleIn = 0,
 // manual, que la conserva. Tirar cuesta velocidad (F14_PULL_DRAG por rad/s); subir y picar, la energía
 // de siempre. El alabeo, más suave: F14_ROLL_K y como mucho F14_ROLL_RATE rad/s.
 const F14_PITCH = 1.15,
+  F14_PITCH_K = 2.2, // el cabeceo entra y sale suave, como el alabeo: amortiguación y aceleración máxima
+  F14_PITCH_ACC = 1.6, // rad/s²
   F14_LEVEL_K = 1.1,
   F14_RIGHT_RATE = 3.2,
   F14_PULL_DRAG = 3,
@@ -558,15 +561,24 @@ function f14Pitch(dt, stick, turn) {
     S.flip = Math.abs(d) <= F14_RIGHT_RATE * dt ? to : S.flip + Math.sign(d || 1) * F14_RIGHT_RATE * dt;
   }
   if (Math.cos(S.flip) > 0.999) S.flip = 0;
-  const rate = stick * F14_PITCH * pullK * Math.cos(S.flip);
-  S.gam += rate * dt;
-  if (!stick && !man && Math.cos(S.flip) > 0.95) S.gam = THREE.MathUtils.damp(S.gam, 0, F14_LEVEL_K, dt);
-  S.speed = Math.max(P.minSpeed, S.speed - F14_PULL_DRAG * Math.abs(rate) * dt);
+  // la velocidad de cabeceo que se pide: la de la palanca o, sin ella (derecho y en automático), la que
+  // lleva la trayectoria a nivel; la de verdad (S.gq) la sigue poco a poco, como el alabeo
+  const want =
+    stick || man || Math.cos(S.flip) <= 0.95
+      ? stick * F14_PITCH * pullK * Math.cos(S.flip)
+      : THREE.MathUtils.clamp(-S.gam * F14_LEVEL_K, -F14_PITCH, F14_PITCH);
+  const dq = THREE.MathUtils.damp(S.gq, want, F14_PITCH_K, dt) - S.gq;
+  S.gq += THREE.MathUtils.clamp(dq, -F14_PITCH_ACC * dt, F14_PITCH_ACC * dt);
+  S.gam += S.gq * dt;
+  S.speed = Math.max(P.minSpeed, S.speed - F14_PULL_DRAG * Math.abs(S.gq) * dt);
   // pasada la vertical tirando: por el otro lado, invertido (el rumbo da media vuelta); empujando (vuelo
   // de g negativas), se queda en la vertical
-  if (Math.abs(S.gam) > Math.PI / 2 && stick <= 0) S.gam = Math.sign(S.gam) * (Math.PI / 2 - 0.001);
-  else if (Math.abs(S.gam) > Math.PI / 2) {
+  if (Math.abs(S.gam) > Math.PI / 2 && stick <= 0) {
+    S.gam = Math.sign(S.gam) * (Math.PI / 2 - 0.001);
+    S.gq = 0;
+  } else if (Math.abs(S.gam) > Math.PI / 2) {
     S.gam = Math.sign(S.gam) * Math.PI - S.gam;
+    S.gq = -S.gq; // (por el otro lado, la trayectoria baja)
     S.yaw += Math.PI;
     S.flip = THREE.MathUtils.euclideanModulo(S.flip + Math.PI, Math.PI * 2);
     fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
@@ -593,7 +605,7 @@ function stepPlane(dt) {
     S.yawVel = turn * 0.45 * Math.min(1, S.speed / 8);
     S.yaw += S.yawVel * dt;
     S.roll = THREE.MathUtils.damp(S.roll, 0, 6, dt);
-    S.flip = S.gam = 0;
+    S.flip = S.gam = S.gq = 0;
     holdRoll = holdVy = 0;
     leveling = false;
     fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
@@ -718,11 +730,11 @@ function stepPlane(dt) {
     next.y = floor;
     S.vy = Math.max(0, S.vy);
     holdVy = Math.max(0, holdVy); // contra el suelo se anula la bajada mantenida
-    if (F14 && S.gam < 0) S.gam = 0; // (el F-14, contra el suelo, sale nivelado)
+    if (F14 && S.gam < 0) S.gam = S.gq = 0; // (el F-14, contra el suelo, sale nivelado)
   }
   if (next.y >= P.maxAlt) {
     holdVy = Math.min(0, holdVy); // y en el techo, la subida
-    if (F14 && S.gam > 0) S.gam = 0;
+    if (F14 && S.gam > 0) S.gam = S.gq = 0;
   }
   next.y = Math.min(next.y, P.maxAlt);
   S.pos.copy(next);
