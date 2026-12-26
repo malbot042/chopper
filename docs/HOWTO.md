@@ -106,8 +106,8 @@ Las miras rojas del HUD marcan dónde impacta cada arma: el retículo del cañó
 
 **B** abre la mira del tirador:
 
-- **Apache:** la mira TADS, con aumento ×3, ×6 o ×12 (**Z**). Las flechas apuntan mientras W A S D siguen pilotando.
-- **Blindados:** la mira del tirador. Mide la distancia con el láser (**G**) y el cañón se eleva solo.
+- **Apache:** la mira TADS, con aumento ×3, ×6 o ×12 (**Z** más, **Mayús + Z** menos). Las flechas apuntan mientras W A S D siguen pilotando.
+- **Blindados:** la mira del tirador, con aumento ×3, ×6 o ×12 (**Z** más, **Mayús + Z** menos). Mide la distancia con el láser (**G**) y el cañón se eleva solo.
 
 ![Apache: mira del tirador (TADS)](capturas/42-apache-mira-del-tirador-tads.jpg)
 

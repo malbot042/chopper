@@ -77,7 +77,7 @@ Las dos municiones del cañón de 120 mm comparten la recarga de 4 s. La vida de
 - **Línea de mira y computadora de tiro:** mueves la línea de mira y la computadora eleva el cañón sobre ella lo que pide la distancia, para que el arma elegida dé justo en la mira con la caída de su proyectil. Cambiar de arma lo recalcula.
 - **Distancia:** la que mide el **láser** (G), hasta 4000 m, con «LÁSER · 1240 m»; sin medir, la mira de combate, 500 m. El láser no sigue al blanco: mide una vez.
 - **Ajuste fino:** un toque corto mueve muy poco y, mantenida, la tecla acelera hasta la máxima en un segundo; con Mayús, todo al 20 %.
-- **Vista del tirador (B):** el visor de la torreta, estabilizado, con aumento ×3, ×6 o ×12, una retícula con escala en milésimas y, a los lados, el arma, la munición, el estado del cañón («CARGADO» o «RECARGANDO»), la distancia medida y la elevación.
+- **Vista del tirador (B):** el visor de la torreta, estabilizado, con aumento ×3, ×6 o ×12 (**Z** más, **Mayús + Z** menos), una retícula con escala en milésimas y, a los lados, el arma, la munición, el estado del cañón («CARGADO» o «RECARGANDO»), la distancia medida y la elevación.
 
 ### Rearme
 

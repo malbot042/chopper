@@ -236,7 +236,8 @@ function act(code, shift = false) {
   // (en la vista del tirador de los blindados, el aumento de la mira: armor.js)
   const sight = gunner.on;
   if (e.code === 'KeyZ')
-    if (sight) gunner.mag = (gunner.mag + 1) % GUNNER_MAGS.length;
+    if (sight)
+      gunnerZoom(e.shiftKey ? -1 : 1); // en la mira: Z más aumento, Mayús + Z menos (armor.js)
     else zoomStep(e.shiftKey ? 1 : -1, true); // Z acerca, Mayús + Z aleja (flight.js)
   if (e.code === 'Equal' || e.code === 'NumpadAdd') sight ? gunnerZoom(1) : zoomStep(-1);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') sight ? gunnerZoom(-1) : zoomStep(1);

@@ -634,7 +634,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Táctil:** la torreta y la mira siguen solas al centro del blanco de la cámara (§13.1) y lo miden sin parar; la barra sube o baja la mira a mano.
 - **Vista del tirador (B; en el mando, la cruceta derecha; en táctil, no: la mira sigue sola al blanco):**
   - La cámara pasa al visor de la torreta y mira por la línea de mira, sin el propio vehículo a la vista, estabilizada, con plano lejano de 4000 m. Con «MIRA DEL TIRADOR»; al salir, el nombre de la cámara.
-  - Aumento ×3, ×6 o ×12 (empieza en ×6): el campo de visión se divide por él. Z lo recorre; + −, la rueda y la cruceta arriba/abajo lo suben o bajan (Z y ZOOM, en la ventana del mapa).
+  - Aumento ×3, ×6 o ×12 (empieza en ×6): el campo de visión se divide por él. Z lo sube y Mayús + Z lo baja; + −, la rueda y la cruceta arriba/abajo, también (Z y ZOOM, en la ventana del mapa).
   - Al salir, la persecución arranca desde el visor. Se sale sola al quedar destruido.
   - **Simbología** (verde, con contorno oscuro): fuera de un círculo de 0,47 × el lado menor, negro (el ocular). Dentro, barras gruesas desde los lados y desde abajo que dejan un hueco en el centro, un punto central y una escala en milésimas (0,001 rad) en la horizontal y bajo el centro: las marcas cada 1, 2, 5 o 10 milésimas, las más juntas que queden a 9 px o más, más largas cada cinco.
   - A la izquierda: «MIRA ×6», el arma elegida y su munición, el estado del cañón principal («CARGADO» o «RECARGANDO 2,1 s», en ámbar) o del TOW («TOW LISTO ×2», «LANZADOR ABAJO», «RECARGANDO…») y «FINA» con Mayús.
@@ -646,7 +646,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 > Código: `js/tads.js`
 
-- **B** en el Apache (como la vista del tirador de los blindados, §6.4) pone la cámara en la torreta del morro (5,2 m por delante y 0,6 m por debajo del centro), sin el propio helicóptero a la vista, con aumento ×3, ×6 o ×12 (Z, + −, la rueda; empieza en ×6) y la misma retícula y ocular. B otra vez, o abrir la vista de mando, sale.
+- **B** en el Apache (como la vista del tirador de los blindados, §6.4) pone la cámara en la torreta del morro (5,2 m por delante y 0,6 m por debajo del centro), sin el propio helicóptero a la vista, con aumento ×3, ×6 o ×12 (Z más, Mayús + Z menos, + −, la rueda; empieza en ×6) y la misma retícula y ocular. B otra vez, o abrir la vista de mando, sale.
 - **Controles:** mientras está abierta, solo las **flechas** mueven la mira (↑/↓ la suben y bajan, ←/→ la giran; en el mando, el stick izquierdo, y entonces el helicóptero no avanza ni gira con él). **W A S D, Q E y R F siguen pilotando** el helicóptero como siempre (también en control manual); la mira, estabilizada, mantiene su rumbo al girar hasta su tope a cada lado.
 - **La mira:** estabilizada (mantiene su rumbo aunque el helicóptero se mueva), hasta 1,9 rad a cada lado del morro, entre −1,05 y +0,3 rad de elevación; al abrirla, donde mira el morro y 0,15 rad hacia abajo. Velocidad, 0,6 rad/s a fondo a ×3 (a ×6 la mitad, a ×12 la cuarta parte; la elevación, al 70 %), con el arranque fino y Mayús al 20 % de §6.4.
 - **Telémetro automático:** cada fotograma mide, cada 2 m y hasta 2500 m, lo primero que toca la línea de mira: un blanco o lo duro y el suelo (el follaje no). Arriba a la derecha, la distancia («--- m» si no hay nada), la elevación, el rumbo respecto al morro y «LÁSER AUTOMÁTICO».

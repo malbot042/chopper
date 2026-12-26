@@ -73,7 +73,7 @@ El daño de una explosión es completo pegado a la unidad y baja en línea recta
 
 - **Puntería automática:** el cañón y los cohetes se apuntan solos al **objetivo designado** (Tab) o, si no hay, al blanco que sigue la cámara del panel. El cañón lo hace aunque esté a un lado (hasta 1,9 rad del morro); los cohetes, con él casi delante del morro (7°) y a menos de 800 m. Compensa la caída y el viento (el cañón, también tu velocidad), y la retícula cae sobre él.
 - **Sin blanco:** dispara por el morro. En la persecución y la cabina, con un picado fijo que depende de la altura (de 6° a 11°); en las vistas cenitales, a un punto del suelo por delante.
-- **Mira del TADS (B):** la cámara de la torreta del morro, con aumento ×3, ×6 o ×12. Las flechas la mueven, hasta 1,9 rad a cada lado, mientras W A S D, Q E y R F siguen pilotando. Un telémetro automático mide hasta 2500 m lo que hay en la cruz: el cañón y los cohetes van a ese punto, el racimo se abre sobre él y el Hellfire fija lo que hay en el centro, hasta 1500 m.
+- **Mira del TADS (B):** la cámara de la torreta del morro, con aumento ×3, ×6 o ×12 (**Z** más, **Mayús + Z** menos). Las flechas la mueven, hasta 1,9 rad a cada lado, mientras W A S D, Q E y R F siguen pilotando. Un telémetro automático mide hasta 2500 m lo que hay en la cruz: el cañón y los cohetes van a ese punto, el racimo se abre sobre él y el Hellfire fija lo que hay en el centro, hasta 1500 m.
 
 ### Rearme
 
