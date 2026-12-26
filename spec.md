@@ -503,7 +503,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 6.1 Arsenal
 
-> Código: `js/fx.js` (`makeParticles`), `js/weapons.js` (`GUIDED_RANGE`, `predictGun`, `SLAVE_GUN`, `CLUSTER_K`)
+> Código: `js/fx.js` (`makeParticles`), `js/weapons.js` (`GUIDED_RANGE`, `safeSel`, `predictGun`, `SLAVE_GUN`, `CLUSTER_K`)
 | | Apache | A-10 | F-14 |
 |---|---|---|---|
 | Cañón | M230 de 30 mm: 1200 disparos, 14/s, daño 7, metralla 2,4 m / 11 | GAU-8 de 30 mm: 1150 disparos, 30/s, daño 11, metralla 3,2 m / 12 | M61 Vulcan de 20 mm: 675 disparos, 40/s, daño 6, metralla 1,5 m / 4 |
@@ -513,8 +513,8 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Bengalas | 20 | 30 | 30 |
 
 - **Selección y disparo:**
-  - **0** elige el cañón; **1 2 3** las armas del soporte.
-  - **º** (la tecla a la izquierda del 1) recorre todas las armas (con Mayús, hacia atrás); en el mando, LB y RB.
+  - **0** deja **sin arma** (seguro): no dispara, sin retícula, punto de impacto ni fijado, con el aviso «SIN ARMA» y un pitido grave; **1** elige el cañón y **2 3 4** las armas del soporte. Al cambiar de vehículo, el cañón.
+  - **º** (la tecla a la izquierda del 1) recorre las armas, sin pasar por el 0 (con Mayús, hacia atrás; desde el 0, al cañón o a la última); en el mando, LB y RB.
   - **Espacio** dispara la seleccionada.
 - **Sin munición:** pitido grave y aviso «SIN …».
 - **Alcances en proporción** (real, a la escala del juego; Apache y A-10): cañón ~300 m < cohetes 800 m < guiados 1000 m (1500 m con la mira del TADS).
@@ -1376,7 +1376,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - F-14: M61 en el costado izquierdo del morro; Sidewinder en los guantes; Sparrow y Phoenix bajo el túnel.
     - Apache: M230 en la barbilla; en cada ala corta, Hellfire dentro, Hydra fuera y racimo en la punta.
     - Bengalas en la cola.
-  - A los lados, una ficha por arma: tecla (las de siempre: **0**, **1 2 3**, **X**; reasignables), nombre, cantidad y barra de munición, unida por una línea a su estación.
+  - A los lados, una ficha por arma: tecla (**1** el cañón, **2 3 4** las del soporte, **X**; reasignables; con el **0**, ninguna resaltada), nombre, cantidad y barra de munición, unida por una línea a su estación.
   - Estados: seleccionada (amarillo, y sus estaciones laten), fijado (rojo), vacía (atenuada, estaciones en contorno), disparando y rearmando (verde).
   - Al tocar una ficha o una estación se elige el arma; la de bengalas las lanza.
   - **Blindados:** el vehículo en planta con sus zonas (§5.4); M1A1: coaxial M240 junto al cañón, APFSDS y HEAT en el tubo, M2 en la cúpula; M2: M242 y APDS en el tubo, TOW al costado izquierdo de la torreta, coaxial M240C; HUMO en los lanzafumígenos (ficha X).
@@ -1542,7 +1542,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 | Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro) | G | Vuelo |
 | Disparar | Espacio | Armas |
 | Siguiente arma (Mayús: anterior) | º | Armas |
-| Cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 | Armas |
+| Sin arma / cañón / armas 1, 2, 3 | 0 / 1 / 2 / 3 / 4 | Armas |
 | Bengalas (blindados: humo) | X | Armas |
 | Cambiar de cámara (Mayús: la anterior) | C | Vista |
 | HUD de objetivos (Mayús: etiquetas de enemigos) | J | Vista |

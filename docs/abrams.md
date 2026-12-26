@@ -42,13 +42,15 @@ Con **Mayús** mantenida, la puntería va fina (al 20 %). Con **Bloq Mayús** o 
 
 ## Armamento
 
-| Arma | Munición | Cadencia | Daño | Alcance |
-|---|---|---|---|---|
-| Coaxial M240 de 7,62 mm | 2400 | 10 disparos/s | 2,5 por bala, metralla de 0,8 m (1,5); ×0,1 contra tanques | ~560 m |
-| APFSDS M829 (perforante) | 22 | recarga de 4 s | impacto 320 (la mitad contra edificios) + explosión pequeña de 3,5 m (27) | ~1340 m |
-| HEAT M830 (explosivo) | 18 | recarga de 4 s | impacto 220 (×0,7 contra tanques) + explosión de 5,6 m (84) | ~1000 m |
-| M2 de 12,7 mm | 900 | cada 0,14 s | 6 por bala; ×0,25 contra tanques | ~650 m |
-| Humo | 6 salvas | | | |
+| Tecla | Arma | Munición | Cadencia | Daño | Alcance |
+|---|---|---|---|---|---|
+| 1 | Coaxial M240 de 7,62 mm | 2400 | 10 disparos/s | 2,5 por bala, metralla de 0,8 m (1,5); ×0,1 contra tanques | ~560 m |
+| 2 | APFSDS M829 (perforante) | 22 | recarga de 4 s | impacto 320 (la mitad contra edificios) + explosión pequeña de 3,5 m (27) | ~1340 m |
+| 3 | HEAT M830 (explosivo) | 18 | recarga de 4 s | impacto 220 (×0,7 contra tanques) + explosión de 5,6 m (84) | ~1000 m |
+| 4 | M2 de 12,7 mm | 900 | cada 0,14 s | 6 por bala; ×0,25 contra tanques | ~650 m |
+| X | Humo | 6 salvas | | | |
+
+**0** deja sin arma: no dispara ni muestra retícula (útil para no gastar munición sin querer). **º** pasa a la siguiente (Mayús, a la anterior); en el mando, LB y RB.
 
 Las dos municiones del cañón de 120 mm comparten la recarga de 4 s. La vida de los enemigos: soldado 10, camión 50, helicóptero 90, antiaéreo 110, SAM 120, tanque 160.
 

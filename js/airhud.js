@@ -337,7 +337,8 @@ function drawAirHud() {
   if (!F14 && lockTarget && !lockTarget.air) drawTargetBox(ctx, targetCenter(lockTarget), true);
 
   let on = false;
-  if (gunSel) {
+  if (safeSel); // sin arma: sin retícula
+  else if (gunSel) {
     const air = GROUND ? null : gunAirTarget(_ah2); // blindados: el retículo en el punto de impacto
     if (air) {
       drawLeadPipper(ctx, air);

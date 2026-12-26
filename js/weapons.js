@@ -94,8 +94,11 @@ const GUIDED_RANGE = 1000,
 // las del vehículo que llevas; ammo, la munición que le queda (al cambiar de vehículo, la que traiga: objectives.js)
 let ROCKETS, AMMO_MAX, GUN;
 const ammo = {};
-// arma seleccionada: gunSel = cañón; si no, ROCKETS[rocketSel]. Espacio dispara la seleccionada.
-let gunSel = true, // (vuelven al cañón al cambiar de vehículo: onVehicle, abajo)
+// → spec.md §6.1 Arsenal
+// arma seleccionada: safeSel = ninguna (0: seguro, no dispara); si no, gunSel = cañón (1) o
+// ROCKETS[rocketSel] (2, 3, 4). Espacio dispara la seleccionada.
+let safeSel = false,
+  gunSel = true, // (vuelven al cañón al cambiar de vehículo: onVehicle, abajo)
   rocketSel = 0,
   gunCd = 0,
   rocketCd = 0,
@@ -115,16 +118,25 @@ onVehicle(() => {
   GUN = vehGun();
   for (const k of Object.keys(ammo)) delete ammo[k];
   Object.assign(ammo, AMMO_MAX);
+  safeSel = false;
   gunSel = true;
   rocketSel = 0;
   lockTarget = null;
   for (const k of Object.keys(wpnCd)) delete wpnCd[k];
 });
-// i: 0 cañón, 1..3 armas del soporte
+// i: 0 sin arma, 1 cañón, 2..4 armas del soporte
 function selectWeapon(i) {
-  if (i === 0 ? gunSel : !gunSel && rocketSel === i - 1) return;
-  gunSel = i === 0;
-  if (i > 0) rocketSel = i - 1;
+  if (i > ROCKETS.length + 1) return;
+  if (i === 0 ? safeSel : !safeSel && (i === 1 ? gunSel : !gunSel && rocketSel === i - 2)) return;
+  safeSel = i === 0;
+  if (i === 0) {
+    lockTarget = null;
+    flashMsg('SIN ARMA', C.yel, 1);
+    beep(440, 0.06, 'square', 0.04, 330);
+    return;
+  }
+  gunSel = i === 1;
+  if (i > 1) rocketSel = i - 2;
   beep(660, 0.06, 'square', 0.04, 880);
 }
 
@@ -265,6 +277,7 @@ function aimAtPoint(from, p, gun, out) {
 // balas; cohetes, los de la puntería automática; guiados y aire-aire, a cuánto fijan; la bomba, a cuánto
 // caería ahora (cambia con la altura y la velocidad)
 function weaponReach() {
+  if (safeSel) return null;
   const id = gunSel ? 'gun' : ROCKETS[rocketSel].id;
   if (AAM[id]) return AAM[id].range;
   if (GROUND) {
@@ -278,7 +291,7 @@ function weaponReach() {
   if (id === 'bomb' && aim.wpn) return Math.round(Math.hypot(aim.wpn.x - S.pos.x, aim.wpn.z - S.pos.z));
   return null;
 }
-const weaponName = () => (gunSel ? gunName() : ROCKETS[rocketSel].name);
+const weaponName = () => (safeSel ? 'SIN ARMA' : gunSel ? gunName() : ROCKETS[rocketSel].name);
 let BULLET_SPEED, BULLET_LIFE;
 onVehicle(() => {
   BULLET_SPEED = F14 ? 280 : 160;
@@ -787,6 +800,7 @@ function findAirLock(type) {
   return best;
 }
 function findLock() {
+  if (safeSel) return null;
   // en mech, el blanco más cercano a la mira (mech.js)
   if (mechAiming() && !tadsOn())
     return gunSel ? null : mechLock(AAM[ROCKETS[rocketSel].id] ? ROCKETS[rocketSel].id : null);
@@ -848,12 +862,12 @@ function weaponsStep(dt) {
   gunCd -= dt;
   rocketCd -= dt;
   for (const k in wpnCd) wpnCd[k] -= dt;
-  if (!S.dead && !mechBusy() && gunSel && held('Space') && gunCd <= 0 && ammo.gun > 0) {
+  if (!S.dead && !mechBusy() && !safeSel && gunSel && held('Space') && gunCd <= 0 && ammo.gun > 0) {
     fireGun();
     gunCd = 1 / GUN.rate;
   }
-  if (!S.dead && !mechBusy() && !gunSel && held('Space') && GROUND) fireArmor();
-  else if (!S.dead && !mechBusy() && !gunSel && held('Space') && rocketCd <= 0) fireRocket();
+  if (!S.dead && !mechBusy() && !safeSel && !gunSel && held('Space') && GROUND) fireArmor();
+  else if (!S.dead && !mechBusy() && !safeSel && !gunSel && held('Space') && rocketCd <= 0) fireRocket();
 
   // camiones que circulan por la carretera
   simTick++;
@@ -1121,11 +1135,12 @@ function updateFX(dt) {
   // puntería (ver aim): dónde impactan de verdad la ráfaga y el arma elegida
   heli.updateMatrixWorld();
   const selId = ROCKETS[rocketSel].id;
-  aim.guided = !gunSel && (GUIDED.has(selId) || !!AAM[selId]); // guiados: Hellfire/Maverick, TOW y aire-aire
-  aim.gun = S.dead ? null : GROUND ? predictShot(GUN, _aimG) : predictGun(_aimG);
+  aim.guided = !safeSel && !gunSel && (GUIDED.has(selId) || !!AAM[selId]); // guiados: Hellfire/Maverick, TOW y aire-aire
+  aim.gun = S.dead || safeSel ? null : GROUND ? predictShot(GUN, _aimG) : predictGun(_aimG);
   aim.bomb = selId === 'bomb' || (mechAiming() && selId === 'cluster');
   aim.wpn = null;
-  if (GROUND) {
+  if (safeSel); // sin arma: ni retícula ni punto de impacto
+  else if (GROUND) {
     if (!S.dead && !gunSel && !aim.guided) aim.wpn = predictShot(shotBallistics(), _aimW);
   } else if (!S.dead && !gunSel && !aim.guided && aim.bomb && mechAiming()) {
     // en mech, el racimo y las bombas caen en la mira (mech.js)

@@ -1072,7 +1072,13 @@ function drawGunnerSight(ctx, w, h) {
   const L = Math.max(12, cx - R - 4 - 230),
     top = 26;
   hudText(ctx, `${tr('MIRA')} ×${GUNNER_MAGS[gunner.mag]}`, L, top, SIGHT_COL);
-  hudText(ctx, `${tr(sel.name.split(' ')[0])} ${Math.floor(ammo[sel.id])}`, L, top + 20, SIGHT_COL);
+  hudText(
+    ctx,
+    safeSel ? tr('SIN ARMA') : `${tr(sel.name.split(' ')[0])} ${Math.floor(ammo[sel.id])}`,
+    L,
+    top + 20,
+    SIGHT_COL,
+  );
   if (rd) hudText(ctx, rd, L, top + 40, cd > 0 || rd === tr('LANZADOR ABAJO') ? '#ffb84a' : SIGHT_COL);
   if (held('ShiftLeft', 'ShiftRight')) hudText(ctx, tr('FINA'), L, top + 60, '#ffd76a');
   ctx.textAlign = 'right';

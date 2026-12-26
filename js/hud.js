@@ -582,7 +582,11 @@ function drawMinimap() {
 const toast = $('toast');
 let toastLast = '';
 function drawToast() {
-  const sel = gunSel ? { id: 'gun', name: 'MUNICIÓN DE CAÑÓN' } : ROCKETS[rocketSel];
+  const sel = safeSel
+    ? { id: 'none', name: '' }
+    : gunSel
+      ? { id: 'gun', name: 'MUNICIÓN DE CAÑÓN' }
+      : ROCKETS[rocketSel];
   let msg = '',
     color = C.yel;
   if (S.dead && !S.away) {
@@ -728,7 +732,7 @@ const mhudEl = $('mhud'),
   fireBtn = document.querySelector('#touch .fire');
 let mhudLast = '';
 // nombre corto del arma elegida (botón FUEGO y ventana del mapa)
-const weaponShort = () => (gunSel ? tr('CAÑÓN') : tr(ROCKETS[rocketSel].name.split(' ')[0]));
+const weaponShort = () => (safeSel ? tr('SIN ARMA') : gunSel ? tr('CAÑÓN') : tr(ROCKETS[rocketSel].name.split(' ')[0]));
 function drawMobileHud(alt, speed) {
   const fuel = Math.ceil(Math.max(0, S.fuel) * 100),
     integ = Math.max(0, Math.round(S.armor)),
@@ -738,7 +742,7 @@ function drawMobileHud(alt, speed) {
     `<span>${speed | 0}<small>km/h</small></span><span>${alt | 0}<small>m</small></span>` +
     `<span class="${fc}"><small>${tr('COMB')}</small>${fuel}%<small>${fuelTimeText()}</small></span><span class="${ic}"><small>INT</small>${integ}%</span>`;
   if (html !== mhudLast) mhudEl.innerHTML = mhudLast = html;
-  const w = `${weaponShort()} ${Math.floor(ammo[gunSel ? 'gun' : ROCKETS[rocketSel].id])}`;
+  const w = safeSel ? weaponShort() : `${weaponShort()} ${Math.floor(ammo[gunSel ? 'gun' : ROCKETS[rocketSel].id])}`;
   if (fireBtn.dataset.wpn !== w) fireBtn.dataset.wpn = w;
 }
 

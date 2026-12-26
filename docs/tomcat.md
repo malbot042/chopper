@@ -46,13 +46,15 @@ Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bl
 
 ## Armamento
 
-| Arma | Munición | Cadencia | Daño | Alcance |
-|---|---|---|---|---|
-| Cañón M61 Vulcan de 20 mm | 675 | 40 disparos/s | 6 por bala, metralla de 1,5 m (4) | 450 m |
-| AIM-9 Sidewinder | 4 | cada 0,6 s | 260 | 700 m, cono de 0,5 rad |
-| AIM-7 Sparrow | 4 | cada 1 s | 320 | 1200 m, cono de 0,3 rad |
-| AIM-54 Phoenix | 2 | cada 1,5 s | 420 | 1900 m, cono de 0,18 rad |
-| Bengalas | 30 | | | |
+| Tecla | Arma | Munición | Cadencia | Daño | Alcance |
+|---|---|---|---|---|---|
+| 1 | Cañón M61 Vulcan de 20 mm | 675 | 40 disparos/s | 6 por bala, metralla de 1,5 m (4) | 450 m |
+| 2 | AIM-9 Sidewinder | 4 | cada 0,6 s | 260 | 700 m, cono de 0,5 rad |
+| 3 | AIM-7 Sparrow | 4 | cada 1 s | 320 | 1200 m, cono de 0,3 rad |
+| 4 | AIM-54 Phoenix | 2 | cada 1,5 s | 420 | 1900 m, cono de 0,18 rad |
+| X | Bengalas | 30 | | | |
+
+**0** deja sin arma: no dispara ni muestra retícula (útil para no gastar munición sin querer). **º** pasa a la siguiente (Mayús, a la anterior); en el mando, LB y RB.
 
 | Misil | Velocidad máxima | Giro | Vida |
 |---|---|---|---|

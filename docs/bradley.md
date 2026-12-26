@@ -38,13 +38,15 @@ Sube y baja las lomas, derriba árboles a su paso y lo paran edificios, rocas, v
 
 ## Armamento
 
-| Arma | Munición | Cadencia | Daño | Alcance |
-|---|---|---|---|---|
-| Bushmaster M242 de 25 mm, explosiva | 600 | 4 disparos/s | 12 por bala, metralla de 2,2 m (8); ×0,35 contra tanques | ~780 m |
-| APDS de 25 mm (perforante) | 300 | cada 0,25 s | 24 por bala; ×1 contra tanques (×0,5 contra edificios) | ~990 m |
-| TOW (guiado) | 7 | cada 1,5 s, dos en el lanzador | impacto 400 + explosión de 6,5 m (108) | 500 m |
-| Coaxial M240C de 7,62 mm | 1600 | cada 0,1 s | 2,5 por bala; ×0,1 contra tanques | ~560 m |
-| Humo | 6 salvas | | | |
+| Tecla | Arma | Munición | Cadencia | Daño | Alcance |
+|---|---|---|---|---|---|
+| 1 | Bushmaster M242 de 25 mm, explosiva | 600 | 4 disparos/s | 12 por bala, metralla de 2,2 m (8); ×0,35 contra tanques | ~780 m |
+| 2 | APDS de 25 mm (perforante) | 300 | cada 0,25 s | 24 por bala; ×1 contra tanques (×0,5 contra edificios) | ~990 m |
+| 3 | TOW (guiado) | 7 | cada 1,5 s, dos en el lanzador | impacto 400 + explosión de 6,5 m (108) | 500 m |
+| 4 | Coaxial M240C de 7,62 mm | 1600 | cada 0,1 s | 2,5 por bala; ×0,1 contra tanques | ~560 m |
+| X | Humo | 6 salvas | | | |
+
+**0** deja sin arma: no dispara ni muestra retícula (útil para no gastar munición sin querer). **º** pasa a la siguiente (Mayús, a la anterior); en el mando, LB y RB.
 
 La vida de los enemigos: soldado 10, camión 50, helicóptero 90, antiaéreo 110, SAM 120, tanque 160.
 

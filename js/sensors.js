@@ -208,7 +208,7 @@ function drawRadar() {
   ctx.stroke();
   // alcance del arma elegida
   const id = ROCKETS[rocketSel].id,
-    m = !gunSel && AAM[id],
+    m = !safeSel && !gunSel && AAM[id],
     reach = m ? m.range : 450;
   if (reach < RADAR_R) {
     const rr = (reach / RADAR_R) * R,
@@ -504,6 +504,7 @@ function drawWind(ctx, MM) {
 // eficaces; cañón contra tierra, cohetes y bomba: donde caen ahora (raya amarilla), con margen. Debajo,
 // «EN ALCANCE» o lo que falta (o sobra); con la bomba, su tiempo de caída.
 function weaponEnvelope(t) {
+  if (safeSel) return null;
   const id = gunSel ? 'gun' : ROCKETS[rocketSel].id,
     m = AAM[id];
   if (m) return t.air ? { min: 60, max: m.range } : null;
@@ -547,7 +548,7 @@ function drawRangeCue(ctx, w, h, t, dist) {
         : `${tr('ALÉJATE')} ${fmtDist(env.min - d)}`;
     col = inside ? C.grn : TGP_COL;
   } else {
-    txt = tr('ARMA NO VÁLIDA'); // p. ej. aire-aire contra tierra
+    txt = tr(safeSel ? 'SIN ARMA' : 'ARMA NO VÁLIDA'); // p. ej. aire-aire contra tierra
     col = 'rgba(207,238,192,.6)';
   }
   // el blanco: triángulo a su distancia

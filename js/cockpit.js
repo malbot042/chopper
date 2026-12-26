@@ -497,17 +497,17 @@ function drawIntegrity(ctx, cx, y) {
 // Esquema en planta con cada arma en su sitio de la aeronave (cañón en el morro, soportes bajo las
 // alas, bengalas en la cola), sobre la silueta coloreada por el daño de cada zona y con la integridad
 // debajo; a los lados, la ficha de cada arma: tecla, nombre, cantidad y barra, unida con una
-// línea a su estación. Las mismas teclas que antes (0, 1 2 3, X); tocar una ficha o una estación la elige.
+// línea a su estación. Las mismas teclas (1 cañón, 2 3 4, X; 0 ninguna); tocar una ficha o una estación la elige.
 const WM = hiDPI($('wpnMap'));
 const gunName = () =>
   F14 ? 'M61' : PLANE ? 'GAU-8' : AIRCRAFT === 'm1a1' ? 'M240' : AIRCRAFT === 'm2' ? 'M242' : 'M230';
 // fichas: lado (−1 izquierda, 1 derecha) y fila
 const wmEntries = () => [
-  { id: 'gun', key: 'gun', act: 'Digit0', name: gunName(), side: -1, y: 3 },
-  { id: ROCKETS[0].id, key: 'w1', act: 'Digit1', name: ROCKETS[0].name.split(' ')[0], side: -1, y: 35 },
+  { id: 'gun', key: 'gun', act: 'Digit1', name: gunName(), side: -1, y: 3 },
+  { id: ROCKETS[0].id, key: 'w1', act: 'Digit2', name: ROCKETS[0].name.split(' ')[0], side: -1, y: 35 },
   { id: 'flare', key: 'flares', act: 'KeyX', name: GROUND ? 'HUMO' : 'BENGALAS', side: -1, y: 67 },
-  { id: ROCKETS[1].id, key: 'w2', act: 'Digit2', name: ROCKETS[1].name.split(' ')[0], side: 1, y: 19 },
-  { id: ROCKETS[2].id, key: 'w3', act: 'Digit3', name: ROCKETS[2].name.split(' ')[0], side: 1, y: 51 },
+  { id: ROCKETS[1].id, key: 'w2', act: 'Digit3', name: ROCKETS[1].name.split(' ')[0], side: 1, y: 19 },
+  { id: ROCKETS[2].id, key: 'w3', act: 'Digit4', name: ROCKETS[2].name.split(' ')[0], side: 1, y: 51 },
 ];
 const WM_BOX = { w: 92, h: 27 },
   WM_SIL = { x: WM_BOX.w + 6, w: WM.w - 2 * (WM_BOX.w + 6) };
@@ -535,7 +535,7 @@ const STATION_SIZE = {
   coax: [0.6, 0.1],
 };
 function entryState(e) {
-  const sel = gunSel ? 'gun' : ROCKETS[rocketSel].id,
+  const sel = safeSel ? null : gunSel ? 'gun' : ROCKETS[rocketSel].id,
     left = Math.floor(ammo[e.id]);
   return {
     sel: e.id === sel,

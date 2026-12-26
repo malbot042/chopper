@@ -97,7 +97,7 @@ En los aviones, **R** y **F** mueven la palanca de gases y la velocidad va apart
 ## Armas y puntería
 
 - **Espacio** dispara.
-- **º** pasa al arma siguiente; **0** es el cañón y **1–3**, las armas del soporte.
+- **º** pasa al arma siguiente; **1** es el cañón y **2–4**, las armas del soporte. **0** deja sin arma: no dispara (útil para no gastar munición sin querer).
 - **X** suelta bengalas; en los blindados, humo.
 
 Las miras rojas del HUD marcan dónde impacta cada arma: el retículo del cañón, el rombo de los cohetes y el círculo de la bomba. Si van a dar en un blanco, parpadean y suena un pitido. El Hellfire y el Maverick fijan solos el blanco que tienes delante: verás un cuadrado con LOCK.
@@ -348,7 +348,8 @@ Las teclas de fábrica cuando pilotas. Todas se cambian en **Menú › TECLADO**
 | L | Nivelar (blindados: torreta al frente) |
 | Espacio | Disparar |
 | º | Arma siguiente (Mayús: anterior) |
-| 0 · 1 · 2 · 3 | Cañón y armas del soporte |
+| 0 | Sin arma (no dispara) |
+| 1 · 2 · 3 · 4 | Cañón y armas del soporte |
 | X | Bengalas (blindados: humo) |
 | C | Cámara (Mayús: la anterior) |
 | Z | Zoom (Mayús: alejar) |

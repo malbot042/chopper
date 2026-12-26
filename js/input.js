@@ -39,10 +39,11 @@ const ACTIONS = [
   ['level', 'KeyL', 'vuelo', 'Control manual: nivelar o estabilizar · blindados y mech: torreta o torso al frente'],
   ['fire', 'Space', 'armas', 'Disparar'],
   ['next', 'Backquote', 'armas', 'Siguiente arma (Mayús: anterior)'],
-  ['gun', 'Digit0', 'armas', 'Cañón'],
-  ['w1', 'Digit1', 'armas', 'Arma 1 del soporte'],
-  ['w2', 'Digit2', 'armas', 'Arma 2 del soporte'],
-  ['w3', 'Digit3', 'armas', 'Arma 3 del soporte'],
+  ['safe', 'Digit0', 'armas', 'Sin arma (seguro)'],
+  ['gun', 'Digit1', 'armas', 'Cañón'],
+  ['w1', 'Digit2', 'armas', 'Arma 1 del soporte'],
+  ['w2', 'Digit3', 'armas', 'Arma 2 del soporte'],
+  ['w3', 'Digit4', 'armas', 'Arma 3 del soporte'],
   ['flares', 'KeyX', 'armas', 'Bengalas (blindados: humo)'],
   ['cam', 'KeyC', 'vista', 'Cambiar de cámara (Mayús: la anterior)'],
   ['hud', 'KeyJ', 'vista', 'HUD de objetivos (Mayús: etiquetas de enemigos)'],
@@ -235,11 +236,14 @@ function act(code, shift = false) {
   if (e.code === 'Equal' || e.code === 'NumpadAdd') sight ? gunnerZoom(1) : zoomStep(-1);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') sight ? gunnerZoom(-1) : zoomStep(1);
   if (e.code === 'KeyB') toggleGunner(); // blindados y Apache: vista del tirador
-  // 0 cañón · 1 2 3 armas del soporte · º (Backquote) las recorre todas (cañón incluido)
+  // 0 sin arma · 1 cañón · 2 3 4 armas del soporte · º (Backquote) recorre las armas (sin pasar por el 0)
   if (e.code === 'Digit0' || e.code === 'Numpad0') selectWeapon(0);
-  if (/^Digit[1-3]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
-  if (e.code === 'Backquote')
-    selectWeapon(((gunSel ? 0 : rocketSel + 1) + (e.shiftKey ? ROCKETS.length : 1)) % (ROCKETS.length + 1));
+  if (/^Digit[1-4]$/.test(e.code)) selectWeapon(+e.code.slice(-1)); // el teclado numérico mira alrededor (camera.js)
+  if (e.code === 'Backquote') {
+    const n = ROCKETS.length + 1, // (cañón y armas del soporte: 1…n)
+      cur = safeSel ? (e.shiftKey ? 0 : n - 1) : gunSel ? 0 : rocketSel + 1; // (desde el 0: al cañón o, hacia atrás, a la última)
+    selectWeapon(((cur + (e.shiftKey ? n - 1 : 1)) % n) + 1);
+  }
   if (e.code === 'KeyJ') e.shiftKey ? cycleTags() : toggleTopHud(); // brújula y objetivos; Mayús, etiquetas (airhud.js)
   // menú para elegir aeronave (objectives.js); con el mech (beta) en el entrenamiento, transformarse (mech.js)
   if (e.code === 'KeyT') MECH ? toggleMech() : openSwapMenu();

@@ -42,13 +42,15 @@ Con **Mayús**, **Bloq Mayús** o la opción «Control manual», el avance, el g
 
 ## Armamento
 
-| Arma | Munición | Cadencia | Daño | Alcance |
-|---|---|---|---|---|
-| Cañón M230 de 30 mm | 1200 | 14 disparos/s | 7 por bala, metralla de 2,4 m (11) | ~300 m |
-| Hydra 70 (cohetes) | 38 | cada 0,11 s | explosión de 4,7 m (60) | 800 m |
-| Hellfire (guiado) | 8 | cada 0,9 s | impacto 400 + explosión de 6,5 m (108) | 1000 m (1500 m con el TADS) |
-| Racimo | 6 | cada 1 s | 14 submuniciones de 3,9 m (39 cada una) | 800 m |
-| Bengalas | 20 | | | |
+| Tecla | Arma | Munición | Cadencia | Daño | Alcance |
+|---|---|---|---|---|---|
+| 1 | Cañón M230 de 30 mm | 1200 | 14 disparos/s | 7 por bala, metralla de 2,4 m (11) | ~300 m |
+| 2 | Hydra 70 (cohetes) | 38 | cada 0,11 s | explosión de 4,7 m (60) | 800 m |
+| 3 | Hellfire (guiado) | 8 | cada 0,9 s | impacto 400 + explosión de 6,5 m (108) | 1000 m (1500 m con el TADS) |
+| 4 | Racimo | 6 | cada 1 s | 14 submuniciones de 3,9 m (39 cada una) | 800 m |
+| X | Bengalas | 20 | | | |
+
+**0** deja sin arma: no dispara ni muestra retícula (útil para no gastar munición sin querer). **º** pasa a la siguiente (Mayús, a la anterior); en el mando, LB y RB.
 
 El daño de una explosión es completo pegado a la unidad y baja en línea recta hasta el 40 % en el borde de su radio. La distancia se mide desde el borde de la unidad, no desde su centro. La vida de los enemigos: soldado 10, camión 50, helicóptero 90, antiaéreo 110, SAM 120, tanque 160.
 
