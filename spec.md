@@ -453,7 +453,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 5.6 Blindados (conducción)
 
-> Código: `js/armor.js` (`groundSlow`, `turretLock`)
+> Código: `js/armor.js` (`groundSlow`, `toggleTurretLock`)
 
 - **Teclas:** **WASD** conducen (solo ellas: las flechas no mueven el vehículo) y las **flechas** apuntan: ← → giran la torreta y ↑ ↓ suben o bajan la mira, igual que Q/E y R (R sube; F ya no baja: fija la torreta).
 - **Marcha:** W avanza y S frena y da marcha atrás. La velocidad va hacia la pedida con la aceleración del vehículo; sin gas frena a 4 m/s² y al cambiar de sentido a 14 m/s². Con el motor dañado o sin combustible pierde potencia como las aeronaves (`engine()`); sin combustible no se mueve.
@@ -1631,15 +1631,16 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ## 16. Menús y opciones
 
-> Código: `index.html`, `js/core.js` (`settings`, `DIFFS`), `js/daylight.js` (`renderDpr`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `setRes`, `bar`)
+> Código: `index.html`, `js/core.js` (`settings`, `DIFFS`), `js/daylight.js` (`renderDpr`), `js/fx.js` (`masterGain`), `js/menus.js` (`HELP`, `aboutBack`, `setRes`, `bar`), `tools/sw-version.mjs`
 
 - **Menú principal** (logo «APACHE · A-10», lema «ATAQUE AÉREO ARCADE»; fondo: la base con la cámara girando):
-  - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA y TECLADO (no en táctil). El modo Mando no tiene entrada propia: va integrado en las misiones y los entrenamientos y se abre desde tu mapa o con Y (§8.6).
+  - Entradas: MISIONES, ENTRENAMIENTO, VUELO LIBRE, OPCIONES, AYUDA, TECLADO (no en táctil) y ACERCA DE. El modo Mando no tiene entrada propia: va integrado en las misiones y los entrenamientos y se abre desde tu mapa o con Y (§8.6).
 - **Navegación:** ↑ ↓ eligen, ← → ajustan o cambian de columna, Intro acepta y Esc vuelve. También se usa con el ratón y con el mando.
 - **MISIONES:** en dos niveles, como el vuelo libre. Primero, una línea que lo explica y los escenarios (solo el nombre y «MISIÓN ALEATORIA», sin récords ni estrellas); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…), y los 2 blindados («… · EN MARCHA»); sin opción de pareja (§8.4). Se empieza directamente, sin ficha: la misión es sorpresa hasta despegar (la ficha, con O). VOLVER o Esc vuelven al escenario.
 - **ENTRENAMIENTO:** aeronave (aire-aire F-14, ataque A-10, apoyo Apache, combate terrestre M1A1 y M2) → escenario.
 - **VUELO LIBRE:** en dos niveles. Primero el escenario (los 3); luego el vehículo, con el escenario en el título: las 3 aeronaves («AH-64 APACHE · DESPEGAR»…) y los 2 blindados («… · EN MARCHA»). VOLVER o Esc vuelven al nivel anterior, con el escenario elegido marcado (igual que Esc en el escenario del entrenamiento vuelve a su aeronave).
-- **PAUSA** (Esc en vuelo): CONTINUAR, OBJETIVOS (la ventana del mapa, §13.4), OPCIONES DEL ENTRENAMIENTO (solo en el entrenamiento), OPCIONES, AYUDA, TECLADO, REINICIAR MISIÓN y MENÚ PRINCIPAL.
+- **PAUSA** (Esc en vuelo): CONTINUAR, OBJETIVOS (la ventana del mapa, §13.4), OPCIONES DEL ENTRENAMIENTO (solo en el entrenamiento), OPCIONES, AYUDA, TECLADO, ACERCA DE, REINICIAR MISIÓN y MENÚ PRINCIPAL.
+- **ACERCA DE:** una línea sobre el juego y una tabla con la versión publicada: «Versión: compilación N» (el número de commits de la rama), «Publicada» (fecha y hora del commit, en la hora local del jugador), «Código» (el hash de `sw.js`, `VERSION`), «Motor 3D» (three.js y su revisión) y «Sin conexión» (si el service worker ya sirve el juego desde la caché); debajo, el enlace al repositorio. Los datos, en `RELEASE` (`js/release.js`, §20). VOLVER regresa a la entrada.
 - **OPCIONES** (se guardan):
 
 | Opción | Valores (por defecto) |
@@ -1749,7 +1750,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - Fotografía los menús, cada vehículo (en marcha y desde la cabina), las cámaras, cada arma de cada vehículo disparando hacia el objetivo, las miras del tirador, los cuatro tipos de misión (en vuelo y en tu mapa), la vista de mando, el entrenamiento, la noche (visión nocturna y FLIR) y la pausa.
   - Escribe las imágenes en `docs/capturas/`; la guía **`docs/HOWTO.md` (cómo jugar)**, escrita a mano, las enlaza por su nombre y explica cómo funciona cada cosa (empezar, el objetivo, pilotar, armas, cámaras, tu mapa, el modo Mando con su teclado, posiciones y relevos, la base, el entrenamiento y el teclado del vehículo). Pesado (varios minutos): no lo pasa la CI.
 - **Teclado del Mando (`tools/teclado.mjs`, `npm run teclado`):** lee `js/cmdkeys.js` (los mismos datos que dibuja la AYUDA del Mando, pestaña TECLADO, §8.6) y escribe `docs/teclado-mando.svg` y, en inglés, `docs/keyboard-command.svg`: el teclado con cada tecla del Mando en el color de su grupo y lo que hace con Mayús. `npm run check` incluye `--check`: falla si no están al día o si `docs/HOWTO.md` no recoge, tal cual, cada mensaje de teclas de la consola (`CMD_KB_HINTS`).
-- **Hook `pre-commit`:** `tools/sw-version.mjs` calcula un hash del contenido, lo pone como `VERSION` en `sw.js` y actualiza la lista de ficheros.
+- **Hook `pre-commit`:** `tools/sw-version.mjs` calcula un hash del contenido, lo pone como `VERSION` en `sw.js` y actualiza la lista de ficheros. Si la versión cambia, escribe también `js/release.js` (`RELEASE`: esa versión, el número de compilación —los commits de la rama más el que se hace— y la fecha y hora en UTC), que no entra en el hash y lo muestra ACERCA DE (§16).
 - **CI (`.github/workflows/ci.yml`):**
   - Comprueba el formato, ESLint, que `sw.js` esté al día y una prueba de humo (`tools/smoke.mjs`).
   - La prueba de humo carga cada misión con cada aeronave (Apache, A-10 y los dos blindados; las de una sola, con la suya) en un Chromium sin ventana y falla ante errores de JavaScript.

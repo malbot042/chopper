@@ -321,6 +321,21 @@ const helpIndex = () =>
     .slice(0, helpSec[0])
     .reduce((n, [, items]) => n + items.length, 0) + helpSec[1];
 let helpBack = 0;
+// ---- ACERCA DE ----
+// → spec.md §16 Menús y opciones
+// la versión publicada (RELEASE, js/release.js: la escribe el hook pre-commit), su fecha y hora locales,
+// three.js y el repositorio
+let aboutBack = 0;
+function aboutHtml() {
+  const R = typeof RELEASE === 'object' ? RELEASE : null,
+    d = R && new Date(R.date),
+    when =
+      d && !isNaN(d) ? d.toLocaleString(isEN() ? 'en-GB' : 'es-ES', { dateStyle: 'long', timeStyle: 'short' }) : '—',
+    row = (k, v) => `<tr><td>${tr(k)}</td><td><b>${v}</b></td></tr>`;
+  return `<div class="help about"><p>${tr('Juego arcade de ataque aéreo y combate terrestre en el navegador: AH-64 Apache, A-10, F-14, M1A1 Abrams y M2 Bradley.')}</p>
+<table>${row('Versión', R ? `${tr('compilación')} ${R.build}` : '—')}${row('Publicada', when)}${row('Código', R ? R.version : '—')}${row('Motor 3D', `three.js r${THREE.REVISION}`)}${row('Sin conexión', 'serviceWorker' in navigator && navigator.serviceWorker.controller ? tr('sí, en caché') : tr('no'))}</table>
+<p>${tr('Código y novedades:')} <a href="https://github.com/malbot042/chopper" target="_blank" rel="noopener">github.com/malbot042/chopper</a></p></div>`;
+}
 
 const menuEl = $('menu'),
   menuBody = $('menuBody');
@@ -392,6 +407,7 @@ function pages() {
             [tr('OPCIONES'), () => go('options')],
             [tr('AYUDA'), () => ((helpBack = menuFocus), go('help'))],
             ...(isTouch() ? [] : [[tr('TECLADO'), () => go('keys')]]),
+            [tr('ACERCA DE'), () => ((aboutBack = menuFocus), go('about'))],
             [tr('REINICIAR MISIÓN'), () => startMission(MISSION.id)],
             [tr('MENÚ PRINCIPAL'), toTitle],
           ],
@@ -404,8 +420,14 @@ function pages() {
             [tr('OPCIONES'), () => go('options')],
             [tr('AYUDA'), () => ((helpBack = menuFocus), go('help'))],
             ...(isTouch() ? [] : [[tr('TECLADO'), () => go('keys')]]),
+            [tr('ACERCA DE'), () => ((aboutBack = menuFocus), go('about'))],
           ],
         },
+    about: {
+      title: tr('ACERCA DE'),
+      html: aboutHtml(),
+      items: [[tr('VOLVER'), () => go('main', aboutBack)]],
+    },
     missions: {
       title: tr('MISIONES'),
       html: MIS_HTML(),
