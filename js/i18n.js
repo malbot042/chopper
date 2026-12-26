@@ -827,6 +827,7 @@ const EN = {
   Versión: 'Version',
   compilación: 'build',
   Publicada: 'Released',
+  'Sobre el commit': 'Built on commit',
   Código: 'Code',
   'Motor 3D': '3D engine',
   'Sin conexión': 'Offline',

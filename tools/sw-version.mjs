@@ -40,9 +40,13 @@ const version = `apache-a10-${h.digest('hex').slice(0, 10)}`;
 // la versión publicada: el número es el del commit que se va a hacer (los de la rama, más este)
 const rel = existsSync(RELEASE_JS) ? readFileSync(RELEASE_JS, 'utf8') : '';
 if (!rel.includes(`'${version}'`)) {
-  let build = 1;
+  // y el commit sobre el que se hace (un commit no puede llevar su propio id: es el hash de su contenido)
+  let build = 1,
+    parent = '';
   try {
-    build = Number(execFileSync('git', ['rev-list', '--count', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] })) + 1;
+    const git = a => String(execFileSync('git', a, { stdio: ['ignore', 'pipe', 'ignore'] })).trim();
+    build = Number(git(['rev-list', '--count', 'HEAD'])) + 1;
+    parent = git(['rev-parse', '--short=7', 'HEAD']);
   } catch {
     // (sin commits todavía)
   }
@@ -51,7 +55,7 @@ if (!rel.includes(`'${version}'`)) {
     RELEASE_JS,
     `// Lo escribe tools/sw-version.mjs (hook pre-commit) al cambiar la versión: no se edita a mano.\n` +
       `// La muestra ACERCA DE (menus.js). → spec.md §16 Menús y opciones\n` +
-      `const RELEASE = { version: '${version}', build: ${build}, date: '${date}' };\n`,
+      `const RELEASE = { version: '${version}', build: ${build}, date: '${date}', parent: '${parent}' };\n`,
   );
   console.log(`${RELEASE_JS} → compilación ${build}, ${date}`);
 }
