@@ -240,7 +240,7 @@ function clusterBurst(out) {
 function slavedTarget(gun) {
   if (F14 || GROUND || S.dead || (PLANE && gun)) return null; // (el cañón del A-10 va fijo en el morro)
   for (const t of [desigT, tgp.t]) {
-    if (!t?.alive || t.air) continue;
+    if (!t?.alive || t.air || !canSee(t)) continue; // (tapado: no se apunta a la loma)
     const dx = t.group.position.x - S.pos.x,
       dz = t.group.position.z - S.pos.z,
       a = Math.abs(THREE.MathUtils.euclideanModulo(Math.atan2(-dx, -dz) - S.yaw + Math.PI, Math.PI * 2) - Math.PI);
@@ -814,11 +814,7 @@ function findLock() {
       dz = t.group.position.z - S.pos.z,
       d = Math.hypot(dx, dz);
     if (d > (GROUND ? 500 : GUIDED_RANGE) || d < 8) continue; // blindados: el alcance del TOW
-    if (
-      !t.group.visible ||
-      sightBlocked(S.pos.x, S.pos.z, S.pos.y, t.group.position.x, t.group.position.z, t.group.position.y + 1, 8, 6, 4)
-    )
-      continue; // (ni tras una loma)
+    if (!t.group.visible || !canSee(t)) continue; // (ni tras una loma)
     const ang = Math.acos(THREE.MathUtils.clamp((dx * fwd.x + dz * fwd.z) / d, -1, 1));
     if (ang > 0.55) continue;
     const score = d * (1 + ang * 3) * (t === desigT ? 0.5 : 1); // (el designado, antes: mapwin.js)

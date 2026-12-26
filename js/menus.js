@@ -161,8 +161,8 @@ const HELP = () =>
         [
           'Tonel',
           'Barrel roll',
-          `Con el A-10 y el F-14, <b>${keyLabel('strafeL')}</b> y <b>${keyLabel('strafeR')}</b> hacen un tonel a la izquierda o a la derecha: una vuelta completa sobre su eje con un desplazamiento lateral. Mientras dura, las balas enemigas fallan más y, con bengalas en el aire, los misiles se van tras ellas. El A-10 lo hace algo más despacio. Con el Apache, esas teclas lo desplazan de lado.`,
-          `With the A-10 and F-14, <b>${keyLabel('strafeL')}</b> and <b>${keyLabel('strafeR')}</b> roll left or right: a full turn around the long axis with a sideways slide. While it lasts enemy bullets miss more and, with flares in the air, missiles go after them. The A-10 rolls a bit slower. With the Apache, those keys sidestep.`,
+          `Con el A-10 y el F-14, <b>${keyLabel('strafeL')}</b> y <b>${keyLabel('strafeR')}</b> hacen un tonel a la izquierda o a la derecha: una vuelta completa sobre su eje con un desplazamiento lateral, que empieza y acaba con el alabeo que llevas (en pleno viraje, sigue virando igual). Mientras dura, las balas enemigas fallan más y, con bengalas en el aire, los misiles se van tras ellas. El A-10 lo hace algo más despacio. Con el Apache, esas teclas lo desplazan de lado.`,
+          `With the A-10 and F-14, <b>${keyLabel('strafeL')}</b> and <b>${keyLabel('strafeR')}</b> roll left or right: a full turn around the long axis with a sideways slide, starting and ending at your current bank (mid-turn, it keeps turning the same way). While it lasts enemy bullets miss more and, with flares in the air, missiles go after them. The A-10 rolls a bit slower. With the Apache, those keys sidestep.`,
           false,
         ],
         [

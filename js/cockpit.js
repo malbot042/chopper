@@ -684,7 +684,7 @@ function tgpPick() {
   let best = null,
     bs = Infinity;
   for (const t of targets) {
-    if (!tgpSees(t)) continue;
+    if (!tgpSees(t) || !canSee(t)) continue; // (ni tras una loma, lo duro o el bosque)
     const p = t.group.position,
       dx = p.x - S.pos.x,
       dz = p.z - S.pos.z,
@@ -715,7 +715,11 @@ function drawTgp() {
   tgpLast = performance.now();
   ctx.clearRect(0, 0, w, h);
   ctx.textBaseline = 'middle';
-  if ((tgp.pickT -= dt) <= 0 || (lockTarget && lockTarget !== tgp.t) || (tgp.t && (!tgp.t.alive || S.dead))) {
+  if (
+    (tgp.pickT -= dt) <= 0 ||
+    (lockTarget && lockTarget !== tgp.t) ||
+    (tgp.t && (!tgp.t.alive || S.dead || (tgp.t !== lockTarget && !canSee(tgp.t))))
+  ) {
     tgp.pickT = 0.25;
     const t = S.dead ? null : tgpPick();
     if (t !== tgp.t) {

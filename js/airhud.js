@@ -702,7 +702,8 @@ function drawTags(ctx) {
     const ar = t.fighter ? 0 : enemyRange(t),
       inside = ar > 0 && d < ar,
       col = inside ? HUD_RED : tagDanger(t) ? '#ff7a45' : '#ffd76a';
-    ctx.globalAlpha = inside ? 1 : THREE.MathUtils.clamp(1.3 - d / range, 0.45, 1);
+    // tapado (lomas, lo duro, el bosque: canSee), atenuado: ni te ve ni lo ves
+    ctx.globalAlpha = !canSee(t) ? 0.3 : inside ? 1 : THREE.MathUtils.clamp(1.3 - d / range, 0.45, 1);
     hudText(ctx, '▾', s.x, s.y, col);
     hudText(
       ctx,
@@ -752,6 +753,9 @@ function drawDesig(ctx) {
   const rel = Math.atan2(p.x - S.pos.x, -(p.z - S.pos.z)) - Math.atan2(_thd.x, -_thd.z),
     deg = ((rel * 180) / Math.PI) % 360,
     off = Math.round(((deg + 540) % 360) - 180); // −180…180: lo que falta girar
+  // tapado (canSee): atenuado y con «TAPADO»; ni la cámara del blanco ni la puntería automática van a él
+  const hid = !canSee(t);
+  if (hid) ctx.globalAlpha = 0.45;
   if (on) {
     const r = THREE.MathUtils.clamp(2200 / Math.max(d, 1), 14, 34);
     hudStroke(ctx, DESIG_COL, 2.5, () => {
@@ -767,7 +771,7 @@ function drawDesig(ctx) {
       }
     });
     ctx.font = 'bold 11px ui-monospace, monospace';
-    hudText(ctx, `◆ ${tr('OBJETIVO')}`, sp.x, sp.y - r - 24, DESIG_COL);
+    hudText(ctx, `◆ ${tr('OBJETIVO')}${hid ? ` · ${tr('TAPADO')}` : ''}`, sp.x, sp.y - r - 24, DESIG_COL);
     const alt = t.air ? ` · ${p.y - S.pos.y >= 0 ? '+' : ''}${Math.round(p.y - S.pos.y)} m` : '';
     hudText(ctx, `${name} ${fmtDist(d)}${alt}`, sp.x, sp.y - r - 11, DESIG_COL);
   } else {

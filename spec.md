@@ -352,7 +352,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 5.2 Aviones (A-10 y F-14)
 
-> Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_CD`, `THR_RATE`, `F14_ROLL_K`)
+> Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_CD`, `THR_RATE`, `F14_ROLL_K`, `LOW_MARGIN`)
 
 | | A-10 | F-14 |
 |---|---|---|
@@ -388,11 +388,12 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Aterrizaje:**
   - Solo sobre la pista, con el **tren del todo abajo**, por debajo de la velocidad de aterrizaje y con menos de 0,3 rad de alabeo. Sin tren el avión no toma tierra: sigue a la altura mínima sobre la pista.
   - Si se llega demasiado rápido, aviso: «DEMASIADO RÁPIDO · ATERRIZA A MENOS DE … km/h».
+- **Altura mínima justa:** sobre el suelo, la del punto más bajo del modelo con el cabeceo y el alabeo de ahora, más 0,4 m: la punta del ala al virar o en el tonel, las ruedas con el tren abajo; en vuelo nivelado y con el tren arriba, más bajo que antes (era 3 m fijos). Del modelo (sin las llamas del postquemador) se guarda el vértice más extremo hacia cada una de 96 direcciones repartidas por la esfera; se rehace al cambiar de vehículo y al subir o bajar el tren (`planeClearance`). Sobre la pista, al menos la altura del tren.
 - **Mandos suaves del F-14:** el alabeo sigue al pedido con amortiguación 2,2/s (el A-10, 1,6/s) y como mucho a 1,6 rad/s; la subida y la bajada, con 1,3/s (el A-10, 2,5/s), para ir parejas con él.
 - **Fuera de zona:** a 70 m del borde del mapa vira solo hacia el centro, con el aviso «FUERA DE ZONA · VIRANDO».
 - **Colisión:** cualquier contacto con un obstáculo fuera de la pista destruye la aeronave.
 - **Tonel (Q / E), en los dos aviones:**
-  - Una vuelta completa sobre su eje que acaba nivelado, con desplazamiento lateral; mantiene el rumbo.
+  - Una vuelta completa sobre su eje, con desplazamiento lateral, que **empieza y acaba con el alabeo que llevaba**: en recto acaba nivelado y mantiene el rumbo; en pleno viraje sigue virando igual mientras dura y acaba con el mismo ángulo de alabeo.
   - F-14: 1,1 s y 16 m/s de desplazamiento. A-10: 1,5 s y 12 m/s.
   - Después espera 1,2 s antes de poder repetirlo.
   - Mientras dura, el 75 % de las balas enemigas falla.
@@ -530,7 +531,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Impacto directo: 400 de daño, que destruye un tanque.
   - Explosión de potencia 1,8.
   - El viento no lo desvía.
-- **Ordenador de tiro (Apache y A-10)** (fuera de la mira del TADS, §6.5, y del mech): los cohetes (y el cañón del Apache; el del A-10 va fijo en el morro) se apuntan solos al **objetivo designado** de tierra (Tab, §13.3) o, si no hay, al blanco que sigue la cámara del blanco (§13.1): el cañón, en su torreta, si está a menos de 1,9 rad del morro; los cohetes y el racimo, en sus soportes, si está a menos de 0,12 rad del morro y a menos de 800 m (hay que encararlo). Apuntan a 0,8 m sobre su base, con la caída y el viento compensados como con el TADS (el cañón, también la velocidad propia): la retícula cae sobre él y el racimo se abre sobre él. Sin blanco, como siempre (el morro y el picado de la vista). Al dispararse no se corrigen: no son guiados (si el blanco se mueve o giras, fallan).
+- **Ordenador de tiro (Apache y A-10)** (fuera de la mira del TADS, §6.5, y del mech): los cohetes (y el cañón del Apache; el del A-10 va fijo en el morro) se apuntan solos, si está a la vista (§13.3), al **objetivo designado** de tierra (Tab, §13.3) o, si no hay, al blanco que sigue la cámara del blanco (§13.1): el cañón, en su torreta, si está a menos de 1,9 rad del morro; los cohetes y el racimo, en sus soportes, si está a menos de 0,12 rad del morro y a menos de 800 m (hay que encararlo). Apuntan a 0,8 m sobre su base, con la caída y el viento compensados como con el TADS (el cañón, también la velocidad propia): la retícula cae sobre él y el racimo se abre sobre él. Sin blanco, como siempre (el morro y el picado de la vista). Al dispararse no se corrigen: no son guiados (si el blanco se mueve o giras, fallan).
 - **Racimo (Apache):** vuela como un Hydra y se abre en **14 submuniciones**, de potencia 0,65 cada una, que salen con el 35 % de su velocidad, 2–6 m/s hacia arriba y ±9 m/s a los lados, y caen a 22 m/s² con el viento. Se abre a menos de 9 m del suelo o a los 1,1 s; con la mira del TADS (§6.5), cuando el centro de sus submuniciones caería sobre el punto medido (o a 3 m del suelo). El rombo de la retícula marca dónde cae ese centro.
 - **MK-82 (A-10):**
   - Cae con la inercia del avión (gravedad 22 m/s²) y el viento la desvía.
@@ -549,7 +550,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | AIM-54 | 1900 m | 0,18 rad | 230 m/s | 2,6 | 13 s | 420 |
 
 - **Fijado de guiados de tierra (Hellfire / Maverick):**
-  - El blanco más cercano y centrado dentro de 1000 m y de 0,55 rad, a la vista (ni tras una loma ni tras el bosque); con la mira del TADS, el del centro (§6.5).
+  - El blanco más cercano y centrado dentro de 1000 m y de 0,55 rad, a la vista (`canSee`, §13.3); con la mira del TADS, el del centro (§6.5).
   - Nunca fijan soldados ni rehenes.
   - Pitido al fijar.
 - **Explosiones:**
@@ -1381,7 +1382,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - Al tocar una ficha o una estación se elige el arma; la de bengalas las lanza.
   - **Blindados:** el vehículo en planta con sus zonas (§5.4); M1A1: coaxial M240 junto al cañón, APFSDS y HEAT en el tubo, M2 en la cúpula; M2: M242 y APDS en el tubo, TOW al costado izquierdo de la torreta, coaxial M240C; HUMO en los lanzafumígenos (ficha X).
 - **Cámara del blanco** (200 × 96 px, entre el armamento y el minimapa), como un pod de designación:
-  - **Blanco:** el fijado por el guiado; si no hay, el que elige el radar: el más cercano y centrado por delante (hasta 1,25 rad del rumbo) dentro de 1000 m (Apache), 1600 m (A-10), 1400 m (blindados, por delante de la torreta) o 2600 m (F-14), con los soldados después. El F-14 solo ve blancos aéreos; nunca rehenes. Se revisa cada 0,25 s y no cambia de blanco sin motivo.
+  - **Blanco:** el fijado por el guiado; si no hay, el que elige el radar: el más cercano y centrado por delante (hasta 1,25 rad del rumbo) dentro de 1000 m (Apache), 1600 m (A-10), 1400 m (blindados, por delante de la torreta) o 2600 m (F-14), con los soldados después, y solo **a la vista** (`canSee`, §13.3: ni tras una loma, lo duro o el bosque; si el que sigue queda tapado, busca otro). El F-14 solo ve blancos aéreos; nunca rehenes. Se revisa cada 0,25 s y no cambia de blanco sin motivo.
   - **Imagen:** la misma escena, renderizada en un hueco del fondo del panel (tijera del `WebGLRenderer`, tras el fotograma), desde bajo el morro y sin la propia aeronave. Las sombras no se recalculan y la niebla se aparta la distancia del blanco.
     - Gira y amplía con suavidad hacia el blanco (el campo de visión deja el blanco a un 80 % de la altura, entre 0,4° y 40°); al cambiar de blanco barre desde el morro y dice «ADQUIRIENDO».
     - Con FLIR o visión nocturna, la imagen pasa por el mismo filtro.
@@ -1450,7 +1451,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ### 13.3 HUD de puntería (las tres aeronaves)
 
-> Código: `js/airhud.js` (`hitMarks`, `drawDesig`), `js/mapwin.js` (`DESIG_COL`), `js/weapons.js` (`predictGun`)
+> Código: `js/airhud.js` (`hitMarks`, `drawDesig`), `js/flight.js` (`canSee`), `js/mapwin.js` (`DESIG_COL`), `js/weapons.js` (`predictGun`)
 - **Estilo:** simbología 2D de tamaño fijo en un lienzo aparte, en rojo con contorno negro y brillo; nada se proyecta en el suelo.
 - **Blancos:**
   - Cuadrado rojo con la distancia sobre los blancos aéreos y, en ataque a tierra, sobre el blanco fijado.
@@ -1490,6 +1491,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - En pantalla, a la vista, un rombo con «◎» y la distancia; fuera de ella, una flecha en el borde en su dirección, como la de los misiles.
     - En la brújula (con el HUD de arriba), «◎» con su distancia; en el minimapa, un anillo (en el borde si queda fuera).
     - Al llegar (a 150 m en los aviones, 40 m en el Apache y 25 m en los blindados) se quita: «PUNTO DE REFERENCIA ALCANZADO». Viaja en el relevo (T).
+  - **Lo que ves y lo que no** (`canSee`): lo mismo que te oculta de los enemigos (§7.1: lomas, lo duro y el bosque) te oculta a ellos, en sentido contrario, de tu posición (en los blindados, 2,5 m más arriba) a 1,2 m sobre su base (si vuela, a ella); se mira cada 0,25 s por unidad. Tapados, sus etiquetas salen atenuadas (opacidad 0,3) y el objetivo designado a 0,45 con «◆ OBJETIVO · TAPADO»; la cámara del blanco (§13.1), la puntería automática (§6.1) y el fijado de los guiados no van a ellos. En el minimapa y en tu mapa se ven todos.
   - **Objetivo designado:** una sola unidad enemiga, no su grupo (los camiones dispersos, cada uno por su lado). Pilotando, **Tab** (**Mayús + Tab**, hacia atrás) y, en tu mapa, **N** o **Tab** (**Mayús + N** o **Mayús + Tab**) recorren los enemigos a la vista uno a uno, del más cercano a ti al más lejano (la primera vez, el más cercano); el orden se fija al empezar a recorrerlos y se rehace si pasan más de 4 s sin pulsar. Aviso (sin radio) con un pitido: pilotando, «OBJETIVO 3/27: CAMIÓN · 1,2 km · RUMBO 045°» en magenta; en tu mapa, «ENEMIGO 3/27: CAMIÓN · 1,2 km · RUMBO 045° · N: SIGUIENTE · M: MARCAR», la vista va a él y queda señalado como el que está bajo el ratón (su nombre y su alcance). No pone el punto de referencia: eso es **M** (con la vista ya sobre él, cae encima). Sin ninguno: «SIN BLANCOS A LA VISTA». Solo hay uno. En magenta (`#ff5af0`), en todas las vistas (también la del tirador y la cabina):
     - A la vista: cuatro esquinas a su alrededor (más grandes cuanto más cerca: de 14 a 34 px) con «◆ OBJETIVO» y, debajo, lo que es, la distancia y, si vuela, la altura relativa («+40 m»).
     - Fuera de la vista: una flecha magenta en el borde en su dirección (como la del punto de referencia) con «◆ CAMIÓN» y la distancia y los grados que faltan para encararlo («1,2 km · ◀ 35°»).

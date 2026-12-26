@@ -28,7 +28,7 @@ Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bl
 | Viraje | hasta 1,0 rad/s (×0,9, y hasta ×1,15 con las alas abiertas), con un alabeo máximo de unos 65° |
 | Alabeo | suave: entra poco a poco y como mucho a 1,6 rad/s |
 | Subida | hasta 45 m/s (lento sube peor: el 40 % a la velocidad mínima); entra suave, como el alabeo |
-| Altura | de 3 m sobre el suelo a 520 m |
+| Altura | la justa para que ni las alas al virar ni las ruedas toquen el suelo, a 520 m |
 | Despegue / aterrizaje | rota a 38 m/s; aterriza a menos de 52 m/s |
 | Combustible | 6 min a toda potencia |
 | Blindaje | 100 |
@@ -41,7 +41,7 @@ Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bl
 - **Virar cuesta velocidad:** unos 5 m/s² al alabeo máximo.
 - **Alas de flecha variable:** abiertas despacio (despegue, aterrizaje, virajes lentos) y plegadas hacia atrás al ganar velocidad (de 48 a 82 m/s, en ~1,7 s). Abiertas, vira mejor.
 - **Postquemador:** con la palanca a fondo, mantén R. Velocidad máxima +30 % y aceleración +50 %; gasta más combustible.
-- **Tonel (Q/E):** una vuelta completa en 1,1 s, con 16 m/s de desplazamiento lateral; espera 1,2 s antes de repetirlo. Mientras dura, el 75 % de las balas enemigas falla, y con bengalas en el aire un misil cercano se va tras ellas el 95 % de las veces.
+- **Tonel (Q/E):** empieza y acaba con el alabeo que llevas (en pleno viraje, sigue virando igual); una vuelta completa en 1,1 s, con 16 m/s de desplazamiento lateral; espera 1,2 s antes de repetirlo. Mientras dura, el 75 % de las balas enemigas falla, y con bengalas en el aire un misil cercano se va tras ellas el 95 % de las veces.
 - **Tren, aterrizaje y choques:** como el A-10 (tren con G, aterriza solo en la pista con el tren abajo; cualquier obstáculo fuera de la pista lo destruye).
 
 ## Armamento

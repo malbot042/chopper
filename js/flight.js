@@ -157,6 +157,28 @@ function hardHeightAt(x, z) {
 // cobertura blanda: ¿la línea de (ax, az) a (bx, bz), que va de la altura ha a la hb, la corta algo? Lo
 // duro (rocas, edificios, barcos…) la corta siempre; los árboles solo ocultan: un árbol suelto no basta,
 // dos o más distintos (un bosque) sí. Muestras cada st m, sin contar los primeros s0 ni los últimos s1
+// → spec.md §13.3 HUD de puntería (las tres aeronaves)
+// ¿ves tú la unidad t? Lo mismo que te tapa a ti de ellos (sightBlocked: lomas, lo duro y el bosque), en
+// sentido contrario: de tus ojos a 1,2 m sobre su base (si vuela, a ella). Se mira cada 0,25 s por unidad.
+// La usan la cámara del blanco (cockpit.js), la puntería automática y el fijado (weapons.js) y las
+// etiquetas y el objetivo designado del HUD (airhud.js), que se atenúan si está tapada
+function canSee(t) {
+  const now = performance.now();
+  if (t.seeMeAt !== undefined && now - t.seeMeAt < 250) return t.seeMe;
+  t.seeMeAt = now;
+  const p = t.group.position;
+  return (t.seeMe = !sightBlocked(
+    S.pos.x,
+    S.pos.z,
+    S.pos.y + (GROUND ? 2.5 : 0),
+    p.x,
+    p.z,
+    p.y + (t.air ? 0 : 1.2),
+    8,
+    6,
+    4,
+  ));
+}
 function sightBlocked(ax, az, ha, bx, bz, hb, st = 4, s0 = 3, s1 = 3) {
   const dx = bx - ax,
     dz = bz - az,
@@ -400,7 +422,8 @@ function fuelStep(dt) {
 }
 
 // → spec.md §5.2 Aviones (A-10 y F-14)
-// Aviones (F-14 y A-10): tonel (Q a la izquierda, E a la derecha). Una vuelta completa sobre su eje que acaba nivelado,
+// Aviones (F-14 y A-10): tonel (Q a la izquierda, E a la derecha). Una vuelta completa sobre su eje que empieza y acaba con el
+// alabeo que llevaba (en pleno viraje, sigue virando igual),
 // con un desplazamiento lateral: las balas enemigas fallan más mientras dura y, con bengalas (X) en el
 // aire, los misiles se van tras ellas (enemies.js, rolling()).
 // El A-10, más pesado, lo hace más despacio y se desplaza menos.
@@ -412,7 +435,9 @@ onVehicle(() => {
 });
 let rollT = 0,
   rollDir = 0,
-  rollCd = 0;
+  rollCd = 0,
+  rollBase = 0, // alabeo al empezar: el tonel empieza y acaba en él
+  rollYaw = 0; // y sigue virando como lo hacía
 const rolling = () => rollT > 0;
 // → spec.md §4.4 F-14 Tomcat (modelo)
 // F-14: alas de flecha variable. Despacio (despegue, aterrizaje, virajes lentos) se abren; al ganar
@@ -429,16 +454,18 @@ function barrelRoll(dt) {
     rollDir = held('KeyQ') ? 1 : -1; // Q a la izquierda (alabeo positivo), E a la derecha
     rollT = ROLL_TIME;
     rollCd = ROLL_TIME + ROLL_CD;
+    rollBase = THREE.MathUtils.euclideanModulo(S.roll + Math.PI, Math.PI * 2) - Math.PI;
+    rollYaw = S.yawVel;
     noise(0.4, 0.08, 1200, 300);
   }
   if (rollT <= 0) return false;
   rollT = Math.max(0, rollT - dt);
   const k = 1 - rollT / ROLL_TIME,
     e = k * k * (3 - 2 * k); // entra y sale suave
-  S.roll = rollDir * Math.PI * 2 * e;
+  S.roll = rollBase + rollDir * Math.PI * 2 * e;
   // se desplaza hacia el lado del giro
   S.pos.addScaledVector(right, -rollDir * ROLL_SLIDE * Math.sin(Math.PI * k) * dt);
-  if (rollT === 0) S.roll = 0; // acaba nivelado
+  if (rollT === 0) S.roll = rollBase; // acaba con el alabeo con el que empezó
   return true;
 }
 // → spec.md §5.3 Control manual (teclado)
@@ -537,6 +564,56 @@ let throttleIn = 0,
 const F14_ROLL_K = 2.2,
   F14_ROLL_RATE = 1.6,
   F14_CLIMB_K = 1.3;
+// → spec.md §5.2 Aviones (A-10 y F-14)
+// Altura mínima justa: la del punto más bajo del modelo con el cabeceo y el alabeo de ahora (la punta del
+// ala al virar o en el tonel, las ruedas con el tren abajo) más LOW_MARGIN m, no una cifra fija. Del
+// modelo se guarda, para LOW_N direcciones repartidas por la esfera, el vértice más extremo hacia cada una
+// (sin las llamas del postquemador); se rehace al cambiar de vehículo y al subir o bajar el tren
+const LOW_MARGIN = 0.4,
+  LOW_N = 96;
+const LOW_DIRS = Array.from({ length: LOW_N }, (_, i) => {
+  const y = 1 - (2 * (i + 0.5)) / LOW_N,
+    r = Math.sqrt(1 - y * y),
+    a = i * 2.39996; // (ángulo áureo: esfera de Fibonacci)
+  return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+});
+let lowPts = null,
+  lowKey = '';
+const _lm = new THREE.Matrix4(),
+  _lm2 = new THREE.Matrix4(),
+  _lv = new THREE.Vector3(),
+  _lq = new THREE.Quaternion(),
+  _le = new THREE.Euler(),
+  _lu = new THREE.Vector3();
+function lowPoints() {
+  const key = `${AIRCRAFT}:${Math.round(gear.k)}`;
+  if (lowPts && lowKey === key) return lowPts;
+  lowKey = key;
+  body.updateMatrixWorld(true);
+  _lm.copy(body.matrixWorld).invert();
+  const best = LOW_DIRS.map(() => ({ d: Infinity, p: new THREE.Vector3() }));
+  body.traverse(o => {
+    const pos = o.isMesh && o.geometry?.attributes?.position;
+    if (!pos || !o.visible || o.material?.blending === THREE.AdditiveBlending) return;
+    _lm2.multiplyMatrices(_lm, o.matrixWorld);
+    for (let i = 0; i < pos.count; i++) {
+      _lv.fromBufferAttribute(pos, i).applyMatrix4(_lm2);
+      for (let k = 0; k < LOW_N; k++) {
+        const d = _lv.dot(LOW_DIRS[k]);
+        if (d < best[k].d) ((best[k].d = d), best[k].p.copy(_lv));
+      }
+    }
+  });
+  return (lowPts = best.filter(b => b.d < Infinity).map(b => b.p));
+}
+// cuánto baja el punto más bajo de la aeronave bajo S.pos (m), con su cabeceo y alabeo de ahora
+function planeClearance() {
+  _lq.setFromEuler(_le.set(S.pitch, 0, S.roll)).invert();
+  _lu.set(0, 1, 0).applyQuaternion(_lq); // (la vertical, en los ejes del modelo)
+  let lo = 0;
+  for (const p of lowPoints()) lo = Math.min(lo, p.dot(_lu));
+  return -lo;
+}
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
   if (F14) wingSweep(dt);
@@ -626,7 +703,7 @@ function stepPlane(dt) {
     }
   }
   if (barrelRoll(dt))
-    S.yawVel = 0; // en el tonel mantiene el rumbo
+    S.yawVel = rollYaw; // en el tonel sigue virando como al empezar (en recto, mantiene el rumbo)
   else {
     // alabeo progresivo: el viraje entra y sale suave (el F-14, además, a una velocidad de alabeo limitada)
     if (F14) {
@@ -657,8 +734,9 @@ function stepPlane(dt) {
   const th = terrainH(next.x, next.z),
     ob = obstacleAt(next.x, next.z, 3);
   if (ob?.h > 0 && !overRw && next.y < th + ob.h + 1.5) return collide();
-  // (el relieve es suelo: el avión no baja de P.minAlt sobre él)
-  const floor = canLand ? RW.y + GEAR_Y : overRw ? Math.max(P.minAlt, RW.y + GEAR_Y) : th + P.minAlt;
+  // (el relieve es suelo: el avión no baja sobre él de lo justo para que ni el ala ni las ruedas lo toquen)
+  const clear = planeClearance() + LOW_MARGIN,
+    floor = canLand ? RW.y + GEAR_Y : overRw ? RW.y + Math.max(clear, GEAR_Y) : th + clear;
   if (next.y < floor) {
     // sin combustible, tocar el suelo fuera de la pista es estrellarse
     if (S.fuel <= 0 && !canLand && !(overRw && next.y >= RW.y + GEAR_Y)) {

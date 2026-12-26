@@ -333,6 +333,7 @@ const EN = {
   Cañón: 'Cannon',
   'Sin arma (seguro)': 'No weapon (safe)',
   'SIN ARMA': 'NO WEAPON',
+  TAPADO: 'HIDDEN',
   'Arma 1 del soporte': 'Pylon weapon 1',
   'Arma 2 del soporte': 'Pylon weapon 2',
   'Arma 3 del soporte': 'Pylon weapon 3',
