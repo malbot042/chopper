@@ -153,18 +153,6 @@ body.top-hud #toast {
 #toast.show {
   opacity: 1;
 }
-#fade {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: #000;
-  opacity: 0;
-  transition: opacity 0.6s;
-  pointer-events: none;
-}
-#fade.on {
-  opacity: 1;
-}
 
 /* menú */
 #menu {

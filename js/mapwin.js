@@ -22,9 +22,10 @@ let mapOpen = false;
 // puesto, las flechas lo mueven (Mayús, más rápido; la vista, con W A S D, command.js) y M lo quita. Te
 // guía en las demás vistas (airhud.js: brújula y marca en pantalla; hud.js: minimapa) y se borra solo al
 // llegar
-let waypoint = hoWaypoint; // (tras el relevo, el que había: objectives.js)
-const WP_COL = '#5ff0e0',
-  WP_ARRIVE = PLANE ? 150 : GROUND ? 25 : 40; // m: al llegar, se quita
+let waypoint = null;
+const WP_COL = '#5ff0e0';
+let WP_ARRIVE; // m: al llegar, se quita
+onVehicle(() => (WP_ARRIVE = PLANE ? 150 : GROUND ? 25 : 40));
 function setWaypoint(x, y) {
   const p = cwPick(x, y);
   if (!p) return;

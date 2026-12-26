@@ -12,7 +12,8 @@
 // el suelo, sin contar el follaje) y el cañón, esclavo de la mira, apunta allí con la caída de la bala
 // compensada y menos dispersión; los cohetes van al mismo punto y el Hellfire fija el blanco más cercano
 // al centro.
-const TADS = AIRCRAFT === 'apache';
+let TADS;
+onVehicle(() => (TADS = AIRCRAFT === 'apache'));
 const TADS_AT = new THREE.Vector3(0, -0.6, -5.2), // la torreta del TADS, delante y bajo el morro
   TADS_AZ = 1.9, // rad a cada lado
   TADS_EL_MIN = -1.05,

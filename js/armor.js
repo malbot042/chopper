@@ -44,7 +44,7 @@ const GROUND_P = {
     maxAlt: 40,
   },
 };
-const GP = GROUND ? GROUND_P[AIRCRAFT] : null;
+let GP = null; // los del blindado que llevas (onVehicle, más abajo)
 
 // ---- Modelos (morro hacia -Z; 1 unidad ≈ 1,5 m; el suelo en y = 0) ----
 // → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
@@ -343,12 +343,23 @@ function buildM2() {
   return g;
 }
 const buildArmor = type => (type === 'm1a1' ? buildM1A1() : buildM2());
-// el blindado del jugador, dentro de body (como los aviones)
-const AV = GROUND ? buildArmor(AIRCRAFT) : null;
-if (GROUND) {
-  body.clear();
-  body.add(AV);
-}
+// el blindado del jugador, dentro de body (como los aviones; uno por tipo, construido la primera vez que se
+// lleva: vehKits, aircraft.js)
+let AV = null;
+onVehicle(() => {
+  GP = GROUND ? GROUND_P[AIRCRAFT] : null;
+  AV = null;
+  if (!GROUND) return;
+  if (!vehKits[AIRCRAFT]) {
+    const root = buildArmor(AIRCRAFT);
+    vehKits[AIRCRAFT] = { root, flames: [], legs: [], wings: [] };
+  }
+  AV = vehKits[AIRCRAFT].root;
+  setBodyModel(AV);
+  Object.assign(ab, { k: 0, flames: [] });
+  gearLegs = [];
+  f14Wings = [];
+});
 
 // ---- Parque de blindados (DEPOT) ----
 // → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
@@ -1035,7 +1046,7 @@ function drawGunnerSight(ctx, w, h) {
   ctx.fillStyle = SIGHT_COL;
   ctx.fillRect(cx - 1.5, cy - 1.5, 3, 3);
   // textos alrededor del ocular
-  const sel = gunSel ? { id: 'gun', name: GUN_NAME } : ROCKETS[rocketSel],
+  const sel = gunSel ? { id: 'gun', name: gunName() } : ROCKETS[rocketSel],
     deg = r => THREE.MathUtils.radToDeg(r),
     m2 = AIRCRAFT === 'm2',
     cd = m2 ? Math.max(0, S.towReload) : Math.max(0, wpnCd.main ?? 0),

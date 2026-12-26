@@ -446,6 +446,10 @@ const radar = add(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 24), olive, 0, 2.
 add(new THREE.SphereGeometry(0.42, 24, 8), olive, 0, 2.15, 0.1).scale.set(1, 0.32, 1);
 bakeCamo(body);
 apacheDetails(body);
+// el Apache, en su propio grupo dentro de body: se cambia por el modelo del vehículo que llevas (setBodyModel)
+const apacheModel = new THREE.Group();
+apacheModel.add(...body.children);
+body.add(apacheModel);
 scene.add(heli);
 // otro Apache aparcado en la base
 // (en el portaaviones, en la cubierta, a proa del puente y fuera de la pista)
@@ -933,26 +937,17 @@ function apacheDetails(b) {
     decalOn(b, tail, 0.55, 0.17, s * 0.085, 1.0, 7.5, (s * Math.PI) / 2); // en la deriva
   }
 }
-if (AIRCRAFT === 'a10') {
-  body.clear();
-  body.add(buildA10());
-} else if (F14) {
-  body.clear();
-  body.add(buildF14());
-}
 // ---- Postquemador (A-10 y F-14) ----
 // → requirements.md §4.6 Postquemador (A-10 y F-14)
 // Llama en cada tobera: cono exterior naranja, núcleo azulado, diamantes de choque y disco
 // incandescente, todo aditivo y sin sombra. Se enciende con el gas (R) y tiembla; ab.k (0–1) es su
 // intensidad, que también sube el tono del reactor (weapons.js).
-const ab = { k: 0, flames: [] };
-const AB_NOZZLES =
-  AIRCRAFT === 'a10'
-    ? { r: 0.33, len: 2.2, at: [-1, 1].map(s => [s * 1.2, 0.98, 3.76]) }
-    : F14
-      ? { r: 0.34, len: 3.6, at: [-1, 1].map(s => [s * 1.3, -0.3, 5.42]) }
-      : null;
-function addAfterburner(g, { r, len, at }) {
+const ab = { k: 0, flames: [] }; // flames: las del vehículo que llevas (las de su modelo, airKit)
+const AB_NOZZLES = {
+  a10: { r: 0.33, len: 2.2, at: [-1, 1].map(s => [s * 1.2, 0.98, 3.76]) },
+  f14: { r: 0.34, len: 3.6, at: [-1, 1].map(s => [s * 1.3, -0.3, 5.42]) },
+};
+function addAfterburner(g, { r, len, at }, flames) {
   const mat = (color, opacity) =>
     new THREE.MeshBasicMaterial({
       color,
@@ -989,44 +984,41 @@ function addAfterburner(g, { r, len, at }) {
     }
     f.visible = false;
     g.add(f);
-    ab.flames.push(f);
+    flames.push(f);
   }
 }
-if (AB_NOZZLES) addAfterburner(body.children[0], AB_NOZZLES);
 
 // ---- Tren de aterrizaje de los aviones ----
 // → requirements.md §5.2 Aviones (A-10 y F-14)
 // Patas con su rueda (la de morro hacia delante y las principales hacia dentro al recogerse) que
 // siguen a gear.k (flight.js): abajo, la rueda toca el suelo (la aeronave va a 1,1 sobre él).
 // x, z: sitio; top: altura del anclaje; r: radio de la rueda
-const GEAR_LEGS =
-  AIRCRAFT === 'a10'
-    ? [
-        { x: 0.3, z: -3.2, top: -0.6, r: 0.22 },
-        { x: -1.75, z: -0.55, top: -0.75, r: 0.3 },
-        { x: 1.75, z: -0.55, top: -0.75, r: 0.3 },
-      ]
-    : F14
-      ? [
-          { x: 0, z: -4.6, top: -0.3, r: 0.2 },
-          { x: -2.0, z: 0.8, top: -0.15, r: 0.3 },
-          { x: 2.0, z: 0.8, top: -0.15, r: 0.3 },
-        ]
-      : [];
-const gearLegs = [];
-{
-  const strutMat = new THREE.MeshStandardMaterial({ color: '#b9bcb8', roughness: 0.5, metalness: 0.5 }),
-    tyreMat = new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.9 });
-  for (const l of GEAR_LEGS) {
+const GEAR_LEGS = {
+  a10: [
+    { x: 0.3, z: -3.2, top: -0.6, r: 0.22 },
+    { x: -1.75, z: -0.55, top: -0.75, r: 0.3 },
+    { x: 1.75, z: -0.55, top: -0.75, r: 0.3 },
+  ],
+  f14: [
+    { x: 0, z: -4.6, top: -0.3, r: 0.2 },
+    { x: -2.0, z: 0.8, top: -0.15, r: 0.3 },
+    { x: 2.0, z: 0.8, top: -0.15, r: 0.3 },
+  ],
+};
+let gearLegs = []; // las del vehículo que llevas (airKit)
+const strutMat = new THREE.MeshStandardMaterial({ color: '#b9bcb8', roughness: 0.5, metalness: 0.5 }),
+  tyreMat = new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: 0.9 });
+function addGear(root, legs) {
+  return legs.map(l => {
     const leg = new THREE.Group(),
       len = -1.1 + l.r - l.top; // del anclaje al eje de la rueda (negativo: hacia abajo)
     leg.position.set(l.x, l.top, l.z);
     add(new THREE.BoxGeometry(0.09, -len, 0.09), strutMat, 0, len / 2, 0, leg);
     add(alongX(new THREE.CylinderGeometry(l.r, l.r, 0.16, 14)), tyreMat, 0, len, 0, leg);
     leg.traverse(o => (o.castShadow = true));
-    body.children[0].add(leg);
-    gearLegs.push({ leg, nose: l.x === 0 || Math.abs(l.x) < 0.5, s: Math.sign(l.x) });
-  }
+    root.add(leg);
+    return { leg, nose: l.x === 0 || Math.abs(l.x) < 0.5, s: Math.sign(l.x) };
+  });
 }
 function gearVisualStep() {
   for (const { leg, nose, s } of gearLegs) {
@@ -1051,7 +1043,42 @@ function afterburnerStep(dt) {
       m.material.opacity = m.userData.op * Math.min(1, ab.k * 1.4) * (0.85 + Math.random() * 0.15);
   }
 }
-const f14Wings = F14 ? body.children[0].userData.wings : [];
+let f14Wings = []; // las alas de flecha variable del F-14 que llevas
+
+// ---- El modelo del vehículo que llevas ----
+// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+// Uno por tipo, construido la primera vez que se lleva (con su postquemador, su tren y sus alas) y
+// guardado para las siguientes: al cambiar de vehículo (setVehicle) se cambia el modelo dentro de body.
+// Los blindados, en armor.js.
+const vehKits = { apache: { root: apacheModel, flames: [], legs: [], wings: [] } };
+function airKit(type) {
+  if (vehKits[type]) return vehKits[type];
+  const root = type === 'a10' ? buildA10() : buildF14();
+  const k = {
+    root,
+    flames: [],
+    legs: addGear(root, GEAR_LEGS[type]),
+    wings: type === 'f14' ? root.userData.wings : [],
+  };
+  addAfterburner(root, AB_NOZZLES[type], k.flames);
+  root.traverse(o => o.isMesh && (o.castShadow = o.renderOrder !== 2)); // (las calcomanías no)
+  return (vehKits[type] = k);
+}
+// pone en body el modelo (las luces y el foco, daylight.js, siguen en body)
+let bodyModel = apacheModel;
+function setBodyModel(root) {
+  if (bodyModel === root) return;
+  body.remove(bodyModel);
+  body.add((bodyModel = root));
+}
+onVehicle(() => {
+  if (GROUND) return; // (los blindados: armor.js)
+  const k = airKit(AIRCRAFT);
+  setBodyModel(k.root);
+  Object.assign(ab, { k: 0, flames: k.flames });
+  gearLegs = k.legs;
+  f14Wings = k.wings;
+});
 // un A-10 aparcado junto a la pista (en el portaaviones, un F-14 en la cubierta, a proa)
 const parkedA10 = SC.carrier ? buildF14() : buildA10();
 if (SC.carrier) {

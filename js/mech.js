@@ -522,7 +522,7 @@ const _bb = new THREE.Box3(),
   _b = new THREE.Vector3();
 function mechBuildAir() {
   const mt = mechMats(),
-    root = PLANE ? body.children[0] : body, // (los aviones: su grupo, sin mover ni girar)
+    root = PLANE ? bodyModel : body, // (los aviones: su grupo, sin mover ni girar)
     parts = [...root.children], // (antes de añadir el cuerpo)
     rig = { legs: [], arms: [], regions: [], bones: {} },
     hum = new THREE.Group(),

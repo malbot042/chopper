@@ -208,6 +208,7 @@ const _cw = new THREE.Vector3();
 // en cabina, las calcomanías del modelo (de doble cara) se verían desde dentro: se ocultan; también lo
 // que taparía la vista al frente (pitHide: en el Apache, el cristal y los marcos de la cabina en tándem)
 let _decals = null;
+onVehicle(() => (_decals = null)); // (las del modelo que llevas)
 const camDecals = () => {
   if (_decals) return _decals;
   _decals = [];

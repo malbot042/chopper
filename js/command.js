@@ -728,98 +728,31 @@ function ammoFrac() {
   const ks = Object.keys(AMMO_MAX).filter(k => k !== 'gun' && k !== 'flare');
   return ks.reduce((a, k) => a + ammo[k] / AMMO_MAX[k], 0) / Math.max(1, ks.length);
 }
-// lo que se guarda de cada unidad; la tuya queda en misión donde está (o en la base, si estás posado)
-function cmdState() {
-  return squad.map(u => {
-    const you = u.state === 'you';
-    return {
-      id: u.id,
-      type: u.type,
-      state: you ? (atBase ? 'base' : 'out') : u.state,
-      order: u.order,
-      stance: u.stance,
-      goal: u.goal,
-      queue: u.queue,
-      pos: you ? S.pos.toArray() : u.pos?.toArray(),
-      yaw: you ? S.yaw : u.yaw,
-      speed: you ? (PLANE ? S.speed : GROUND ? Math.abs(S.speed) : Math.hypot(S.vel.x, S.vel.z)) : u.speed,
-      armor: you ? S.armor : u.armor,
-      msls: you ? Math.round(CMD_MSLS[u.type] * ammoFrac()) : u.msls,
-      time: you ? (CMD_TIME[u.type] ?? 0) * S.fuel : u.time === Infinity ? null : u.time,
-      wait: u.wait,
-      downT: u.downT,
-      home: u.id === cmdFirst,
-    };
-  });
-}
 // la que tomas de un tipo (con T): la elegida en la vista de mando o, si no, una en el campo, una que
 // vuelve o una de la base (no una destruida)
 let cmdTakeId = null;
-function cmdPickTake(st, type) {
-  const of = st.filter(s => s.type === type && s.state !== 'down');
-  return (
-    of.find(s => s.id === cmdTakeId) ??
-    of.find(s => s.state === 'out') ??
-    of.find(s => s.state === 'rtb') ??
-    of.find(s => s.state === 'base')
-  );
-}
-// en la flota (ferry.js), la que vas a tomar, si estaba en el campo: la retomas donde esté
-function cmdFleet(fl, st, to) {
-  fl[AIRCRAFT] = { where: 'base' }; // la que dejas no vuelve con el piloto automático: sigue con su orden
-  const s = cmdPickTake(st, to);
-  if (!s) return;
-  s.take = true;
-  if (s.state === 'out' || s.state === 'rtb')
-    fl[to] = {
-      where: 'rtb',
-      pos: s.pos,
-      yaw: s.yaw,
-      speed: s.speed,
-      vy: 0,
-      phase: 'cruise',
-      armor: s.armor,
-      fuel: s.time != null && CMD_TIME[to] ? s.time / CMD_TIME[to] : 1,
-      ammoFrac: s.msls / CMD_MSLS[to],
-    };
-  else fl[to] = { where: 'base' };
-}
 // ¿se puede tomar? (no si están destruidas todas las de ese tipo)
 const cmdCanTake = type => !CMD || squad.some(u => u.type === type && u.state !== 'down');
-// tras recargar: cada unidad como estaba; la que tomaste, la tuya
-function cmdRestore(st) {
-  cmdFirst = st.find(s => s.home)?.id ?? cmdFirst;
-  for (const s of st) {
-    const u = cmdById(s.id);
-    if (!u) continue;
-    Object.assign(u, { order: s.order, wait: s.wait ?? 0, downT: s.downT ?? 0, armor: s.armor ?? 100 });
-    u.stance = s.stance ?? 'agresiva';
-    u.goal = s.goal ?? u.goal;
-    u.queue = s.queue ?? [];
-    u.msls = s.msls ?? CMD_MSLS[u.type];
-    u.time = s.time ?? Infinity;
-    u.state = s.take ? 'you' : s.state === 'you' ? 'out' : s.state;
-    // la que tomas con el relevo, si estaba en el campo: a sus mandos donde estaba y como estaba (no en la base)
-    if (s.take && (s.state === 'out' || s.state === 'rtb') && s.pos) {
-      cmdPlaceYou(Object.assign(u, { pos: new THREE.Vector3(...s.pos), yaw: s.yaw ?? 0, speed: s.speed ?? 0 }));
-      continue;
-    }
-    if (u.state !== 'out' && u.state !== 'rtb') continue;
-    cmdModel(u);
-    u.pos = new THREE.Vector3(...s.pos);
-    Object.assign(u, { vel: new THREE.Vector3(), yaw: s.yaw, roll: 0, speed: s.speed ?? 0, takeoff: false, on: true });
-    if (u.ground) u.pos.y = terrainH(u.pos.x, u.pos.z);
-    else if (u.plane)
-      u.pos.y = Math.max(u.pos.y, groundHeightAt(u.pos.x, u.pos.z, 6) + 30); // en vuelo
-    else u.pos.y = Math.max(u.pos.y, groundHeightAt(u.pos.x, u.pos.z, 6) + 9);
-    if (u.state === 'rtb') cmdReturn(u, '');
+// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+// T con otro tipo (swapAircraft, objectives.js), al instante: la tuya pasa a la IA con su orden (en reserva,
+// vuelve a la base; posada en la base, se queda) y tomas la otra donde esté, como esté
+function cmdSwap(to) {
+  const mine = cmdYou(),
+    reserve = mine?.order.k === 'base';
+  cmdLeave();
+  if (mine?.state === 'out' && reserve) {
+    cmdOrder(mine, { k: 'base' });
+    cmdReturn(mine, '');
   }
-  if (!cmdYou()) {
-    const u = squad.find(u => u.type === AIRCRAFT && u.state === 'base') ?? squad.find(u => u.type === AIRCRAFT);
-    if (u.g) scene.remove(u.g);
-    u.state = 'you';
-  }
-  cmdMine = cmdYou().id;
+  const of = squad.filter(u => u.type === to && u.state !== 'down'),
+    u =
+      of.find(u => u.id === cmdTakeId) ??
+      of.find(u => u.state === 'out') ??
+      of.find(u => u.state === 'rtb') ??
+      of.find(u => u.state === 'base');
+  cmdTakeId = null;
+  setVehicle(to);
+  cmdTakeBack(u);
 }
 // tu munición, en la fracción que le quedaba a la unidad que tomas
 function cmdAmmo(frac) {
@@ -1064,7 +997,7 @@ function closeCmd(id = cmdById(cmdFirst)?.state !== 'down' ? cmdFirst : cmdMine)
       tr(id === cmdMine || id === cmdFirst ? 'TU UNIDAD ESTÁ EN REPARACIÓN: TOMA EL MANDO DE OTRA' : 'EN REPARACIÓN'),
     );
   if (u.type !== AIRCRAFT) {
-    // de otro tipo: el relevo de T (recarga); la tuya sigue con la IA
+    // de otro tipo: el relevo de T (cmdSwap); la tuya sigue con la IA
     if (!canSwap()) return cmdSay(tr('AHORA NO SE PUEDE CAMBIAR'));
     cmdTakeId = id;
     paused = false;

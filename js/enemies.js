@@ -69,7 +69,8 @@ function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = n
 }
 
 // el A-10 va blindado: las balas y los misiles le hacen un 40 % menos de daño
-const ARMOR_K = AIRCRAFT === 'a10' ? 0.6 : 1;
+let ARMOR_K;
+onVehicle(() => (ARMOR_K = AIRCRAFT === 'a10' ? 0.6 : 1));
 // → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
 // blindados: el factor depende de por dónde entra el impacto (frente, costado o trasera del casco) y las
 // armas ligeras (menos de 5 de daño: fusiles, ametralladoras, cañones antiaéreos) apenas les hacen nada
@@ -279,14 +280,17 @@ const SAM_R = 480,
   SAM_MOVE = 1.5,
   AA_AMBUSH = 0.6,
   AA_QUIET = 10,
-  TANK_SEE = GROUND ? 450 : 150, // a un blindado lo ven (y le disparan) desde mucho más lejos
-  SOLDIER_SEE = GROUND ? 160 : 90,
   HELI_HUNT = 900,
-  // alcance del cañón de los tanques: contra una aeronave, solo si vuela bajo y cerca; contra un blindado,
-  // TANK_GUN_R m con línea de tiro libre
-  TANK_GUN_R = GROUND ? 380 : 75,
   RPG_R = 110, // los soldados con lanzacohetes, contra los blindados
   DEPOT_SAFE = 60; // radio sin fuego enemigo alrededor del parque de blindados
+// a un blindado lo ven (y le disparan) desde mucho más lejos; alcance del cañón de los tanques: contra una
+// aeronave, solo si vuela bajo y cerca; contra un blindado, TANK_GUN_R m con línea de tiro libre
+let TANK_SEE, SOLDIER_SEE, TANK_GUN_R;
+onVehicle(() => {
+  TANK_SEE = GROUND ? 450 : 150;
+  SOLDIER_SEE = GROUND ? 160 : 90;
+  TANK_GUN_R = GROUND ? 380 : 75;
+});
 // el alcance de cada enemigo contra lo que llevas ahora, en m (0: no dispara), con la dificultad y la
 // noche (sightR): el que usa enemiesStep. Para las etiquetas del HUD (airhud.js) y tu mapa (command.js)
 function enemyRange(t) {

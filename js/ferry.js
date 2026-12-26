@@ -10,8 +10,8 @@
 // (DEPOT), rodeando lo que les corta el paso. Al llegar queda reparada y rearmada.
 // Mientras regresa no la atacan. Si vuelves a ella antes de que llegue, la retomas donde esté, con su
 // blindaje y su munición.
-// fleet: estado de cada aeronave entre recargas: { where: 'base' | 'rtb', pos, yaw, speed, vy, phase,
-// armor, ammo }. La que vuelas no está en ferries (la llevan S y ammo).
+// fleet: dónde está cada aeronave que no llevas: { where: 'base' | 'rtb' }; las que vuelven, en ferries
+// (con su sitio, blindaje, combustible y munición). La que llevas no está en ferries (la llevan S y ammo).
 const FLEET = ['apache', 'a10', 'f14', ...GROUND_TYPES];
 // nombre corto de cada vehículo (mensajes, marcas y nombres de las unidades del modo Mando)
 const AC_SHORT = { apache: 'APACHE', a10: 'A-10', f14: 'F-14', m1a1: 'M1A1', m2: 'M2' };
@@ -61,21 +61,12 @@ function addFerry(type, st, model = null) {
     roll: 0,
     phase: st.phase ?? 'cruise',
     armor: st.armor ?? 100,
+    fuel: st.fuel ?? 1,
     ammo: st.ammo ?? null,
   };
   ferries.push(f);
   return f;
 }
-const ferryState = f => ({
-  where: 'rtb',
-  pos: [f.pos.x, f.pos.y, f.pos.z],
-  yaw: f.yaw,
-  speed: f.speed,
-  vy: f.vy,
-  phase: f.phase,
-  armor: f.armor,
-  ammo: f.ammo,
-});
 function ferryArrive(f) {
   scene.remove(f.g);
   ferries.splice(ferries.indexOf(f), 1);

@@ -8,39 +8,57 @@
 // A-10 (stepPlane): siempre avanza, el alabeo manda el viraje, despega y aterriza en la pista.
 // Colisiones: cajas alineadas (obstacles) indexadas en una rejilla; groundHeightAt() da la altura
 // del obstáculo más alto bajo un punto.
-const P = GROUND
-  ? GROUND_P[AIRCRAFT] // blindados: por tierra (armor.js)
-  : F14
-    ? // F-14: rápido, ágil y alto; necesita más carrera para despegar y aterriza más rápido
-      { accel: 30, minSpeed: 36, maxSpeed: 95, yawMax: 1.0, climbMax: 45, minAlt: 3, maxAlt: 520, rotate: 38, land: 52 }
-    : AIRCRAFT === 'a10'
-      ? { accel: 22, minSpeed: 24, maxSpeed: 80, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 200 }
-      : {
-          accel: 40,
-          maxSpeed: 32,
-          reverseMax: 14,
-          strafeMax: 16,
-          drag: 1.2,
-          yawAccel: 1.3,
-          yawMax: 1.05,
-          yawDrag: 2, // giro: rapidez al entrar / al soltar (1/s), máximo (rad/s)
-          climb: 32,
-          climbMax: 11,
-          minAlt: 1.5,
-          maxAlt: 120,
-        };
+// (P, START, KMH y demás: los del vehículo que llevas, onVehicle)
+const vehP = () =>
+  GROUND
+    ? { ...GROUND_P[AIRCRAFT] } // blindados: por tierra (armor.js; copia: el mech la cambia)
+    : F14
+      ? // F-14: rápido, ágil y alto; necesita más carrera para despegar y aterriza más rápido
+        {
+          accel: 30,
+          minSpeed: 36,
+          maxSpeed: 95,
+          yawMax: 1.0,
+          climbMax: 45,
+          minAlt: 3,
+          maxAlt: 520,
+          rotate: 38,
+          land: 52,
+        }
+      : AIRCRAFT === 'a10'
+        ? { accel: 22, minSpeed: 24, maxSpeed: 80, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 200 }
+        : {
+            accel: 40,
+            maxSpeed: 32,
+            reverseMax: 14,
+            strafeMax: 16,
+            drag: 1.2,
+            yawAccel: 1.3,
+            yawMax: 1.05,
+            yawDrag: 2, // giro: rapidez al entrar / al soltar (1/s), máximo (rad/s)
+            climb: 32,
+            climbMax: 11,
+            minAlt: 1.5,
+            maxAlt: 120,
+          };
 // los aviones, en la cabecera de la pista (o a popa en la cubierta del portaaviones); el Apache, en el helipuerto
-const START = GROUND
-  ? new THREE.Vector3(DEPOT.x, 0, DEPOT.z) // blindados: en su parque, de cara al norte
-  : PLANE
-    ? new THREE.Vector3(RW.x, RW.y + 1.1, RW.z + RW.len / 2 - 12)
-    : new THREE.Vector3(BASE.x, BASE_Y + 1.5, BASE.z);
+const vehStart = () =>
+  GROUND
+    ? new THREE.Vector3(DEPOT.x, 0, DEPOT.z) // blindados: en su parque, de cara al norte
+    : PLANE
+      ? new THREE.Vector3(RW.x, RW.y + 1.1, RW.z + RW.len / 2 - 12)
+      : new THREE.Vector3(BASE.x, BASE_Y + 1.5, BASE.z);
 // → requirements.md §13.1 Panel inferior
 // km/h que se muestran (velocímetro, avisos y cámara del blanco): el mundo está a escala reducida y las
 // aeronaves van más despacio que las reales, así que solo el número se escala para parecerse a sus
 // velocidades de verdad (máxima: Apache ≈ 290, A-10 ≈ 720, F-14 ≈ 1370 km/h; M1A1 ≈ 68, M2 ≈ 72). La
 // física no cambia.
-const KMH = 3.6 * (F14 ? 4 : GROUND ? 1.25 : 2.5);
+let P, START, KMH;
+onVehicle(() => {
+  P = vehP();
+  START = vehStart();
+  KMH = 3.6 * (F14 ? 4 : GROUND ? 1.25 : 2.5);
+});
 
 const S = {
   pos: START.clone(),
@@ -69,13 +87,17 @@ const S = {
 // 0 = cenital con el norte fijo, 1 = cenital orientada al rumbo, 2 = persecución (detrás, con horizonte)
 let camMode = 2; // persecución por defecto en las dos aeronaves
 // (los blindados tienen dos de cabina: la del conductor y la del jefe, en la cúpula)
-const CAM_NAMES = [
-  'CÁMARA CENITAL',
-  'CÁMARA CENITAL ORIENTADA',
-  'CÁMARA DE PERSECUCIÓN',
-  ...(GROUND ? ['CÁMARA DEL CONDUCTOR', 'CÁMARA DEL JEFE'] : ['CÁMARA DEL PILOTO']),
-];
-const CAM_SHORT = ['CENITAL', 'ORIENTADA', 'PERSECUCIÓN', ...(GROUND ? ['CONDUCTOR', 'JEFE'] : ['PILOTO'])];
+let CAM_NAMES, CAM_SHORT;
+onVehicle(() => {
+  CAM_NAMES = [
+    'CÁMARA CENITAL',
+    'CÁMARA CENITAL ORIENTADA',
+    'CÁMARA DE PERSECUCIÓN',
+    ...(GROUND ? ['CÁMARA DEL CONDUCTOR', 'CÁMARA DEL JEFE'] : ['CÁMARA DEL PILOTO']),
+  ];
+  CAM_SHORT = ['CENITAL', 'ORIENTADA', 'PERSECUCIÓN', ...(GROUND ? ['CONDUCTOR', 'JEFE'] : ['PILOTO'])];
+  camMode = Math.min(camMode, CAM_NAMES.length - 1); // (la del jefe de carro no la tienen las aeronaves)
+});
 // la vista en la que estás (el HUD de arriba): con la mira, ARTILLERO (Apache) o TIRADOR (blindados)
 const viewName = () => (gunner.on ? (GROUND ? 'TIRADOR' : 'ARTILLERO') : CAM_SHORT[camMode]);
 // → requirements.md §11 Cámara
@@ -283,9 +305,12 @@ function step(dt) {
 // A-10 y F-14: S/W subir/bajar, R/F mover la palanca de gases (THR_RATE), A/D viraje con alabeo.
 // Despega y aterriza en la pista: parte de parado, rueda hasta la velocidad de rotación y sube;
 // para aterrizar, baja sobre la pista despacio, toca tierra y frena hasta pararse.
-const GEAR_Y = 1.1,
-  ROTATE_SPEED = P.rotate ?? 28,
+const GEAR_Y = 1.1;
+let ROTATE_SPEED, LAND_SPEED;
+onVehicle(() => {
+  ROTATE_SPEED = P.rotate ?? 28;
   LAND_SPEED = P.land ?? 42;
+});
 let outOfZone = false,
   overRunway = false;
 // → requirements.md §5.2 Aviones (A-10 y F-14)
@@ -340,8 +365,9 @@ function gearStep(dt) {
 // entra en autorrotación; los aviones no pueden acelerar ni subir y planean (bajan a 4 m/s) hasta la
 // pista: tocar el suelo fuera de ella los destruye. Se reposta en la base, con el rearme (weapons.js).
 // fuelTime: la autonomía (tiempo que queda al gasto actual), en el panel y en la línea de datos del móvil.
-const FUEL_MIN = GROUND ? GROUND_P[AIRCRAFT].fuelMin : F14 ? 6 : AIRCRAFT === 'a10' ? 8 : 9,
-  FUEL_LOW = 0.25,
+let FUEL_MIN;
+onVehicle(() => (FUEL_MIN = GROUND ? GROUND_P[AIRCRAFT].fuelMin : F14 ? 6 : AIRCRAFT === 'a10' ? 8 : 9));
+const FUEL_LOW = 0.25,
   FUEL_CRIT = 0.1;
 let fuelBeepT = 0,
   fuelRate = 0; // gasto actual (fracción del depósito por segundo), suavizado: para la autonomía
@@ -381,9 +407,12 @@ function fuelStep(dt) {
 // con un desplazamiento lateral: las balas enemigas fallan más mientras dura y, con bengalas (X) en el
 // aire, los misiles se van tras ellas (enemies.js, rolling()).
 // El A-10, más pesado, lo hace más despacio y se desplaza menos.
-const ROLL_TIME = F14 ? 1.1 : 1.5,
-  ROLL_CD = 1.2, // s que dura y espera tras acabar
-  ROLL_SLIDE = F14 ? 16 : 12; // m/s de desplazamiento lateral en mitad del tonel
+const ROLL_CD = 1.2; // s que dura y espera tras acabar
+let ROLL_TIME, ROLL_SLIDE; // m/s de desplazamiento lateral en mitad del tonel
+onVehicle(() => {
+  ROLL_TIME = F14 ? 1.1 : 1.5;
+  ROLL_SLIDE = F14 ? 16 : 12;
+});
 let rollT = 0,
   rollDir = 0,
   rollCd = 0;
@@ -484,7 +513,8 @@ function heliHold(dt) {
 // → requirements.md §4.6 Postquemador (A-10 y F-14)
 // postquemador encendido del todo (ab.k = 1): velocidad máxima +30 % en el F-14 y +20 % en el A-10, y
 // aceleración +50 %; se enciende con R y la palanca a fondo (abIn); al apagarlo, vuelve poco a poco a su máxima
-const AB_BOOST = F14 ? 0.3 : PLANE ? 0.2 : 0;
+let AB_BOOST;
+onVehicle(() => (AB_BOOST = F14 ? 0.3 : PLANE ? 0.2 : 0));
 // → requirements.md §5.2 Aviones (A-10 y F-14)
 // Gas y velocidad son cosas distintas: R/F mueven la palanca (S.throttle, 0–1, THR_RATE por segundo) y
 // se queda donde la dejas; la palanca fija la velocidad a la que tiende el avión en vuelo nivelado (de la

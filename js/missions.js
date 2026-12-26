@@ -339,10 +339,30 @@ const PARAMS = new URLSearchParams(location.hash.slice(1));
 // → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
 // el vehículo del jugador: las tres aeronaves y los dos blindados (GROUND_TYPES), que van por tierra
 const GROUND_TYPES = ['m1a1', 'm2'];
-const AIRCRAFT = ['a10', 'f14', ...GROUND_TYPES].includes(PARAMS.get('a')) ? PARAMS.get('a') : 'apache';
-const GROUND = GROUND_TYPES.includes(AIRCRAFT); // blindado: va por tierra, con torreta (armor.js)
-const PLANE = AIRCRAFT === 'a10' || AIRCRAFT === 'f14'; // avión (A-10 o F-14): despega de la pista y siempre avanza
-const F14 = AIRCRAFT === 'f14'; // caza: combate aéreo (ver fighters.js)
+// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+// Cambia en plena partida (setVehicle, con T: objectives.js), sin recargar la página. Lo que depende de él y
+// se calcula al cargar se registra con onVehicle(fn): fn se ejecuta en el acto y otra vez en cada cambio,
+// en el orden de carga de los ficheros (así cada uno ve ya recalculado lo de los anteriores).
+let AIRCRAFT = ['a10', 'f14', ...GROUND_TYPES].includes(PARAMS.get('a')) ? PARAMS.get('a') : 'apache';
+let GROUND, // blindado: va por tierra, con torreta (armor.js)
+  PLANE, // avión (A-10 o F-14): despega de la pista y siempre avanza
+  F14; // caza: combate aéreo (ver fighters.js)
+const vehHooks = [];
+function vehFlags() {
+  GROUND = GROUND_TYPES.includes(AIRCRAFT);
+  PLANE = AIRCRAFT === 'a10' || AIRCRAFT === 'f14';
+  F14 = AIRCRAFT === 'f14';
+}
+vehFlags();
+function onVehicle(fn) {
+  vehHooks.push(fn);
+  fn(true);
+}
+function setVehicle(type) {
+  AIRCRAFT = type;
+  vehFlags();
+  for (const fn of vehHooks) fn(false);
+}
 // la semilla de la partida: el mapa (genMap), la misión aleatoria y el despliegue salen de ella
 const MAP_SEED = +PARAMS.get('s') || (Math.random() * 2 ** 31) | 0;
 const MISSION = randomMissionOf(PARAMS.get('m'), MAP_SEED) ?? MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;

@@ -585,52 +585,6 @@ const allyMarks = () => [
   ...allies.boats.filter(b => b.g.visible && b.state !== 'sunk').map(b => ({ x: b.pos.x, z: b.pos.z, boat: true })),
   ...allies.units.filter(u => u.alive).map(u => ({ x: u.pos.x, z: u.pos.z, tank: u.type === 'tank' })),
 ];
-function alliesState() {
-  return {
-    unloaded: allies.unloaded,
-    captured: allies.captured,
-    launched: allies.launched,
-    adv: allies.adv,
-    goT: allies.goT,
-    waveT: allies.waveT,
-    replace: allies.replace,
-    // las que aún llevan la carga (una que estaba bajando la rampa vuelve a desembarcar)
-    boats: allies.boats
-      .filter(b => b.state === 'wait' || b.state === 'go' || (b.state === 'unload' && !b.done))
-      .map(b => ({ lane: b.lane, state: b.state === 'wait' ? 'wait' : 'go', x: b.pos.x, z: b.pos.z, hp: b.hp })),
-    units: allies.units
-      .filter(u => u.alive)
-      .map(u => ({
-        type: u.type,
-        lane: u.lane,
-        ox: u.ox,
-        oz: u.oz,
-        x: u.pos.x,
-        z: u.pos.z,
-        hp: u.hp,
-      })),
-  };
-}
-function alliesRestore(st) {
-  for (const b of allies.boats) scene.remove(b.g);
-  for (const u of allies.units) scene.remove(u.g);
-  allies.boats = [];
-  allies.units = [];
-  if (LANDING) {
-    Object.assign(allies, {
-      unloaded: st.unloaded,
-      captured: st.captured,
-      launched: st.launched,
-      adv: st.adv,
-      goT: st.goT,
-      waveT: st.waveT,
-      replace: st.replace,
-    });
-    for (const b of st.boats) makeBoat(b.lane, b.state, b.x, b.z).hp = b.hp;
-  }
-  for (const u of st.units) makeUnit(u.type, u.lane, u.ox, u.oz, u.x, u.z, u.hp);
-}
-
 // las lanchas esperan junto al portaaviones desde el principio; en tierra, la columna junto a la base
 if (SEA) for (let l = 0; l < LANES.length; l++) makeBoat(l);
 else if (LANDING) landColumn();

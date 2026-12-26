@@ -610,7 +610,8 @@ function scatter(inner) {
     if (Math.abs(x) > HALF || Math.abs(z) > HALF) return [x, z];
   }
 }
-// Con un blindado (§4.7) las rocas son coberturas: las de más de ROCK_MIN m de alto se registran como
+// Las rocas son coberturas (para los blindados, §4.7, y con cualquier vehículo: con T se cambia en plena
+// partida sin rehacer el terreno): las de más de ROCK_MIN m de alto se registran como
 // obstáculos (paran el paso, los proyectiles y la línea de tiro), las más grandes se agrandan a
 // peñascos (×ROCK_BIG) y ninguna cae en la carretera, los pueblos, el parque de blindados ni sobre las
 // posiciones enemigas del despliegue.
@@ -623,20 +624,18 @@ for (let i = 0; i < 1650; i++) {
     sy = 0.5 + rnd() * 0.5,
     ry = rnd() * 6;
   if (nearBase(x, z) || inWater(x, z, 4)) continue;
-  const s = GROUND && s0 > 3.2 ? s0 * ROCK_BIG : s0;
+  const s = s0 > 3.2 ? s0 * ROCK_BIG : s0;
   // nunca en la carretera, las secundarias ni las pistas de tierra
   if (Math.abs(x - roadX(z)) < 5 + s || trackDist(x, z) < ROAD2_W / 2 + s) continue;
-  if (GROUND) {
-    if (
-      Math.abs(x - roadX(z)) < 9 ||
-      inTown(x * MX, z, 8) ||
-      Math.hypot(x - DEPOT.x, z - DEPOT.z) < 70 ||
-      LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < 14 + s && Math.abs(e.z - z) < 14 + s) // ni sobre un enemigo
-    )
-      continue;
-    const top = 0.3 + s * sy * 0.9;
-    if (top > ROCK_MIN) obstacles.push({ x, z, hw: s * 0.75, hd: s * 0.75, h: top, rock: true });
-  }
+  if (
+    Math.abs(x - roadX(z)) < 9 ||
+    inTown(x * MX, z, 8) ||
+    Math.hypot(x - DEPOT.x, z - DEPOT.z) < 70 ||
+    LAYOUT.entries.some(e => Math.abs(e.x * MX - x) < 14 + s && Math.abs(e.z - z) < 14 + s) // ni sobre un enemigo
+  )
+    continue;
+  const top = 0.3 + s * sy * 0.9;
+  if (top > ROCK_MIN) obstacles.push({ x, z, hw: s * 0.75, hd: s * 0.75, h: top, rock: true });
   _o.position.set(x, terrainH(x, z) + 0.3, z);
   _o.rotation.set(0, ry, 0);
   _o.scale.set(s, s * sy, s);

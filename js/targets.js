@@ -373,8 +373,13 @@ function makeHeli(x, z, rot) {
 }
 // Soldado: patrulla cerca de su posición y dispara al helicóptero si lo tiene a tiro
 // marcador en el suelo bajo cada soldado vivo, visible desde cualquier altura
-const soldierMarkGeo = new THREE.RingGeometry(PLANE ? 2.0 : 1.3, PLANE ? 2.7 : 1.8, 24);
-const soldierFillGeo = new THREE.CircleGeometry(PLANE ? 2.0 : 1.3, 24);
+// (desde los aviones, más grandes: se rehacen al cambiar de vehículo, con las mismas geometrías)
+const soldierMarkGeo = new THREE.BufferGeometry(),
+  soldierFillGeo = new THREE.BufferGeometry();
+onVehicle(() => {
+  soldierMarkGeo.copy(new THREE.RingGeometry(PLANE ? 2.0 : 1.3, PLANE ? 2.7 : 1.8, 24));
+  soldierFillGeo.copy(new THREE.CircleGeometry(PLANE ? 2.0 : 1.3, 24));
+});
 const soldierFillMat = new THREE.MeshBasicMaterial({
   color: '#ff4a3a',
   transparent: true,

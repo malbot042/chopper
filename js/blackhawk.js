@@ -372,7 +372,4 @@ function bhStatus() {
 
 // al empezar una misión con rehenes, recuerda cómo se rescatan
 if (MISSION && targets.some(t => t.kind === 'rehén' && t.alive))
-  setTimeout(
-    () => !handedOver && flashMsg('DESPEJA LOS COMPLEJOS · UN BLACK HAWK IRÁ A POR LOS REHENES', C.yel, 5),
-    3500,
-  );
+  setTimeout(() => flashMsg('DESPEJA LOS COMPLEJOS · UN BLACK HAWK IRÁ A POR LOS REHENES', C.yel, 5), 3500);

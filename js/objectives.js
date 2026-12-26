@@ -382,24 +382,18 @@ function checkMission(dt) {
   if (endTimer > 0 && (endTimer -= dt) <= 0) openMenu('end', 'end');
 }
 
-// ---- Cambio de aeronave en la base ----
+// ---- Cambio de vehículo (T) ----
 // → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
-// En cualquier misión y en cualquier momento, T cambia de aeronave para seguir la misión. La que dejas
-// vuelve sola a la base (ferry.js) salvo que ya esté posada en ella; si la retomas antes de que llegue,
-// sigue donde esté. La aeronave define física, modelo y armas, así que la página se recarga con la otra
-// y el mismo despliegue (#s=); el estado de la misión (con el Black Hawk y la flota) viaja en
-// sessionStorage y se restaura al cargar.
-const HANDOVER_KEY = 'apache-a10:handover';
-// T abre el menú de aeronaves (menus.js, página «swap»): las tres, en el orden de las fases, y los dos blindados
+// En cualquier misión y en cualquier momento, T cambia de vehículo al instante, sin recargar la página: la
+// física, el modelo, las armas y el panel pasan a los del otro (setVehicle, missions.js) y la misión sigue
+// tal cual. Modo Mando (command.js, cmdSwap): la que dejas pasa a la IA con su orden (en reserva, vuelve a
+// la base) y tomas una del otro tipo donde esté. Vuelo libre: la que dejas vuelve sola a la base (ferry.js)
+// salvo que ya esté posada en ella; si la retomas antes de que llegue, sigue donde esté.
+// T abre el menú de vehículos (menus.js, página «swap»): las tres aeronaves, en el orden de las fases, y los dos blindados
 const SWAP_ORDER = ['f14', 'a10', 'apache', ...GROUND_TYPES];
-// el punto de referencia (M) que viaja en el relevo: mapwin.js, que carga después, empieza con él
-let hoWaypoint = null;
-let handedOver = false,
-  swapping = false, // fundido en curso: T no vuelve a contar
-  swapTo = null; // la aeronave elegida en el menú
 // se puede cambiar (sin contar el menú abierto, que es desde donde se elige)
 // (desde la vista de mando del modo Mando también, aunque tu unidad la lleve la IA: S.away)
-const swapAllowed = () => !!MISSION && !missionDone && (!S.dead || S.away) && !S.autorot && !swapping;
+const swapAllowed = () => !!MISSION && !missionDone && (!S.dead || S.away) && !S.autorot;
 const canSwap = () => swapAllowed() && !menuMode;
 // T: abre el menú para elegir aeronave
 function openSwapMenu() {
@@ -408,247 +402,72 @@ function openSwapMenu() {
   go('swap', swapFocus());
 }
 // → requirements.md §8.3 Flota y relevo de aeronave (tecla T) · §14 Audio y radio
-// Para que no parezca un refresco: aviso de radio y fundido a negro antes de recargar, y desde negro al
-// cargar la otra. El aviso se dice aquí porque tras recargar el navegador no deja hablar hasta que se
-// pulse algo; se espera a que acabe (como mucho SWAP_WAIT s) para no cortarlo.
-const SWAP_FADE = 0.6,
-  SWAP_WAIT = 4;
-const fadeEl = $('fade');
 function swapAircraft(to) {
   if (!canSwap() || to === AIRCRAFT || !SWAP_ORDER.includes(to)) return;
   // modo Mando (command.js): no la que está destruida; la que dejas sigue con su orden
   if (!cmdCanTake(to)) return flashMsg(`${AC_SHORT[to]} EN REPARACIÓN`, C.yel, 2);
-  swapping = true;
-  swapTo = to;
   const text = `RELEVO EN ${AC_SHORT[to]}${
-    atBase
+    atBase || S.away
       ? ''
       : CMD && cmdYou()?.order.k !== 'base'
         ? ` · EL ${AC_SHORT[AIRCRAFT]} SIGUE CON SU ORDEN`
         : ` · EL ${AC_SHORT[AIRCRAFT]} VUELVE A LA BASE`
   }`;
-  flashMsg(text, C.yel, 1.9); // < 2 s: sin radio, se dice abajo y como urgente
-  const u = radio(text, true);
-  fadeEl.classList.add('on');
-  const t0 = performance.now();
-  let spoken = !u;
-  if (u) u.onend = u.onerror = () => (spoken = true);
-  const wait = () => {
-    const t = (performance.now() - t0) / 1000;
-    // si te derriban durante el fundido, se cancela
-    if ((S.dead && !S.away) || missionDone) {
-      swapping = false;
-      fadeEl.classList.remove('on');
-      return;
-    }
-    if (t >= SWAP_FADE && (spoken || t >= SWAP_WAIT)) handOver();
-    else setTimeout(wait, 50);
-  };
-  wait();
+  gunner.on = false;
+  if (CMD) cmdSwap(to);
+  else freeSwap(to);
+  // lo que se tenía pulsado era para el otro vehículo
+  keys.clear();
+  vkeys.clear();
+  Object.assign(analog, { thr: 0, turn: 0, side: 0, lift: 0 });
+  // la dirección de la página, con el vehículo que llevas (la misión y el mapa, los mismos)
+  history.replaceState(null, '', `${location.pathname}${location.search}#m=${MISSION.id}&a=${to}&s=${MAP_SEED}`);
+  flashMsg(text, C.yel, 1.9); // < 2 s: sin radio, se dice aquí y como urgente
+  radio(text, true);
 }
-// guarda el estado de la misión y carga la otra aeronave
-function handOver() {
-  // la que dejas: en la base si está posada en ella; si no, el piloto automático la lleva de vuelta
-  const left = atBase
-    ? { where: 'base' }
-    : {
-        where: 'rtb',
-        pos: [S.pos.x, S.pos.y, S.pos.z],
-        yaw: S.yaw,
-        speed: PLANE ? S.speed : GROUND ? Math.abs(S.speed) : Math.hypot(S.vel.x, S.vel.z),
-        vy: S.vy,
-        phase: PLANE && S.onGround ? 'roll' : 'cruise',
-        armor: S.armor,
-        fuel: S.fuel,
-        ammo: { ...ammo },
-      };
-  const fl = { ...fleet, [AIRCRAFT]: left };
-  for (const f of ferries) fl[f.type] = ferryState(f);
-  for (const u of supportsUp()) fl[u.type] = supportState(u); // el apoyo (support.js): si la eliges, la tomas donde está
-  // modo Mando (command.js): todas las unidades, con sus órdenes; la que tomas, donde esté
-  const cmd = CMD ? cmdState() : null;
-  if (cmd) cmdFleet(fl, cmd, swapTo);
-  const state = {
-    fleet: fl,
-    cmd,
-    left: AIRCRAFT,
-    // Black Hawk: dónde está y qué hace, con los rehenes que lleva a bordo (por su índice en targets)
-    bh: {
-      state: bh.state,
-      pos: bh.pos.toArray(),
-      yaw: bh.yaw,
-      hp: bh.hp,
-      alive: bh.alive,
-      site: bh.site,
-      lz: bh.lz.toArray(),
-      timer: bh.timer,
-      ang: bh.ang,
-      spin: bh.spin,
-      aboard: bh.aboard.map(t => targets.indexOf(t)),
-    },
-    id: MISSION.id,
-    seed: LAYOUT_SEED,
-    waypoint,
-    missionTime,
-    kills,
-    rescued,
-    losses,
-    dmgTaken,
-    collateral,
-    // refuerzos aparecidos: se recrean en la otra aeronave, con su posición actual
-    events: {
-      t: events.t,
-      n: events.n,
-      counter: events.counter,
-      specs: events.specs.map(sp => {
-        const u = targets.find(t => t.spec === sp && sp.make !== 'squad');
-        return u ? { ...sp, x: u.group.position.x, z: u.group.position.z, rot: u.group.rotation.y } : sp;
-      }),
-    },
-    targets: targets
-      .filter(t => !t.fighter)
-      .map(t => ({
-        alive: t.alive,
-        state: t.state,
-        x: t.group.position.x,
-        y: t.group.position.y,
-        z: t.group.position.z,
-        // alerta (tactics.js): segundos que le quedan y dónde te vieron
-        alert: t.alert > 0 ? [t.alert, t.alertPos.x, t.alertPos.z] : null,
-        // apoyo mutuo (tactics.js): adónde iba a apoyar
-        sup: t.sup ? [t.sup.x, t.sup.z] : null,
-        // emboscada (tactics.js): a cuál pertenece
-        amb: t.amb ?? null,
-      })),
-    // tácticas enemigas (tactics.js): bajas recientes y refuerzos pedidos
-    intel: { ...intel },
-    // combate aéreo: oleada, derribos y los cazas que siguen en el aire (se recrean en la otra aeronave)
-    air: { i: waves.i, down: airDown, alive: targets.filter(t => t.fighter && t.alive).map(t => t.kind) },
-    // desembarco: lanchas y tropas propias (landing.js)
-    allies: alliesState(),
-    // árboles caídos (terrain.js): índice, rumbo de la caída y si están quemados
-    trees: fallenTrees,
-  };
-  sessionStorage.setItem(HANDOVER_KEY, JSON.stringify(state));
-  startMission(MISSION.id, swapTo, LAYOUT_SEED);
-}
-{
-  const raw = sessionStorage.getItem(HANDOVER_KEY);
-  sessionStorage.removeItem(HANDOVER_KEY);
-  const st = raw && JSON.parse(raw);
-  if (st?.events && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED) {
-    Object.assign(events, { t: st.events.t, n: st.events.n, counter: st.events.counter });
-    for (const sp of st.events.specs) spawnSpec(sp);
-    nextSite = Math.max(0, ...targets.map(t => t.site ?? 0)) + 1;
-  }
-  if (st && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED && st.targets.length === targets.length) {
-    st.targets.forEach((s, i) => {
-      const t = targets[i];
-      // lo que se mueve sigue donde estaba: camiones en marcha, helicópteros, soldados, rehenes y,
-      // si cambiaron de sitio (tactics.js), lanzaderas SAM, tanques y antiaéreos
-      const moves = t.speed || t.air || ['soldado', 'rehén', 'sam', 'tanque', 'antiaéreo'].includes(t.kind);
-      if (s.alive && moves) {
-        t.group.position.x = s.x;
-        t.group.position.z = s.z;
-        if (t.air && s.y != null) t.group.position.y = s.y;
-        if (s.sup) t.sup = { x: s.sup[0], z: s.sup[1] };
-        if (s.amb != null) t.amb = s.amb;
-      }
-      if (t.kind === 'rehén' && s.state === 'rescued') {
-        t.state = 'rescued';
-        t.alive = false;
-        t.group.visible = false;
-        t.mark.visible = false;
-      } else if (t.kind === 'rehén' && s.state === 'aboard') {
-        t.state = 'aboard';
-        t.group.visible = false;
-      } else if (!s.alive) destroyTarget(t, true);
-      if (s.alive && s.alert) {
-        alertUnit(t, new THREE.Vector3(s.alert[1], 0, s.alert[2]));
-        t.alert = s.alert[0];
-      }
+// vuelo libre (sin modo Mando): la que dejas, al piloto automático (o en la base, si está posada en ella);
+// la que tomas, donde esté si volvía a la base o, si no, en la base, reparada y rearmada
+function freeSwap(to) {
+  if (atBase) fleet[AIRCRAFT] = { where: 'base' };
+  else {
+    addFerry(AIRCRAFT, {
+      pos: [S.pos.x, S.pos.y, S.pos.z],
+      yaw: S.yaw,
+      speed: PLANE ? S.speed : GROUND ? Math.abs(S.speed) : Math.hypot(S.vel.x, S.vel.z),
+      vy: S.vy,
+      phase: PLANE && S.onGround ? 'roll' : 'cruise',
+      armor: S.armor,
+      fuel: S.fuel,
+      ammo: { ...ammo },
     });
-    if (st.intel) Object.assign(intel, st.intel);
-    if (st.bh) {
-      const b = st.bh;
-      Object.assign(bh, {
-        state: b.state,
-        yaw: b.yaw,
-        hp: b.hp,
-        alive: b.alive,
-        site: b.site,
-        timer: b.timer,
-        ang: b.ang,
-        spin: b.spin,
-        aboard: b.aboard.map(i => targets[i]).filter(t => t?.state === 'aboard'),
-      });
-      bh.pos.fromArray(b.pos);
-      bh.lz.fromArray(b.lz);
-      if (b.state === 'down') bh.body.rotation.z = 1.3;
-    }
-    ({ missionTime, kills, rescued, losses } = st);
-    for (const [i, yaw, burnt] of st.trees ?? []) if (trees[i]) fellTree(trees[i], yaw, !!burnt);
-    dmgTaken = st.dmgTaken ?? 0;
-    collateral = st.collateral ?? 0;
-    handedOver = true;
-    if (st.air) {
-      waves.i = st.air.i;
-      airDown = st.air.down;
-      if (st.air.alive.length) waves.site = spawnFighters(st.air.alive)[0].site;
-    }
-    if (st.allies) alliesRestore(st.allies);
-    hoWaypoint = st.waypoint ?? null; // (waypoint se declara después, en mapwin.js, que lo recoge)
-    flashMsg(
-      `${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}${
-        st.fleet?.[st.left]?.where === 'rtb' ? ` · EL ${AC_SHORT[st.left]} VUELVE A LA BASE` : ''
-      }`,
-      C.yel,
-      3.5,
-      false, // ya se dijo por radio antes de recargar
-    );
-    // llega desde negro (el fundido de salida lo hizo swapAircraft)
-    fadeEl.style.transition = 'none';
-    fadeEl.classList.add('on');
-    void fadeEl.offsetWidth;
-    fadeEl.style.transition = '';
-    requestAnimationFrame(() => requestAnimationFrame(() => fadeEl.classList.remove('on')));
+    fleet[AIRCRAFT] = { where: 'rtb' };
   }
-  // flota (ferry.js): esta aeronave, si venía de vuelta, sigue donde estaba; las demás que vuelven, en vuelo
-  if (st?.fleet && MISSION && st.id === MISSION.id && st.seed === LAYOUT_SEED) {
-    for (const a of FLEET) {
-      const f = st.fleet[a];
-      if (!f || f.where !== 'rtb') continue;
-      if (a !== AIRCRAFT) {
-        if (supportResume(a, f)) continue; // apoyaba y sigue (support.js)
-        addFerry(a, f);
-        fleet[a] = { where: 'rtb' };
-        continue;
-      }
-      S.pos.fromArray(f.pos);
-      S.yaw = f.yaw;
-      S.armor = f.armor ?? 100;
-      S.fuel = f.fuel ?? 1;
-      resetDamage();
-      if (f.ammo) Object.assign(ammo, f.ammo);
-      if (f.ammoFrac != null) cmdAmmo(f.ammoFrac); // la que estaba en misión en el modo Mando (command.js)
-      if (PLANE) {
-        S.onGround = f.phase === 'roll';
-        S.speed = S.onGround ? f.speed : Math.max(f.speed, P.minSpeed);
-        S.throttle = null; // la palanca que mantiene esa velocidad (stepPlane)
-        S.vy = 0;
-        if (S.onGround) S.pos.y = RW.y + 1.1;
-        resetGear();
-      } else if (GROUND) {
-        // blindados: en el suelo, parado, con la torreta al frente
-        S.pos.y = terrainH(S.pos.x, S.pos.z);
-        S.speed = 0;
-        S.tyaw = f.yaw;
-      } else S.vel.set(-Math.sin(f.yaw) * f.speed, 0, -Math.cos(f.yaw) * f.speed);
-      camPos.set(S.pos.x + Math.sin(S.yaw) * 30, S.pos.y + 25, S.pos.z + Math.cos(S.yaw) * 30);
-      camLook.copy(S.pos);
-    }
-    if (CMD && st.cmd) cmdRestore(st.cmd); // modo Mando: cada unidad como estaba, con su orden
+  const f = ferries.find(f => f.type === to);
+  setVehicle(to);
+  respawn();
+  fleet[to] = { where: 'base' };
+  if (f) {
+    scene.remove(f.g);
+    ferries.splice(ferries.indexOf(f), 1);
+    S.pos.copy(f.pos);
+    S.yaw = f.yaw;
+    S.armor = f.armor ?? 100;
+    S.fuel = f.fuel ?? 1;
+    resetDamage();
+    if (f.ammo) Object.assign(ammo, f.ammo);
+    if (PLANE) {
+      S.onGround = f.phase === 'roll';
+      S.speed = S.onGround ? f.speed : Math.max(f.speed, P.minSpeed);
+      if (S.onGround) S.pos.y = RW.y + 1.1;
+      resetGear(); // (en vuelo, el tren arriba)
+    } else if (GROUND) {
+      // blindados: en el suelo, parado, con la torreta al frente
+      S.pos.y = terrainH(S.pos.x, S.pos.z);
+      S.tyaw = f.yaw;
+    } else S.vel.set(-Math.sin(f.yaw) * f.speed, 0, -Math.cos(f.yaw) * f.speed);
   }
+  camPos.set(S.pos.x + Math.sin(S.yaw) * 30, S.pos.y + 25, S.pos.z + Math.cos(S.yaw) * 30);
+  camLook.copy(S.pos);
 }
 
 // Solo la aeronave proyecta sombra: el escenario y los objetivos la reciben pero no la arrojan
@@ -661,9 +480,9 @@ heli.traverse(o => {
 });
 applySettings();
 if (!MISSION) openMenu('title');
-else if (!handedOver) flashMsg(MISSION.name.toUpperCase(), C.yel, 3);
+else flashMsg(MISSION.name.toUpperCase(), C.yel, 3);
 // misión aleatoria: su tipo y lo que hay que hacer, al despegar
-if (MISSION?.random && !handedOver)
+if (MISSION?.random)
   setTimeout(
     () =>
       flashMsg(

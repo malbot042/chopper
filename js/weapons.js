@@ -21,47 +21,50 @@ const ARMOR_WPNS = {
     { id: 'coax', name: 'M240C 7,62', cooldown: 0.1, mg: true },
   ],
 };
-const ROCKETS = GROUND
-  ? ARMOR_WPNS[AIRCRAFT]
-  : F14
-    ? [
-        { id: 'aim9', name: 'AIM-9 SIDEWINDER', cooldown: 0.6 },
-        { id: 'aim7', name: 'AIM-7 SPARROW', cooldown: 1.0 },
-        { id: 'aim54', name: 'AIM-54 PHOENIX', cooldown: 1.5 },
-      ]
-    : PLANE
+const vehRockets = () =>
+  GROUND
+    ? ARMOR_WPNS[AIRCRAFT]
+    : F14
       ? [
-          { id: 'hydra', name: 'HYDRA 70', cooldown: 0.09 },
-          { id: 'hellfire', name: 'MAVERICK', cooldown: 0.8 },
-          { id: 'bomb', name: 'MK-82', cooldown: 0.35 },
+          { id: 'aim9', name: 'AIM-9 SIDEWINDER', cooldown: 0.6 },
+          { id: 'aim7', name: 'AIM-7 SPARROW', cooldown: 1.0 },
+          { id: 'aim54', name: 'AIM-54 PHOENIX', cooldown: 1.5 },
         ]
-      : [
-          { id: 'hydra', name: 'HYDRA 70', cooldown: 0.11 },
-          { id: 'hellfire', name: 'HELLFIRE', cooldown: 0.9 },
-          { id: 'cluster', name: 'RACIMO', cooldown: 1.0 },
-        ];
+      : PLANE
+        ? [
+            { id: 'hydra', name: 'HYDRA 70', cooldown: 0.09 },
+            { id: 'hellfire', name: 'MAVERICK', cooldown: 0.8 },
+            { id: 'bomb', name: 'MK-82', cooldown: 0.35 },
+          ]
+        : [
+            { id: 'hydra', name: 'HYDRA 70', cooldown: 0.11 },
+            { id: 'hellfire', name: 'HELLFIRE', cooldown: 0.9 },
+            { id: 'cluster', name: 'RACIMO', cooldown: 1.0 },
+          ];
 // (en los blindados, flare son las salvas de humo)
-const AMMO_MAX = GROUND
-  ? AIRCRAFT === 'm1a1'
-    ? { gun: 2400, apfsds: 22, heat: 18, m2hb: 900, flare: 6 }
-    : { gun: 600, ap25: 300, tow: 7, coax: 1600, flare: 6 }
-  : F14
-    ? { gun: 675, aim9: 4, aim7: 4, aim54: 2, flare: 30 }
-    : PLANE
-      ? { gun: 1150, hydra: 28, hellfire: 6, bomb: 10, flare: 30 }
-      : { gun: 1200, hydra: 38, hellfire: 8, cluster: 6, flare: 20 };
+const vehAmmoMax = () =>
+  GROUND
+    ? AIRCRAFT === 'm1a1'
+      ? { gun: 2400, apfsds: 22, heat: 18, m2hb: 900, flare: 6 }
+      : { gun: 600, ap25: 300, tow: 7, coax: 1600, flare: 6 }
+    : F14
+      ? { gun: 675, aim9: 4, aim7: 4, aim54: 2, flare: 30 }
+      : PLANE
+        ? { gun: 1150, hydra: 28, hellfire: 6, bomb: 10, flare: 30 }
+        : { gun: 1200, hydra: 38, hellfire: 8, cluster: 6, flare: 20 };
 // GAU-8: proyectiles explosivos de 30 mm, con metralla al impactar (splash: radio y daño)
 // blindados: speed, drop y life, la balística de cada bala; armorK, el daño contra los tanques (las
 // ametralladoras apenas les hacen nada)
-const GUN = GROUND
-  ? AIRCRAFT === 'm1a1'
-    ? { rate: 10, dmg: 2.5, hitR: 0.4, splashR: 0.8, splash: 1.5, speed: 280, drop: 6, life: 2, armorK: 0.1 } // coaxial M240
-    : { rate: 4, dmg: 12, hitR: 0.6, splashR: 2.2, splash: 8, speed: 260, drop: 5, life: 3, armorK: 0.35 } // M242 Bushmaster, explosiva
-  : F14
-    ? { rate: 40, dmg: 6, muzzle: [-0.5, 0.1, -5.0], hitR: 0.9, splashR: 1.5, splash: 4 } // M61 Vulcan de 20 mm
-    : PLANE
-      ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 }
-      : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.5, splashR: 2.4, splash: 11 }; // M230 de 30 mm, también explosivo
+const vehGun = () =>
+  GROUND
+    ? AIRCRAFT === 'm1a1'
+      ? { rate: 10, dmg: 2.5, hitR: 0.4, splashR: 0.8, splash: 1.5, speed: 280, drop: 6, life: 2, armorK: 0.1 } // coaxial M240
+      : { rate: 4, dmg: 12, hitR: 0.6, splashR: 2.2, splash: 8, speed: 260, drop: 5, life: 3, armorK: 0.35 } // M242 Bushmaster, explosiva
+    : F14
+      ? { rate: 40, dmg: 6, muzzle: [-0.5, 0.1, -5.0], hitR: 0.9, splashR: 1.5, splash: 4 } // M61 Vulcan de 20 mm
+      : PLANE
+        ? { rate: 30, dmg: 11, muzzle: [0, -0.42, -5.2], hitR: 0.7, splashR: 3.2, splash: 12 }
+        : { rate: 14, dmg: 7, muzzle: [0, -0.95, -3.25], hitR: 0.5, splashR: 2.4, splash: 11 }; // M230 de 30 mm, también explosivo
 // misiles aire-aire del F-14: alcance de fijación (m), cono (rad), velocidad máxima (m/s), giro (1/s),
 // vida (s) y daño. Se guían solos al blanco fijado; los cazas enemigos pueden desviarlos con bengalas.
 const AAM = {
@@ -82,9 +85,11 @@ const SHELL = {
   heat: { speed: 280, drop: 5, life: 3.6, dmg: 220, boom: 1.4, heat: true },
 };
 const GUIDED = new Set(['hellfire', 'tow']); // guiados contra tierra (Hellfire, Maverick y TOW)
-const ammo = { ...AMMO_MAX };
+// las del vehículo que llevas; ammo, la munición que le queda (al cambiar de vehículo, la que traiga: objectives.js)
+let ROCKETS, AMMO_MAX, GUN;
+const ammo = {};
 // arma seleccionada: gunSel = cañón; si no, ROCKETS[rocketSel]. Espacio dispara la seleccionada.
-let gunSel = true,
+let gunSel = true, // (vuelven al cañón al cambiar de vehículo: onVehicle, abajo)
   rocketSel = 0,
   gunCd = 0,
   rocketCd = 0,
@@ -98,6 +103,17 @@ let gunSel = true,
   readyT = 0, // aviones: tiempo parados en pista sin nada que rearmar
   atBase = false;
 const wpnCd = {}; // blindados: recarga de cada arma (el cañón principal, compartida: cd 'main')
+onVehicle(() => {
+  ROCKETS = vehRockets();
+  AMMO_MAX = vehAmmoMax();
+  GUN = vehGun();
+  for (const k of Object.keys(ammo)) delete ammo[k];
+  Object.assign(ammo, AMMO_MAX);
+  gunSel = true;
+  rocketSel = 0;
+  lockTarget = null;
+  for (const k of Object.keys(wpnCd)) delete wpnCd[k];
+});
 // i: 0 cañón, 1..3 armas del soporte
 function selectWeapon(i) {
   if (i === 0 ? gunSel : !gunSel && rocketSel === i - 1) return;
@@ -184,8 +200,9 @@ function aimDir(from, gun, out) {
   const c = Math.cos(dive * DEG);
   return out.set(fwd.x * c, -Math.sin(dive * DEG), fwd.z * c);
 }
-const BULLET_SPEED = F14 ? 280 : 160,
-  BULLET_LIFE = 1.6,
+let BULLET_SPEED;
+onVehicle(() => (BULLET_SPEED = F14 ? 280 : 160));
+const BULLET_LIFE = 1.6,
   BULLET_DROP = 6,
   SIM_DT = 1 / 120;
 const _sp = new THREE.Vector3(),

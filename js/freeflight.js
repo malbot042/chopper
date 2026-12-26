@@ -124,9 +124,13 @@ function setTrain(key, v) {
   saveSettings();
 }
 
-const FREE_MIN = GROUND ? 300 : 380, // m desde la aeronave a los que aparece el siguiente grupo (blindados: algo más cerca)
-  FREE_MAX = GROUND ? 600 : 850,
-  FREE_DELAY = 0.4, // s entre que falta un grupo y aparece el siguiente (sin esperas: siempre los activos)
+// m desde la aeronave a los que aparece el siguiente grupo (blindados: algo más cerca)
+let FREE_MIN, FREE_MAX;
+onVehicle(() => {
+  FREE_MIN = GROUND ? 300 : 380;
+  FREE_MAX = GROUND ? 600 : 850;
+});
+const FREE_DELAY = 0.4, // s entre que falta un grupo y aparece el siguiente (sin esperas: siempre los activos)
   TRAIN_ACTIVE_MAX = 6;
 // los grupos en curso (site → cuándo apareció; null tras un relevo, que no cuenta en el marcador)
 const free = { sites: new Map(), t: 0.3 };

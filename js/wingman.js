@@ -80,7 +80,8 @@ const WP = {
     ground: true,
   },
 };
-const WPA = WP[AIRCRAFT];
+let WPA;
+onVehicle(() => (WPA = WP[AIRCRAFT]));
 // una aeronave aliada que vuela y dispara sola: la pareja y el apoyo (support.js). wp: sus datos (WP);
 // plane: avión; station: sin blanco, adónde va (null: en formación contigo); msls: misiles que le quedan
 const wingUnit = type => ({
@@ -100,7 +101,8 @@ const wingUnit = type => ({
   missiles: [],
   scanT: 0,
 });
-const wing = wingUnit(AIRCRAFT);
+const wing = {};
+onVehicle(() => Object.assign(wing, wingUnit(AIRCRAFT))); // (del mismo tipo que lo que llevas)
 const _wv = new THREE.Vector3(),
   _wv2 = new THREE.Vector3();
 const wingMslGeo = alongZ(new THREE.CylinderGeometry(0.09, 0.09, 1.4, 6));

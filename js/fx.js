@@ -12,6 +12,16 @@ let audio = null,
 // ganancia de cada escalón del volumen: 4 (por defecto) = la de antes, 5 algo más alto; en curva
 // porque el oído percibe el volumen de forma logarítmica
 const masterGain = () => (settings.volume ? Math.pow(settings.volume / 4, 1.6) : 0);
+// el ritmo del zumbido según lo que llevas (blindados: el traqueteo de las cadenas y el motor; el diésel del
+// M2, más marcado); se cambia con el vehículo
+let engLfo = null,
+  engDepth = null;
+function engineTone() {
+  if (!engLfo) return;
+  engLfo.frequency.value = PLANE ? 45 : GROUND ? (AIRCRAFT === 'm2' ? 24 : 32) : 16;
+  engDepth.gain.value = PLANE ? 0.06 : GROUND ? (AIRCRAFT === 'm2' ? 0.3 : 0.15) : 0.45;
+}
+onVehicle(engineTone);
 function unlockAudio() {
   if (!settings.sound) return;
   if (audio) {
@@ -35,17 +45,15 @@ function unlockAudio() {
     rotorFilter.frequency.value = 200;
     const am = audio.createGain();
     am.gain.value = 0.5;
-    const lfo = audio.createOscillator();
-    // (blindados: el traqueteo de las cadenas y el motor; el diésel del M2, más marcado)
-    lfo.frequency.value = PLANE ? 45 : GROUND ? (AIRCRAFT === 'm2' ? 24 : 32) : 16;
-    const depth = audio.createGain();
-    depth.gain.value = PLANE ? 0.06 : GROUND ? (AIRCRAFT === 'm2' ? 0.3 : 0.15) : 0.45;
-    lfo.connect(depth).connect(am.gain);
+    engLfo = audio.createOscillator();
+    engDepth = audio.createGain();
+    engineTone();
+    engLfo.connect(engDepth).connect(am.gain);
     const vol = audio.createGain();
     vol.gain.value = 0.22;
     src.connect(rotorFilter).connect(am).connect(vol).connect(master);
     src.start();
-    lfo.start();
+    engLfo.start();
   } catch {}
 }
 function noise(sec, vol, tone, toneEnd = tone) {

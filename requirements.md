@@ -59,12 +59,11 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Persistencia en `localStorage`:**
   - `apache-a10:settings`: opciones y teclas.
   - `apache-a10:progress`: récords.
-  - El relevo de aeronave usa `sessionStorage` (`apache-a10:handover`).
 - **Parámetros de URL (hash):**
   - `#m=<misión>`: sin él se muestra el menú principal.
   - `&a=<apache|a10|f14|m1a1|m2>`: la aeronave o el blindado.
   - `&s=<semilla>`: semilla de la partida: la misión aleatoria, el mapa y el despliegue.
-  - El menú pone el hash y recarga la página.
+  - El menú pone el hash y recarga la página. El relevo (T, §8.3) no recarga: solo cambia `a=` en el hash (`history.replaceState`), para que al recargar se siga con el mismo vehículo.
 
 ---
 
@@ -101,7 +100,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | Ártico | nieve `#e3e9ec` | 2000 pinos con la punta nevada | de 5 a 7 lagos helados | tormenta: ventisca; cazas Su-30 y Su-35 |
 
 - **Colores propios de cada escenario:** cielo, color del suelo de la luz hemisférica, motas y manchas de la textura del suelo, rocas, colores de las casas y colores del minimapa.
-- **Mapa aleatorio** (`genMap`): cada partida genera su mapa con su semilla (la del hash, §9.1; en el menú principal, siempre la 7), así que nunca es igual y el relevo (T) recarga el mismo. Cambian el relieve (lomas y montículos), el curso del río, la forma de la isla, los lagos helados, las curvas de la carretera, el sitio de la torre y de los depósitos, los pueblos y el reparto de árboles, bosques, rocas y casas.
+- **Mapa aleatorio** (`genMap`): cada partida genera su mapa con su semilla (la del hash, §9.1; en el menú principal, siempre la 7), así que nunca es igual; el relevo (T) sigue en el mismo, sin recargar. Cambian el relieve (lomas y montículos), el curso del río, la forma de la isla, los lagos helados, las curvas de la carretera, el sitio de la torre y de los depósitos, los pueblos y el reparto de árboles, bosques, rocas y casas.
   - **El marco** (`mapFrame`, lo primero): en tierra, la base cae en cualquier punto del borde sur (x entre −650 y 650; con ella, su pista, su parque de blindados y el final de la carretera) y la mitad de los mapas salen **reflejados de este a oeste** (`mx = −1`: el despliegue, los pueblos, la torre y los depósitos; el río y los lagos ya son aleatorios). El Pacífico conserva el portaaviones en su sitio (frente a la playa del desembarco) y sin reflejar.
   - **Torre y depósitos:** cada uno en un punto al azar del frente (x ±980, z de −980 a 250), a más de 50 m de la carretera, fuera del agua (con 25 m de margen) y a más de 150 m uno del otro. Los pueblos y el despliegue enemigo los evitan.
 - **Pueblos:** de 4 a 6; el primero, grande (semiancho 50–62 m, semifondo 90–120), los demás de 34–50 × 34–58 m, con una casa por cada 130 m² (el grande, 170). Entre x ±1040 y z −1040…300, a más de su semiancho + 16 m de la carretera, lejos de la torre y los depósitos, a más de su semifondo + 40 m del río (medido en sus dos bordes y en el centro, porque entre ellos el río se curva), en la isla a más de 40 m de la costa, y a más de 90 m uno de otro.
@@ -125,10 +124,10 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Rocas y vegetación:**
   - Se dibujan con `InstancedMesh`, repartidas en casillas de 400 m (descarte por cámara).
   - Rocas: 1650 dodecaedros (unos 1100 en el frente, el resto alrededor), de 1 a 4 m de radio y 0,5–1 de alto relativo. Ninguna cae en la carretera (a menos de 5 m más su radio de su centro), en las carreteras secundarias ni en las pistas de tierra.
-  - Con las aeronaves las rocas son solo decorado. **Con un blindado** (§4.7) son **coberturas**:
+  - Las rocas son **coberturas** con cualquier vehículo (para los blindados, §4.7; con T se cambia de vehículo en plena partida sin rehacer el terreno, §8.3):
     - Las de radio mayor de 3,2 se agrandan ×1,6 (peñascos de hasta ~6 m de alto).
     - No cae ninguna a menos de 9 m de la carretera, a menos de 8 m de un pueblo, a menos de 70 m del parque de blindados ni a menos de 14 m más su radio de una posición enemiga del despliegue.
-    - Las de más de 1,2 m de alto (cima a 0,3 + 0,9 × su altura) son **obstáculos** de 0,75 × su radio de lado: paran el blindado (§5.6), los proyectiles y la línea de tiro de los enemigos (§7.1), los enemigos las usan para cubrirse y se ven en el minimapa con el color de las rocas del escenario.
+    - Las de más de 1,2 m de alto (cima a 0,3 + 0,9 × su altura) son **obstáculos** de 0,75 × su radio de lado: paran el blindado (§5.6) y las aeronaves que vuelan a ras (como cualquier obstáculo), los proyectiles y la línea de tiro de los enemigos (§7.1), los enemigos las usan para cubrirse y se ven en el minimapa con el color de las rocas del escenario.
   - Las piezas de cada árbol se funden en una sola geometría con color por vértice.
   - Cada árbol es un **obstáculo** con colisión. No es objetivo (no se fija, no cuenta), pero **se puede tumbar**:
     - **Blindados:** el tuyo (con más de 2 m/s), los tanques, camiones, antiaéreos y SAM enemigos en marcha, los tanques propios del avance y los blindados de la pareja, el apoyo y el modo Mando tumban los árboles por los que pasan (cada 0,2 s, los que tocan a menos de 1,6–1,8 m de su centro; el tuyo, 3 m por delante).
@@ -364,7 +363,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 5.2 Aviones (A-10 y F-14)
 
-> Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_TIME`, `THR_RATE`)
+> Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_CD`, `THR_RATE`)
 
 | | A-10 | F-14 |
 |---|---|---|
@@ -903,19 +902,19 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 8.3 Flota y relevo de aeronave (tecla T)
 
-> Código: `index.html`, `js/armor.js` (`driveToward`), `js/ferry.js`, `js/menus.js`, `js/objectives.js` (`HANDOVER_KEY`, `SWAP_FADE`)
+> Código: `index.html`, `js/aircraft.js` (`vehKits`), `js/armor.js` (`driveToward`), `js/command.js` (`cmdSwap`), `js/ferry.js`, `js/menus.js`, `js/missions.js` (`AIRCRAFT`), `js/objectives.js` (`SWAP_ORDER`, `swapAircraft`)
+
 - **Cuándo se puede cambiar:** en cualquier misión y en cualquier momento, también en vuelo (no muerto, no en autorrotación, sin menú abierto).
 - **Menú de aeronaves (T, o PAUSA › CAMBIAR DE AERONAVE):** pausa el juego y lista las tres (F-14, A-10, Apache), y después los dos blindados (M1A1, M2), cada uno con su estado: **EN VUELO** (la tuya: elegirla vuelve al vuelo; en un blindado, **EN MARCHA**), **EN LA BASE**, **VOLVIENDO A LA BASE** o **EN APOYO** (§8.5). El foco empieza en la siguiente a la tuya. CONTINUAR o Esc vuelven al vuelo.
-- **Cómo funciona:**
-  - La página se recarga con la aeronave elegida y el mismo despliegue (`#s=`).
-  - Para que no parezca un refresco: aviso en pantalla y por radio («Relevo en A-10 · el Apache vuelve a la base») y fundido a negro de 0,6 s; se recarga al acabar el aviso (como mucho 4 s) y la otra aeronave aparece desde negro con el aviso en pantalla, sin repetirlo por radio. Si te derriban durante el fundido, se cancela. Mientras dura, T no hace nada.
-  - El estado de la misión viaja en `sessionStorage` y se restaura sin explosiones ni avisos. Incluye:
-    - los enemigos destruidos, los cazas derribados y las oleadas;
-    - el Black Hawk con sus rehenes;
-    - los refuerzos;
-    - las tropas;
-    - el tiempo de misión;
-    - la flota.
+- **Cómo funciona:** al instante, sin recargar la página ni fundido.
+  - El vehículo del jugador cambia en caliente (`setVehicle`): la física, el modelo (uno por tipo, construido la primera vez que se lleva y guardado para las siguientes), las armas y la munición, el esquema de daños, el panel (el radar solo en el F-14), las vistas de cámara, las luces, el sonido del motor y los alcances del enemigo contra lo que llevas. Lo que depende del vehículo se recalcula en cada cambio (`onVehicle`).
+  - La misión sigue tal cual: enemigos, cazas, oleadas, Black Hawk y rehenes, refuerzos, tropas, árboles caídos, punto de referencia (M), tiempo y marcador.
+  - Aviso en pantalla y por radio («Relevo en A-10 · el Apache vuelve a la base»; en el modo Mando, «· el Apache sigue con su orden»).
+  - La armadura, el combustible y la munición del que tomas son los suyos: el que estaba en el campo, como estaba; el de la base, reparado, rearmado y con el depósito lleno.
+  - Lo que se tenía pulsado se suelta, y la mira del artillero o del tirador se cierra.
+  - Las rocas son coberturas con cualquier vehículo (§4.7): el terreno no se rehace.
+  - El caminante (mech, §5.7, oculto) se queda con las medidas del vehículo con el que se cargó la página.
+- **Modo Mando (§8.6):** la tuya pasa a la IA con su orden (en reserva, vuelve a la base; posada en la base, se queda) y tomas una del otro tipo: la elegida en la vista de mando o, si no, una en el campo, una que vuelve o una de la base (nunca una destruida: «… EN REPARACIÓN»). La que estaba en el campo se toma donde está.
 - **La aeronave que dejas** la toma el piloto automático y vuelve sola a la base:
   - Apache: crucero a 28 m/s y 30 m de altura, recto al helipuerto, donde se posa.
   - A-10: crucero a 45 m/s y 60 m de altura; aterriza a 34 m/s.
@@ -1135,7 +1134,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 > Código: `js/menus.js` (`misScenario`), `js/missions.js` (`MISSION_TYPES`)
 
 - **Ya no hay misiones fijas.** En MISIONES se elige el escenario (desierto, selva, Pacífico o Ártico) y, al empezar, la partida sortea con su semilla (#s=, nueva en cada partida) el **tipo** de misión, su **nombre** («Operación …», de 16), sus **defensas**, si hay **oleadas de cazas** y el **mapa** (§3.2). Nunca son iguales.
-- El id es `op-<escenario>`: los récords van por escenario. La semilla viaja en el hash: el relevo (T) recarga la misma misión y el mismo mapa. En la pantalla final, **REPETIR ESTA MISIÓN** vuelve a empezarla con la misma semilla (el mismo tipo, defensas y mapa; con el vehículo que llevabas) y **OTRA MISIÓN** sortea una nueva en el mismo escenario.
+- El id es `op-<escenario>`: los récords van por escenario. La semilla viaja en el hash: el relevo (T) sigue en la misma misión y el mismo mapa, sin recargar. En la pantalla final, **REPETIR ESTA MISIÓN** vuelve a empezarla con la misma semilla (el mismo tipo, defensas y mapa; con el vehículo que llevabas) y **OTRA MISIÓN** sortea una nueva en el mismo escenario.
 - Todas son **conjuntas**: el A-10 apoya al Apache y el Apache al A-10, y un F-14 a los dos si aparecen aeronaves enemigas (§8.5).
 - Todas se pueden hacer con cualquier aeronave o blindado. Sin fases ni aeronave recomendada.
 - Al despegar, el tipo y lo que hay que hacer: «SUPERIORIDAD AÉREA · DESTRUIR LA BASE ENEMIGA» (en todas, ese mismo objetivo).
@@ -1370,7 +1369,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ### 13.1 Panel inferior
 
-> Código: `js/armor.js` (`drawArmorGauges`), `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`KMH`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWindGauge`, `drawWind`, `weaponEnvelope`)
+> Código: `js/armor.js` (`drawArmorGauges`), `js/cockpit.js` (`drawDamageZones`, `WM`, `tgpEl`), `js/flight.js` (`P`), `js/hud.js` (`mmc`), `js/sensors.js` (`RD`, `drawThrottle`, `drawFuelGauge`, `drawGearPanel`, `drawWindGauge`, `drawWind`, `weaponEnvelope`)
 - Un panel único abajo y centrado que se escala para caber siempre en la ventana. **Los mismos instrumentos en las tres aeronaves**, en el mismo orden: altitud (cinta y altímetro), velocidad, brújula, viento, combustible, horizonte, gases y tren. En pantallas táctiles no aparece (§15.3).
 - **Blindados** (§4.7): la cinta de altitud es la **elevación del cañón** (de su mínima a su máxima, marcas cada 10°, grados y «ELEV»; la línea de mira, en blanco) y el altímetro es el **indicador de la torreta** («TORRETA»): el casco con el morro arriba y la torreta con el cañón girada respecto a él; debajo, la distancia medida con el láser (en verde; sin medir, «B 500», la mira de combate, §6.4). El tren es el **cañón principal** («120»: una luz verde cargado, la recarga en segundos en ámbar) o el **TOW** («TOW»: una luz por misil listo en el lanzador; ABAJO con el lanzador recogido; la recarga). Gases como el Apache. Los km/h, × **1,25** (≈ 68 el M1A1, 72 el M2).
 - **Instrumentos (lienzo 2D nítido en HiDPI):**
@@ -1521,7 +1520,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
 
 ## 14. Audio y radio
 
-> Código: `js/core.js`, `js/fx.js`, `js/objectives.js` (`SWAP_FADE`), `js/radio.js` (`readingOn`)
+> Código: `js/core.js`, `js/fx.js`, `js/objectives.js` (`swapAircraft`), `js/radio.js` (`readingOn`)
 
 - **Sonido sintetizado** con Web Audio, sin ficheros de audio:
   - Zumbido continuo de ruido grave filtrado y modulado: al ritmo de las palas en el Apache (16 Hz) y como reactor en los aviones (45 Hz, modulación suave); en los blindados, el traqueteo del motor y las cadenas (M1A1 32 Hz, suave; M2 24 Hz, más marcado; §6.3). Sube con el esfuerzo o la velocidad.

@@ -10,11 +10,15 @@
 // los misiles, en rojo y parpadeando, con una línea hasta el centro. El que te sigue con el radar para
 // lanzar (enemies.js, spike) lleva un cuadrado: ámbar mientras te sigue, rojo y parpadeando al fijarte,
 // con una línea discontinua hasta el centro; abajo, TRK o LOCK.
-// el radar solo lo lleva el F-14: en las demás aeronaves se quita su lienzo y el panel se reajusta
-if (!F14) $('radar').remove();
-fitPanel();
-const RWC = hiDPI($('rwr')),
+// el radar solo lo lleva el F-14: en los demás vehículos se oculta su lienzo y el panel se reajusta
+const radarEl = $('radar');
+let RWR_RANGE;
+onVehicle(() => {
+  radarEl.style.display = F14 ? '' : 'none';
+  fitPanel();
   RWR_RANGE = F14 ? 3000 : 1600;
+});
+const RWC = hiDPI($('rwr'));
 const RWR_COL = '#8fe07a',
   RWR_HOT = '#ffd76a';
 // amenazas que el detector ve ahora: { x, z, d, sym, hot, missile }
@@ -167,11 +171,11 @@ function drawRwr() {
 // Abanico de ±60° por delante, hasta 3 km: cada caza enemigo con su rumbo y su altura relativa (en
 // decenas de metros, + por encima), el fijado en rojo con un aro, el arco del alcance del misil elegido
 // (con su cono) o el del cañón (450 m) y un haz que barre.
-const RD = F14 ? hiDPI($('radar')) : null,
+const RD = hiDPI(radarEl),
   RADAR_R = 3000,
   RADAR_FOV = Math.PI / 3;
 function drawRadar() {
-  if (!RD) return;
+  if (!F14) return;
   const { ctx, w, h } = RD,
     ox = w / 2,
     oy = h - 5,

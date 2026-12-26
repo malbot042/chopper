@@ -7,14 +7,22 @@
 // foco bajo el morro y luces de navegación (se ven sobre todo de noche)
 const searchlight = new THREE.SpotLight('#fff1d0', 0, 110, 0.42, 0.6, 1.3);
 // (blindados: los faros, delante del casco, alumbrando el camino)
-searchlight.position.set(0, GROUND ? 1.1 : -0.6, PLANE ? -5 : GROUND ? -3.2 : -3.4);
 body.add(searchlight);
-searchlight.target.position.set(0, GROUND ? -2 : -16, -24);
 body.add(searchlight.target);
 const navMat = c => new THREE.MeshBasicMaterial({ color: c });
 // (blindados: sin luces de navegación; las tres van en los faros y el piloto trasero)
-const navLights = (
-  GROUND
+const navLights = ['#ff2a2a', '#2aff5a', '#ffffff'].map(c => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), navMat(c));
+  body.add(m);
+  return m;
+});
+const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), navMat('#ff3030'));
+body.add(beacon);
+// en su sitio en cada vehículo (y con su color: en los blindados, faros blancos y piloto rojo)
+onVehicle(() => {
+  searchlight.position.set(0, GROUND ? 1.1 : -0.6, PLANE ? -5 : GROUND ? -3.2 : -3.4);
+  searchlight.target.position.set(0, GROUND ? -2 : -16, -24);
+  const at = GROUND
     ? [
         ['#fff2c0', -1.0, 1.1, -2.66],
         ['#fff2c0', 1.0, 1.1, -2.66],
@@ -30,17 +38,14 @@ const navLights = (
           ['#ff2a2a', -1.95, 0.12, 0.25],
           ['#2aff5a', 1.95, 0.12, 0.25],
           ['#ffffff', 0, 2.1, 7.9],
-        ]
-).map(([c, x, y, z]) => {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), navMat(c));
-  m.position.set(x, y, z);
-  body.add(m);
-  return m;
+        ];
+  at.forEach(([c, x, y, z], i) => {
+    navLights[i].material.color.set(c);
+    navLights[i].position.set(x, y, z);
+  });
+  beacon.position.set(0, 0.75, PLANE ? 3.0 : 1.6);
+  beacon.visible = !GROUND;
 });
-const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), navMat('#ff3030'));
-beacon.position.set(0, 0.75, PLANE ? 3.0 : 1.6);
-beacon.visible = !GROUND;
-body.add(beacon);
 // (en el portaaviones, sobre la cubierta a estribor, sin pisar la pista)
 const baseLights = (
   SC.carrier

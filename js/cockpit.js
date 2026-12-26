@@ -346,20 +346,19 @@ function armorScheme(len, wid, tz, tr, m2) {
 }
 SCHEMES.m1a1 = armorScheme(5.4, 2.5, 0.3, 1.15, false);
 SCHEMES.m2 = armorScheme(4.6, 2.4, -0.1, 0.85, true);
-const SCHEME = SCHEMES[AIRCRAFT] ?? SCHEMES.apache;
-// límites del esquema y centro de cada zona
-{
+// límites del esquema y centro de cada zona (de todos: se cambia de vehículo en plena partida)
+for (const sch of Object.values(SCHEMES)) {
   let x0 = Infinity,
     x1 = -Infinity,
     z0 = Infinity,
     z1 = -Infinity;
-  for (const z of SCHEME.zones) {
+  for (const z of sch.zones) {
     const pts = z.ring ? oval(...z.ring, z.ring[2]) : z.polys.flat();
     z.c = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
     for (const [x, zz] of pts)
       ((x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (z0 = Math.min(z0, zz)), (z1 = Math.max(z1, zz)));
   }
-  Object.assign(SCHEME, { x0, x1, z0, z1, span: x1 - x0, len: z1 - z0 });
+  Object.assign(sch, { x0, x1, z0, z1, span: x1 - x0, len: z1 - z0 });
 }
 // encaja el esquema en una caja (x, y, w, h): escala y función modelo → lienzo
 function fitScheme(x, y, w, h) {
@@ -387,8 +386,15 @@ function zonePath(ctx, z, f) {
 // con algo de dispersión; sin dirección, una al azar según su tamaño). La integridad es el blindaje.
 // Una zona destruida pasa el daño sobrante al fuselaje. Al reparar, todas mejoran a la vez.
 const ZONE_HP = 35;
-const zoneDmg = Object.fromEntries(SCHEME.zones.map(z => [z.id, 0])),
-  zoneHit = Object.fromEntries(SCHEME.zones.map(z => [z.id, 0]));
+// el esquema del vehículo que llevas y el daño de cada zona (al cambiar, resetDamage lo pone según su blindaje)
+let SCHEME;
+const zoneDmg = {},
+  zoneHit = {};
+onVehicle(() => {
+  SCHEME = SCHEMES[AIRCRAFT] ?? SCHEMES.apache;
+  for (const id of Object.keys(zoneDmg)) (delete zoneDmg[id], delete zoneHit[id]);
+  for (const z of SCHEME.zones) zoneDmg[z.id] = zoneHit[z.id] = 0;
+});
 function damageZone(dmg, from, keep) {
   let zone = null;
   const L = SCHEME.len / 2;
@@ -493,18 +499,23 @@ function drawIntegrity(ctx, cx, y) {
 // debajo; a los lados, la ficha de cada arma: tecla, nombre, cantidad y barra, unida con una
 // línea a su estación. Las mismas teclas que antes (0, 1 2 3, X); tocar una ficha o una estación la elige.
 const WM = hiDPI($('wpnMap'));
-const GUN_NAME = F14 ? 'M61' : PLANE ? 'GAU-8' : AIRCRAFT === 'm1a1' ? 'M240' : AIRCRAFT === 'm2' ? 'M242' : 'M230';
+const gunName = () =>
+  F14 ? 'M61' : PLANE ? 'GAU-8' : AIRCRAFT === 'm1a1' ? 'M240' : AIRCRAFT === 'm2' ? 'M242' : 'M230';
 // fichas: lado (−1 izquierda, 1 derecha) y fila
-const WM_ENTRIES = [
-  { id: 'gun', key: 'gun', act: 'Digit0', name: GUN_NAME, side: -1, y: 3 },
+const wmEntries = () => [
+  { id: 'gun', key: 'gun', act: 'Digit0', name: gunName(), side: -1, y: 3 },
   { id: ROCKETS[0].id, key: 'w1', act: 'Digit1', name: ROCKETS[0].name.split(' ')[0], side: -1, y: 35 },
   { id: 'flare', key: 'flares', act: 'KeyX', name: GROUND ? 'HUMO' : 'BENGALAS', side: -1, y: 67 },
   { id: ROCKETS[1].id, key: 'w2', act: 'Digit2', name: ROCKETS[1].name.split(' ')[0], side: 1, y: 19 },
   { id: ROCKETS[2].id, key: 'w3', act: 'Digit3', name: ROCKETS[2].name.split(' ')[0], side: 1, y: 51 },
 ];
 const WM_BOX = { w: 92, h: 27 },
-  WM_SIL = { x: WM_BOX.w + 6, w: WM.w - 2 * (WM_BOX.w + 6) },
+  WM_SIL = { x: WM_BOX.w + 6, w: WM.w - 2 * (WM_BOX.w + 6) };
+let WM_ENTRIES, wmFit;
+onVehicle(() => {
+  WM_ENTRIES = wmEntries();
   wmFit = fitScheme(WM_SIL.x, 2, WM_SIL.w, WM.h - 16); // abajo, la integridad
+});
 // tamaño de cada arma en el esquema (unidades del modelo): largo y ancho
 const STATION_SIZE = {
   gun: [1.1, 0.2],
@@ -662,7 +673,8 @@ $('wpnMap').addEventListener('pointerdown', ev => {
 const tgpEl = $('tgp'),
   TG = hiDPI($('tgpHud')),
   tgpCam = new THREE.PerspectiveCamera(20, TG.w / TG.h, 1, 3000);
-const TGP_RANGE = F14 ? 2600 : PLANE ? 1600 : GROUND ? 1400 : 1000;
+let TGP_RANGE;
+onVehicle(() => (TGP_RANGE = F14 ? 2600 : PLANE ? 1600 : GROUND ? 1400 : 1000));
 const tgp = { t: null, pickT: 0, acqT: 0, look: new THREE.Vector3(), pt: new THREE.Vector3(), fov: 30 };
 const tgpTrack = { pos: new THREE.Vector3(), time: 0, spd: 0, crs: 0 };
 const TGP_COL = '#cfeec0';
