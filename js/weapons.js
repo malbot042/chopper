@@ -85,6 +85,12 @@ const SHELL = {
   heat: { speed: 280, drop: 5, life: 3.6, dmg: 220, boom: 1.4, heat: true },
 };
 const GUIDED = new Set(['hellfire', 'tow']); // guiados contra tierra (Hellfire, Maverick y TOW)
+// → spec.md §6.1 Arsenal
+// alcances en proporción (real, a la escala del juego): cañón ~300 m < cohetes 800 m < guiados 1000 m
+// (1500 m con la mira del TADS). El Hellfire/Maverick vuela 120 m/s y 14 s para llegar a todos
+const GUIDED_RANGE = 1000,
+  GUIDED_SPEED = 120,
+  GUIDED_LIFE = 14;
 // las del vehículo que llevas; ammo, la munición que le queda (al cambiar de vehículo, la que traiga: objectives.js)
 let ROCKETS, AMMO_MAX, GUN;
 const ammo = {};
@@ -204,13 +210,15 @@ function aimDir(from, gun, out) {
   return out.set(fwd.x * c, -Math.sin(dive * DEG), fwd.z * c);
 }
 // → spec.md §6.1 Arsenal
-// Apache: el cañón (en su torreta) y los cohetes (en sus soportes) se apuntan solos al blanco de tierra
-// designado (Tab; mapwin.js) o, si no, al que sigue la cámara del blanco (cockpit.js): el cañón, a menos de
-// SLAVE_GUN rad del morro; los cohetes, a menos de SLAVE_ROCKET rad y SLAVE_MAX m (hay que encararlo)
+// ordenador de tiro: los cohetes (Apache y A-10, en sus soportes) y el cañón del Apache (en su torreta) se
+// apuntan solos al blanco de tierra designado (Tab; mapwin.js) o, si no, al que sigue la cámara del blanco
+// (cockpit.js): el cañón, a menos de SLAVE_GUN rad del morro; los cohetes, a menos de SLAVE_ROCKET rad y
+// SLAVE_MAX m (hay que encararlo). Al dispararse no se corrigen: no son guiados
 const SLAVE_GUN = 1.9,
   SLAVE_ROCKET = 0.12,
   SLAVE_MAX = 800;
-const _slp = new THREE.Vector3();
+const _slp = new THREE.Vector3(),
+  _cv = new THREE.Vector3();
 // el punto sobre el que se abre el racimo: el de la mira del TADS o el blanco al que se apunta solo (o null)
 function clusterBurst(out) {
   if (tadsOn()) return tadsPoint(out);
@@ -218,7 +226,7 @@ function clusterBurst(out) {
   return t ? out.copy(t.group.position) : null;
 }
 function slavedTarget(gun) {
-  if (PLANE || GROUND || S.dead) return null;
+  if (F14 || GROUND || S.dead || (PLANE && gun)) return null; // (el cañón del A-10 va fijo en el morro)
   for (const t of [desigT, tgp.t]) {
     if (!t?.alive || t.air) continue;
     const dx = t.group.position.x - S.pos.x,
@@ -253,8 +261,9 @@ function aimAtPoint(from, p, gun, out) {
   return out.copy(at).sub(from).normalize();
 }
 // → spec.md §13.4 Otros elementos
-// alcance del arma elegida, en metros (para tu mapa: command.js, drawMapMarks); null si depende de la
-// altura (la bomba). Cañón y cohetes, lo que vuelan; guiados y aire-aire, a cuánto fijan
+// alcance del arma elegida, en metros (para tu mapa: command.js, drawMapMarks): cañón, lo que vuelan sus
+// balas; cohetes, los de la puntería automática; guiados y aire-aire, a cuánto fijan; la bomba, a cuánto
+// caería ahora (cambia con la altura y la velocidad)
 function weaponReach() {
   const id = gunSel ? 'gun' : ROCKETS[rocketSel].id;
   if (AAM[id]) return AAM[id].range;
@@ -263,15 +272,19 @@ function weaponReach() {
     return GUIDED.has(id) ? 500 : Math.round(Math.min(2500, B.speed * B.life));
   }
   if (id === 'gun') return F14 ? 450 : Math.round(BULLET_SPEED * BULLET_LIFE);
-  if (GUIDED.has(id)) return tadsOn() ? 1500 : PLANE ? 280 : 150;
+  if (GUIDED.has(id)) return tadsOn() ? 1500 : GUIDED_RANGE;
   if (id === 'hydra' || id === 'cluster') return SLAVE_MAX;
+  // la bomba: donde caería ahora (desde tu altura y a tu velocidad)
+  if (id === 'bomb' && aim.wpn) return Math.round(Math.hypot(aim.wpn.x - S.pos.x, aim.wpn.z - S.pos.z));
   return null;
 }
 const weaponName = () => (gunSel ? gunName() : ROCKETS[rocketSel].name);
-let BULLET_SPEED;
-onVehicle(() => (BULLET_SPEED = F14 ? 280 : 160));
-const BULLET_LIFE = 1.6,
-  BULLET_DROP = 6,
+let BULLET_SPEED, BULLET_LIFE;
+onVehicle(() => {
+  BULLET_SPEED = F14 ? 280 : 160;
+  BULLET_LIFE = F14 ? 1.6 : 1.9; // (Apache y A-10: ~300 m)
+});
+const BULLET_DROP = 6,
   SIM_DT = 1 / 120;
 const _sp = new THREE.Vector3(),
   _sv = new THREE.Vector3();
@@ -662,6 +675,10 @@ function fireRocket() {
     return;
   }
   const dir = aimDir(pod, false, new THREE.Vector3());
+  // ordenador de tiro: sin blanco, los dos soportes convergen en el punto de impacto del rombo (el del
+  // soporte central, predictRocket), para que cada pareja caiga junta
+  if (type === 'hydra' && aim.wpn && !GROUND && !F14 && !mechAiming() && !tadsOn() && !slavedTarget(false))
+    aimAtPoint(pod, _cv.copy(aim.wpn), false, dir);
   // aire-aire: sale en la dirección del avión (con su velocidad) hacia el blanco fijado, si lo hay
   if (AAM[type] && !mechAiming()) dir.copy(fwd).setY(Math.sin(S.pitch)).normalize();
   const r = launch(
@@ -782,7 +799,12 @@ function findLock() {
     const dx = t.group.position.x - S.pos.x,
       dz = t.group.position.z - S.pos.z,
       d = Math.hypot(dx, dz);
-    if (d > (PLANE ? 280 : GROUND ? 500 : 150) || d < 8) continue; // blindados: el alcance del TOW
+    if (d > (GROUND ? 500 : GUIDED_RANGE) || d < 8) continue; // blindados: el alcance del TOW
+    if (
+      !t.group.visible ||
+      sightBlocked(S.pos.x, S.pos.z, S.pos.y, t.group.position.x, t.group.position.z, t.group.position.y + 1, 8, 6, 4)
+    )
+      continue; // (ni tras una loma)
     const ang = Math.acos(THREE.MathUtils.clamp((dx * fwd.x + dz * fwd.z) / d, -1, 1));
     if (ang > 0.55) continue;
     const score = d * (1 + ang * 3) * (t === desigT ? 0.5 : 1); // (el designado, antes: mapwin.js)
@@ -924,7 +946,7 @@ function weaponsStep(dt) {
           r.dir.lerp(_v, Math.min(1, m.turn * dt)).normalize();
         }
       } else if (GUIDED.has(r.type)) {
-        r.speed = Math.max(r.speed, Math.min(r.type === 'tow' ? 80 : 95, r.speed + 60 * dt));
+        r.speed = Math.max(r.speed, Math.min(r.type === 'tow' ? 80 : GUIDED_SPEED, r.speed + 60 * dt));
         // humo del tanque (tactics.js): la mitad de las veces el misil pierde el blanco y sigue recto
         if (r.target?.smokeT > 0 && !r.smoked) {
           r.smoked = true;
@@ -980,7 +1002,11 @@ function weaponsStep(dt) {
     const near = AAM[r.type] && r.target?.alive && r.target.group.position.distanceTo(r.pos) < 7 ? r.target : null;
     let t = near ?? r.hitT ?? hitTarget(r.pos, 0.4);
     if (t && AAM[r.type] && !t.air) t = null; // aire-aire: no sirven contra blancos de tierra
-    if (t || r.pos.y <= ground + 0.05 || r.age > (AAM[r.type]?.life ?? SHELL[r.type]?.life ?? 7)) {
+    if (
+      t ||
+      r.pos.y <= ground + 0.05 ||
+      r.age > (AAM[r.type]?.life ?? SHELL[r.type]?.life ?? (GUIDED.has(r.type) ? GUIDED_LIFE : 7))
+    ) {
       if (t && AAM[r.type]) {
         baseKill = !!r.base; // misil de la defensa de la base (basedefense.js): el derribo no es tuyo
         damage(t, AAM[r.type].dmg);

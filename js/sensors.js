@@ -509,7 +509,7 @@ function weaponEnvelope(t) {
   if (m) return t.air ? { min: 60, max: m.range } : null;
   if (id === 'hellfire') {
     if (t.air) return null;
-    return { min: 8, max: PLANE ? 280 : 150 };
+    return { min: 8, max: tadsOn() ? 1500 : GUIDED_RANGE };
   }
   if (id === 'gun' && t.air) return { min: 0, max: 450 };
   if (F14) return id === 'gun' ? { min: 0, max: 450 } : null;

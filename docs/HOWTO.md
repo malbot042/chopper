@@ -60,7 +60,9 @@ Cada tipo de misión añade además su objetivo propio, que es secundario y suma
 
 Arriba, el HUD lleva una brújula con la base (⌂) y el punto de referencia (◎). A la derecha van los objetivos con su cuenta; **J** los enciende y los apaga. Sobre cada enemigo salen su nombre, su distancia y su alcance; en rojo con ⚠ si estás dentro de su alcance.
 
-**Tu objetivo:** pilotando, **Tab** (Mayús + Tab, hacia atrás) elige el **objetivo designado**, un enemigo cada vez, del más cercano a ti al más lejano (también **N** o **Tab** en el mapa). En pantalla lo rodean cuatro esquinas magenta con «◆ OBJETIVO», lo que es y la distancia. Si no está a la vista, una flecha magenta en el borde te dice hacia dónde girar y cuántos grados faltan. También sale en la brújula y en el minimapa. El pod y los misiles guiados lo prefieren; al destruirlo, se quita. **En el Apache, el cañón y los cohetes se apuntan solos a él** (o, sin él, al que sigue la cámara del blanco): el cañón, aunque esté a un lado; los cohetes, con él casi delante del morro (7°) y a menos de 800 m. La retícula se pone sobre él y la caída del cohete va compensada.
+**Tu objetivo:** pilotando, **Tab** (Mayús + Tab, hacia atrás) elige el **objetivo designado**, un enemigo cada vez, del más cercano a ti al más lejano (también **N** o **Tab** en el mapa). En pantalla lo rodean cuatro esquinas magenta con «◆ OBJETIVO», lo que es y la distancia. Si no está a la vista, una flecha magenta en el borde te dice hacia dónde girar y cuántos grados faltan. También sale en la brújula y en el minimapa. El pod y los misiles guiados lo prefieren; al destruirlo, se quita. **El ordenador de tiro apunta solo a él** (o, sin él, al que sigue la cámara del blanco), en el Apache y en el A-10: los cohetes, con él casi delante del morro (7°) y a menos de 800 m; el cañón del Apache, aunque esté a un lado (el del A-10 va fijo en el morro). La retícula se pone sobre él y la caída del cohete va compensada. No son guiados: se apuntan al disparar, y si el blanco se mueve o giras, fallan. Sin blanco, los dos soportes convergen en el rombo, así que cada pareja de cohetes cae junta.
+
+**Alcances**, en proporción: cañón ~300 m, cohetes 800 m, Hellfire y Maverick 1000 m (1500 m con la mira del TADS). La bomba cae donde marca su círculo: más lejos cuanto más alto y más rápido vas.
 
 ## Pilotar
 
@@ -136,7 +138,7 @@ El relieve se lee como en un mapa cartográfico: **curvas de nivel** cada 2,5 m 
 
 - **Con el ratón encima de un enemigo** ves qué es y su alcance; también salen los alcances de los que te pueden dar.
 - **M** pone un punto de referencia en el centro, que te guía hasta que llegas; las flechas lo mueven.
-- **Con un objetivo designado** (N o Tab), una **recta magenta** va de tu aeronave a él con la distancia y el rumbo al que girar, y alrededor de ti un **círculo con el alcance del arma que llevas elegida** (su nombre y los metros): verde si el objetivo está dentro («EN ALCANCE»); ámbar si no, y la recta dice cuánto te falta («ACÉRCATE 320 m»). El de la bomba no sale: depende de la altura.
+- **Con un objetivo designado** (N o Tab), una **recta magenta** va de tu aeronave a él con la distancia y el rumbo al que girar, y alrededor de ti un **círculo con el alcance del arma que llevas elegida** (su nombre y los metros): verde si el objetivo está dentro («EN ALCANCE»); ámbar si no, y la recta dice cuánto te falta («ACÉRCATE 320 m»). Con la bomba, el círculo es a cuánto caería ahora (cambia con tu altura y tu velocidad), y la recta dice «ACÉRCATE» o «ALÉJATE» hasta que el objetivo queda en él.
 - **N** o **Tab** recorren los enemigos a la vista uno a uno, del más cercano al más lejano (Mayús, hacia atrás): llevan la vista a cada uno y lo señala con su alcance. Para marcarlo, **M** pone ahí el punto de referencia. El que eliges queda como tu **objetivo designado**.
 - **O** o **Esc** vuelven.
 

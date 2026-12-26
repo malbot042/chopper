@@ -2051,7 +2051,8 @@ function drawMapMarks(g) {
       d = Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z),
       brg = Math.round(((Math.atan2(tp.x - S.pos.x, -(tp.z - S.pos.z)) * 180) / Math.PI + 360) % 360) % 360,
       R = weaponReach(),
-      inRange = R != null && d <= R,
+      bomb = !gunSel && ROCKETS[rocketSel].id === 'bomb', // (la bomba cae a R m: ±14 m es dar)
+      inRange = R != null && (bomb ? Math.abs(d - R) <= 14 : d <= R),
       rc = inRange ? '#8fe07a' : '#ffb84a';
     g.save();
     g.font = 'bold 11px ui-monospace, monospace';
@@ -2088,7 +2089,7 @@ function drawMapMarks(g) {
       g.stroke();
       cwLabel(
         g,
-        `${fmtDist(d)} · ${tr('RUMBO')} ${String(brg).padStart(3, '0')}°${R == null ? '' : inRange ? ` · ${tr('EN ALCANCE')}` : ` · ${tr('ACÉRCATE')} ${fmtDist(d - R)}`}`,
+        `${fmtDist(d)} · ${tr('RUMBO')} ${String(brg).padStart(3, '0')}°${R == null ? '' : inRange ? ` · ${tr('EN ALCANCE')}` : d > R ? ` · ${tr('ACÉRCATE')} ${fmtDist(d - R - (bomb ? 14 : 0))}` : ` · ${tr('ALÉJATE')} ${fmtDist(R - 14 - d)}`}`,
         (a.x + b.x) / 2,
         (a.y + b.y) / 2 - 10,
         DESIG_COL,

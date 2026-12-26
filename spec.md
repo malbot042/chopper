@@ -502,7 +502,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 6.1 Arsenal
 
-> Código: `js/fx.js` (`makeParticles`), `js/weapons.js` (`predictGun`, `SLAVE_GUN`, `CLUSTER_K`)
+> Código: `js/fx.js` (`makeParticles`), `js/weapons.js` (`GUIDED_RANGE`, `predictGun`, `SLAVE_GUN`, `CLUSTER_K`)
 | | Apache | A-10 | F-14 |
 |---|---|---|---|
 | Cañón | M230 de 30 mm: 1200 disparos, 14/s, daño 7, metralla 2,4 m / 11 | GAU-8 de 30 mm: 1150 disparos, 30/s, daño 11, metralla 3,2 m / 12 | M61 Vulcan de 20 mm: 675 disparos, 40/s, daño 6, metralla 1,5 m / 4 |
@@ -516,19 +516,20 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - **º** (la tecla a la izquierda del 1) recorre todas las armas (con Mayús, hacia atrás); en el mando, LB y RB.
   - **Espacio** dispara la seleccionada.
 - **Sin munición:** pitido grave y aviso «SIN …».
+- **Alcances en proporción** (real, a la escala del juego; Apache y A-10): cañón ~300 m < cohetes 800 m < guiados 1000 m (1500 m con la mira del TADS).
 - **Balas:**
-  - Velocidad 160 m/s (280 en el F-14), con la velocidad de la aeronave sumada; vida 1,6 s.
+  - Velocidad 160 m/s (280 en el F-14), con la velocidad de la aeronave sumada; vida 1,9 s (~300 m; 1,6 s en el F-14).
   - Caída de 6 m/s² y algo de dispersión.
   - Ayuda contra blancos aéreos: si hay uno cerca de la línea de tiro (a 0,2 rad y 320 m, o a 0,12 rad y 450 m en el F-14), la ráfaga va a su punto de adelanto.
 - **Hydra:**
   - Acelera hasta 130 m/s; cae ligeramente y el viento lo desvía.
-  - Sale alternando los soportes izquierdo y derecho.
+  - Sale alternando los soportes izquierdo y derecho (±1,6 m en el Apache, ±4,6 m en el A-10). Sin blanco al que apuntarse, los dos **convergen** en el punto de impacto del rombo (el del soporte central): cada pareja cae junta.
 - **Hellfire / Maverick:**
-  - Se guía al blanco fijado: hasta 95 m/s y giro de 4,5/s.
+  - Se guía al blanco fijado: hasta 120 m/s y giro de 4,5/s; vuela hasta 14 s (llega a 1500 m).
   - Impacto directo: 400 de daño, que destruye un tanque.
   - Explosión de potencia 1,8.
   - El viento no lo desvía.
-- **Puntería automática del Apache** (fuera de la mira del TADS, §6.5, y del mech): el cañón y los cohetes se apuntan solos al **objetivo designado** de tierra (Tab, §13.3) o, si no hay, al blanco que sigue la cámara del blanco (§13.1): el cañón, en su torreta, si está a menos de 1,9 rad del morro; los cohetes y el racimo, en sus soportes, si está a menos de 0,12 rad del morro y a menos de 800 m (hay que encararlo). Apuntan a 0,8 m sobre su base, con la caída y el viento compensados como con el TADS (el cañón, también la velocidad propia): la retícula cae sobre él y el racimo se abre sobre él. Sin blanco, como siempre (el morro y el picado de la vista).
+- **Ordenador de tiro (Apache y A-10)** (fuera de la mira del TADS, §6.5, y del mech): los cohetes (y el cañón del Apache; el del A-10 va fijo en el morro) se apuntan solos al **objetivo designado** de tierra (Tab, §13.3) o, si no hay, al blanco que sigue la cámara del blanco (§13.1): el cañón, en su torreta, si está a menos de 1,9 rad del morro; los cohetes y el racimo, en sus soportes, si está a menos de 0,12 rad del morro y a menos de 800 m (hay que encararlo). Apuntan a 0,8 m sobre su base, con la caída y el viento compensados como con el TADS (el cañón, también la velocidad propia): la retícula cae sobre él y el racimo se abre sobre él. Sin blanco, como siempre (el morro y el picado de la vista). Al dispararse no se corrigen: no son guiados (si el blanco se mueve o giras, fallan).
 - **Racimo (Apache):** vuela como un Hydra y se abre en **14 submuniciones**, de potencia 0,65 cada una, que salen con el 35 % de su velocidad, 2–6 m/s hacia arriba y ±9 m/s a los lados, y caen a 22 m/s² con el viento. Se abre a menos de 9 m del suelo o a los 1,1 s; con la mira del TADS (§6.5), cuando el centro de sus submuniciones caería sobre el punto medido (o a 3 m del suelo). El rombo de la retícula marca dónde cae ese centro.
 - **MK-82 (A-10):**
   - Cae con la inercia del avión (gravedad 22 m/s²) y el viento la desvía.
@@ -547,7 +548,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 | AIM-54 | 1900 m | 0,18 rad | 230 m/s | 2,6 | 13 s | 420 |
 
 - **Fijado de guiados de tierra (Hellfire / Maverick):**
-  - El blanco más cercano y centrado dentro de 150 m (Apache) o 280 m (A-10) y de 0,55 rad.
+  - El blanco más cercano y centrado dentro de 1000 m y de 0,55 rad, a la vista (ni tras una loma ni tras el bosque); con la mira del TADS, el del centro (§6.5).
   - Nunca fijan soldados ni rehenes.
   - Pitido al fijar.
 - **Explosiones:**
@@ -1388,7 +1389,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
     - abajo: tipo de blanco, distancia y rumbo hacia él; **velocidad** (km/h) y rumbo de marcha, y **altura** sobre el suelo.
   - **Sin blanco:** imagen apagada con ruido, «SIN BLANCO» y el alcance del radar; derribado, «SIN SEÑAL».
   - **Alcance del arma elegida:** barra vertical a la derecha de la imagen con la distancia al blanco (triángulo) y la franja verde en que el arma le alcanza:
-    - Hellfire / Maverick: de 8 m a su alcance de fijado (150 m Apache, 280 m A-10). Aire-aire: de 60 m a su alcance. Cañón contra blancos aéreos: 450 m.
+    - Hellfire / Maverick: de 8 m a su alcance de fijado (1000 m; 1500 m con el TADS). Aire-aire: de 60 m a su alcance. Cañón contra blancos aéreos: 450 m.
     - Cañón contra tierra, cohetes y bomba: donde caen ahora (raya amarilla), con un margen de 10, 12 o 14 m; la distancia se mide en horizontal.
     - Debajo, «EN ALCANCE» (verde), «ACÉRCATE …» o «ALÉJATE …» con lo que falta o sobra, o «ARMA NO VÁLIDA» si el arma no sirve contra ese blanco; con la bomba, además, su **tiempo de caída**.
 - **Detector de amenazas (RWR)** (96 px, junto al minimapa):
@@ -1482,7 +1483,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - **Alcance de cada enemigo** (contra lo que llevas, con la dificultad y la noche: el mismo que usa su IA, `enemyRange`): lanzadera SAM 480 m (600 con el radar en pie), antiaéreo 70 m (115 con radar), tanque 75 m contra una aeronave (380 contra un blindado), helicóptero 230 m (450 contra un blindado, con su misil), soldado 48 m (110 con lanzacohetes contra un blindado); camiones, edificios, radar y cazas, ninguno.
     - En las etiquetas, «· ALC 480 m»; si estás dentro, la etiqueta en rojo, con «⚠» delante y sin atenuar.
     - En tu mapa (O), solo de los enemigos que te alcanzan ahora y del que está bajo el ratón, un círculo rojo discontinuo en el suelo alrededor de cada uno con su valor encima («480 m»), más marcado y opaco si estás dentro.
-  - **En tu mapa (O), con un objetivo designado** (N o Tab, §13.3): una recta magenta (`#ff5af0`) de tu aeronave a él, con «distancia · RUMBO 000° · EN ALCANCE» o «· ACÉRCATE n m» en su mitad (el rumbo, de 0 al norte en el sentido del reloj), y un círculo continuo en el suelo alrededor de ti con el alcance del arma elegida («HYDRA 70 · 800 m»), verde (`#8fe07a`) si el objetivo está dentro y ámbar (`#ffb84a`) si no (`weaponReach`): el cañón, lo que vuelan sus balas (los blindados, el proyectil elegido, hasta 2,5 km); los aire-aire, su alcance de fijado; los guiados, a cuánto fijan (Apache 150 m, 1500 m con el TADS; A-10 280 m; TOW 500 m); los cohetes y el racimo, 800 m (la puntería automática del Apache, §6.1). La bomba no tiene círculo (depende de la altura).
+  - **En tu mapa (O), con un objetivo designado** (N o Tab, §13.3): una recta magenta (`#ff5af0`) de tu aeronave a él, con «distancia · RUMBO 000° · EN ALCANCE» o «· ACÉRCATE n m» en su mitad (el rumbo, de 0 al norte en el sentido del reloj), y un círculo continuo en el suelo alrededor de ti con el alcance del arma elegida («HYDRA 70 · 800 m»), verde (`#8fe07a`) si el objetivo está dentro y ámbar (`#ffb84a`) si no (`weaponReach`): el cañón, lo que vuelan sus balas (los blindados, el proyectil elegido, hasta 2,5 km); los aire-aire, su alcance de fijado; los guiados, a cuánto fijan (1000 m, 1500 m con el TADS; TOW 500 m); los cohetes y el racimo, 800 m (el ordenador de tiro, §6.1); la bomba, a cuánto caería ahora desde tu altura y a tu velocidad (dar es estar a ±14 m de esa distancia: «ACÉRCATE» o «ALÉJATE» si no).
   - **Punto de referencia** (tu mapa, §13.4): todo con el teclado: en tu mapa, **M** lo pone en el suelo en el centro de la vista (o bajo el ratón, si está sobre el mapa; en táctil, el botón turquesa **◎**, bajo el ✕, que lo pone en el centro o lo quita si ya está a menos de 30 px de allí), con el aviso «PUNTO DE REFERENCIA · FLECHAS: MOVER · M: QUITAR». Con él puesto, las **flechas** lo mueven por el suelo respecto a la vista (a la mitad de la velocidad de la vista; Mayús, ×2,5) y la vista se mueve solo con W A S D; **M** lo quita. Solo hay uno. Te guía en las demás vistas, en turquesa (`#5ff0e0`):
     - En tu mapa y en la vista de mando, un rombo en el suelo con «◎ PUNTO · 1,2 km».
     - En pantalla, a la vista, un rombo con «◎» y la distancia; fuera de ella, una flecha en el borde en su dirección, como la de los misiles.
