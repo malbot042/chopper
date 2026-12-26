@@ -465,7 +465,8 @@ function hitTarget(p, extra = 0) {
     if (!t.alive || !t.group.visible) continue;
     const dx = p.x - t.group.position.x,
       dz = p.z - t.group.position.z;
-    const by = t.air ? t.group.position.y - 1.6 : 0; // los helicópteros vuelan
+    // la base del blanco: lo que va por tierra está a la altura del relieve (terrainH, enemiesStep), no a 0
+    const by = t.air ? t.group.position.y - 1.6 : t.group.position.y; // los helicópteros vuelan
     if (dx * dx + dz * dz < (t.r + extra) ** 2 && p.y < by + t.h + extra && p.y > by - extra - 0.5) return t;
   }
   return null;
@@ -483,7 +484,7 @@ function damageArea(p, radius, amount) {
   for (const t of targets) {
     if (!t.alive || !t.group.visible) continue;
     const d = Math.hypot(p.x - t.group.position.x, p.z - t.group.position.z) - t.r;
-    const by = t.air ? t.group.position.y - 1.6 : 0;
+    const by = t.air ? t.group.position.y - 1.6 : t.group.position.y; // (sobre el relieve)
     if (d < radius && p.y < by + t.h + radius && p.y > by - radius) {
       damage(t, amount * (1 - (Math.max(0, d) / radius) * 0.6));
       n++;
