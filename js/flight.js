@@ -20,13 +20,13 @@ const vehP = () =>
           maxSpeed: 95,
           yawMax: 1.0,
           climbMax: 45,
-          minAlt: 3,
+          minAlt: 7,
           maxAlt: 520,
           rotate: 38,
           land: 52,
         }
       : AIRCRAFT === 'a10'
-        ? { accel: 22, minSpeed: 24, maxSpeed: 80, yawMax: 0.7, climbMax: 16, minAlt: 3, maxAlt: 200 }
+        ? { accel: 22, minSpeed: 24, maxSpeed: 80, yawMax: 0.7, climbMax: 16, minAlt: 7, maxAlt: 200 }
         : {
             accel: 40,
             maxSpeed: 32,
@@ -734,9 +734,10 @@ function stepPlane(dt) {
   const th = terrainH(next.x, next.z),
     ob = obstacleAt(next.x, next.z, 3);
   if (ob?.h > 0 && !overRw && next.y < th + ob.h + 1.5) return collide();
-  // (el relieve es suelo: el avión no baja sobre él de lo justo para que ni el ala ni las ruedas lo toquen)
+  // (el relieve es suelo: el avión no baja de P.minAlt sobre él, ni de lo justo para que ni el ala ni las
+  // ruedas lo toquen si es más)
   const clear = planeClearance() + LOW_MARGIN,
-    floor = canLand ? RW.y + GEAR_Y : overRw ? RW.y + Math.max(clear, GEAR_Y) : th + clear;
+    floor = canLand ? RW.y + GEAR_Y : overRw ? RW.y + Math.max(clear, GEAR_Y) : th + Math.max(P.minAlt, clear); // (7 m, o más si el ala lo pide)
   if (next.y < floor) {
     // sin combustible, tocar el suelo fuera de la pista es estrellarse
     if (S.fuel <= 0 && !canLand && !(overRw && next.y >= RW.y + GEAR_Y)) {

@@ -28,7 +28,7 @@ Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bl
 | Viraje | hasta 1,0 rad/s (×0,9, y hasta ×1,15 con las alas abiertas), con un alabeo máximo de unos 65° |
 | Alabeo | suave: entra poco a poco y como mucho a 1,6 rad/s |
 | Subida | hasta 45 m/s (lento sube peor: el 40 % a la velocidad mínima); entra suave, como el alabeo |
-| Altura | la justa para que ni las alas al virar ni las ruedas toquen el suelo, a 520 m |
+| Altura | de 7 m sobre el suelo (más si al virar lo pide la punta del ala) a 520 m |
 | Despegue / aterrizaje | rota a 38 m/s; aterriza a menos de 52 m/s |
 | Combustible | 6 min a toda potencia |
 | Blindaje | 100 |
