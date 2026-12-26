@@ -1978,7 +1978,7 @@ function drawMapMarks(g) {
     const hover = cw.mouse && cmdNear(cw.foes, cw.mouse.x, cw.mouse.y, 22),
       chosen = (f, r) =>
         f === hover ||
-        (mapSite != null && f.t.site === mapSite) || // (el elegido con N: todas sus unidades)
+        f.t === desigT || // (el objetivo designado: N o Tab, mapwin.js)
         Math.hypot(S.pos.x - f.t.group.position.x, S.pos.z - f.t.group.position.z) < r;
     g.save();
     g.font = 'bold 11px ui-monospace, monospace';
@@ -2073,7 +2073,7 @@ function drawCmdView() {
     g.lineWidth = 1;
     g.stroke();
   }
-  // (en tu mapa, sin ratón encima de ninguno: el elegido con N)
+  // (en tu mapa, sin ratón encima de ninguno: el objetivo designado, N o Tab)
   const hover = (cw.mouse && cmdNear(cw.foes, cw.mouse.x, cw.mouse.y, 22)) || (mapOpen && mapSelFoe()) || null;
   // el objetivo elegido: un aro rojo en cada unidad suya, su nombre y una línea amarilla desde cada
   // elegida que puede ir (las de la base, desde su salida)

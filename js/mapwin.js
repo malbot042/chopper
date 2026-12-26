@@ -61,84 +61,62 @@ function mapKey(code, shift = false) {
     else setWaypoint(innerWidth / 2, innerHeight / 2);
     return true;
   }
-  if (code === 'KeyN' || code === 'Tab') return (mapNextSite(shift ? -1 : 1), true); // (Tab también, como pilotando)
+  if (code === 'KeyN' || code === 'Tab') return (desigNext(shift ? -1 : 1, true), true); // (Tab también, como pilotando)
   if (code === 'KeyY' && CMD && !missionDone) return (closeMap(), openCmd(), true);
   return false;
 }
-// → requirements.md §13.4 Otros elementos
-// ELEGIR ENEMIGO: N (y Mayús + N, hacia atrás) recorre los enemigos a la vista, en el orden de la lista
-// del Mando (el primero, el más cercano a ti); la vista va a él y se señala (como bajo el ratón: su
-// nombre y el alcance de cada unidad). No marca nada: para el punto de referencia, M (que, con la vista
-// ya sobre él, cae encima)
-let mapSite = null;
-const mapSelFoe = () => (mapSite == null ? null : (cw.foes.find(f => f.t.alive && f.t.site === mapSite) ?? null));
-function mapNextSite(d) {
-  const rows = cmdListItems(),
-    n = rows.length;
+// → requirements.md §13.3 HUD de puntería (las tres aeronaves) · §13.4 Otros elementos
+// El OBJETIVO DESIGNADO es una sola unidad enemiga (desigT), no su grupo: pilotando, Tab (Mayús + Tab, hacia
+// atrás) y, en tu mapa, N o Tab recorren los enemigos uno a uno, del más cercano a ti al más lejano (el
+// orden se fija al empezar a recorrerlos y se rehace si pasan más de DESIG_KEEP s sin pulsar). En el mapa,
+// la vista va a él y se señala (su nombre y su alcance); no marca nada: para el punto de referencia, M (que,
+// con la vista ya sobre él, cae encima). El HUD lo señala en todas las vistas (airhud.js, drawDesig), la
+// brújula y el minimapa lo marcan, y el pod y los guiados lo prefieren (cockpit.js, weapons.js). Destruido,
+// se quita
+const DESIG_COL = '#ff5af0',
+  DESIG_KEEP = 4;
+let desigT = null,
+  desigOrder = [],
+  desigAt = -Infinity;
+const desigOk = t => !!t && t.alive && t.site != null && !t.host && t.kind !== 'rehén' && t.group.visible;
+const desigUnit = () => (desigOk(desigT) ? desigT : null);
+const mapSelFoe = () => (desigT ? (cw.foes.find(f => f.t === desigT) ?? null) : null);
+const foeName = t => tr(t.fighter?.name ?? SINGULAR[t.kind] ?? t.kind).toUpperCase();
+// el siguiente (d = 1) o el anterior (−1); inMap: desde tu mapa (la vista va a él)
+function desigNext(d, inMap = false) {
+  if (!MISSION || (S.dead && !inMap)) return;
+  const now = performance.now() / 1000,
+    dist = t => t.group.position.distanceTo(S.pos);
+  desigOrder = desigOrder.filter(desigOk);
+  if (now - desigAt > DESIG_KEEP || !desigOrder.length || (desigT && !desigOrder.includes(desigT)))
+    desigOrder = targets.filter(desigOk).sort((a, b) => dist(a) - dist(b));
+  desigAt = now;
+  const n = desigOrder.length;
   if (!n) return flashMsg(tr('SIN BLANCOS A LA VISTA'), C.yel, 1.5);
-  let i = rows.findIndex(r => r.s.site === mapSite);
-  if (i < 0) {
-    const near = r => Math.hypot(r.c.x - S.pos.x, r.c.z - S.pos.z);
-    i = rows.indexOf(rows.reduce((a, b) => (near(b) < near(a) ? b : a)));
-  } else i = (((i + d) % n) + n) % n;
-  const r = rows[i],
-    what = siteWhat(r.s.kinds);
-  mapSite = r.s.site;
-  cmdCam.tx = r.c.x;
-  cmdCam.tz = r.c.z;
-  needsRender = true;
-  flashMsg(`${tr('ENEMIGO')} ${i + 1}/${n}: ${what} · ${tr('N: SIGUIENTE')} · ${tr('M: MARCAR')}`, C.red, 2.5, false);
-  beep(1000, 0.05, 'triangle', 0.035, 1400);
-}
-// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
-// El OBJETIVO DESIGNADO es el grupo enemigo elegido (mapSite): con N en el mapa (arriba) o, pilotando, con Tab
-// (Mayús + Tab, hacia atrás), que recorre los grupos del más cercano a ti al más lejano. El HUD lo señala
-// en todas las vistas (airhud.js, drawDesig), la brújula y el minimapa lo marcan, y el pod y los guiados lo
-// prefieren (cockpit.js, weapons.js). Al destruirlo entero, se quita
-const DESIG_COL = '#ff5af0';
-const desigOk = t => t.alive && t.site === mapSite && !t.host && t.kind !== 'rehén' && t.group.visible;
-const desigUnits = () => (mapSite == null ? [] : targets.filter(desigOk));
-// la unidad del grupo más cercana a ti (null: ninguno)
-function desigUnit() {
-  let best = null,
-    bd = Infinity;
-  for (const t of desigUnits()) {
-    const d = t.group.position.distanceTo(S.pos);
-    if (d < bd) ((bd = d), (best = t));
-  }
-  return best;
-}
-const siteWhat = kinds =>
-  Object.entries(kinds)
-    .sort((a, b) => (TAC_THREAT[b[0]] ?? 1) - (TAC_THREAT[a[0]] ?? 1))
-    .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
-    .join(', ');
-// Tab: el siguiente grupo enemigo, del más cercano a ti al más lejano (la primera vez, el más cercano)
-function desigNext(d) {
-  if (!MISSION || S.dead) return;
-  const near = r => Math.hypot(r.c.x - S.pos.x, r.c.z - S.pos.z),
-    rows = tacSites()
-      .filter(s => s.c)
-      .sort((a, b) => near(a) - near(b)),
-    n = rows.length;
-  if (!n) return flashMsg(tr('SIN BLANCOS A LA VISTA'), C.yel, 1.5);
-  let i = rows.findIndex(r => r.site === mapSite);
+  let i = desigOrder.indexOf(desigT);
   i = i < 0 ? (d > 0 ? 0 : n - 1) : (((i + d) % n) + n) % n;
-  const r = rows[i];
-  mapSite = r.site;
-  const brg = String(Math.round(bearingTo(r.c.x, r.c.z)) % 360).padStart(3, '0');
+  const t = (desigT = desigOrder[i]),
+    p = t.group.position;
+  if (inMap) {
+    cmdCam.tx = p.x;
+    cmdCam.tz = p.z;
+    needsRender = true;
+  }
+  const brg = String(Math.round(bearingTo(p.x, p.z)) % 360).padStart(3, '0');
   flashMsg(
-    `${tr('OBJETIVO')} ${i + 1}/${n}: ${siteWhat(r.kinds)} · ${fmtDist(near(r))} · ${tr('RUMBO')} ${brg}°`,
-    DESIG_COL,
+    `${tr(inMap ? 'ENEMIGO' : 'OBJETIVO')} ${i + 1}/${n}: ${foeName(t)} · ${fmtDist(dist(t))} · ${tr('RUMBO')} ${brg}°${
+      inMap ? ` · ${tr('N: SIGUIENTE')} · ${tr('M: MARCAR')}` : ''
+    }`,
+    inMap ? C.red : DESIG_COL,
     2.5,
     false,
   );
   beep(1000, 0.05, 'triangle', 0.035, 1400);
 }
-// destruido entero: se quita (y se avisa)
+// destruido (o ya no está): se quita, y se avisa
 function desigCheck() {
-  if (mapSite == null || desigUnits().length) return;
-  mapSite = null;
+  if (!desigT || desigOk(desigT)) return;
+  desigT = null;
   if (MISSION && !S.dead)
     flashMsg(`${tr('OBJETIVO DESIGNADO DESTRUIDO')} · ${keyLabel('desig')}: ${tr('SIGUIENTE')}`, DESIG_COL, 2.5, false);
 }

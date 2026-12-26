@@ -737,51 +737,40 @@ function needHome() {
 // el borde de la pantalla en su dirección (como la de los misiles) con la distancia
 const _wp = new THREE.Vector3();
 // → requirements.md §13.3 HUD de puntería (las tres aeronaves)
-// El objetivo designado (Tab, o N en el mapa: mapwin.js), en magenta y en todas las vistas: a la vista,
-// cuatro esquinas alrededor de su unidad más cercana con «◆ OBJETIVO», lo que es (+n si el grupo tiene
-// más), la distancia, la altura relativa si vuela y, debajo, la orientación que falta («◀ 35°»), y
-// esquinas pequeñas sobre las demás unidades del grupo; fuera de la vista, una flecha en el borde de la
-// pantalla hacia él con lo que es y la distancia. En la brújula, ◆ con su distancia
-const _dg = new THREE.Vector3();
+// El objetivo designado (Tab, o N en el mapa: mapwin.js): una sola unidad, en magenta y en todas las vistas. A
+// la vista, cuatro esquinas a su alrededor con «◆ OBJETIVO», lo que es, la distancia y la altura relativa si
+// vuela; fuera de la vista, una flecha en el borde de la pantalla hacia él con lo que es, la distancia y los
+// grados que faltan para encararlo («◀ 35°»). En la brújula, ◆ con su distancia
 function drawDesig(ctx) {
   desigCheck();
   const t = desigUnit();
   if (!t) return;
-  const list = desigUnits(),
-    p = targetCenter(t),
+  const p = targetCenter(t),
     d = p.distanceTo(S.pos),
-    name = `${tr(t.fighter?.name ?? SINGULAR[t.kind] ?? t.kind).toUpperCase()}${list.length > 1 ? ` +${list.length - 1}` : ''}`,
+    name = foeName(t),
     sp = toScreen(p),
     on = !sp.behind && sp.x > 30 && sp.x < AH.w - 30 && sp.y > 60 && sp.y < AH.h - 30;
-  const corners = (x, y, r, w) =>
-    hudStroke(ctx, DESIG_COL, w, () => {
-      for (const [sx, sy] of [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ]) {
-        ctx.moveTo(x + sx * r, y + sy * r * 0.45);
-        ctx.lineTo(x + sx * r, y + sy * r);
-        ctx.lineTo(x + sx * r * 0.45, y + sy * r);
-      }
-    });
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  // las demás del grupo, pequeñas
-  for (const u of list) {
-    if (u === t) continue;
-    const s = toScreen(targetCenter(u));
-    if (!s.behind && s.x > 0 && s.x < AH.w && s.y > 0 && s.y < AH.h) corners(s.x, s.y, 7, 1.5);
-  }
   camera.getWorldDirection(_thd);
   const rel = Math.atan2(p.x - S.pos.x, -(p.z - S.pos.z)) - Math.atan2(_thd.x, -_thd.z),
     deg = ((rel * 180) / Math.PI) % 360,
     off = Math.round(((deg + 540) % 360) - 180); // −180…180: lo que falta girar
   if (on) {
     const r = THREE.MathUtils.clamp(2200 / Math.max(d, 1), 14, 34);
-    corners(sp.x, sp.y, r, 2.5);
+    hudStroke(ctx, DESIG_COL, 2.5, () => {
+      for (const [sx, sy] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        ctx.moveTo(sp.x + sx * r, sp.y + sy * r * 0.45);
+        ctx.lineTo(sp.x + sx * r, sp.y + sy * r);
+        ctx.lineTo(sp.x + sx * r * 0.45, sp.y + sy * r);
+      }
+    });
     ctx.font = 'bold 11px ui-monospace, monospace';
     hudText(ctx, `◆ ${tr('OBJETIVO')}`, sp.x, sp.y - r - 24, DESIG_COL);
     const alt = t.air ? ` · ${p.y - S.pos.y >= 0 ? '+' : ''}${Math.round(p.y - S.pos.y)} m` : '';

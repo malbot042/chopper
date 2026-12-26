@@ -663,8 +663,8 @@ const EN = {
   'VUELVE A LA FORMACIÓN': 'REJOIN THE FORMATION',
   // luces y visión nocturna
   'Visión nocturna': 'Night vision',
-  'Objetivo designado: el siguiente grupo enemigo, del más cercano al más lejano (Mayús: el anterior)':
-    'Designated target: the next enemy group, nearest to farthest (Shift: the previous one)',
+  'Objetivo designado: el siguiente enemigo, del más cercano al más lejano (Mayús: el anterior)':
+    'Designated target: the next enemy, nearest to farthest (Shift: the previous one)',
   'OBJETIVO DESIGNADO DESTRUIDO': 'DESIGNATED TARGET DESTROYED',
   'Foco y luces de navegación (de noche te delatan)': 'Searchlight and navigation lights (at night they give you away)',
   'LUCES: SOLO DE NOCHE': 'LIGHTS: NIGHT ONLY',

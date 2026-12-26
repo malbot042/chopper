@@ -54,7 +54,7 @@ const ACTIONS = [
     'desig',
     'Tab',
     'armas',
-    'Objetivo designado: el siguiente grupo enemigo, del más cercano al más lejano (Mayús: el anterior)',
+    'Objetivo designado: el siguiente enemigo, del más cercano al más lejano (Mayús: el anterior)',
   ],
   ['lights', 'KeyH', 'vuelo', 'Foco y luces de navegación (de noche te delatan)'],
   ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro)'],
