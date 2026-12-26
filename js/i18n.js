@@ -107,7 +107,6 @@ const EN = {
   'PULSA UNA TECLA': 'PRESS A KEY',
   'RESTABLECER TECLAS': 'RESET KEYS',
   'MISIÓN CUMPLIDA': 'MISSION COMPLETE',
-  'SEGUIR VOLANDO': 'KEEP FLYING',
   'VUELO LIBRE': 'FREE FLIGHT',
   'Vuelo libre': 'Free flight',
   'Sin misión: aparece un blanco al azar y, al destruirlo, otro. Para probar las aeronaves y las armas.':

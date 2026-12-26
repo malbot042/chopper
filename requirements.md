@@ -1224,8 +1224,8 @@ Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el �
   - Al perder la última: «MISIÓN FALLIDA · SIN AERONAVES», no se reaparece y a los 4,5 s se abre la pantalla final.
 - **Pantalla final:**
   - Datos: estrellas y criterios, tiempo («¡RÉCORD!» si lo es), dificultad, destruidos, secundarios, rehenes a salvo, derribos y daños civiles (ataques en pueblos).
-  - Botones: SEGUIR VOLANDO, REPETIR MISIÓN (en las misiones aleatorias, REPETIR ESTA MISIÓN y OTRA MISIÓN, §9.1) y MENÚ PRINCIPAL.
-  - Si ha fracasado: título «MISIÓN FALLIDA», «Sin aeronaves: n derribadas» en vez de las estrellas, sin SEGUIR VOLANDO y sin guardar récord.
+  - Botones (sin SEGUIR VOLANDO: la misión ha acabado y no se vuelve a ella; Esc no cierra el menú): REPETIR MISIÓN (en las misiones aleatorias, REPETIR ESTA MISIÓN y OTRA MISIÓN, §9.1) y MENÚ PRINCIPAL.
+  - Si ha fracasado: título «MISIÓN FALLIDA», «Sin aeronaves: n derribadas» en vez de las estrellas y sin guardar récord.
 - **Progreso guardado:**
   - Por escenario (`op-<escenario>`): mejor tiempo, dificultad más alta superada y más estrellas.
   - La lista de escenarios no muestra récords ni estrellas: solo el nombre y «MISIÓN ALEATORIA».

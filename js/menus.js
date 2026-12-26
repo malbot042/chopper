@@ -712,8 +712,7 @@ function pages() {
       title: tr(missionFailed ? 'MISIÓN FALLIDA' : 'MISIÓN CUMPLIDA'),
       html: MISSION ? statsHtml() : '',
       items: [
-        ...(missionFailed ? [] : [[tr('SEGUIR VOLANDO'), closeMenu]]),
-        // misión aleatoria: la misma (su semilla: misión, defensas y mapa) u otra nueva en el escenario
+        // sin SEGUIR VOLANDO: la misión ha acabado. Misión aleatoria: la misma (su semilla: misión, defensas y mapa) u otra nueva en el escenario
         ...(MISSION?.random
           ? [
               [tr('REPETIR ESTA MISIÓN'), () => startMission(MISSION.id, AIRCRAFT, MAP_SEED)],
