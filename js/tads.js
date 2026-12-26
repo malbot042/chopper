@@ -30,7 +30,10 @@ const _tsp = new THREE.Vector3(),
 function tadsPos(out) {
   heli.updateMatrixWorld(true);
   if (mechOn()) return mech.rig.head.localToWorld(out.set(0, 0.3, -0.7)); // en mech, en la cabina (mech.js)
-  return body.localToWorld(out.copy(TADS_AT));
+  body.localToWorld(out.copy(TADS_AT));
+  // nunca bajo el suelo (posado o a ras, en una loma): a 1 m como poco
+  out.y = Math.max(out.y, terrainH(out.x, out.z) + 1);
+  return out;
 }
 const tadsDir = out => {
   const c = Math.cos(tads.el);

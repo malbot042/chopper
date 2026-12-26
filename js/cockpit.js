@@ -882,6 +882,8 @@ function renderTgp() {
     tgpRender.last = now;
     tgpRender.t = tgp.t;
     tgpCam.position.set(S.pos.x, S.pos.y - 1.2, S.pos.z).addScaledVector(fwd, 2);
+    // nunca bajo el suelo: posado (el Apache, a 1,1 m del suelo) quedaba enterrada y no se veía el blanco
+    tgpCam.position.y = Math.max(tgpCam.position.y, terrainH(tgpCam.position.x, tgpCam.position.z) + 1.5);
     const dist = tgpCam.position.distanceTo(tgp.look);
     tgpCam.fov = tgp.fov;
     tgpCam.aspect = TG.w / TG.h;
