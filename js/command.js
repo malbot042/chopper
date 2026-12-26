@@ -937,7 +937,7 @@ function cmdPlaceYou(u) {
     S.onGround = false;
     S.speed = Math.max(u.speed, P.minSpeed);
     S.throttle = null;
-    S.vy = S.flip = S.gam = S.gq = 0;
+    S.vy = 0;
     resetGear();
   } else if (GROUND) {
     S.pos.y = terrainH(S.pos.x, S.pos.z);

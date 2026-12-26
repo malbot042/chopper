@@ -31,7 +31,7 @@ const inst = hiDPI($('inst'));
 // horizonte artificial (aviones): cielo y tierra que giran con el alabeo y se desplazan con el
 // cabeceo, escala de alabeo arriba (0°, ±30°, ±60°) con su índice y el símbolo fijo del avión
 function drawHorizon(ctx, x, y, r) {
-  const roll = THREE.MathUtils.euclideanModulo(S.roll + S.flip + Math.PI, Math.PI * 2) - Math.PI, // el tonel da la vuelta
+  const roll = THREE.MathUtils.euclideanModulo(S.roll + Math.PI, Math.PI * 2) - Math.PI, // el tonel da la vuelta
     pitchPx = THREE.MathUtils.clamp(S.pitch * 70, -r * 0.7, r * 0.7);
   ctx.save();
   ctx.beginPath();

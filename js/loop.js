@@ -62,7 +62,7 @@ renderer.setAnimationLoop(() => {
 
   heli.position.copy(S.pos);
   heli.rotation.y = S.yaw;
-  body.rotation.set(S.pitch, 0, S.roll + S.flip); // (F-14 invertido: flip = π)
+  body.rotation.set(S.pitch, 0, S.roll);
   body.position.y = PLANE || GROUND ? 0 : Math.sin(performance.now() / 400) * 0.06; // ligero balanceo en vuelo estacionario
   mechVisual(dt); // patas y brazos del mech (beta) (mech.js)
   S.rotorSpin += dt * 28;

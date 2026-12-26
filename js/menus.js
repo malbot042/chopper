@@ -161,8 +161,8 @@ const HELP = () =>
         [
           'Tonel',
           'Barrel roll',
-          `Con el A-10 y el F-14, <b>${keyLabel('strafeL')}</b> y <b>${keyLabel('strafeR')}</b> hacen un tonel a la izquierda o a la derecha: una vuelta completa sobre su eje con un desplazamiento lateral. Mientras dura, las balas enemigas fallan más y, con bengalas en el aire, los misiles se van tras ellas. El A-10 lo hace algo más despacio. Con el Apache, esas teclas lo desplazan de lado. El F-14 además cabecea de verdad: manteniendo la palanca atrás hace un <b>loop</b> completo, pica hasta la vertical y, si la sueltas invertido, se endereza solo.`,
-          `With the A-10 and F-14, <b>${keyLabel('strafeL')}</b> and <b>${keyLabel('strafeR')}</b> roll left or right: a full turn around the long axis with a sideways slide. While it lasts enemy bullets miss more and, with flares in the air, missiles go after them. The A-10 rolls a bit slower. With the Apache, those keys sidestep. The F-14 also pitches for real: holding the stick back flies a full <b>loop</b>, it dives down to the vertical and, if you let go while inverted, it rolls upright by itself.`,
+          `Con el A-10 y el F-14, <b>${keyLabel('strafeL')}</b> y <b>${keyLabel('strafeR')}</b> hacen un tonel a la izquierda o a la derecha: una vuelta completa sobre su eje con un desplazamiento lateral. Mientras dura, las balas enemigas fallan más y, con bengalas en el aire, los misiles se van tras ellas. El A-10 lo hace algo más despacio. Con el Apache, esas teclas lo desplazan de lado.`,
+          `With the A-10 and F-14, <b>${keyLabel('strafeL')}</b> and <b>${keyLabel('strafeR')}</b> roll left or right: a full turn around the long axis with a sideways slide. While it lasts enemy bullets miss more and, with flares in the air, missiles go after them. The A-10 rolls a bit slower. With the Apache, those keys sidestep.`,
           false,
         ],
         [

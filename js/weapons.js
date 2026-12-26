@@ -190,7 +190,11 @@ function aimDir(from, gun, out) {
   const st = slavedTarget(gun);
   if (st)
     return aimAtPoint(from, _slp.set(st.group.position.x, st.group.position.y + 0.8, st.group.position.z), gun, out);
-  if (F14) return out.copy(fwd).multiplyScalar(Math.cos(S.gam)).setY(Math.sin(S.gam)); // caza: por donde apunta el morro (la trayectoria, también en picado o en el loop)
+  if (F14)
+    return out
+      .copy(fwd)
+      .setY(Math.sin(S.pitch) * 2)
+      .normalize(); // caza: por donde apunta el morro
   if (camMode < 2) {
     // (vistas cenitales: a un punto del suelo por delante; persecución y cabina, al frente y algo abajo)
     const d = aimAheadDist(gun);
@@ -275,9 +279,6 @@ function weaponReach() {
   return null;
 }
 const weaponName = () => (gunSel ? gunName() : ROCKETS[rocketSel].name);
-// la velocidad que heredan las balas: la de la aeronave (el F-14, con la vertical: en picado o en el loop)
-const _ov = new THREE.Vector3();
-const ownVel = () => (F14 ? _ov.copy(S.vel).setY(S.vy) : S.vel);
 let BULLET_SPEED, BULLET_LIFE;
 onVehicle(() => {
   BULLET_SPEED = F14 ? 280 : 160;
@@ -290,7 +291,7 @@ const _sp = new THREE.Vector3(),
 // dónde toca el suelo (o un obstáculo) la ráfaga; null si cae fuera de alcance
 function predictGun(out) {
   const p = body.localToWorld(_sp.set(...GUN.muzzle));
-  const v = aimDir(p, true, _sv).multiplyScalar(BULLET_SPEED).add(ownVel());
+  const v = aimDir(p, true, _sv).multiplyScalar(BULLET_SPEED).add(S.vel);
   for (let t = 0; t < BULLET_LIFE; t += SIM_DT) {
     v.y -= BULLET_DROP * SIM_DT;
     p.addScaledVector(v, SIM_DT);
@@ -302,7 +303,7 @@ function predictGun(out) {
 // F-14: punto de la ráfaga en el aire, a t segundos de vuelo (misma caída que en weaponsStep)
 function predictGunAt(t, out) {
   const p = body.localToWorld(out.set(...GUN.muzzle));
-  const v = aimDir(p, true, _sv).multiplyScalar(BULLET_SPEED).add(ownVel());
+  const v = aimDir(p, true, _sv).multiplyScalar(BULLET_SPEED).add(S.vel);
   return p.addScaledVector(v, t).setY(p.y - 0.5 * BULLET_DROP * t * t);
 }
 // F-14: caza más cercano a la línea de tiro (para la mira de adelanto) y dónde estará cuando lleguen
@@ -594,7 +595,7 @@ function fireGun() {
   _v.y += rv(0.012 * sp);
   _v.z += rv(0.018 * sp);
   b.m.position.copy(muzzle);
-  b.vel.copy(_v.normalize()).multiplyScalar(BULLET_SPEED).add(ownVel());
+  b.vel.copy(_v.normalize()).multiplyScalar(BULLET_SPEED).add(S.vel);
   b.life = BULLET_LIFE;
   b.hitCounted = false; // las balas se reutilizan (marcador del entrenamiento)
   b.m.visible = true;
@@ -679,7 +680,7 @@ function fireRocket() {
   if (type === 'hydra' && aim.wpn && !GROUND && !F14 && !mechAiming() && !tadsOn() && !slavedTarget(false))
     aimAtPoint(pod, _cv.copy(aim.wpn), false, dir);
   // aire-aire: sale en la dirección del avión (con su velocidad) hacia el blanco fijado, si lo hay
-  if (AAM[type] && !mechAiming()) dir.copy(fwd).multiplyScalar(Math.cos(S.gam)).setY(Math.sin(S.gam));
+  if (AAM[type] && !mechAiming()) dir.copy(fwd).setY(Math.sin(S.pitch)).normalize();
   const r = launch(
     type,
     pod,
@@ -1063,7 +1064,7 @@ function weaponsStep(dt) {
   if (PLANE && onPad && !rearming && !baseUnderAttack()) {
     if ((readyT += dt) > 1 && S.pos.distanceTo(START) > 3) {
       S.pos.copy(START);
-      S.yaw = S.roll = S.pitch = S.speed = S.vy = S.throttle = S.flip = S.gam = S.gq = 0;
+      S.yaw = S.roll = S.pitch = S.speed = S.vy = S.throttle = 0;
       S.vel.set(0, 0, 0);
       flashMsg('LISTO PARA DESPEGAR', C.grn, 2.5);
     }

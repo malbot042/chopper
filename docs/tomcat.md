@@ -6,7 +6,7 @@ Las cifras salen del código y de [spec.md](../spec.md) (§4.4, §5.2 y §6.1). 
 
 ## Cómo se maneja
 
-Siempre avanza: el alabeo manda el viraje, la palanca de gases la velocidad y, a diferencia del A-10, **cabecea de verdad**: pica hasta la vertical y hace loops. Despega y aterriza en la pista (o en la cubierta del portaaviones).
+Siempre avanza: el alabeo manda el viraje, la palanca de gases la velocidad y la palanca (W/S) pide subir o bajar. Despega y aterriza en la pista (o en la cubierta del portaaviones).
 
 | Movimiento | Teclado | Mando |
 |---|---|---|
@@ -17,7 +17,7 @@ Siempre avanza: el alabeo manda el viraje, la palanca de gases la velocidad y, a
 | Tren de aterrizaje | G | pulsar el stick derecho |
 | Nivelar | L | pulsar el stick izquierdo |
 
-Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bloq Mayús** o «Control manual», el alabeo y el ángulo de subida o de picado se quedan donde los dejas; **L** nivela.
+Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bloq Mayús** o «Control manual», el alabeo y la subida o bajada se quedan donde los dejas; **L** nivela.
 
 ### Cifras
 
@@ -27,21 +27,12 @@ Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bl
 | Aceleración | 30 m/s² |
 | Viraje | hasta 1,0 rad/s (×0,9, y hasta ×1,15 con las alas abiertas), con un alabeo máximo de unos 65° |
 | Alabeo | suave: entra poco a poco y como mucho a 1,6 rad/s |
-| Cabeceo | hasta 1,15 rad/s, sin límite (menos despacio); entra y sale suave, como el alabeo |
+| Subida | hasta 45 m/s (lento sube peor: el 40 % a la velocidad mínima); entra suave, como el alabeo |
 | Altura | de 3 m sobre el suelo a 520 m |
 | Despegue / aterrizaje | rota a 38 m/s; aterriza a menos de 52 m/s |
 | Combustible | 6 min a toda potencia |
 | Blindaje | 100 |
 | Bengalas | 30 |
-
-### Picados y loops
-
-- **La palanca cambia el ángulo de la trayectoria**, sin límite: con **W** picas hasta la vertical (−90°) y con **S** subes. Es progresivo: el morro empieza a moverse despacio y va cogiendo ritmo (a fondo, unos 37° en un segundo), y al soltar sigue un poco antes de volver.
-- **Loop:** mantén **S**. Al pasar de la vertical sigue por el otro lado, invertido, y vuelve a bajar hasta salir nivelado. Una vuelta dura unos 5,5 s, sube unos 125 m y acaba más o menos a la altura de la que salió.
-- **Invertido**, si sueltas la palanca, empujas o viras, se endereza solo con medio tonel en un segundo. Invertido no vira, no hace toneles y no aterriza.
-- **Sin palanca y derecho**, la trayectoria vuelve sola a nivel (en manual se conserva).
-- Tirar cuesta velocidad; subir también, y picar la da. A la altura mínima o en el techo sale nivelado.
-- En vertical apenas cambia de rumbo: el viraje va con el coseno de la trayectoria.
 
 ### Gas, velocidad y energía
 
@@ -71,7 +62,7 @@ Por defecto, al soltar las teclas el avión se nivela solo. Con **Mayús**, **Bl
 
 ### Cada arma
 
-- **Cañón:** por donde apunta el morro (también en picado y en el loop). Las balas salen a 280 m/s más la velocidad del avión (también la vertical) y duran 1,6 s. Si hay un blanco aéreo cerca de la línea de tiro (a 0,12 rad y 450 m), la ráfaga va a su punto de adelanto. Es el único arma del F-14 que sirve contra tierra.
+- **Cañón:** por donde apunta el morro. Las balas salen a 280 m/s más la velocidad del avión y duran 1,6 s. Si hay un blanco aéreo cerca de la línea de tiro (a 0,12 rad y 450 m), la ráfaga va a su punto de adelanto. Es el único arma del F-14 que sirve contra tierra.
 - **Misiles aire-aire:** solo contra blancos aéreos. Fijan solos el blanco aéreo más centrado dentro de su alcance, su cono y una elevación de 0,6 rad (el círculo del HUD es su cono: discontinuo buscando, continuo y rojo con el blanco fijado). Salen a tu velocidad más 20 m/s, aceleran 120 m/s², van al punto de intercepción y estallan a 7 m del blanco (espoleta de proximidad). No hacen daño en tierra.
 - **Cuál usar:** el AIM-9 de cerca, ágil, contra un caza que vira; el AIM-7 a media distancia; el AIM-54 desde lejos, contra lo que vuela recto.
 
@@ -82,6 +73,6 @@ Aterriza y rueda hasta el recuadro de rearme: una unidad de cada arma y de benga
 ## Consejos
 
 - Gana altura y velocidad antes de entrar: la energía es lo que te deja virar y subir.
-- Un caza que se te pega: un loop o un viraje cerrado con el postquemador te pone detrás de él.
+- Un caza que se te pega: un viraje cerrado con el postquemador o un tonel.
 - Si un misil viene a por ti: bengalas (X) y un tonel.
 - Contra helicópteros, el cañón o el AIM-9; contra tierra, solo el cañón.

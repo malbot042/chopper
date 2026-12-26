@@ -386,8 +386,8 @@ function drawSeeker(ctx) {
   const s = toScreen(
     _ah2
       .copy(S.pos)
-      .addScaledVector(fwd, 600 * Math.cos(S.gam))
-      .setY(S.pos.y + Math.sin(S.gam) * 600),
+      .addScaledVector(fwd, 600)
+      .setY(S.pos.y + Math.sin(S.pitch) * 600),
   );
   if (s.behind) return;
   const R = AH.h * (0.06 + 0.2 * m.cone);

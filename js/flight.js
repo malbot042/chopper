@@ -70,9 +70,6 @@ const S = {
   yawVel: 0,
   pitch: 0,
   roll: 0,
-  flip: 0, // F-14: medio tonel de más (π: invertido; el loop, §5.2)
-  gq: 0, // F-14: velocidad de cabeceo (rad/s)
-  gam: 0, // F-14: ángulo de la trayectoria (rad, + subiendo)
   rotorSpin: 0,
   crash: 0,
   fuel: 1, // combustible, 0–1 (fuelStep)
@@ -535,56 +532,11 @@ const THR_RATE = 0.6,
 let throttleIn = 0,
   abIn = 0; // postquemador pedido: R con la palanca a fondo (afterburnerStep, aircraft.js)
 // → spec.md §5.2 Aviones (A-10 y F-14)
-// F-14: cabeceo de verdad. La palanca (W/S) cambia el ángulo de la trayectoria (gam) hasta F14_PITCH rad/s
-// (menos despacio), progresivo (S.gq la sigue con F14_PITCH_K y F14_PITCH_ACC), sin límite: picados hasta la vertical y loops. Al pasar de la vertical (±90°) sigue
-// por el otro lado, invertido: el rumbo da media vuelta y flip suma π (medio tonel), con lo que la
-// orientación no salta. Invertido, tirar sigue llevando el morro hacia la cabina: un loop completo es
-// mantener S. Al soltar la palanca (o con A/D, o empujando) invertido, se endereza solo con medio tonel
-// (F14_RIGHT_RATE); derecho y sin palanca, la trayectoria vuelve sola a nivel (F14_LEVEL_K), salvo en
-// manual, que la conserva. Tirar cuesta velocidad (F14_PULL_DRAG por rad/s); subir y picar, la energía
-// de siempre. El alabeo, más suave: F14_ROLL_K y como mucho F14_ROLL_RATE rad/s.
-const F14_PITCH = 1.15,
-  F14_PITCH_K = 2.2, // el cabeceo entra y sale suave, como el alabeo: amortiguación y aceleración máxima
-  F14_PITCH_ACC = 1.6, // rad/s²
-  F14_LEVEL_K = 1.1,
-  F14_RIGHT_RATE = 3.2,
-  F14_PULL_DRAG = 3,
-  F14_ROLL_K = 2.2,
-  F14_ROLL_RATE = 1.6;
-function f14Pitch(dt, stick, turn) {
-  const pullK = THREE.MathUtils.clamp(S.speed / P.minSpeed - 0.4, 0.4, 1), // despacio, cabecea peor
-    man = manualOn && !leveling;
-  // invertido: medio tonel para enderezarse si no se tira de la palanca (o se vira)
-  if (Math.cos(S.flip) < 0.999 && (stick <= 0 || turn)) {
-    const to = Math.round(S.flip / (Math.PI * 2)) * Math.PI * 2,
-      d = to - S.flip;
-    S.flip = Math.abs(d) <= F14_RIGHT_RATE * dt ? to : S.flip + Math.sign(d || 1) * F14_RIGHT_RATE * dt;
-  }
-  if (Math.cos(S.flip) > 0.999) S.flip = 0;
-  // la velocidad de cabeceo que se pide: la de la palanca o, sin ella (derecho y en automático), la que
-  // lleva la trayectoria a nivel; la de verdad (S.gq) la sigue poco a poco, como el alabeo
-  const want =
-    stick || man || Math.cos(S.flip) <= 0.95
-      ? stick * F14_PITCH * pullK * Math.cos(S.flip)
-      : THREE.MathUtils.clamp(-S.gam * F14_LEVEL_K, -F14_PITCH, F14_PITCH);
-  const dq = THREE.MathUtils.damp(S.gq, want, F14_PITCH_K, dt) - S.gq;
-  S.gq += THREE.MathUtils.clamp(dq, -F14_PITCH_ACC * dt, F14_PITCH_ACC * dt);
-  S.gam += S.gq * dt;
-  S.speed = Math.max(P.minSpeed, S.speed - F14_PULL_DRAG * Math.abs(S.gq) * dt);
-  // pasada la vertical tirando: por el otro lado, invertido (el rumbo da media vuelta); empujando (vuelo
-  // de g negativas), se queda en la vertical
-  if (Math.abs(S.gam) > Math.PI / 2 && stick <= 0) {
-    S.gam = Math.sign(S.gam) * (Math.PI / 2 - 0.001);
-    S.gq = 0;
-  } else if (Math.abs(S.gam) > Math.PI / 2) {
-    S.gam = Math.sign(S.gam) * Math.PI - S.gam;
-    S.gq = -S.gq; // (por el otro lado, la trayectoria baja)
-    S.yaw += Math.PI;
-    S.flip = THREE.MathUtils.euclideanModulo(S.flip + Math.PI, Math.PI * 2);
-    fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
-    right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
-  }
-}
+// F-14: mandos suaves y progresivos. El alabeo sigue al pedido con F14_ROLL_K y como mucho a F14_ROLL_RATE
+// rad/s; la subida y la bajada, con F14_CLIMB_K (en el A-10, 2,5), para ir parejas
+const F14_ROLL_K = 2.2,
+  F14_ROLL_RATE = 1.6,
+  F14_CLIMB_K = 1.3;
 const onRunwayAt = (x, z) => Math.abs(x - RW.x) < RW.w / 2 + 1 && Math.abs(z - RW.z) < RW.len / 2;
 function stepPlane(dt) {
   if (F14) wingSweep(dt);
@@ -605,7 +557,6 @@ function stepPlane(dt) {
     S.yawVel = turn * 0.45 * Math.min(1, S.speed / 8);
     S.yaw += S.yawVel * dt;
     S.roll = THREE.MathUtils.damp(S.roll, 0, 6, dt);
-    S.flip = S.gam = S.gq = 0;
     holdRoll = holdVy = 0;
     leveling = false;
     fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
@@ -655,8 +606,6 @@ function stepPlane(dt) {
     if (Math.abs(d) > 0.2) turn = Math.sign(d);
   }
   const BANK = 1.15; // ~65° de alabeo máximo
-  const stick = lift, // (la palanca tal cual: el F-14 la usa para el cabeceo, aunque vaya en manual)
-    stickTurn = turn;
   {
     const man = manualMode();
     if (man && !manualOn) {
@@ -676,36 +625,25 @@ function stepPlane(dt) {
       if (Math.abs(d) > 0.2) turn = Math.sign(d);
     }
   }
-  const upright = Math.cos(S.flip) > 0.95; // (F-14: invertido o dándose la vuelta, no vira)
-  if (upright && barrelRoll(dt))
+  if (barrelRoll(dt))
     S.yawVel = 0; // en el tonel mantiene el rumbo
   else {
-    // alabeo progresivo: el viraje entra y sale suave (el F-14, con una velocidad de alabeo limitada)
-    const want = upright ? turn * BANK : 0;
+    // alabeo progresivo: el viraje entra y sale suave (el F-14, además, a una velocidad de alabeo limitada)
     if (F14) {
-      const r = THREE.MathUtils.damp(S.roll, want, F14_ROLL_K, dt) - S.roll;
+      const r = THREE.MathUtils.damp(S.roll, turn * BANK, F14_ROLL_K, dt) - S.roll;
       S.roll += THREE.MathUtils.clamp(r, -F14_ROLL_RATE * dt, F14_ROLL_RATE * dt);
-    } else S.roll = THREE.MathUtils.damp(S.roll, want, 1.6, dt);
+    } else S.roll = THREE.MathUtils.damp(S.roll, turn * BANK, 1.6, dt);
     S.yawVel = (S.roll / BANK) * P.yawMax * (F14 ? 0.9 + 0.25 * wingOpen : 1); // alas abiertas: vira mejor
-  }
-  if (F14) {
-    S.yawVel *= Math.max(0.25, Math.cos(S.gam)); // (en vertical, apenas cambia de rumbo)
-    f14Pitch(dt, stick, stickTurn);
   }
   S.yaw += S.yawVel * dt;
   fwd.set(-Math.sin(S.yaw), 0, -Math.cos(S.yaw));
   right.set(Math.cos(S.yaw), 0, -Math.sin(S.yaw));
-  if (F14) {
-    // la trayectoria: hacia delante cos(gam), hacia arriba sin(gam)
-    S.vel.copy(fwd).multiplyScalar(S.speed * Math.cos(S.gam));
-    S.vy = S.speed * Math.sin(S.gam);
-  } else {
-    S.vel.copy(fwd).multiplyScalar(S.speed);
-    // lento, sube peor: a la velocidad mínima solo el 40 % del ascenso máximo
-    const climbK = THREE.MathUtils.clamp((S.speed - 0.8 * P.minSpeed) / (0.5 * P.minSpeed), 0, 1);
-    const wantVy = (lift > 0 ? lift * engine() * climbK : lift) * P.climbMax;
-    S.vy = THREE.MathUtils.damp(S.vy, S.fuel > 0 ? wantVy : Math.min(wantVy, -4), 2.5, dt); // sin combustible, planea
-  }
+  S.vel.copy(fwd).multiplyScalar(S.speed);
+  // lento, sube peor: a la velocidad mínima solo el 40 % del ascenso máximo
+  const climbK = THREE.MathUtils.clamp((S.speed - 0.8 * P.minSpeed) / (0.5 * P.minSpeed), 0, 1);
+  const wantVy = (lift > 0 ? lift * engine() * climbK : lift) * P.climbMax;
+  // (la subida y la bajada entran suaves; en el F-14, al ritmo de su alabeo)
+  S.vy = THREE.MathUtils.damp(S.vy, S.fuel > 0 ? wantVy : Math.min(wantVy, -4), F14 ? F14_CLIMB_K : 2.5, dt); // sin combustible, planea
 
   const next = S.pos.clone().addScaledVector(S.vel, dt);
   next.y += S.vy * dt;
@@ -713,7 +651,7 @@ function stepPlane(dt) {
   next.x = THREE.MathUtils.clamp(next.x, -half, half);
   next.z = THREE.MathUtils.clamp(next.z, -half, half);
   const overRw = onRunwayAt(next.x, next.z),
-    canLand = overRw && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3 && !S.flip && gear.k >= 1; // sin tren no se toma tierra
+    canLand = overRw && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3 && gear.k >= 1; // sin tren no se toma tierra
   // cualquier contacto con un árbol, un edificio u otro obstáculo destruye el avión (sobre la pista no:
   // en el portaaviones la pista es la propia cubierta, que también es un obstáculo)
   const th = terrainH(next.x, next.z),
@@ -730,12 +668,8 @@ function stepPlane(dt) {
     next.y = floor;
     S.vy = Math.max(0, S.vy);
     holdVy = Math.max(0, holdVy); // contra el suelo se anula la bajada mantenida
-    if (F14 && S.gam < 0) S.gam = S.gq = 0; // (el F-14, contra el suelo, sale nivelado)
   }
-  if (next.y >= P.maxAlt) {
-    holdVy = Math.min(0, holdVy); // y en el techo, la subida
-    if (F14 && S.gam > 0) S.gam = S.gq = 0;
-  }
+  if (next.y >= P.maxAlt) holdVy = Math.min(0, holdVy); // y en el techo, la subida
   next.y = Math.min(next.y, P.maxAlt);
   S.pos.copy(next);
   if (canLand && S.pos.y <= RW.y + GEAR_Y + 0.01) {
@@ -746,6 +680,6 @@ function stepPlane(dt) {
     S.yawVel = 0;
     noise(0.25, 0.12, 700, 200);
   }
-  S.pitch = F14 ? S.gam : THREE.MathUtils.damp(S.pitch, (S.vy / P.climbMax) * 0.35, 3, dt);
+  S.pitch = THREE.MathUtils.damp(S.pitch, (S.vy / P.climbMax) * 0.35, 3, dt);
   S.crash = Math.max(0, S.crash - dt);
 }
