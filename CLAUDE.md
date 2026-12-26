@@ -32,7 +32,7 @@ La CI (`.github/workflows/ci.yml`) pasa `npm run check`, comprueba que `sw.js` e
 - El código cita las secciones con comentarios `// → spec.md §N Título` (en `index.html`, `<!-- → spec.md … -->`). El número **y** el título deben coincidir exactamente con un encabezado `##`/`###`, o `npm run check` falla.
 - Las líneas `> Código:` bajo cada sección las genera `npm run refs` a partir de esos comentarios: no se editan a mano. Tras añadir o mover comentarios, ejecuta `npm run refs`.
 - La ayuda del juego (`HELP` en `js/menus.js`) y los textos en inglés (`js/i18n.js`) también deben acompañar a los cambios visibles.
-- Las teclas del modo Mando están dibujadas a partir de `js/cmdkeys.js` (AYUDA › TECLADO y `docs/teclado-mando.svg`): al cambiar una tecla del Mando, actualiza ese fichero y ejecuta `npm run teclado`. La guía `docs/HOWTO.md` (cómo jugar) y `docs/MISIONES.md` (cómo funcionan las misiones y el entrenamiento y cómo se comportan las unidades amigas y enemigas) se escriben a mano: al cambiar ese comportamiento, actualízalas también.
+- Las teclas del modo Mando están dibujadas a partir de `js/cmdkeys.js` (AYUDA › TECLADO y `docs/teclado-mando.svg`): al cambiar una tecla del Mando, actualiza ese fichero y ejecuta `npm run teclado`. La guía `docs/HOWTO.md` (cómo jugar), las fichas de cada vehículo (`docs/apache.md`, `docs/a10.md`, `docs/tomcat.md`, `docs/abrams.md`, `docs/bradley.md`: manejo, cifras y armamento) y `docs/MISIONES.md` (cómo funcionan las misiones y el entrenamiento y cómo se comportan las unidades amigas y enemigas) se escriben a mano: al cambiar ese comportamiento, actualízalas también.
 
 ## Arquitectura
 

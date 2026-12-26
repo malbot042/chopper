@@ -10,6 +10,8 @@ Cómo jugar, con capturas y el teclado del modo Mando: [docs/HOWTO.md](docs/HOWT
 
 Cómo funcionan las misiones y el entrenamiento, y cómo se comporta cada unidad amiga y enemiga: [docs/MISIONES.md](docs/MISIONES.md).
 
+Ficha de cada vehículo (cómo se maneja, sus cifras y su armamento): [Apache](docs/apache.md), [A-10](docs/a10.md), [F-14](docs/tomcat.md), [M1A1 Abrams](docs/abrams.md) y [M2 Bradley](docs/bradley.md).
+
 ## Características
 
 ### Vehículos

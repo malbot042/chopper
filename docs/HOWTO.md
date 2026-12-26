@@ -78,11 +78,11 @@ Arriba, el HUD lleva una brújula con la base (⌂) y el punto de referencia (�
 
 ![AH-64 Apache](capturas/09-ah-64-apache.jpg)
 
-Lo que conviene saber de cada uno:
+Lo que conviene saber de cada uno (la ficha completa, con cómo se maneja, sus cifras y su armamento: [Apache](apache.md), [A-10](a10.md), [F-14](tomcat.md), [M1A1 Abrams](abrams.md) y [M2 Bradley](bradley.md)):
 
 - **Apache:** se queda quieto en el aire, apunta con calma y se esconde tras árboles y edificios. Es el mejor contra helicópteros, infantería y camiones. Techo: 120 m.
 - **A-10:** blindado (le hacen un 40 % menos de daño) y demoledor contra tanques, SAM, antiaéreos y edificios. Pasa deprisa: no puede quedarse sobre el blanco. Despega y aterriza en la pista con el tren bajado (**G**).
-- **F-14:** solo combate aéreo. Sus misiles no sirven contra tierra. Es el único que **cabecea de verdad**: con **S** mantenida hace un **loop** completo (unos 5 s y 125 m de alto; sube al menos 130 m antes de empezar), con **W** pica hasta la vertical, y si sueltas la palanca invertido, se endereza solo con medio tonel.
+- **F-14:** solo combate aéreo. Sus misiles no sirven contra tierra. Es el único que **cabecea de verdad**: con **S** mantenida hace un **loop** completo (unos 5 s; sube unos 125 m y vuelve más o menos a la altura de la que salió), con **W** pica hasta la vertical, y si sueltas la palanca invertido, se endereza solo con medio tonel.
 
 ![A-10 Thunderbolt II](capturas/11-a-10-thunderbolt-ii.jpg)
 
