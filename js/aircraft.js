@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ AERONAVES
-// → requirements.md §4.1 Estructura común
+// → spec.md §4.1 Estructura común
 // heli (grupo) lleva posición y rumbo; body (hijo) lleva cabeceo y alabeo. Con el A-10 se vacía body
 // y se monta el avión dentro, así el resto del código (armas, cámara, luces) sirve para los dos.
 // morro hacia -Z
@@ -11,7 +11,7 @@ const heli = new THREE.Group();
 const body = new THREE.Group();
 heli.add(body); // body se inclina (pitch/roll); heli lleva posición y rumbo
 // ---- Camuflaje según el escenario (Apache y A-10; el F-14 lleva la librea de la Armada) ----
-// → requirements.md §4.1 Estructura común
+// → spec.md §4.1 Estructura común
 // Manchas de tres tonos calculadas en el shader a partir de la posición de cada vértice en el espacio
 // de la aeronave (atributo camoPos, ver bakeCamo): el dibujo sigue de una pieza a otra sin depender de
 // sus UV. El color del material multiplica el camuflaje (más oscuro en los paneles).
@@ -78,7 +78,7 @@ function bakeCamo(root) {
   });
 }
 // ---- AH-64 Apache (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
-// → requirements.md §4.2 AH-64 Apache (modelo)
+// → spec.md §4.2 AH-64 Apache (modelo)
 const olive = camoMat('#ffffff', 0.85);
 const panel = camoMat('#c9c9c9', 0.85, 0.78);
 const dark = new THREE.MeshStandardMaterial({ color: '#1f221c', roughness: 0.6, metalness: 0.35 });
@@ -127,7 +127,7 @@ const alongX = geo => geo.rotateZ(Math.PI / 2); // eje hacia X (ruedas, ópticas
 
 // frontal del contenedor Hydra: 19 tubos en panal
 // ---- Calcomanías y líneas de paneles (F-14, A-10, Apache) ----
-// → requirements.md §4.1 Estructura común
+// → spec.md §4.1 Estructura común
 // textura de lienzo de w × h px dibujada por draw(g, w, h)
 function decalTex(w, h, draw) {
   const c = document.createElement('canvas');
@@ -460,7 +460,7 @@ parked.rotation.y = 0.5;
 scene.add(parked);
 obstacles.push({ x: PARK.x, z: PARK.z, hw: 3, hd: 4, h: BASE_Y + 3.2 });
 // ---- A-10 Thunderbolt II (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
-// → requirements.md §4.3 A-10 Thunderbolt II (modelo)
+// → spec.md §4.3 A-10 Thunderbolt II (modelo)
 function buildA10() {
   const g = new THREE.Group();
   // en el Pacífico, librea de escuadrón (gris claro, morro y derivas negros; ver a10Details); en los
@@ -529,7 +529,7 @@ function buildA10() {
   return g;
 }
 // ---- F-14 Tomcat (morro hacia -Z; 1 unidad ≈ 1,5 m) ----
-// → requirements.md §4.4 F-14 Tomcat (modelo)
+// → spec.md §4.4 F-14 Tomcat (modelo)
 // Morro largo y fino con radomo en punta, cabina en tándem, el fuselaje central plano y ancho
 // («pancake») con los grandes guantes delante de las alas, las dos góndolas de motor muy separadas con
 // tomas rectangulares, alas largas en flecha, estabilizadores enormes tras las toberas y dos derivas
@@ -857,12 +857,12 @@ function buildF14() {
   return g;
 }
 // ---- Detalles del A-10 y del Apache: insignias de baja visibilidad, rótulos y líneas de paneles ----
-// → requirements.md §4.2 AH-64 Apache (modelo) · §4.3 A-10 Thunderbolt II (modelo)
+// → spec.md §4.2 AH-64 Apache (modelo) · §4.3 A-10 Thunderbolt II (modelo)
 // letras de cola del A-10 según el escenario (unidad ficticia); en el Pacífico, librea de escuadrón
 const A10_LIVERY = MISSION?.scenario === 'pacifico';
 const TAIL_CODE = { desierto: 'DT', selva: 'SV', pacifico: 'PC', artico: 'AR' }[MISSION?.scenario] ?? 'DT';
 let A10_DECALS = null;
-// → requirements.md §4.3 A-10 Thunderbolt II (modelo)
+// → spec.md §4.3 A-10 Thunderbolt II (modelo)
 function a10Details(g) {
   A10_DECALS ??= {
     code: textDecal(TAIL_CODE, 256, 160, 'bold 120px Arial, sans-serif', 'rgba(24,26,28,.9)'),
@@ -888,7 +888,7 @@ function a10Details(g) {
   decalOn(g, lowVisInsignia(), 1.2, 0.6, -4.2, -0.19, -0.31, 'up');
   decalOn(g, lowVisInsignia(), 1.2, 0.6, 4.2, -0.385, -0.31, 'up').rotation.x = Math.PI / 2;
 }
-// → requirements.md §4.3 A-10 Thunderbolt II (modelo)
+// → spec.md §4.3 A-10 Thunderbolt II (modelo)
 // librea del Pacífico: panel antirreflejos negro del morro hasta la cabina, número 103 en el morro,
 // franja amarilla en el costado, calavera en los motores y paneles verdosos en las alas
 function a10Livery(g) {
@@ -925,7 +925,7 @@ function a10Livery(g) {
       add(new THREE.BoxGeometry(0.7, 0.01, 0.32), panelMat, s * x, -0.195, z, g).castShadow = false;
   }
 }
-// → requirements.md §4.2 AH-64 Apache (modelo)
+// → spec.md §4.2 AH-64 Apache (modelo)
 function apacheDetails(b) {
   const army = textDecal('U.S. ARMY', 512, 80, 'bold 64px Arial, sans-serif', 'rgba(22,24,20,.9)'),
     tail = textDecal('0-476', 256, 80, 'bold 56px Arial, sans-serif', 'rgba(22,24,20,.9)');
@@ -938,7 +938,7 @@ function apacheDetails(b) {
   }
 }
 // ---- Postquemador (A-10 y F-14) ----
-// → requirements.md §4.6 Postquemador (A-10 y F-14)
+// → spec.md §4.6 Postquemador (A-10 y F-14)
 // Llama en cada tobera: cono exterior naranja, núcleo azulado, diamantes de choque y disco
 // incandescente, todo aditivo y sin sombra. Se enciende con el gas (R) y tiembla; ab.k (0–1) es su
 // intensidad, que también sube el tono del reactor (weapons.js).
@@ -989,7 +989,7 @@ function addAfterburner(g, { r, len, at }, flames) {
 }
 
 // ---- Tren de aterrizaje de los aviones ----
-// → requirements.md §5.2 Aviones (A-10 y F-14)
+// → spec.md §5.2 Aviones (A-10 y F-14)
 // Patas con su rueda (la de morro hacia delante y las principales hacia dentro al recogerse) que
 // siguen a gear.k (flight.js): abajo, la rueda toca el suelo (la aeronave va a 1,1 sobre él).
 // x, z: sitio; top: altura del anclaje; r: radio de la rueda
@@ -1046,7 +1046,7 @@ function afterburnerStep(dt) {
 let f14Wings = []; // las alas de flecha variable del F-14 que llevas
 
 // ---- El modelo del vehículo que llevas ----
-// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+// → spec.md §8.3 Flota y relevo de aeronave (tecla T)
 // Uno por tipo, construido la primera vez que se lleva (con su postquemador, su tren y sus alas) y
 // guardado para las siguientes: al cambiar de vehículo (setVehicle) se cambia el modelo dentro de body.
 // Los blindados, en armor.js.
@@ -1091,7 +1091,7 @@ if (SC.carrier) {
 scene.add(parkedA10);
 obstacles.push({ x: parkedA10.position.x, z: parkedA10.position.z, hw: 6, hd: 6, h: RW.y + 3 });
 
-// → requirements.md §4.2 AH-64 Apache (modelo)
+// → spec.md §4.2 AH-64 Apache (modelo)
 // polvo del rotor cerca del suelo
 const DUST = 120;
 const dustGeo = new THREE.BufferGeometry();

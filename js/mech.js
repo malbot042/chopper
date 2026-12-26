@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ TRANSFORMACIÓN EN MECH
-// → requirements.md §5.7 Transformación en mech (oculta)
+// → spec.md §5.7 Transformación en mech (oculta)
 // Con T, la unidad del jugador pasa de vehículo a mech y al revés, en MECH_TIME s y en tres fases que se
 // solapan (MECH_PH): piernas, torso y brazos, cabina y hombros (al volver, al revés). Mientras tanto no
 // dispara y, si va por tierra, no se mueve.
@@ -971,7 +971,7 @@ function mechPoseAir(dt) {
 }
 
 // ---- Mira del mech (aeronaves) ----
-// → requirements.md §5.7 Transformación en mech (oculta)
+// → spec.md §5.7 Transformación en mech (oculta)
 // Las flechas apuntan: ←/→ giran el torso (hasta MAIM_TWIST a cada lado, sin mover las piernas) y ↑/↓
 // suben o bajan los brazos; L pone el torso al frente. W/S/A/D, Q/E y R/F siguen moviendo el mech. Un
 // telémetro mide la distancia a lo que hay en la línea de mira (un blanco o lo duro: atraviesa el

@@ -4,7 +4,7 @@
 // unidades enemigas fuera de pueblos, agua y límites; cada grupo de la misión desplegado; las posiciones
 // estratégicas, al menos cuatro, en tierra y fuera de los pueblos.
 // Uso: node tools/maps-check.mjs (MAPS_N=semillas por escenario; 300 por defecto). Sale con 1 si falla.
-// → requirements.md §20 Herramientas de desarrollo
+// → spec.md §20 Herramientas de desarrollo
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 

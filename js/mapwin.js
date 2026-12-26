@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ VENTANA DEL MAPA
-// → requirements.md §13.4 Otros elementos
+// → spec.md §13.4 Otros elementos
 // TU MAPA: se abre con O (u OBJETIVOS en la pausa) o tocando el minimapa (en el móvil, la línea de datos),
 // pilotes lo que pilotes y en todos los modos; el juego sigue (en pausa solo con «PAUSA EN EL MAPA» en
 // Opciones) y lo que pilotas sigue sin mandos mientras tanto. Es solo para mirar: las demás unidades siguen
@@ -16,7 +16,7 @@ const mapWin = document.getElementById('mapWin'),
   mwView = mapWin.querySelector('canvas.cw-view'), // la capa sobre la vista 3D
   mwArea = mapWin.querySelector('.mw-map'); // la vista (toda la ventana)
 let mapOpen = false;
-// → requirements.md §13.4 Otros elementos
+// → spec.md §13.4 Otros elementos
 // PUNTO DE REFERENCIA, todo con el teclado: en tu mapa, M lo pone en el centro de la vista (o bajo el
 // ratón, si está sobre el mapa; en táctil, el botón ◎, que también lo quita si cae a 30 px de él); con él
 // puesto, las flechas lo mueven (Mayús, más rápido; la vista, con W A S D, command.js) y M lo quita. Te
@@ -47,7 +47,7 @@ function waypointStep() {
     beep(880, 0.15, 'triangle', 0.05, 1320);
   }
 }
-// → requirements.md §13.4 Otros elementos
+// → spec.md §13.4 Otros elementos
 // una tecla con el mapa abierto (input.js): O, Esc o Intro vuelven; Y, la vista de mando; M, el punto
 // de referencia; N y Mayús + N, elegir enemigo. Las demás solo mueven la vista
 function mapKey(code, shift = false) {
@@ -65,7 +65,7 @@ function mapKey(code, shift = false) {
   if (code === 'KeyY' && CMD && !missionDone) return (closeMap(), openCmd(), true);
   return false;
 }
-// → requirements.md §13.3 HUD de puntería (las tres aeronaves) · §13.4 Otros elementos
+// → spec.md §13.3 HUD de puntería (las tres aeronaves) · §13.4 Otros elementos
 // El OBJETIVO DESIGNADO es una sola unidad enemiga (desigT), no su grupo: pilotando, Tab (Mayús + Tab, hacia
 // atrás) y, en tu mapa, N o Tab recorren los enemigos uno a uno, del más cercano a ti al más lejano (el
 // orden se fija al empezar a recorrerlos y se rehace si pasan más de DESIG_KEEP s sin pulsar). En el mapa,

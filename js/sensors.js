@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ DETECTOR DE AMENAZAS (RWR)
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Círculo con la aeronave en el centro y el morro arriba: cada amenaza en su dirección y, cuanto más
 // cerca, más hacia dentro. Letras: S lanzador SAM, A antiaéreo, F caza, H helicóptero, M misil que viene
 // a por ti. Atenuadas si solo te ven; brillantes y con rombo si te tienen a tiro (o el caza va a por ti);
@@ -167,7 +167,7 @@ function drawRwr() {
 }
 
 // ================================================================ RADAR DEL F-14
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Abanico de ±60° por delante, hasta 3 km: cada caza enemigo con su rumbo y su altura relativa (en
 // decenas de metros, + por encima), el fijado en rojo con un aro, el arco del alcance del misil elegido
 // (con su cono) o el del cañón (450 m) y un haz que barre.
@@ -277,7 +277,7 @@ function drawRadar() {
 }
 
 // ================================================================ GASES Y POSTQUEMADOR (aviones)
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Aviones: la barra es la palanca de gases (S.throttle, de ralentí a fondo), no la velocidad: subir o
 // picar no la mueve; con el motor dañado, raya roja en la potencia que da; «AB» en naranja con el
 // postquemador (R con la palanca a fondo). En el Apache, la barra es su velocidad horizontal y la flecha
@@ -328,7 +328,7 @@ function drawThrottle(ctx, x, h) {
 }
 
 // ================================================================ COMBUSTIBLE (las tres aeronaves)
-// → requirements.md §13.1 Panel inferior · §5.5 Combustible
+// → spec.md §13.1 Panel inferior · §5.5 Combustible
 // Recuadro estrecho con «COMB», una barra vertical con el combustible que queda, el porcentaje y, debajo,
 // la autonomía al gasto actual (min:s; --:-- en la base): verde,
 // ámbar por debajo de FUEL_LOW y rojo parpadeando por debajo de FUEL_CRIT (y vacío). Raya en FUEL_LOW.
@@ -372,7 +372,7 @@ function drawFuelGauge(ctx, x, h) {
 }
 
 // ================================================================ TREN DE ATERRIZAJE (aviones)
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Recuadro estrecho (el ancho del de combustible) a la derecha de los gases: «TREN», tres luces pequeñas
 // en el sitio de las ruedas (morro arriba, principales abajo) y el estado: ABAJO en verde, ARRIBA en
 // gris, ↓ / ↑ en ámbar parpadeando mientras se mueve; con el aviso de tren arriba en la aproximación,
@@ -439,7 +439,7 @@ function windArrow(ctx, x, y, rot, k) {
   ctx.fill();
   ctx.restore();
 }
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Recuadro estrecho (el ancho del de combustible) a la derecha de la brújula: «VIENTO», la flecha, orientada
 // como la rosa (norte arriba o girando con la cámara), y la fuerza en m/s; en calma, «0» sin flecha.
 function drawWindGauge(ctx, x, h) {
@@ -474,7 +474,7 @@ function drawWindGauge(ctx, x, h) {
   ctx.font = 'bold 8px ui-monospace, monospace';
   ctx.fillText('m/s', cx, h - 11);
 }
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Arriba a la derecha del minimapa: flecha hacia donde empuja el viento (norte arriba) y su fuerza.
 function drawWind(ctx, MM) {
   const s = WX.speed,
@@ -498,7 +498,7 @@ function drawWind(ctx, MM) {
 }
 
 // ================================================================ ALCANCE DEL ARMA (en la cámara del blanco)
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Barra vertical a la derecha de la imagen: distancia al blanco (triángulo) frente a la franja verde en
 // que el arma elegida le alcanza. Guiados y aire-aire: su alcance de fijado; cañón contra aviones: 450 m
 // eficaces; cañón contra tierra, cohetes y bomba: donde caen ahora (raya amarilla), con margen. Debajo,

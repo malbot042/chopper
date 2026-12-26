@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ MIRA DEL APACHE (TADS)
-// → requirements.md §6.5 Mira del Apache (TADS)
+// → spec.md §6.5 Mira del Apache (TADS)
 // B, como en los blindados (gunner, armor.js): la cámara en la torreta del morro, con aumento ×3, ×6 o
 // ×12 (Z, + −, la rueda), y la retícula de la mira del tirador. Las flechas ↑/↓ suben o bajan la mira y
 // ←/→ la giran (Mayús, al 20 %; con más aumento, más despacio; en el mando, el stick izquierdo); W A S D,

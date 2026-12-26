@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ CÁMARA
-// → requirements.md §11 Cámara
+// → spec.md §11 Cámara
 // Cenital con algo de inclinación; mira por delante de la aeronave, a una distancia fija (× zoom) por encima
 // de ella: al subir o bajar no se aleja ni se acerca sola.
 // C alterna: cenital con norte fijo, cenital orientada al rumbo, persecución (detrás de la aeronave,
@@ -18,7 +18,7 @@ const shortTurn = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - fr
 const TOUCH_FOV = 72,
   TOUCH_FOV_PORTRAIT = 88,
   TOUCH_ZOOM = 1.2;
-// → requirements.md §11 Cámara
+// → spec.md §11 Cámara
 // teclado numérico: mirar alrededor en la cámara de persecución. Ángulo respecto al morro, positivo a la
 // izquierda (mismo convenio que el rumbo); 5 mira al suelo desde encima de la aeronave.
 // Según Bloq Num (no depende del modo de pilotaje): activo, la vista elegida se queda hasta volver al
@@ -133,7 +133,7 @@ function updateCamera(dt) {
   camera.lookAt(camLook);
 }
 
-// → requirements.md §11 Cámara
+// → spec.md §11 Cámara
 // CABINA: la cámara en el puesto de quien conduce, con la actitud del vehículo (cabeceo y alabeo incluidos)
 // y el teclado numérico para mirar a los lados o hacia abajo. Aeronaves: el piloto (el Apache, el puesto
 // trasero, más alto: el del copiloto-artillero, delante, es la mira del TADS, B); blindados: la cúpula del jefe, sobre la torreta, mirando por
@@ -204,7 +204,7 @@ function cockpitCamera(look) {
 }
 const _cw = new THREE.Vector3();
 
-// → requirements.md §11 Cámara
+// → spec.md §11 Cámara
 // en cabina, las calcomanías del modelo (de doble cara) se verían desde dentro: se ocultan; también lo
 // que taparía la vista al frente (pitHide: en el Apache, el cristal y los marcos de la cabina en tándem)
 let _decals = null;

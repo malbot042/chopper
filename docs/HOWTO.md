@@ -1,6 +1,6 @@
 # Cómo jugar
 
-Una guía de cómo funciona el juego, de la primera misión a la destrucción de la base enemiga. Todas las teclas se pueden cambiar en **Menú › TECLADO**; aquí van las de fábrica. La referencia completa del comportamiento está en [requirements.md](../requirements.md).
+Una guía de cómo funciona el juego, de la primera misión a la destrucción de la base enemiga. Todas las teclas se pueden cambiar en **Menú › TECLADO**; aquí van las de fábrica. Cómo funcionan las misiones y cómo se comporta cada unidad, amiga o enemiga: [MISIONES.md](MISIONES.md). La referencia completa del comportamiento está en [spec.md](../spec.md).
 
 ## Índice
 

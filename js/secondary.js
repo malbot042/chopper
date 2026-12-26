@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ OBJETIVOS SECUNDARIOS, REHENES Y BASE PROPIA
-// → requirements.md §7.1 Unidades de tierra · §8.1 Black Hawk (UH-60), en las misiones de rescate · §3.3 Base propia (en tierra)
+// → spec.md §7.1 Unidades de tierra · §8.1 Black Hawk (UH-60), en las misiones de rescate · §3.3 Base propia (en tierra)
 const PRIMARY = ['tanque', 'camión', 'antiaéreo', 'soldado'];
 const SECONDARY = ['edificio', 'refinería', 'radar'];
 const roleOf = kind => (PRIMARY.includes(kind) ? 'primary' : SECONDARY.includes(kind) ? 'secondary' : 'hostage');
@@ -295,7 +295,7 @@ for (const e of LAYOUT.entries) {
 }
 
 // ---- fortificaciones ----
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // Los complejos enemigos tienen forma: sacos terreros (muros de 7 × 1,6 × 1,2 m) del lado de la base
 // propia (el sur) y, en la base enemiga, los complejos de los rehenes y el puesto de mando, un búnker de
 // hormigón. Son cobertura dura (paran los disparos y cortan la vista) y no son objetivo; la infantería
@@ -366,7 +366,7 @@ const FORT_GRPS = new Set([
 }
 
 // ---- rescate ----
-// → requirements.md §8.1 Black Hawk (UH-60), en las misiones de rescate
+// → spec.md §8.1 Black Hawk (UH-60), en las misiones de rescate
 // Los rehenes los recoge el Black Hawk aliado (js/blackhawk.js): cuando aterriza junto a ellos,
 // corren a la puerta y suben a bordo.
 let rescued = 0,
@@ -424,7 +424,7 @@ function hostagesStep(dt) {
 }
 
 // ---------------------------------------------------------------- base propia: lejos del frente, amurallada
-// → requirements.md §3.3 Base propia (en tierra)
+// → spec.md §3.3 Base propia (en tierra)
 const BASE_HX = 46,
   BASE_HZ = 40;
 // (en el Pacífico la base es el portaaviones: carrier.js)

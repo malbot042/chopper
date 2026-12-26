@@ -1,13 +1,13 @@
-// Relaciona requirements.md con el código (npm run refs).
-// → requirements.md §20 Herramientas de desarrollo
-// Lee los comentarios «→ requirements.md §N Título» de js/*.js, sw.js, tools/ e index.html y escribe bajo
-// cada sección de requirements.md una línea «> Código:» con los ficheros y, entre paréntesis, la función o
+// Relaciona spec.md con el código (npm run refs).
+// → spec.md §20 Herramientas de desarrollo
+// Lee los comentarios «→ spec.md §N Título» de js/*.js, sw.js, tools/ e index.html y escribe bajo
+// cada sección de spec.md una línea «> Código:» con los ficheros y, entre paréntesis, la función o
 // constante que sigue a cada comentario. Avisa si un comentario cita una sección que no existe o con un
-// título distinto del de requirements.md. Con --check no escribe: sale con error si algo no cuadra.
+// título distinto del de spec.md. Con --check no escribe: sale con error si algo no cuadra.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const REQ = 'requirements.md';
+const REQ = 'spec.md';
 const check = process.argv.includes('--check');
 const files = execFileSync('git', ['ls-files', 'js', 'sw.js', 'tools', 'index.html'], { encoding: 'utf8' })
   .split('\n')
@@ -41,7 +41,7 @@ const refs = new Map(); // sección → Map(fichero → Set(nombres))
 for (const f of files) {
   const lines = readFileSync(f, 'utf8').split('\n');
   lines.forEach((l, i) => {
-    if (!l.includes('requirements.md §')) return;
+    if (!l.includes('spec.md §')) return;
     // nombre: la primera línea de código tras el comentario, si es una declaración (no en la cabecera)
     let name = null;
     if (i > 8)

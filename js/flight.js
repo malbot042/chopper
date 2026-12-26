@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ VUELO ARCADE
-// → requirements.md §5.1 Apache · §5.2 Aviones (A-10 y F-14)
+// → spec.md §5.1 Apache · §5.2 Aviones (A-10 y F-14)
 // Apache: velocidad en ejes locales con rozamiento, giro con inercia, ascenso independiente.
 // A-10 (stepPlane): siempre avanza, el alabeo manda el viraje, despega y aterriza en la pista.
 // Colisiones: cajas alineadas (obstacles) indexadas en una rejilla; groundHeightAt() da la altura
@@ -48,7 +48,7 @@ const vehStart = () =>
     : PLANE
       ? new THREE.Vector3(RW.x, RW.y + 1.1, RW.z + RW.len / 2 - 12)
       : new THREE.Vector3(BASE.x, BASE_Y + 1.5, BASE.z);
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // km/h que se muestran (velocímetro, avisos y cámara del blanco): el mundo está a escala reducida y las
 // aeronaves van más despacio que las reales, así que solo el número se escala para parecerse a sus
 // velocidades de verdad (máxima: Apache ≈ 290, A-10 ≈ 720, F-14 ≈ 1370 km/h; M1A1 ≈ 68, M2 ≈ 72). La
@@ -100,7 +100,7 @@ onVehicle(() => {
 });
 // la vista en la que estás (el HUD de arriba): con la mira, ARTILLERO (Apache) o TIRADOR (blindados)
 const viewName = () => (gunner.on ? (GROUND ? 'TIRADOR' : 'ARTILLERO') : CAM_SHORT[camMode]);
-// → requirements.md §11 Cámara
+// → spec.md §11 Cámara
 // distancia de la cámara (×1 la de siempre): en las cenitales, de ×0,3 (muy cerca) a ×7 (muy lejos);
 // en la persecución, de ×1 a ×2,7. Z acerca y Mayús + Z aleja (+ − y la rueda también)
 const ZOOMS = [0.3, 0.45, 0.65, 1, 1.45, 2, 2.7, 3.6, 5, 7],
@@ -151,7 +151,7 @@ function obstacleAt(x, z, radius = 2.5, noTrees = false) {
 function groundHeightAt(x, z, radius = 2.5) {
   return terrainH(x, z) + (obstacleAt(x, z, radius)?.h ?? 0);
 }
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // lo mismo sin contar los árboles: las balas atraviesan el follaje (solo las paran el suelo, las rocas,
 // los edificios y demás cobertura dura)
 function hardHeightAt(x, z) {
@@ -301,7 +301,7 @@ function step(dt) {
   S.crash = Math.max(0, S.crash - dt);
 }
 
-// → requirements.md §5.2 Aviones (A-10 y F-14)
+// → spec.md §5.2 Aviones (A-10 y F-14)
 // A-10 y F-14: S/W subir/bajar, R/F mover la palanca de gases (THR_RATE), A/D viraje con alabeo.
 // Despega y aterriza en la pista: parte de parado, rueda hasta la velocidad de rotación y sube;
 // para aterrizar, baja sobre la pista despacio, toca tierra y frena hasta pararse.
@@ -313,7 +313,7 @@ onVehicle(() => {
 });
 let outOfZone = false,
   overRunway = false;
-// → requirements.md §5.2 Aviones (A-10 y F-14)
+// → spec.md §5.2 Aviones (A-10 y F-14)
 // Tren de aterrizaje (G): baja o sube en GEAR_TIME s (k: 0 recogido, 1 abajo). Sin él del todo abajo no
 // se puede tomar tierra; abajo frena el avión (velocidad máxima ×0,75). En tierra no se recoge. En
 // táctil va solo: baja al aproximarse a la pista y sube tras el despegue.
@@ -358,7 +358,7 @@ function gearStep(dt) {
   } else if (!gearWarning()) gear.hornT = 0;
 }
 // ================================================================ COMBUSTIBLE
-// → requirements.md §5.5 Combustible
+// → spec.md §5.5 Combustible
 // S.fuel va de 1 (lleno) a 0. Un depósito dura FUEL_MIN minutos a toda potencia; al ralentí (o rodando)
 // gasta el 40 % y el postquemador suma hasta otro 100 %. Por debajo de FUEL_LOW, aviso y pitido cada
 // 4 s; por debajo de FUEL_CRIT, cada 1,5 s. Vacío: el motor se para (engine(), enemies.js). El Apache
@@ -402,7 +402,7 @@ function fuelStep(dt) {
   } else if (S.fuel >= FUEL_LOW) fuelBeepT = 0;
 }
 
-// → requirements.md §5.2 Aviones (A-10 y F-14)
+// → spec.md §5.2 Aviones (A-10 y F-14)
 // Aviones (F-14 y A-10): tonel (Q a la izquierda, E a la derecha). Una vuelta completa sobre su eje que acaba nivelado,
 // con un desplazamiento lateral: las balas enemigas fallan más mientras dura y, con bengalas (X) en el
 // aire, los misiles se van tras ellas (enemies.js, rolling()).
@@ -417,7 +417,7 @@ let rollT = 0,
   rollDir = 0,
   rollCd = 0;
 const rolling = () => rollT > 0;
-// → requirements.md §4.4 F-14 Tomcat (modelo)
+// → spec.md §4.4 F-14 Tomcat (modelo)
 // F-14: alas de flecha variable. Despacio (despegue, aterrizaje, virajes lentos) se abren; al ganar
 // velocidad se pliegan hacia atrás sobre los estabilizadores. wingOpen: 1 abiertas, 0 plegadas.
 let wingOpen = 1;
@@ -444,7 +444,7 @@ function barrelRoll(dt) {
   if (rollT === 0) S.roll = 0; // acaba nivelado
   return true;
 }
-// → requirements.md §5.3 Control manual (teclado)
+// → spec.md §5.3 Control manual (teclado)
 // CONTROL MANUAL (las tres aeronaves, con teclado). Por defecto se estabilizan solas al soltar las
 // teclas. En manual (opción settings.attHold, Mayús pulsada o Bloq Mayús activo) lo que se marca se
 // conserva al soltar: en los aviones el alabeo (A/D) y la subida o bajada (W/S) (holdRoll, holdVy);
@@ -510,12 +510,12 @@ function heliHold(dt) {
   const c = v => THREE.MathUtils.clamp(v, -1, 1);
   return { thr: c(HH.thr + analog.thr), turn: c(HH.turn + analog.turn), lift: c(HH.lift + analog.lift) };
 }
-// → requirements.md §4.6 Postquemador (A-10 y F-14)
+// → spec.md §4.6 Postquemador (A-10 y F-14)
 // postquemador encendido del todo (ab.k = 1): velocidad máxima +30 % en el F-14 y +20 % en el A-10, y
 // aceleración +50 %; se enciende con R y la palanca a fondo (abIn); al apagarlo, vuelve poco a poco a su máxima
 let AB_BOOST;
 onVehicle(() => (AB_BOOST = F14 ? 0.3 : PLANE ? 0.2 : 0));
-// → requirements.md §5.2 Aviones (A-10 y F-14)
+// → spec.md §5.2 Aviones (A-10 y F-14)
 // Gas y velocidad son cosas distintas: R/F mueven la palanca (S.throttle, 0–1, THR_RATE por segundo) y
 // se queda donde la dejas; la palanca fija la velocidad a la que tiende el avión en vuelo nivelado (de la
 // mínima a la máxima), que alcanza poco a poco (THR_K por segundo de la diferencia). Aparte, la

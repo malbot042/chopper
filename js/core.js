@@ -2,13 +2,13 @@
 // (script clásico: comparte el ámbito global con los demás js/*.js; el orden de carga está en index.html)
 'use strict';
 
-// → requirements.md §15.3 Pantalla táctil
+// → spec.md §15.3 Pantalla táctil
 // el móvil (o la tableta: el puntero principal es un dedo): una versión reducida y simple, sin vista de
 // mando (la fuerza va sola, command.js) y con pocos botones (input.js)
 const MOBILE = matchMedia('(pointer: coarse)').matches;
 
 // ================================================================ AJUSTES GUARDADOS (localStorage)
-// → requirements.md §2 Plataforma y requisitos técnicos · §16 Menús y opciones · §9.6 Valoración y progreso
+// → spec.md §2 Plataforma y requisitos técnicos · §16 Menús y opciones · §9.6 Valoración y progreso
 // crt: 0-5 · time: 0 amanecer, 1 día, 2 atardecer, 3 noche · quality: 0 baja, 1 media, 2 alta
 const settings = Object.assign(
   { crt: 0, time: 1, quality: 0, sound: true, autoQ: true, attHold: false }, // attHold: control manual de las tres aeronaves (flight.js)
@@ -25,7 +25,7 @@ if ('night' in settings) {
   delete settings.night;
 } // ajuste antiguo día/noche
 if (typeof settings.crt !== 'number') settings.crt = settings.crt ? 3 : 0; // ajustes antiguos (sí/no)
-// → requirements.md §16 Menús y opciones · §14 Audio y radio
+// → spec.md §16 Menús y opciones · §14 Audio y radio
 // volumen 0-5 (0: sin sonido); settings.sound se deriva de él (volume > 0) para el resto del código
 if (typeof settings.volume !== 'number') settings.volume = settings.sound === false ? 0 : 4; // antes, sí/no
 settings.sound = settings.volume > 0;
@@ -62,7 +62,7 @@ const RES = [
 ];
 settings.res = THREE.MathUtils.clamp(settings.res | 0, 0, RES.length - 1);
 
-// → requirements.md §16 Menús y opciones
+// → spec.md §16 Menús y opciones
 // Dificultad: multiplica el daño que recibes, el tiempo entre ráfagas enemigas, su dispersión y la
 // cadencia de los SAM; flare = probabilidad de que una bengala desvíe cada misil; see = alcance al que
 // te ven y te disparan las unidades de tierra y los helicópteros. Tácticas (tactics.js): alert = radio
@@ -151,7 +151,7 @@ function recordMission(id, aircraft, time, diff, stars = 1) {
 }
 
 // ================================================================ RENDER, ESCENA, LUCES
-// → requirements.md §2 Plataforma y requisitos técnicos
+// → spec.md §2 Plataforma y requisitos técnicos
 // Aviso de fallo gráfico a pantalla completa, con botón para recargar. Se carga antes que i18n.js y debe
 // funcionar aunque falle todo lo demás: por eso lleva aquí sus textos en los dos idiomas.
 let gpuNoticeEl = null;

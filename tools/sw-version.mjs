@@ -3,7 +3,7 @@
 // y el service worker descarga la nueva en la siguiente visita. Lo ejecuta .githooks/pre-commit
 // (o a mano: node tools/sw-version.mjs). Usa lo que hay en el índice de git (lo que se va a
 // commitear) y, para lo que no esté en git, el fichero del disco.
-// → requirements.md §20 Herramientas de desarrollo
+// → spec.md §20 Herramientas de desarrollo
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';

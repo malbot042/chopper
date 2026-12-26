@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ APOYO CONJUNTO
-// → requirements.md §8.5 Apoyo conjunto (A-10, Apache y F-14)
+// → spec.md §8.5 Apoyo conjunto (A-10, Apache y F-14)
 // En las misiones conjuntas (joint, missions.js), si pilotas el Apache te apoya un A-10 y, si pilotas el
 // A-10, un Apache. Con cualquiera de los dos, además, un F-14 sale de la base si aparecen cazas Sukhoi o
 // helicópteros enemigos. Con el F-14 no hay apoyo. En difícil (D().trio), las otras dos están siempre en
@@ -96,7 +96,7 @@ function supportTarget(u, zones) {
 }
 
 // ================================================================ COORDINACIÓN DEL BANDO PROPIO
-// → requirements.md §8.7 Coordinación del bando propio
+// → spec.md §8.7 Coordinación del bando propio
 // El apoyo, la pareja y las unidades del modo Mando comparten:
 //  · Blancos repartidos (claimed): ninguna elige el blanco que ya lleva otra.
 //  · Una prioridad común (ownPriority): primero lo que tiene una petición de apoyo, luego lo que amenaza a

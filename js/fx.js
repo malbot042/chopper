@@ -3,12 +3,12 @@
 'use strict';
 
 // ================================================================ AUDIO (sintetizado)
-// → requirements.md §14 Audio y radio
+// → spec.md §14 Audio y radio
 let audio = null,
   master = null, // volumen general (Opciones › SONIDO): todo pasa por aquí
   rotorFilter = null,
   noiseBuf = null;
-// → requirements.md §16 Menús y opciones
+// → spec.md §16 Menús y opciones
 // ganancia de cada escalón del volumen: 4 (por defecto) = la de antes, 5 algo más alto; en curva
 // porque el oído percibe el volumen de forma logarítmica
 const masterGain = () => (settings.volume ? Math.pow(settings.volume / 4, 1.6) : 0);
@@ -87,7 +87,7 @@ function beep(freq, sec, type = 'square', vol = 0.05, freqEnd = freq) {
 }
 
 // ================================================================ PARTÍCULAS
-// → requirements.md §6.1 Arsenal
+// → spec.md §6.1 Arsenal
 // Un sistema de puntos con tamaño (en metros) y transparencia por partícula.
 function makeParticles(max, additive) {
   const geo = new THREE.BufferGeometry();

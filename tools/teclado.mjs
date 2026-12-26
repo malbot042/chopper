@@ -3,7 +3,7 @@
 // en el color de su grupo y lo que hacen con Mayús arriba. Uso: npm run teclado; con --check no escribe
 // nada y falla si no están al día o si docs/HOWTO.md no recoge algún mensaje de la consola (lo pasa
 // npm run check).
-// → requirements.md §20 Herramientas de desarrollo
+// → spec.md §20 Herramientas de desarrollo
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const src = readFileSync('js/cmdkeys.js', 'utf8');

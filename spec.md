@@ -38,7 +38,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
   - Los estilos de la página (panel, avisos, menús, mapa y controles táctiles) están en `main.css`, enlazado desde `index.html`; el HTML no lleva `<style>`.
 - **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `armor`, `tads`, `input`, `flight`, `mech`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `tactics`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `support`, `cmdkeys`, `command`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
-- **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → requirements.md §N Título` con la sección de este documento que describe lo que hace.
+- **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → spec.md §N Título` con la sección de este documento que describe lo que hace.
 - **Referencias a la implementación:** bajo cada sección, una línea `> Código:` indica los ficheros (y, entre paréntesis, las funciones o constantes) donde está implementada. Esas líneas las genera `npm run refs` (§20): no se editan a mano.
 - **Arranque (`boot.js`):**
   - Si falta three.js, muestra un aviso centrado.
@@ -1754,7 +1754,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - Node.js con ESLint y Prettier (`npm run format`, `lint` y `check`).
   - ESLint da a cada fichero como globales los nombres declarados en los demás.
 - **Relación requisitos ↔ código (`tools/req-refs.mjs`):**
-  - `npm run refs` reescribe las líneas `> Código:` de este documento a partir de los comentarios `// → requirements.md §N Título` del código; el nombre entre paréntesis es la función o constante que sigue al comentario.
+  - `npm run refs` reescribe las líneas `> Código:` de este documento a partir de los comentarios `// → spec.md §N Título` del código; el nombre entre paréntesis es la función o constante que sigue al comentario.
   - Avisa (y falla) si un comentario cita una sección que no existe o con un título distinto del de aquí.
   - `npm run check` incluye `--check`: falla si este documento no está al día con el código (y el del teclado del Mando, si sus SVG no lo están).
 - **Prueba de los mapas (`tools/maps-check.mjs`, `npm run maps`; también dentro de `npm run check`):**

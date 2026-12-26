@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ DEFENSA DE LA BASE
-// → requirements.md §3.5 Defensa antiaérea de la base
+// → spec.md §3.5 Defensa antiaérea de la base
 // Dos lanzadores SAM y cuatro baterías antiaéreas propias rodean la base y la pista. Disparan solo a
 // blancos aéreos enemigos (cazas y helicópteros):
 //  · SAM: tres misiles en el raíl; lanza al blanco más cercano dentro de su alcance si no lleva ya un

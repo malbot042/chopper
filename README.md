@@ -1,12 +1,14 @@
 # Apache · A-10
 
-Juego arcade de ataque aéreo en el navegador, hecho con [three.js](https://threejs.org/). Pilota un **AH-64 Apache**, un **A-10 Thunderbolt II** o un **F-14 Tomcat**, o conduce un **M1A1 Abrams** o un **M2 Bradley**, en misiones combinadas por el desierto, la selva y el Pacífico. En el **modo Mando** diriges una fuerza de 12 unidades desde una vista de estrategia sobre el campo de batalla (experimental: ver requirements.md §8.6).
+Juego arcade de ataque aéreo en el navegador, hecho con [three.js](https://threejs.org/). Pilota un **AH-64 Apache**, un **A-10 Thunderbolt II** o un **F-14 Tomcat**, o conduce un **M1A1 Abrams** o un **M2 Bradley**, en misiones combinadas por el desierto, la selva y el Pacífico. En el **modo Mando** diriges una fuerza de 12 unidades desde una vista de estrategia sobre el campo de batalla (experimental: ver spec.md §8.6).
 
 **▶ Jugar:** https://malbot042.github.io/chopper/
 
-Todo lo que hace el juego (aeronaves, armas, enemigos, misiones, modos, controles, opciones…) está descrito en [requirements.md](requirements.md).
+Todo lo que hace el juego (aeronaves, armas, enemigos, misiones, modos, controles, opciones…) está descrito en [spec.md](spec.md).
 
 Cómo jugar, con capturas y el teclado del modo Mando: [docs/HOWTO.md](docs/HOWTO.md).
+
+Cómo funcionan las misiones y el entrenamiento, y cómo se comporta cada unidad amiga y enemiga: [docs/MISIONES.md](docs/MISIONES.md).
 
 ## Características
 
@@ -61,8 +63,8 @@ Requiere Node.js:
 npm install        # ESLint, Prettier y el hook de git (.githooks)
 npm run format     # formatea con Prettier
 npm run lint       # revisa con ESLint
-npm run check      # las dos comprobaciones y que requirements.md esté al día, sin cambiar nada
-npm run refs       # regenera en requirements.md las referencias al código
+npm run check      # las dos comprobaciones y que spec.md esté al día, sin cambiar nada
+npm run refs       # regenera en spec.md las referencias al código
 ```
 
 Si clonas sin `npm install`, activa el hook con `git config core.hooksPath .githooks`.

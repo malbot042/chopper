@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ PORTAAVIONES
-// → requirements.md §3.4 Portaaviones (Pacífico)
+// → spec.md §3.4 Portaaviones (Pacífico)
 // En el escenario del Pacífico la base es un portaaviones al sur de la isla, con dos escoltas.
 // La cubierta (CARRIER.deck m sobre el mar) es un obstáculo de esa altura: el Apache se posa en ella
 // como en un tejado y los aviones despegan y aterrizan en la pista pintada a lo largo (RW, con RW.y).

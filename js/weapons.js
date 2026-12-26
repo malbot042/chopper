@@ -3,9 +3,9 @@
 'use strict';
 
 // ================================================================ ARMAS
-// → requirements.md §6.1 Arsenal
+// → spec.md §6.1 Arsenal
 // en el A-10 el misil guiado (Maverick) usa la lógica del Hellfire; los del F-14 son aire-aire
-// → requirements.md §6.3 Armas de los blindados
+// → spec.md §6.3 Armas de los blindados
 // blindados: el M1A1 lleva el cañón de 120 mm con dos municiones (que comparten la recarga, cd: 'main'),
 // la M2 de 12,7 mm y la coaxial; el M2 Bradley, el Bushmaster de 25 mm (explosiva y perforante), el TOW
 // y la coaxial. mg: ametralladora (balas, como el cañón); shell: proyectil del cañón principal
@@ -163,7 +163,7 @@ const craters = Array.from({ length: 160 }, () => {
 });
 let craterNext = 0;
 
-// → requirements.md §6.1 Arsenal · §13.3 HUD de puntería (las tres aeronaves)
+// → spec.md §6.1 Arsenal · §13.3 HUD de puntería (las tres aeronaves)
 // Puntería. Cada arma dispara en una dirección que depende solo de la aeronave (rumbo y ángulo de picado),
 // y la retícula se coloca donde de verdad impactará, simulando la misma trayectoria que el proyectil
 // (predictGun / predictRocket): así la retícula es exacta.
@@ -272,7 +272,7 @@ function predictRocket(out) {
 
 const _bs = new THREE.Vector3(),
   _bv = new THREE.Vector3();
-// → requirements.md §6.3 Armas de los blindados
+// → spec.md §6.3 Armas de los blindados
 // blindados: dónde da el disparo del arma de balística B (las balas, las ametralladoras o el proyectil del
 // cañón): en el primer blanco que encuentre por el camino o en el suelo; null si se pierde
 function predictShot(B, out) {
@@ -582,7 +582,7 @@ function fireRocket() {
 
 function explode(p, power, doDamage = true) {
   if (doDamage) checkCollateral(p); // nuestras armas: ¿dentro de un pueblo?
-  // → requirements.md §3.2 Escenarios
+  // → spec.md §3.2 Escenarios
   // cerca del suelo (o en las copas), tumba quemados los árboles de alrededor (terrain.js)
   if (power >= 0.5 && p.y - hardHeightAt(p.x, p.z) < 12) fellTreesAt(p.x, p.z, 2 + 3 * power, true);
   const n = Math.round(30 * power);
@@ -689,7 +689,7 @@ function findLock() {
   return best;
 }
 
-// → requirements.md §7.1 Unidades de tierra
+// → spec.md §7.1 Unidades de tierra
 // Convoy: avanza por su ruta de ida y vuelta; al llegar a un extremo todos dan la vuelta a la vez.
 // Alertado (c.hot, tactics.js) acelera ×1,6 y separa los vehículos al doble de distancia.
 let simTick = 0;
@@ -760,7 +760,7 @@ function weaponsStep(dt) {
     p.addScaledVector(b.vel, dt);
     b.m.lookAt(p.x + b.vel.x, p.y + b.vel.y, p.z + b.vel.z);
     const t = hitTarget(p, B.hitR);
-    // → requirements.md §3.2 Escenarios
+    // → spec.md §3.2 Escenarios
     // (en un árbol en pie: le suma su daño, y lo tumba al pasar de TREE_HP; la bala sigue, terrain.js)
     if (!t) shootTree(p, b.vel.x, b.vel.z, B.dmg, b);
     // las balas atraviesan el follaje; las explosivas (con metralla) de las aeronaves revientan en él. Las
@@ -896,7 +896,7 @@ function weaponsStep(dt) {
   }
   playerFire = false;
 
-  // → requirements.md §6.2 Rearme
+  // → spec.md §6.2 Rearme
   // rearme en el helipuerto
   // blindados: parados dentro del recuadro del parque de blindados
   const onPad =

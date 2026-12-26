@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ IDIOMA
-// → requirements.md §17 Idioma
+// → spec.md §17 Idioma
 // El juego está escrito en español; tr(texto) lo devuelve en el idioma elegido (Opciones › IDIOMA,
 // por defecto el del navegador). Las claves son los propios textos en español, así los datos (misiones,
 // objetivos, armas…) no cambian y se traducen al mostrarlos. {n} en un texto se sustituye por vars.n.

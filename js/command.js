@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ MODO MANDO
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // En las misiones (CMD, missions.js; no en el entrenamiento ni en el vuelo libre) tienes a tu mando una
 // fuerza con varias unidades de cada tipo (CMD_FORCE): tú llevas una y las demás esperan en la base, en
 // reserva, hasta que les das una orden en la vista de mando (tecla Y, u O: en pausa y con el PANEL en MISIÓN).
@@ -61,7 +61,7 @@ const cmdYou = () => squad.find(u => u.state === 'you');
 const cmdUp = () => squad.filter(u => u.state === 'out');
 // la unidad que llevas (o la última que llevaste, si estás en la vista de mando)
 let cmdMine = cmdYou()?.id ?? null;
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // la unidad con la que empezaste la misión: Y (CONTROL) sin nada elegido vuelve a ella, aunque
 // luego hayas tomado los mandos de otra (si está destruida, a la que llevas). Viaja en el relevo
 let cmdFirst = cmdMine;
@@ -161,7 +161,7 @@ function cmdPick(u, cx, cz, r, list = targets) {
   }
   return best;
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // las defensas antiaéreas y su alcance (el de SQ_FIRE: el SAM, contra lo que vuela alto)
 const CMD_AD = new Set(['sam', 'antiaéreo']),
   CMD_AD_R = { sam: 700, antiaéreo: 350 }; // (a escala del mapa, de 2,4 km: antes 1800 y 550)
@@ -255,7 +255,7 @@ function cmdFormation(u) {
   u.slotN = mates.length;
   u.wedge = u.order.k === 'ir' || u.order.k === 'atacar';
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // órdenes encadenadas: Mayús + clic derecho (o Mayús + Intro en la cruz) añade la orden como un paso
 // más (u.queue) a las que tienen una que se acaba (IR, al llegar; ATACAR, al destruirlo); se dibujan
 // como una ruta con su número. Una orden sin Mayús las borra
@@ -425,7 +425,7 @@ function cmdReturn(u, why) {
   Object.assign(u, { state: 'rtb', tgt: null, wedge: false });
   u.station = cmdStation(u, h.x, h.z);
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // retirada con cabeza (blindados volviendo): si un enemigo de tierra la tiene a tiro (tanque 380 m,
 // antiaéreo 300, infantería 110, con línea libre), va a la cobertura más cercana (a menos de 60 m, que no
 // la aleje de casa) que la tape de él y, desde allí, a la siguiente; sin ninguna, se aleja de él camino
@@ -479,7 +479,7 @@ function cmdStep(dt) {
   sqMissilesStep(dt);
   if (!missionDone) squadThreats(dt);
 }
-// → requirements.md §15.3 Pantalla táctil
+// → spec.md §15.3 Pantalla táctil
 // en el móvil no hay vista de mando: la fuerza va sola. Cada 3 s, las unidades en reserva salen a sus
 // TAREAS POR TIPO por todo el frente, escalonadas
 let cmdAutoT = 0;
@@ -733,7 +733,7 @@ function ammoFrac() {
 let cmdTakeId = null;
 // ¿se puede tomar? (no si están destruidas todas las de ese tipo)
 const cmdCanTake = type => !CMD || squad.some(u => u.type === type && u.state !== 'down');
-// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+// → spec.md §8.3 Flota y relevo de aeronave (tecla T)
 // T con otro tipo (swapAircraft, objectives.js), al instante: la tuya pasa a la IA con su orden (en reserva,
 // vuelve a la base; posada en la base, se queda) y tomas la otra donde esté, como esté
 function cmdSwap(to) {
@@ -826,7 +826,7 @@ function updateCmdMarks() {
 }
 
 // ================================================================ VISTA DE MANDO (tecla Y)
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // Como un juego de estrategia en tiempo real: el campo de batalla real, en 3D, visto desde arriba con
 // una cámara libre (cmdCam) que se desplaza, se acerca y gira sobre el terreno; encima, una capa 2D
 // (cwView) con las marcas de tus unidades y de los enemigos, sus órdenes y el recuadro de selección.
@@ -878,7 +878,7 @@ const cmdPitch = (c = cmdCam) =>
 const cwKeys = new Set(); // teclas mantenidas (desplazar y girar la cámara)
 // la vista 3D del campo (cámara, capa de marcas, minimapa y gestos) la comparten la vista de mando y la
 // ventana del mapa (mapwin.js): en esta, solo para mirar
-// → requirements.md §13.4 Otros elementos
+// → spec.md §13.4 Otros elementos
 const view3d = () => cmdOpen || mapOpen;
 // la cámara empieza en p, a la distancia de siempre; la niebla se aparta (cmdFogBack la devuelve)
 function cmdCamStart(p) {
@@ -1022,11 +1022,11 @@ function cmdFogBack() {
   if (cw.fog && scene.fog === cw.fog.f) Object.assign(scene.fog, { near: cw.fog.near, far: cw.fog.far });
   cw.fog = null;
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // velocidad ×2 (Mayús + Espacio; sin botón): solo con la vista de mando abierta; al volver a tu unidad, normal
 const cmdSpeed = () => (cmdOpen && cw.fast && !menuMode ? 2 : 1);
 const cmdSay = m => ((cw.msg = m), beep(300, 0.08, 'square', 0.03), drawCmdWin(true));
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // la actitud de cada unidad: AGRESIVA (busca blancos según su orden), DEFENSIVA (solo responde a lo que
 // tiene encima y, los blindados, no salen de su sitio a buscar ángulo) o NO DISPARAR (no se delata)
 const CMD_STANCES = ['agresiva', 'defensiva', 'callada'],
@@ -1122,7 +1122,7 @@ function cmdKey(code, shift = false) {
   const type = digit >= '1' && digit <= '5' && SWAP_ORDER[+digit - 1];
   if (type) cmdCycleType(type, shift ? -1 : 1);
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // 1–5 con el teclado: recorre las combinaciones de ese tipo sin tocar lo elegido de los demás: TODAS, una a
 // una, de dos en dos… y NINGUNA (Mayús: hacia atrás). Con un objetivo elegido, solo las que pueden atacarlo.
 function cmdTypeCombos(n) {
@@ -1223,7 +1223,7 @@ function cmdAdvHtml(sel) {
       .join('')}</div>`
   );
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // OBJETIVOS: a por qué van las elegidas, tipo a tipo (CMD_CATS, en este orden: 1 CAZAS, 2 HELICÓPTEROS,
 // 3 SAM, 4 RADAR, 5 ANTIAÉREOS, 6 TANQUES, 7 CAMIONES, 8 INFANTERÍA), de lo que cada una puede atacar (en su
 // zona, si tiene); ninguno es TODO (lo que encuentren). O y un número activa o quita ese tipo (como G con los
@@ -1289,7 +1289,7 @@ function cmdSelect(id, add = false) {
   beep(1100, 0.03, 'square', 0.025);
   drawCmdWin(true);
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // U: tus unidades una a una (Mayús + U, hacia atrás), en el orden de la fuerza (F-14, A-10, Apache, M1A1,
 // M2); deja elegida solo esa y lleva la vista a ella. Las destruidas, no; la que pilotas, sí
 function cmdNextUnit(dir) {
@@ -1647,7 +1647,7 @@ function drawCmdCards() {
   drawCmdTac();
   cmdDockApply();
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // bajo la cabecera de la consola, solo el aviso pendiente (⌫ la manda a la base): sin leyenda de teclas
 // (las teclas están en la AYUDA y en cada botón)
 function drawCmdKeys() {
@@ -1655,7 +1655,7 @@ function drawCmdKeys() {
   cwKeysBox.hidden = !al;
   cwKeysBox.innerHTML = al ? `<div>${cmdKeysHtml([['⌫', `${al.name} ${tr('A LA BASE')}`]])}</div>` : '';
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // aviso con acción: cuando una unidad en el campo pasa a tener el blindaje bajo o poco combustible (antes
 // de que vuelva sola, sin nada), se avisa una vez con lo que se puede hacer: ⌫ (Retroceso) la manda a la
 // base sin tocar lo elegido. El aviso sigue en la leyenda mientras siga en el campo con ese problema
@@ -1789,7 +1789,7 @@ function cwScreen(x, y, z) {
   return { x: ((_cmdV.x + 1) / 2) * innerWidth, y: ((1 - _cmdV.y) / 2) * innerHeight };
 }
 // alto de la consola de abajo: el punto al que mira la cámara queda en el centro de lo que se ve
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // dónde va la consola: a la derecha o, en Opciones, a la izquierda (se guarda). En vertical, abajo
 const CMD_DOCK_NAME = { izquierda: 'IZQUIERDA', derecha: 'DERECHA' },
   cmdDockSet = () => (settings.cmdDock === 'izquierda' ? 'izquierda' : 'derecha');
@@ -1969,7 +1969,7 @@ function cwLabel(g, txt, x, y, col) {
 }
 // las marcas propias de la ventana del mapa: tu aeronave, en amarillo
 function drawMapMarks(g) {
-  // → requirements.md §13.4 Otros elementos
+  // → spec.md §13.4 Otros elementos
   // en tu mapa, el alcance contra lo que llevas (enemies.js) solo de los enemigos que te alcanzan ahora
   // y del que está bajo el ratón. Un círculo rojo discontinuo en el
   // suelo (más marcado si estás dentro) con su valor en el borde de arriba
@@ -2526,12 +2526,12 @@ setInterval(() => {
 }, 100);
 
 // ---- grupos: escuadras guardadas, como en un juego de estrategia ----
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // G y un número (1–9): con unidades elegidas, las guarda en ese grupo (lo que tuviera, fuera); sin nada
 // elegido, elige el grupo; si lo elegido ya es ese grupo, centra la vista en él (G 1 G 1: elegir y centrar).
 // Una unidad puede estar en varios grupos. 0, sin G: todas tus unidades o, si ya lo están, ninguna.
 const CMD_GROUPS_N = 9;
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // Guardado en el navegador (localStorage), para todas las misiones: los grupos y, de cada unidad (por su
 // id, «m2-1»), su ACTITUD y sus OBJETIVOS. Se cargan al empezar y se guardan al cambiarlos
 // (los OBJETIVOS de antes, por grupos, pasados a tipos)
@@ -2625,7 +2625,7 @@ function cmdPickAll() {
 }
 
 // ---- la lista de la barra: los enemigos a la vista ----
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // Cada fila, un complejo enemigo a la vista, del más cercano a tu base al más lejano (el orden no cambia al
 // mover la vista). N / Mayús N la recorren, llevan la vista y lo eligen como objetivo (van las elegidas;
 // Intro, ATACAR)
@@ -3264,7 +3264,7 @@ function cmdHelpTab(i) {
           .join('')}</dl>`;
   cwHelp.querySelector('.cw-help-body').scrollTop = 0;
 }
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // el teclado del Mando dibujado (cmdkeys.js): cada tecla con su rótulo, en el color de su grupo, y lo que
 // hace con Mayús arriba; debajo, por grupos, qué hace cada una
 const cmdKbCap = (k, en) => (en && CMD_KB_CAP_EN[k]) || k;
@@ -3311,7 +3311,7 @@ cwHelp.addEventListener('click', e => {
   if (b.dataset.help === 'close') return cmdHelpClose();
   if (b.dataset.help === 'read') return cmdHelpRead();
 });
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // 🔊 ESCUCHAR (o L): lee en voz alta la pestaña de la ayuda que está abierta; otra vez, se calla (también al
 // cambiar de pestaña o cerrar la ayuda)
 function cmdHelpReadPaint() {

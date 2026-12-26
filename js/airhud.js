@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ HUD DE PUNTERÍA
-// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
+// → spec.md §13.3 HUD de puntería (las tres aeronaves)
 // Simbología 2D de tamaño fijo en pantalla, la misma en el Apache, el A-10 y el F-14 (nada se proyecta
 // en el suelo):
 //  · blancos: cuadrado rojo con su distancia sobre los blancos aéreos y, en ataque a tierra, sobre el
@@ -229,7 +229,7 @@ function bombSight(ctx, x, y, c) {
   ctx.fillStyle = c;
   ctx.fillRect(x - 2, y - 2, 4, 4);
 }
-// → requirements.md §5.7 Transformación en mech (oculta)
+// → spec.md §5.7 Transformación en mech (oculta)
 // mira del mech: cuatro esquinas sobre el punto de la mira, la distancia medida y, si el torso está girado,
 // cuánto y hacia dónde (en rojo, con un blanco en la mira)
 function drawMechSight(ctx) {
@@ -281,7 +281,7 @@ function drawLeadPipper(ctx, air) {
   ctx.globalAlpha = 1;
 }
 
-// → requirements.md §7.5 Aviso de radar: seguimiento y fijado
+// → spec.md §7.5 Aviso de radar: seguimiento y fijado
 // de dónde te siguen con el radar (enemies.js, spike): un arco en un círculo alrededor del centro de
 // la pantalla, en la dirección de la amenaza como en el detector (arriba, delante; abajo, detrás).
 // Ámbar y fino mientras te sigue, con lo que lleva de fijado; rojo, grueso y parpadeando con LOCK
@@ -398,7 +398,7 @@ function drawSeeker(ctx) {
 }
 
 // ---- HUD de arriba: brújula y objetivos (J) ----
-// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
+// → spec.md §13.3 HUD de puntería (las tres aeronaves)
 // Arriba en el centro, una brújula horizontal como la de muchos juegos: 120° alrededor de hacia donde mira
 // la cámara, con N, NE, E… y los grados cada 15°, el rumbo en el centro y dos marcas: la base (o el parque
 // de los blindados), verde, y el punto de referencia, turquesa, cada una con su distancia (fuera de la
@@ -549,7 +549,7 @@ function drawObjHud(ctx) {
 }
 
 // ---- Impacto confirmado ----
-// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
+// → spec.md §13.3 HUD de puntería (las tres aeronaves)
 // Cada acierto de tus armas: un clic seco (como mucho cada 0,07 s) y cuatro marcas en aspa blancas
 // alrededor del blanco durante 0,25 s. Al destruirlo, las marcas en rojo, más grandes, 0,8 s, un tono
 // que sube y, debajo, su nombre y DESTRUIDO (DERRIBADO si volaba, ABATIDO si es un soldado)
@@ -610,7 +610,7 @@ function drawHitMarks(ctx) {
 }
 
 // ---- Misiles contra ti, en pantalla ----
-// → requirements.md §7.2 Misiles enemigos y bengalas
+// → spec.md §7.2 Misiles enemigos y bengalas
 // Cada misil que te persigue: a la vista, un rombo rojo encima con su distancia; fuera de la vista, una
 // flecha roja en el borde de la pantalla en su dirección (arriba, delante de la cámara; abajo, detrás),
 // con la distancia. A menos de 400 m parpadea
@@ -665,7 +665,7 @@ function drawMissileWarn(ctx) {
 }
 
 // ---- Etiquetas de los enemigos ----
-// → requirements.md §13.4 Otros elementos
+// → spec.md §13.4 Otros elementos
 // Con el HUD de arriba (J), sobre cada enemigo vivo a la vista y a su alcance, una marca ▾ y su nombre con
 // la distancia: los peligrosos (SAM, antiaéreos, tanques, helicópteros y cazas) en rojo anaranjado, los
 // demás en ámbar. Mayús + J cambia el filtro: TODOS, PELIGROSOS o
@@ -721,7 +721,7 @@ function drawTags(ctx) {
 }
 
 // ---- Vuelta a la base ----
-// → requirements.md §13.4 Otros elementos
+// → spec.md §13.4 Otros elementos
 // por qué hay que volver (null: no hace falta): sin munición, con poco combustible o con el blindaje crítico
 function needHome() {
   if (S.dead || atBase || !MISSION) return null;
@@ -732,11 +732,11 @@ function needHome() {
 }
 
 // ---- Punto de referencia (M en tu mapa, mapwin.js) ----
-// → requirements.md §13.4 Otros elementos
+// → spec.md §13.4 Otros elementos
 // a la vista, un rombo turquesa en el suelo con «◎» y la distancia; fuera de ella, una flecha turquesa en
 // el borde de la pantalla en su dirección (como la de los misiles) con la distancia
 const _wp = new THREE.Vector3();
-// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
+// → spec.md §13.3 HUD de puntería (las tres aeronaves)
 // El objetivo designado (Tab, o N en el mapa: mapwin.js): una sola unidad, en magenta y en todas las vistas. A
 // la vista, cuatro esquinas a su alrededor con «◆ OBJETIVO», lo que es, la distancia y la altura relativa si
 // vuela; fuera de la vista, una flecha en el borde de la pantalla hacia él con lo que es, la distancia y los

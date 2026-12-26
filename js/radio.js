@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ VOZ DE RADIO (síntesis de voz del navegador)
-// → requirements.md §14 Audio y radio
+// → spec.md §14 Audio y radio
 // Los avisos importantes (los que flashMsg muestra 2 s o más) se dicen por radio, con un chasquido
 // de micrófono antes. Opciones › VOZ DE RADIO lo activa o desactiva; sin sonido no habla.
 // Si el navegador no tiene síntesis de voz (o ninguna voz), simplemente no suena.
@@ -52,7 +52,7 @@ function radio(text, urgent = false) {
 function radioStop() {
   if (radioOk) speechSynthesis.cancel();
 }
-// → requirements.md §14 Audio y radio
+// → spec.md §14 Audio y radio
 // leer en voz alta (el botón 🔊 de las ayudas): el texto de un trozo de HTML, frase a frase (las locuciones
 // largas se cortan en algunos navegadores), con la voz del idioma del juego y su volumen; lo pide quien
 // juega, así que habla aunque la voz de radio esté desactivada. onEnd: al acabar o al pararla

@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ TÁCTICAS ENEMIGAS
-// → requirements.md §7.4 Coordinación y tácticas
+// → spec.md §7.4 Coordinación y tácticas
 //  1 · Red de alerta: la unidad que te ve (o que ve caer a una compañera) avisa por radio a las que
 //      tiene a menos de D().alert m. Alertadas (ALERT_T s), saben dónde estás: giran hacia ti, los SAM
 //      fijan antes, los helicópteros vienen a buscarte, los convoyes se dispersan, la infantería y
@@ -365,7 +365,7 @@ function tacticsStep(dt) {
 }
 
 // ================================================================ EMBOSCADAS Y FUEGO Y MOVIMIENTO
-// → requirements.md §7.4 Coordinación y tácticas
+// → spec.md §7.4 Coordinación y tácticas
 // Emboscadas: al empezar una misión con tropas propias, el mando enemigo aposta grupos de tanques y
 // soldados en bosques junto al camino de su avance (entre la base y su objetivo). Allí esperan quietos y
 // sin disparar (holdFire) hasta que una fuerza propia pasa a menos de AMB_R m o les dan; entonces se
@@ -514,7 +514,7 @@ function soldierBound(t, dt) {
 }
 
 // ================================================================ MANDO ENEMIGO
-// → requirements.md §7.6 Mando enemigo
+// → spec.md §7.6 Mando enemigo
 // Por encima de cada unidad, un mando que mira el frente entero cada CMDR_T s (no en el vuelo libre ni el
 // entrenamiento): cada complejo (site) es una zona, con su fuerza (sus unidades de tierra en pie, por
 // peso) y su amenaza (las fuerzas propias cerca: tú, las tropas, la pareja, el apoyo y las del modo

@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ OBJETIVOS DE LA MISIÓN (tecla O)
-// → requirements.md §13.4 Otros elementos · §9.2 Tipos de misión
+// → spec.md §13.4 Otros elementos · §9.2 Tipos de misión
 const OBJ_ICON = {
   sam: '<rect x="1" y="10" width="21" height="3.5" rx="1"/><circle cx="5" cy="14.4" r="1.6"/><circle cx="11" cy="14.4" r="1.6"/><circle cx="18" cy="14.4" r="1.6"/><rect x="18" y="6" width="6" height="5" rx="1"/><path d="M3 9.5 L19 2 L20 3.8 L4.2 11Z"/><path d="M19 2 l4.6 -1.6 l-2.2 3.8z"/>',
   helicóptero:
@@ -337,11 +337,11 @@ function placeMark(el, p) {
 }
 let newRecord = false,
   rating = null;
-// → requirements.md §9.6 Valoración y progreso
+// → spec.md §9.6 Valoración y progreso
 // Valoración al cumplir la misión: ★ cumplida · ★ limpia (sin derribos, sin rehenes perdidos, sin
 // daños civiles y con menos de CLEAN_DMG de daño recibido) · ★ completa (todos los secundarios)
 const CLEAN_DMG = 100;
-// → requirements.md §9.6 Valoración y progreso
+// → spec.md §9.6 Valoración y progreso
 // Misión fallida: con D().lives aeronaves por misión (difícil), al perderlas todas
 let missionFailed = false;
 const livesLeft = () => (D().lives && MISSION && !MISSION.free ? D().lives - losses : Infinity);
@@ -383,7 +383,7 @@ function checkMission(dt) {
 }
 
 // ---- Cambio de vehículo (T) ----
-// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+// → spec.md §8.3 Flota y relevo de aeronave (tecla T)
 // En cualquier misión y en cualquier momento, T cambia de vehículo al instante, sin recargar la página: la
 // física, el modelo, las armas y el panel pasan a los del otro (setVehicle, missions.js) y la misión sigue
 // tal cual. Modo Mando (command.js, cmdSwap): la que dejas pasa a la IA con su orden (en reserva, vuelve a
@@ -401,7 +401,7 @@ function openSwapMenu() {
   openMenu('pause', 'swap');
   go('swap', swapFocus());
 }
-// → requirements.md §8.3 Flota y relevo de aeronave (tecla T) · §14 Audio y radio
+// → spec.md §8.3 Flota y relevo de aeronave (tecla T) · §14 Audio y radio
 function swapAircraft(to) {
   if (!canSwap() || to === AIRCRAFT || !SWAP_ORDER.includes(to)) return;
   // modo Mando (command.js): no la que está destruida; la que dejas sigue con su orden

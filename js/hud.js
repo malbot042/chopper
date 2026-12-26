@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ HUD INFERIOR
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Panel único abajo: instrumentos (altitud, velocidad, brújula y horizonte) en un canvas 2D,
 // esquema del armamento y de daños y cámara del blanco (cockpit.js), minimapa centrado en la
 // aeronave y avisos (toast) arriba.
@@ -286,7 +286,7 @@ function drawInstruments(alt, speed, hdg) {
 
 // --- minimapa: norte arriba; por defecto el mapa entero (100 %); M lo amplía 5 veces, centrado en la
 // aeronave (cada vez a la mitad de lado), y vuelve al mapa entero; la base siempre señalada ---
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 const mmc = hiDPI($('minimap')),
   MM = mmc.w,
   MAP_ZOOMS = [WORLD, WORLD / 2, WORLD / 4, WORLD / 8, WORLD / 16, WORLD / 32];
@@ -578,7 +578,7 @@ function drawMinimap() {
 }
 
 // --- avisos arriba: solo cuando hace falta ---
-// → requirements.md §13.2 Avisos (toast)
+// → spec.md §13.2 Avisos (toast)
 const toast = $('toast');
 let toastLast = '';
 function drawToast() {
@@ -720,7 +720,7 @@ addEventListener('resize', fitPanel);
 fitPanel();
 
 // ---- móvil: solo una línea de datos ----
-// → requirements.md §15.3 Pantalla táctil
+// → spec.md §15.3 Pantalla táctil
 // En pantallas táctiles no hay panel: abajo y centrada, una línea con la velocidad, la altura, el
 // combustible (con la autonomía) y la integridad (ámbar y rojo como en el panel); tocarla abre la ventana del mapa. El arma
 // elegida y su munición van rotuladas en el botón FUEGO.
@@ -743,7 +743,7 @@ function drawMobileHud(alt, speed) {
 }
 
 // el panel se redibuja a unos 30 fps (los avisos, en cada fotograma): sus lienzos 2D no necesitan más
-// → requirements.md §18 Rendimiento
+// → spec.md §18 Rendimiento
 let panelLast = 0;
 function drawPanel(alt, speed, hdg) {
   drawToast();

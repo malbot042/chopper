@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ ESCENARIOS Y MISIONES (datos)
-// → requirements.md §3.1 Coordenadas y tamaños · §3.2 Escenarios · §9.1 Misiones aleatorias · §9.2 Tipos de misión · §10 Entrenamiento y vuelo libre
+// → spec.md §3.1 Coordenadas y tamaños · §3.2 Escenarios · §9.1 Misiones aleatorias · §9.2 Tipos de misión · §10 Entrenamiento y vuelo libre
 // El mapa mide WORLD × WORLD m, con el origen en el centro: es el espacio aéreo y el terreno, amplio
 // para el combate aéreo. El frente terrestre (donde se despliega todo lo que hay en tierra) ocupa el
 // cuadrado central de 2·HALF m de lado. La base propia está al sur del frente, cerca de su borde; el
@@ -134,7 +134,7 @@ const O = {
   },
   landing: { label: 'Desembarcar las tropas', kinds: [], landing: true, icon: 'lancha' },
   capture: { label: 'Tomar la base enemiga', kinds: [], capture: true, icon: 'edificio' },
-  // → requirements.md §9.2 Tipos de misión
+  // → spec.md §9.2 Tipos de misión
   // la base enemiga: destruirla (sus defensas y edificios) gana la partida, en todas las misiones aleatorias
   hq: {
     label: 'Destruir la base enemiga',
@@ -192,7 +192,7 @@ const trainingMission = (scenario, a) => ({
   groups: [],
   objectives: [{ label: 'Blancos destruidos', kinds: [], free: true, primary: true }],
 });
-// → requirements.md §9.1 Misiones aleatorias
+// → spec.md §9.1 Misiones aleatorias
 // Las misiones ya no son fijas: en MISIONES eliges el escenario y cada partida sortea, con la semilla de
 // la partida (#s=), un tipo de misión, su nombre, sus defensas y el mapa (genMap): nunca son iguales.
 // El id es `op-<escenario>` (los récords van por escenario) y la semilla viaja en el hash, así que el
@@ -336,10 +336,10 @@ const MISSIONS = [
     }
 }
 const PARAMS = new URLSearchParams(location.hash.slice(1));
-// → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
 // el vehículo del jugador: las tres aeronaves y los dos blindados (GROUND_TYPES), que van por tierra
 const GROUND_TYPES = ['m1a1', 'm2'];
-// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+// → spec.md §8.3 Flota y relevo de aeronave (tecla T)
 // Cambia en plena partida (setVehicle, con T: objectives.js), sin recargar la página. Lo que depende de él y
 // se calcula al cargar se registra con onVehicle(fn): fn se ejecuta en el acto y otra vez en cada cambio,
 // en el orden de carga de los ficheros (así cada uno ve ya recalculado lo de los anteriores).
@@ -366,7 +366,7 @@ function setVehicle(type) {
 // la semilla de la partida: el mapa (genMap), la misión aleatoria y el despliegue salen de ella
 const MAP_SEED = +PARAMS.get('s') || (Math.random() * 2 ** 31) | 0;
 const MISSION = randomMissionOf(PARAMS.get('m'), MAP_SEED) ?? MISSIONS.find(m => m.id === PARAMS.get('m')) ?? null;
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // modo Mando (command.js): en todas las misiones y los entrenamientos (no en el vuelo libre); la fuerza
 // espera en la base hasta que le das órdenes en la vista de mando (Y) o en la ventana del mapa (O)
 delete settings.cmd; // (antes se elegía en la ficha de la misión)
@@ -380,7 +380,7 @@ const objectivesOf = m => m.objectives;
 // base enemiga, las defensas de la playa)
 const primaryOf = (m, kind, grp) =>
   !!m && m.objectives.some(o => o.primary && o.kinds.includes(kind) && (!o.grps || o.grps.includes(grp)));
-// → requirements.md §3.4 Portaaviones (Pacífico)
+// → spec.md §3.4 Portaaviones (Pacífico)
 // Portaaviones (escenario con carrier): centro, eslora y manga de la cubierta y su altura sobre el mar.
 // La pista es la cubierta (a lo largo, por babor) y el helipuerto (BASE) está a popa, por estribor.
 const CARRIER = { x: BASE0.x, z: BASE0.z, len: 300, beam: 44, deck: 9 };
@@ -391,7 +391,7 @@ const RW = SC.carrier
   : { x: BASE.x + MX * 100, z: BASE.z - 10, len: 360, w: 14, y: 0 }; // pista del A-10
 
 // ---- Despliegue enemigo aleatorio ----
-// → requirements.md §9.3 Despliegue enemigo
+// → spec.md §9.3 Despliegue enemigo
 // Cada partida coloca los grupos de la misión en sitios distintos, repartidos por todo el frente.
 // El despliegue sale solo de (misión, semilla): la misma semilla (#s=) del mapa y de la misión.
 const LAYOUT_SEED = MAP_SEED;
@@ -403,7 +403,7 @@ function mulberry32(a) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // el relieve: lomas y montículos {x, z, r, h} (coordenadas de mundo) que genera el mapa de cada partida
 // (genMap). terrain.js los suma, los aplana donde hace falta (base, carreteras, pueblos, agua, complejos
 // enemigos…) y da la altura del suelo en cada punto (terrainH)
@@ -412,7 +412,7 @@ const HILLS = [];
 // pueblos; los coloca el mapa de cada partida (genMap)
 const TOWER = { x: -54, z: -150 },
   FUEL = { x: -78, z: 12 };
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // la carretera: de norte a sur hasta la base (en el Pacífico, hasta la playa), con dos ondas que genera el
 // mapa de cada partida; sin reflejar (roadU, como los pueblos y el despliegue) y en el mundo (roadX). Se
 // endereza poco a poco (250 m) antes de zA: llega recta a la puerta de la base o a la playa
@@ -428,7 +428,7 @@ const roadX = z => MX * roadU(z),
 const RIVER = { z0: 320, a1: 45, p1: 130, f1: 0, a2: 18, p2: 47, f2: 0 };
 const riverZ = x =>
   RIVER.z0 + RIVER.a1 * Math.sin(x / RIVER.p1 + RIVER.f1) + RIVER.a2 * Math.sin(x / RIVER.p2 + RIVER.f2);
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // Isla del Pacífico: superelipse algo irregular; la costa sur, casi recta, es la playa del desembarco.
 // m > 0 la agranda (m metros más de tierra), m < 0 la encoge.
 // (h: la forma de la costa, [amplitud y fase de 5 y de 11 ondas]; la genera el mapa de cada partida)
@@ -492,11 +492,11 @@ const waterAt = (sc, x, z, m = 0) =>
   (sc.river && Math.abs(z - riverZ(x)) < 15 + m) ||
   (sc.lakes ?? []).some(([lx, lz, rx, rz]) => ((x - lx) / (rx + m)) ** 2 + ((z - lz) / (rz + m)) ** 2 < 1);
 const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m && Math.abs(z - t.z) < t.hd + m);
-// → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
 // Parque de blindados: donde salen, se rearman y vuelven los blindados. En tierra, junto a la puerta norte
 // de la base (dentro de su zona segura); en el Pacífico, una cabeza de playa en la costa sur de la isla,
 // al oeste de las defensas de la playa (DEPOT_CLEAR m a su alrededor quedan libres de enemigos).
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // El marco del mapa, lo primero (de él salen la base, la pista y el despliegue): en tierra, la base cae en
 // cualquier punto del borde sur (a ±650 m del centro) y el mapa sale reflejado de este a oeste (mx = -1)
 // la mitad de las veces. El Pacífico conserva el portaaviones en su sitio (frente a la playa del
@@ -507,7 +507,7 @@ function mapFrame(sc, seed) {
   BASE0.x = Math.round((R() * 2 - 1) * 650);
   sc.mx = R() < 0.5 ? 1 : -1;
 }
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // El mapa de cada partida: sale de su semilla (en el menú, siempre la misma) y nunca es igual. Cambia
 // (además del marco, mapFrame) el relieve, el curso del río (selva), la forma de la isla (Pacífico), los
 // lagos helados (Ártico), las curvas de la carretera, dónde están la torre, los depósitos y los pueblos,

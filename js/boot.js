@@ -1,6 +1,6 @@
 // =============================================================================
 //  APACHE · A-10 — ataque aéreo arcade en vista cenital (three.js)
-// → requirements.md §2 Plataforma y requisitos técnicos · §19 Sin conexión e instalación
+// → spec.md §2 Plataforma y requisitos técnicos · §19 Sin conexión e instalación
 // =============================================================================
 //
 //  El juego está repartido en js/*.js, uno o dos de estos apartados por fichero, cargados en este

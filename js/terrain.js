@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ TERRENO
-// → requirements.md §3.1 Coordenadas y tamaños · §3.2 Escenarios
+// → spec.md §3.1 Coordenadas y tamaños · §3.2 Escenarios
 // Suelo con textura generada en un canvas (colores del escenario), río o lagos, carretera, pista,
 // pueblo, rocas y vegetación. Todo lo que se puede chocar se registra en `obstacles`.
 function groundTexture(repeat = GROUND_SIZE / 50) {
@@ -150,7 +150,7 @@ for (const [x, z, rx, rz] of SC.lakes ?? []) {
 }
 const inWater = (x, z, m = 0) => waterAt(SC, x, z, m);
 
-// → requirements.md §3.1 Coordenadas y tamaños
+// → spec.md §3.1 Coordenadas y tamaños
 // carretera (con puente si cruza el río): una cinta de 8 m que sigue sus curvas (roadX, missions.js)
 {
   const pos = [],
@@ -189,7 +189,7 @@ if (SC.river)
     scene.add(rail);
   }
 
-// → requirements.md §3.1 Coordenadas y tamaños
+// → spec.md §3.1 Coordenadas y tamaños
 // pista para el A-10, fuera de la base
 const runway = new THREE.Mesh(
   new THREE.PlaneGeometry(RW.w, RW.len),
@@ -215,7 +215,7 @@ for (const e of [-1, 1])
     scene.add(l);
   }
 
-// → requirements.md §3.1 Coordenadas y tamaños
+// → spec.md §3.1 Coordenadas y tamaños
 // obstáculos (cajas con colisión: {x, z, hw, hd, h}), indexados en una rejilla
 const obstacles = [];
 const GRID = 16,
@@ -254,13 +254,13 @@ for (let i = 0; i < 4; i++) {
   obstacles.push({ x: t.position.x, z: FUEL.z, hw: 3, hd: 3, h: 6 });
 }
 
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // Pistas de tierra: de la carretera a cada complejo enemigo del despliegue (sin cruzar el agua), un
 // tramo de 5 m de ancho que se quiebra a mitad de camino; sin árboles encima. Son decorado (marcan
 // los accesos a cada complejo); nadie está obligado a seguirlas.
 const TRACK_W = 5,
   trackSegs = []; // [[x0, z0, x1, z1], …] tramos de pistas y carreteras secundarias (coordenadas de mundo)
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // Carreteras secundarias (asfalto, 6 m): cada pueblo, con la carretera principal (desde su borde más
 // cercano a ella) y con los demás (un árbol de distancias mínimas: cada pueblo, con el más cercano de los
 // ya unidos), en dos tramos que se quiebran a mitad de camino. Sin cruzar el agua ni otros pueblos (si
@@ -405,7 +405,7 @@ function trackDist(x, z) {
   }
   return best;
 }
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // Relieve: las lomas y montículos del mapa (HILLS, genMap) sumados y suavizados hasta TER_MAX m, y
 // aplanados (a la altura 0 de siempre) en la base y la pista, la carretera, las pistas de tierra, los
 // pueblos, el agua y su orilla, la costa de la isla, el parque de blindados, la torre y los depósitos y
@@ -472,7 +472,7 @@ function terrainH(x, z) {
     k = j * TER_N + i;
   return (terH[k] * (1 - u) + terH[k + 1] * u) * (1 - v) + (terH[k + TER_N] * (1 - u) + terH[k + TER_N + 1] * u) * v;
 }
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // el relieve en los mapas 2D (minimapa, mapa de la misión), como en un mapa topográfico: sombreado con la
 // luz del noroeste (claro de cara a ella, oscuro de espaldas), un tinte pardo que crece con la altura y
 // curvas de nivel cada 5 m (más marcadas cada 10 m). Una imagen (cada 4 m) que cubre la rejilla; se
@@ -568,7 +568,7 @@ function terrainTilt(x, z, yaw, d = 2.5) {
   }
 }
 
-// → requirements.md §3.2 Escenarios · §18 Rendimiento
+// → spec.md §3.2 Escenarios · §18 Rendimiento
 // rocas y vegetación (instanciadas: miles de piezas en pocas llamadas de dibujo)
 const nearBase = (x, z, m = 20) =>
   (Math.abs(x - BASE.x) < 46 + m && Math.abs(z - BASE.z) < 40 + m) ||
@@ -773,7 +773,7 @@ function mergeParts(parts) {
 const vegMeshes = instancedTiles([mergeParts(VEG.parts)], vegLists);
 
 // ---- Árboles que caen ----
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // Los árboles no son objetivo, pero se pueden tumbar: los blindados (los tuyos, los de la IA y los
 // enemigos) los derriban a su paso, las explosiones los derriban quemados (más oscuros) y tus disparos
 // directos, a fuerza de impactos (shootTree). Caído, el

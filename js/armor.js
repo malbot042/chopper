@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ BLINDADOS
-// → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
 // Dos vehículos de tierra para el jugador, junto a las tres aeronaves: el carro de combate M1A1 Abrams y
 // el vehículo de combate de infantería M2 Bradley. Como los aviones, se montan dentro de body (heli lleva
 // la posición y el rumbo del casco), así armas, cámara y luces sirven para todos. La torreta va aparte:
@@ -47,7 +47,7 @@ const GROUND_P = {
 let GP = null; // los del blindado que llevas (onVehicle, más abajo)
 
 // ---- Modelos (morro hacia -Z; 1 unidad ≈ 1,5 m; el suelo en y = 0) ----
-// → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
 // Camuflaje propio de los blindados (en el Pacífico, verde boscoso de la Infantería de Marina, no gris)
 const ARMOR_CAMO = {
   desierto: ['#c9b285', '#b8a172', '#9c8659'], // arena casi lisa, como en la Tormenta del Desierto
@@ -362,7 +362,7 @@ onVehicle(() => {
 });
 
 // ---- Parque de blindados (DEPOT) ----
-// → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
 // Explanada de grava con el recuadro amarillo del punto de rearme, terraplén de sacos, cajas de munición,
 // depósito flexible de combustible y mástil con bandera; en el Pacífico, además, una lancha varada en la
 // orilla. Aparcados a un lado, un M1A1 y un M2.
@@ -448,7 +448,7 @@ onVehicle(() => {
 }
 
 // ---- Conducción ----
-// → requirements.md §5.6 Blindados (conducción)
+// → spec.md §5.6 Blindados (conducción)
 // W/S acelera o frena y da marcha atrás, A/D gira el casco (cadenas: gira también parado), Q/E gira la
 // torreta (estabilizada: mantiene su rumbo aunque gire el casco), R/F suben o bajan la línea de mira y L
 // centra la torreta y pone la mira horizontal (la puntería, §6.4). Con el mando, el stick derecho mueve
@@ -466,7 +466,7 @@ const groundWater = (x, z) =>
     !mechOn() && // (el caminante vadea el río: mech.js)
     Math.abs(z - riverZ(x)) < 15 &&
     !(Math.abs(x - roadX(z)) < 4 && Math.abs(z - BRIDGE.z) < 18));
-// → requirements.md §3.2 Escenarios
+// → spec.md §3.2 Escenarios
 // el río se cruza por el puente de la carretera: si (x, z) y el destino (gx, gz) quedan a lados distintos
 // del río, el punto al que ir antes: la entrada del puente por su lado (34 m antes del centro, sobre la
 // carretera) y, ya en fila sobre ella o en el puente, la salida por el otro. Si el río hace un recodo entre
@@ -656,7 +656,7 @@ function stepGround(dt) {
 }
 
 // ---- Puntería: mira, láser y computadora de tiro ----
-// → requirements.md §6.4 Puntería de los blindados
+// → spec.md §6.4 Puntería de los blindados
 // La línea de mira (S.tyaw, S.losEl) es la que mueve el jugador; el cañón (S.gunEl) se eleva sobre ella lo
 // que pida la distancia medida con el láser (fcs.range; sin medir, la de la mira de combate) para que el
 // arma elegida dé en el punto de la mira a esa distancia, con la caída de su proyectil.
@@ -733,7 +733,7 @@ function touchAim(t, dt) {
 }
 
 // ---- Vista del tirador (B) ----
-// → requirements.md §6.4 Puntería de los blindados
+// → spec.md §6.4 Puntería de los blindados
 // La cámara en el visor de la torreta, mirando por la línea de mira, con aumento ×3, ×6 o ×12 (Z, + −,
 // la rueda). Sin el propio vehículo a la vista. La simbología la dibuja drawGunnerSight.
 const GUNNER_MAGS = [3, 6, 12];
@@ -763,7 +763,7 @@ function gunnerCamera() {
 }
 
 // ---- Humo (X) ----
-// → requirements.md §6.3 Armas de los blindados
+// → spec.md §6.3 Armas de los blindados
 // Una salva de los lanzafumígenos: una cortina en abanico por delante de la torreta, a 12–22 m, que dura
 // unos 9 s. Mientras estés dentro, el enemigo que está a más de 30 m no te ve ni te dispara, y cada misil
 // que viene a por ti pierde el blanco con la probabilidad de las bengalas de la dificultad.
@@ -840,7 +840,7 @@ function muzzleWorld(out) {
 }
 
 // ---- Vehículo de tierra con piloto automático (relevo, pareja) ----
-// → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+// → spec.md §8.3 Flota y relevo de aeronave (tecla T)
 // Va hacia (gx, gz) a la velocidad sp: si el camino está cortado (edificios, vehículos, agua), prueba
 // rumbos a los lados (BLOCKED, landing.js); los árboles los atraviesa. Con el río por medio, va por el
 // puente (bridgeWay). Devuelve si se ha movido.
@@ -874,7 +874,7 @@ function driveToward(u, gx, gz, sp, dt, turn = 0.9) {
 }
 
 // ---- Instrumentos del panel ----
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // En los blindados, la cinta de altitud es la elevación del cañón (en grados, con la línea de mira en
 // blanco) y el altímetro es el indicador de la torreta: el casco hacia arriba, la línea de la torreta y,
 // debajo, la distancia medida con el láser (sin medir, B y la de la mira de combate). El panel del tren es el del cañón
@@ -990,7 +990,7 @@ function drawGunReady(ctx, x, h) {
 }
 
 // ---- Simbología de la vista del tirador ----
-// → requirements.md §6.4 Puntería de los blindados
+// → spec.md §6.4 Puntería de los blindados
 // Fuera de un círculo, negro (el ocular). Dentro, la retícula: barras gruesas desde los lados y desde abajo
 // que dejan un hueco en el centro, un punto central y una escala en milésimas (mil = 0,001 rad) en la
 // horizontal y bajo el centro, con las marcas más juntas que se lean a ese aumento. Alrededor: aumento,

@@ -3,7 +3,7 @@
 // el armamento, los mapas y los modos de juego. Escribe las imágenes en docs/capturas/ (la guía las
 // enlaza por su nombre). Uso: npm run capturas (pesado: unos minutos); con otro Chromium,
 // CHROME_PATH=/usr/bin/chromium npm run capturas
-// → requirements.md §20 Herramientas de desarrollo
+// → spec.md §20 Herramientas de desarrollo
 /* eslint-disable no-undef -- lo de page.evaluate/waitForFunction se ejecuta dentro del juego */
 import { chromium } from 'playwright';
 import { pathToFileURL } from 'node:url';

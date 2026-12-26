@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ ESQUEMA DE LA AERONAVE
-// → requirements.md §5.4 Daños y derribo
+// → spec.md §5.4 Daños y derribo
 // Vista en planta de cada aeronave en coordenadas de su modelo (x a la derecha, z hacia atrás; el morro
 // hacia −z): zonas que reciben daño y estaciones de armas. La usa el esquema del armamento, que
 // muestra a la vez las armas y el daño de cada zona.
@@ -381,7 +381,7 @@ function zonePath(ctx, z, f) {
 }
 
 // ---- Daños por zonas ----
-// → requirements.md §5.4 Daños y derribo
+// → spec.md §5.4 Daños y derribo
 // Cada impacto daña la zona de la aeronave por la que entra (según de dónde viene la bala o el misil,
 // con algo de dispersión; sin dirección, una al azar según su tamaño). La integridad es el blindaje.
 // Una zona destruida pasa el daño sobrante al fuselaje. Al reparar, todas mejoran a la vez.
@@ -441,7 +441,7 @@ function resetDamage() {
 const zoneColor = d => (d >= 1 ? '#ff3b30' : `hsl(${Math.round(110 * (1 - d))}, 85%, ${55 - d * 8}%)`);
 
 // daño por zonas sobre la silueta del esquema del armamento (f: fitScheme)
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 function drawDamageZones(ctx, f) {
   const blink = Math.sin(performance.now() / 110) > 0;
   if (S.armor >= 100) for (const id in zoneDmg) zoneDmg[id] = 0;
@@ -493,7 +493,7 @@ function drawIntegrity(ctx, cx, y) {
 }
 
 // ================================================================ DISPOSICIÓN DEL ARMAMENTO
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Esquema en planta con cada arma en su sitio de la aeronave (cañón en el morro, soportes bajo las
 // alas, bengalas en la cola), sobre la silueta coloreada por el daño de cada zona y con la integridad
 // debajo; a los lados, la ficha de cada arma: tecla, nombre, cantidad y barra, unida con una
@@ -664,7 +664,7 @@ $('wpnMap').addEventListener('pointerdown', ev => {
 });
 
 // ================================================================ CÁMARA DEL BLANCO
-// → requirements.md §13.1 Panel inferior
+// → spec.md §13.1 Panel inferior
 // Una cámara de designación (como un pod de puntería) enfoca el blanco del radar: el fijado por el
 // guiado o, si no hay, el más cercano y centrado por delante (el F-14 solo ve blancos
 // aéreos). Se dibuja con la misma escena en un hueco del panel (renderTgp, tras el

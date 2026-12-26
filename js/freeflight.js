@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ VUELO LIBRE Y ENTRENAMIENTO
-// → requirements.md §10 Entrenamiento y vuelo libre
+// → spec.md §10 Entrenamiento y vuelo libre
 // Misiones «free». En el vuelo libre no hay nada: solo el escenario. En el entrenamiento (training: la
 // aeronave) el mapa empieza vacío y aparece un grupo enemigo al azar, de los que tocan a esa aeronave,
 // a unos cientos de metros; al destruirlo aparece otro (un aviso con su rumbo y distancia). Disparan y actúan como en las misiones, según la dificultad, que también
@@ -35,7 +35,7 @@ const FREE_TYPES = {
 FREE_TYPES.m2 = FREE_TYPES.m1a1;
 
 // ---- Opciones del entrenamiento (tecla I) ----
-// → requirements.md §10 Entrenamiento y vuelo libre
+// → spec.md §10 Entrenamiento y vuelo libre
 // Se guardan (settings.train) y se cambian en vuelo con la tecla I (menús: página «train»):
 //  · dificultad (la general, settings.diff) · bandidos (F-14): uno o una pareja
 //  · actitud: agresiva (como en las misiones) o pasiva (no disparan: blancos para practicar)

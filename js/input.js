@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ ENTRADA (teclado, mando y táctil)
-// → requirements.md §15 Controles
+// → spec.md §15 Controles
 // Con un menú abierto las teclas navegan el menú; en vuelo se guardan en `keys` y step() las lee.
 // El mando y los controles táctiles generan las mismas teclas (press / vkeys) y, además, ejes
 // analógicos (`analog`) que step() suma a los de las teclas.
@@ -12,7 +12,7 @@ const keys = new Set(),
 const analog = { thr: 0, turn: 0, side: 0, lift: 0 }; // -1…1
 
 // ---- Teclas reasignables (Opciones › TECLADO) ----
-// → requirements.md §15.1 Teclado (reasignable)
+// → spec.md §15.1 Teclado (reasignable)
 // Cada acción tiene una tecla «canónica» (la de fábrica), que es la que lee el resto del juego. Al
 // pulsar una tecla se traduce a la canónica de la acción que la tiene asignada; la tecla de fábrica
 // de una acción reasignada deja de hacer nada (salvo que otra acción la use). Las flechas, AvPág/RePág
@@ -156,7 +156,7 @@ const keyName = code =>
 const keyLabel = id => keyName(keyOf(id)); // para los textos: «T CAMBIA», «bengalas (X)»…
 let rebinding = null; // acción esperando su tecla nueva (página TECLADO)
 
-// → requirements.md §5.3 Control manual (teclado) · §11 Cámara
+// → spec.md §5.3 Control manual (teclado) · §11 Cámara
 // Bloq Mayús: con él activo, o Mayús pulsada, las tres aeronaves vuelan en control manual (flight.js)
 // No se usa getModifierState('CapsLock'): en Linux (Wayland) algunos navegadores lo confunden con Bloq
 // Num, y con el bloque numérico activo la vista se quedaba fija como en control manual (camera.js).
@@ -274,7 +274,7 @@ const axis = (v, a) => THREE.MathUtils.clamp(v + a, -1, 1);
 const dz = v => (Math.abs(v) < 0.15 ? 0 : (v - Math.sign(v) * 0.15) / 0.85); // zona muerta
 
 // ---- Controles táctiles ----
-// → requirements.md §15.3 Pantalla táctil
+// → spec.md §15.3 Pantalla táctil
 // A la derecha, encima del minimapa, el stick y, encima de él, la barra vertical (al soltarla vuelve
 // al centro). Apache: el stick avanza (arriba) y gira; la barra sube y baja. A-10: el stick es la
 // palanca (los lados viran, arriba sube y abajo baja) y la barra, la velocidad. A la izquierda, FUEGO. El arma se elige tocando su ficha; el resto
@@ -372,7 +372,7 @@ for (const b of touchEl.querySelectorAll('button')) {
 }
 
 // ---- Mando (Gamepad API, mapeo estándar) ----
-// → requirements.md §15.2 Mando (Gamepad API, mapeo estándar)
+// → spec.md §15.2 Mando (Gamepad API, mapeo estándar)
 // Apache: stick izq. avanza y gira, stick der. desplaza y sube/baja.
 // A-10: stick izq. palanca (cabeceo y viraje), stick der. vertical potencia.
 // RT dispara · LB/RB arma · A bengalas · B cambia aeronave · X mapa · Y cámara · Start pausa · Back objetivos

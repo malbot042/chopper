@@ -1,4 +1,4 @@
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // El teclado del modo Mando: lo que hace cada tecla, para dibujarlo en la AYUDA (pestaña TECLADO,
 // command.js) y en la documentación (tools/teclado.mjs → docs/teclado-mando.svg y docs/HOWTO.md).
 // Solo datos (sin usar nada de otros ficheros), para que la herramienta pueda leerlo en Node.
@@ -284,7 +284,7 @@ const CMD_KB_NAV = [
   ],
 ];
 
-// → requirements.md §8.6 Modo Mando
+// → spec.md §8.6 Modo Mando
 // Los mensajes de la consola en escritorio: qué teclas sirven en cada caso (los muestra command.js y los
 // lista la AYUDA, pestaña TECLADO, y docs/HOWTO.md). id, cuándo sale [es, en] y el mensaje [es, en].
 const CMD_KB_HINTS = [

@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ TROPAS PROPIAS
-// → requirements.md §8.2 Tropas propias (todas las misiones de la lista)
+// → spec.md §8.2 Tropas propias (todas las misiones de la lista)
 // En las misiones de la lista (troops) una columna propia de tres tanques con su infantería espera
 // su turno. En tierra, formada al norte de la base; en la última fase (la del Apache) avanza por tierra
 // (por el puente, si hay río) hasta la base enemiga, que toma, o hasta los rehenes, que saca el Black
@@ -496,7 +496,7 @@ function unitStep(u, dt, goal) {
     const dx = gx - u.pos.x,
       dz = gz - u.pos.z,
       d = Math.hypot(dx, dz);
-    // → requirements.md §8.7 Coordinación del bando propio
+    // → spec.md §8.7 Coordinación del bando propio
     // bajo fuego, en el avance, por turnos de 6 s: los carriles pares avanzan mientras los impares se paran
     // a cubrirlos, y al revés
     const cover = goal && allies.fireT > 0 && (Math.floor(missionTime / 6) + u.lane) % 2 === 1;

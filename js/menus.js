@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ MENÚS: PRINCIPAL, PAUSA, FIN DE MISIÓN
-// → requirements.md §16 Menús y opciones · §9.6 Valoración y progreso
+// → spec.md §16 Menús y opciones · §9.6 Valoración y progreso
 const AIRCRAFT_INFO = {
   apache: {
     name: 'AH-64 APACHE',
@@ -55,7 +55,7 @@ const keysFixed = () =>
   ]
     .map(([k, v]) => `<tr><td>${k}</td><td>${tr(v)}</td></tr>`)
     .join('')}</table>`;
-// → requirements.md §16 Menús y opciones
+// → spec.md §16 Menús y opciones
 // Ayuda por secciones: el índice (página «help») agrupa los temas en columnas y cada tema abre su propia
 // página («helpSec»). Cada tema: [título ES, título EN, texto ES, texto EN, solo con teclado].
 const HELP = () =>
@@ -332,7 +332,7 @@ let missionTime = 0,
   missionDone = false,
   endTimer = -1;
 
-// → requirements.md §9.6 Valoración y progreso
+// → spec.md §9.6 Valoración y progreso
 function statsHtml() {
   const hs = targets.filter(t => t.kind === 'rehén');
   const sec = objectivesOf(MISSION).filter(o => !o.primary && objectiveStatus(o).total);
@@ -365,7 +365,7 @@ const TRAINING_MENU = {
   m1a1: 'COMBATE TERRESTRE',
   m2: 'COMBATE TERRESTRE',
 };
-// → requirements.md §9.1 Misiones aleatorias
+// → spec.md §9.1 Misiones aleatorias
 // misiones: el escenario elegido en su menú (luego, el vehículo); la misión se sortea al empezar
 let misScenario = SCENARIO_IDS[0];
 const MIS_HTML = () =>
@@ -450,7 +450,7 @@ function pages() {
       ]).concat([[tr('VOLVER'), () => go('training', trainIndex)]]),
     },
     // vuelo libre: escenario y aeronave, y a volar (sin objetivos ni enemigos)
-    // → requirements.md §16 Menús y opciones
+    // → spec.md §16 Menús y opciones
     // en dos niveles: escenario y, luego, vehículo
     free: {
       title: tr('VUELO LIBRE'),
@@ -614,7 +614,7 @@ function pages() {
         html: `${MISSION?.training ? `<p class="bdesc"><b>${trainStatsHtml()}</b></p>` : ''}<p class="bdesc">${tr('Se aplica al momento y se guarda. Bandidos: los que aparecen a la vez. Activos a la vez: cuántos grupos enemigos hay siempre en el mapa (al destruir uno, aparece otro enseguida). Pasiva: el enemigo no dispara.')}</p>`,
       };
     })(),
-    // → requirements.md §8.3 Flota y relevo de aeronave (tecla T)
+    // → spec.md §8.3 Flota y relevo de aeronave (tecla T)
     // T (o PAUSA › CAMBIAR DE AERONAVE): las tres aeronaves; la que vuelas, marcada, sigue el vuelo
     swap: {
       title: tr('CAMBIAR DE AERONAVE'),
@@ -729,7 +729,7 @@ function setQuality(v) {
   applySettings();
   go('options', 2);
 }
-// → requirements.md §16 Menús y opciones · §18 Rendimiento
+// → spec.md §16 Menús y opciones · §18 Rendimiento
 function setRes(v) {
   settings.res = THREE.MathUtils.clamp(v, 0, RES.length - 1);
   applySettings();
@@ -745,7 +745,7 @@ function setTime(v) {
   applySettings();
   go('options', 1);
 }
-// → requirements.md §16 Menús y opciones
+// → spec.md §16 Menús y opciones
 // barra de nivel para Opciones (como el modo CRT): ▮▮▮▯▯
 const bar = (n, max) => '▮'.repeat(n) + '▯'.repeat(max - n);
 function setVolume(v) {

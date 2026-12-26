@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ CAZAS ENEMIGOS
-// → requirements.md §7.3 Cazas enemigos (Sukhoi)
+// → spec.md §7.3 Cazas enemigos (Sukhoi)
 // Cada caza es un blanco aéreo (t.air, t.fighter) que vuela en 3D: rumbo (yaw), velocidad y velocidad
 // vertical. Patrulla en círculo hasta que el F-14 despega y se acerca; entonces lo persigue apuntando
 // por delante de él, le dispara ráfagas de cañón de cerca y misiles de lejos (los esquivan las bengalas,
@@ -59,7 +59,7 @@ const FIGHTER_KINDS = Object.keys(FIGHTERS);
 // pericia según la dificultad (fácil, normal, difícil)
 const SKILL = [0.62, 0.85, 1.05];
 const skill = () => SKILL[settings.diff] ?? 0.85;
-// → requirements.md §7.5 Aviso de radar: seguimiento y fijado
+// → spec.md §7.5 Aviso de radar: seguimiento y fijado
 // fijado del radar del caza: te sigue con el morro a menos de TRACK_AIM rad y a menos de
 // TRACK_RANGE × su alcance de misil; tarda LOCK_T / pericia s en fijarte (más volando bajo, hasta el
 // doble) y solo lanza fijado. Si lo pierde se va soltando; un tonel lo rompe.
@@ -253,7 +253,7 @@ function evadeMissiles(t, sk) {
 }
 
 // ---- Maniobras ----
-// → requirements.md §7.3 Cazas enemigos (Sukhoi)
+// → spec.md §7.3 Cazas enemigos (Sukhoi)
 // dur: lo que dura (s); cd: espera antes de repetirla; name: el aviso del entrenamiento.
 //  · tonel: vuelta sobre su eje desplazándose de lado (tus balas fallan); contra el cañón o un misil
 //  · split (picado en S): medio tonel y tirón hacia abajo; sale en sentido contrario, más bajo y deprisa
@@ -545,7 +545,7 @@ function fighterMissile(t) {
 }
 
 // ---- Oleadas de las misiones de combate aéreo ----
-// → requirements.md §7.3 Cazas enemigos (Sukhoi) · §9.2 Tipos de misión
+// → spec.md §7.3 Cazas enemigos (Sukhoi) · §9.2 Tipos de misión
 // MISSION.waves: lista de oleadas; cada una, { tipo: [fácil, normal, difícil] }. Al derribar una oleada
 // aparece la siguiente, lejos y por delante. Total de cazas: airTotal() (cuenta para el objetivo).
 const waves = { i: 0, site: null, t: 2 };
@@ -608,7 +608,7 @@ function wavesStep(dt) {
 }
 
 // ---- Entrenamiento: un caza tras otro, cada vez más difícil (Su-27 → Su-30 → Su-35) ----
-// → requirements.md §10 Entrenamiento y vuelo libre
+// → spec.md §10 Entrenamiento y vuelo libre
 function trainingFighter() {
   const fixed = settings.train.fighter > 0 ? FIGHTER_KINDS[settings.train.fighter - 1] : null; // tecla I
   const kind =

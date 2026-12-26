@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ FUEGO ENEMIGO Y BLINDAJE DEL JUGADOR
-// → requirements.md §7.1 Unidades de tierra · §5.4 Daños y derribo
+// → spec.md §7.1 Unidades de tierra · §5.4 Daños y derribo
 Object.assign(S, { armor: 100, dead: false, deadTimer: 0 });
 let hitFlash = 0,
   threat = false,
@@ -29,7 +29,7 @@ const angleDiff = (a, b) => Math.abs(THREE.MathUtils.euclideanModulo(a - b + Mat
 // tgt: otro blanco ({ pos, vel, alive }, el Black Hawk aliado; con hy, la altura a la que apuntar, y
 // hit(dmg), lo que pasa al darle: las tropas del desembarco y los enemigos a los que ellas disparan,
 // ver landing.js); por defecto, tu aeronave. mat: color de la trazadora (por defecto, la enemiga)
-// → requirements.md §12.2 De noche: luces de la aeronave (tecla H)
+// → spec.md §12.2 De noche: luces de la aeronave (tecla H)
 // de noche el enemigo te ve según tus luces (H, daylight.js): a oscuras, más tarde y apunta peor
 // (r: alcance de detección, acc: dispersión del disparo)
 const NIGHT_SIGHT = { day: { r: 1, acc: 1 }, dark: { r: 0.7, acc: 1.5 }, lit: { r: 1.15, acc: 1 } };
@@ -71,7 +71,7 @@ function enemyShoot(from, speed, spread, dmg, shell = false, tgt = null, mat = n
 // el A-10 va blindado: las balas y los misiles le hacen un 40 % menos de daño
 let ARMOR_K;
 onVehicle(() => (ARMOR_K = AIRCRAFT === 'a10' ? 0.6 : 1));
-// → requirements.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
+// → spec.md §4.7 Blindados: M1A1 Abrams y M2 Bradley
 // blindados: el factor depende de por dónde entra el impacto (frente, costado o trasera del casco) y las
 // armas ligeras (menos de 5 de daño: fusiles, ametralladoras, cañones antiaéreos) apenas les hacen nada
 function groundArmorK(dmg, from) {
@@ -103,7 +103,7 @@ function hitPlayer(dmg, from = null) {
     } else playerDown();
   }
 }
-// → requirements.md §5.4 Daños y derribo
+// → spec.md §5.4 Daños y derribo
 // derribado: explota y cuenta como derribo
 function playerDown() {
   S.autorot = false;
@@ -248,7 +248,7 @@ function heliStep(t, dt, dist, yawTo, safe) {
 }
 
 // ---- Vuelo bajo frente a radares y misiles ----
-// → requirements.md §7.1 Unidades de tierra · §7.2 Misiles enemigos y bengalas
+// → spec.md §7.1 Unidades de tierra · §7.2 Misiles enemigos y bengalas
 // 1) Ocultación: un obstáculo (edificio, árbol…) entre la lanzadera y la aeronave le corta la vista.
 // 2) Ecos del suelo: por debajo de LOW_AGL el radar ve peor: el alcance baja hasta la mitad (a 5 m)
 //    y tarda más en fijar (hasta LOCK_LOW s); a 5 m o menos no te ve.
@@ -257,7 +257,7 @@ function heliStep(t, dt, dist, yawTo, safe) {
 const LOW_AGL = 20,
   LOCK_LOW = 2.5,
   LOST_RATE = 0.2;
-// → requirements.md §7.5 Aviso de radar: seguimiento y fijado
+// → spec.md §7.5 Aviso de radar: seguimiento y fijado
 // Antes de lanzar un misil, la lanzadera SAM y el caza te siguen con el radar y te fijan (SAM_LOCK s
 // la lanzadera, más volando bajo; el caza, fighters.js). spike guarda la peor amenaza del momento:
 // lvl 1 te sigue, 2 te ha fijado (va a lanzar); t, la unidad; d, su distancia. Lo leen el detector
@@ -270,7 +270,7 @@ function paint(t, lvl, d, k = lvl > 1 ? 1 : 0) {
   spikers.set(t, lvl);
   if (lvl > spike.lvl || (lvl === spike.lvl && d < spike.d)) Object.assign(spike, { lvl, t, d, k });
 }
-// → requirements.md §7.4 Coordinación y tácticas
+// → spec.md §7.4 Coordinación y tácticas
 // alcances y tiempos de las tácticas de cada unidad (ver tactics.js): SAM sin / con
 // radar, despliegue tras moverse y espera tras lanzar; antiaéreo: fracción del alcance a la que abre
 // fuego y segundos sin verte hasta volver a callar; a qué distancia te ven tanques y soldados
@@ -315,7 +315,7 @@ function lineOfSight(p, h) {
     ? !sightBlocked(p.x, p.z, h, S.pos.x, S.pos.z, ty, 2, 3, 3)
     : !sightBlocked(p.x, p.z, h, S.pos.x, S.pos.z, ty, 6, 8, 4);
 }
-// → requirements.md §7.1 Unidades de tierra
+// → spec.md §7.1 Unidades de tierra
 // ¿te ve la unidad t, con los ojos a h m sobre su base? Como el SAM, no a través de rocas, edificios ni
 // bosque (lineOfSight). Quien llama solo lo pregunta a menos de su alcance; se mira cada 0,25 s
 function sees(t, h, dt) {
@@ -327,10 +327,10 @@ function sees(t, h, dt) {
 }
 
 // ---- Misiles SAM y bengalas ----
-// → requirements.md §7.2 Misiles enemigos y bengalas
+// → spec.md §7.2 Misiles enemigos y bengalas
 const samMissiles = [],
   flares = [];
-// → requirements.md §7.1 Unidades de tierra
+// → spec.md §7.1 Unidades de tierra
 // contra los blindados: misil contracarro de un helicóptero o cohete (RPG) de un soldado, desde pos hacia
 // tu blindado. speed y max: velocidad inicial y máxima; turn: cuánto corrige (el RPG casi nada); dmg; life
 function launchAtgm(pos, speed, max, turn, dmg, life) {
@@ -470,7 +470,7 @@ function samStep(dt) {
       samMissiles.splice(i, 1);
     }
   }
-  // → requirements.md §7.2 Misiles enemigos y bengalas
+  // → spec.md §7.2 Misiles enemigos y bengalas
   // aviso: pitido mientras un misil te persigue, más rápido y agudo cuanto más cerca está el más próximo
   const near = samIncoming() ? Math.min(...samMissiles.filter(threatMissile).map(m => m.pos.distanceTo(S.pos))) : 0;
   if (near && (samWarnT -= dt) <= 0) {
@@ -496,7 +496,7 @@ function enemiesStep(dt) {
   const safe =
     Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS ||
     (GROUND && Math.hypot(S.pos.x - DEPOT.x, S.pos.z - DEPOT.z) < DEPOT_SAFE);
-  // → requirements.md §3.2 Escenarios
+  // → spec.md §3.2 Escenarios
   // lo que va por tierra, a la altura del suelo (el relieve, terrainH): suben y bajan las lomas
   for (const t of targets)
     if (t.alive && !t.air && !t.fighter && t.group.visible)
@@ -721,7 +721,7 @@ function enemiesStep(dt) {
   }
   samStep(dt);
   damageFx(dt);
-  // → requirements.md §7.5 Aviso de radar: seguimiento y fijado
+  // → spec.md §7.5 Aviso de radar: seguimiento y fijado
   // tonos del detector (el del misil, en samStep, los tapa): fijado, gorjeo continuo de dos tonos;
   // seguimiento, doble pitido grave cada vez más seguido según avanza el fijado; si no, el pitido de
   // amenaza antiaérea

@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ REGLAS DE ENFRENTAMIENTO
-// → requirements.md §9.5 Civiles y reglas de enfrentamiento
+// → spec.md §9.5 Civiles y reglas de enfrentamiento
 // Los pueblos no son objetivo: hacer estallar munición dentro de uno cuenta como daño civil, avisa y
 // quita la estrella de misión limpia. (Ya no hay tráfico civil: los pueblos están evacuados.)
 let collateral = 0, // ataques dentro de un pueblo

@@ -3,7 +3,7 @@
 'use strict';
 
 // ================================================================ PAREJA
-// → requirements.md §8.4 Pareja (wingman)
+// → spec.md §8.4 Pareja (wingman)
 // Solo en el entrenamiento (sus opciones, tecla I): vuela en formación a tu derecha y algo por detrás
 // y, en defensa, ataca lo que se te acerca; activa, va a por lo más cercano a ti.
 // En las misiones no hay pareja: está la fuerza del modo Mando (command.js).
@@ -234,7 +234,7 @@ function groundWing(u, dt) {
     for (const w of ud.wheels) w.rotation.x -= (u.speed * dt) / 0.35;
   }
 }
-// → requirements.md §8.4 Pareja (wingman)
+// → spec.md §8.4 Pareja (wingman)
 // los blindados propios en el campo (la pareja, el apoyo y los del modo Mando)
 const groundAllies = () =>
   [wing, ...supports, ...(CMD ? squad : [])].filter(o => o?.ground && o.on && o.pos && o.state !== 'you');
@@ -309,7 +309,7 @@ function groundFirePos(u, t, dt) {
   return (u.fp = best ?? { x: p.x + Math.sin(a0) * R, z: p.z + Math.cos(a0) * R });
 }
 
-// → requirements.md §8.4 Pareja (wingman)
+// → spec.md §8.4 Pareja (wingman)
 // los helicópteros propios en el campo (la pareja, el apoyo y los del modo Mando)
 const heliAllies = () =>
   [wing, ...supports, ...(CMD ? squad : [])].filter(
