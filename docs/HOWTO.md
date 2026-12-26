@@ -136,6 +136,7 @@ El relieve se lee como en un mapa cartográfico: **curvas de nivel** cada 2,5 m 
 
 - **Con el ratón encima de un enemigo** ves qué es y su alcance; también salen los alcances de los que te pueden dar.
 - **M** pone un punto de referencia en el centro, que te guía hasta que llegas; las flechas lo mueven.
+- **Con un objetivo designado** (N o Tab), una **recta magenta** va de tu aeronave a él con la distancia y el rumbo al que girar, y alrededor de ti un **círculo con el alcance del arma que llevas elegida** (su nombre y los metros): verde si el objetivo está dentro («EN ALCANCE»); ámbar si no, y la recta dice cuánto te falta («ACÉRCATE 320 m»). El de la bomba no sale: depende de la altura.
 - **N** o **Tab** recorren los enemigos a la vista uno a uno, del más cercano al más lejano (Mayús, hacia atrás): llevan la vista a cada uno y lo señala con su alcance. Para marcarlo, **M** pone ahí el punto de referencia. El que eliges queda como tu **objetivo designado**.
 - **O** o **Esc** vuelven.
 

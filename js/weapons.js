@@ -252,6 +252,22 @@ function aimAtPoint(from, p, gun, out) {
   }
   return out.copy(at).sub(from).normalize();
 }
+// → spec.md §13.4 Otros elementos
+// alcance del arma elegida, en metros (para tu mapa: command.js, drawMapMarks); null si depende de la
+// altura (la bomba). Cañón y cohetes, lo que vuelan; guiados y aire-aire, a cuánto fijan
+function weaponReach() {
+  const id = gunSel ? 'gun' : ROCKETS[rocketSel].id;
+  if (AAM[id]) return AAM[id].range;
+  if (GROUND) {
+    const B = shotBallistics();
+    return GUIDED.has(id) ? 500 : Math.round(Math.min(2500, B.speed * B.life));
+  }
+  if (id === 'gun') return F14 ? 450 : Math.round(BULLET_SPEED * BULLET_LIFE);
+  if (GUIDED.has(id)) return tadsOn() ? 1500 : PLANE ? 280 : 150;
+  if (id === 'hydra' || id === 'cluster') return SLAVE_MAX;
+  return null;
+}
+const weaponName = () => (gunSel ? gunName() : ROCKETS[rocketSel].name);
 let BULLET_SPEED;
 onVehicle(() => (BULLET_SPEED = F14 ? 280 : 160));
 const BULLET_LIFE = 1.6,

@@ -2040,6 +2040,62 @@ function drawMapMarks(g) {
     }
     g.restore();
   }
+  // el objetivo designado (N o Tab): una recta de tu aeronave a él con su distancia y su rumbo, y alrededor
+  // de ti el alcance del arma elegida (verde si lo tienes dentro; si no, ámbar), con su nombre
+  const dsg = mapOpen && !S.dead ? desigUnit() : null;
+  if (dsg) {
+    const tp = dsg.group.position,
+      gy0 = groundHeightAt(S.pos.x, S.pos.z, 0),
+      a = cwScreen(S.pos.x, gy0 + 1, S.pos.z),
+      b = cwScreen(tp.x, groundHeightAt(tp.x, tp.z, 0) + 1, tp.z),
+      d = Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z),
+      brg = Math.round(((Math.atan2(tp.x - S.pos.x, -(tp.z - S.pos.z)) * 180) / Math.PI + 360) % 360) % 360,
+      R = weaponReach(),
+      inRange = R != null && d <= R,
+      rc = inRange ? '#8fe07a' : '#ffb84a';
+    g.save();
+    g.font = 'bold 11px ui-monospace, monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    if (R) {
+      g.beginPath();
+      let ok = false,
+        top = null;
+      for (let i = 0; i <= 64; i++) {
+        const an = (i / 64) * Math.PI * 2,
+          x = S.pos.x + Math.cos(an) * R,
+          z = S.pos.z + Math.sin(an) * R,
+          q = cwScreen(x, groundHeightAt(x, z, 0) + 0.5, z);
+        if (!q) {
+          ok = false;
+          continue;
+        }
+        if (!top || q.y < top.y) top = q;
+        ok ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y);
+        ok = true;
+      }
+      g.strokeStyle = rc;
+      g.lineWidth = 2;
+      g.stroke();
+      if (top) cwLabel(g, `${tr(weaponName())} · ${fmtDist(R)}`, top.x, top.y - 8, rc);
+    }
+    if (a && b) {
+      g.strokeStyle = DESIG_COL;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(b.x, b.y);
+      g.stroke();
+      cwLabel(
+        g,
+        `${fmtDist(d)} · ${tr('RUMBO')} ${String(brg).padStart(3, '0')}°${R == null ? '' : inRange ? ` · ${tr('EN ALCANCE')}` : ` · ${tr('ACÉRCATE')} ${fmtDist(d - R)}`}`,
+        (a.x + b.x) / 2,
+        (a.y + b.y) / 2 - 10,
+        DESIG_COL,
+      );
+    }
+    g.restore();
+  }
   if (!cmdOpen && !S.dead && !squad.some(u => u.state === 'you')) {
     const gy = groundHeightAt(S.pos.x, S.pos.z, 0),
       top = cwScreen(S.pos.x, Math.max(S.pos.y, gy) + 2, S.pos.z),
