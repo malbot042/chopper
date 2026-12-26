@@ -181,6 +181,9 @@ function aimDir(from, gun, out) {
   }
   if (tadsOn()) return tadsAimDir(from, gun, out); // Apache con la mira del TADS (tads.js)
   if (mechAiming()) return mechAimDir(from, gun, out); // en mech, a la mira de las flechas (mech.js)
+  const st = slavedTarget(gun);
+  if (st)
+    return aimAtPoint(from, _slp.set(st.group.position.x, st.group.position.y + 0.8, st.group.position.z), gun, out);
   if (F14)
     return out
       .copy(fwd)
@@ -199,6 +202,55 @@ function aimDir(from, gun, out) {
     (PLANE ? THREE.MathUtils.clamp(5 + h * 0.08, 5, 9) : THREE.MathUtils.clamp(6 + h * 0.1, 6, 11)) - (gun ? 0 : 1);
   const c = Math.cos(dive * DEG);
   return out.set(fwd.x * c, -Math.sin(dive * DEG), fwd.z * c);
+}
+// → spec.md §6.1 Arsenal
+// Apache: el cañón (en su torreta) y los cohetes (en sus soportes) se apuntan solos al blanco de tierra
+// designado (Tab; mapwin.js) o, si no, al que sigue la cámara del blanco (cockpit.js): el cañón, a menos de
+// SLAVE_GUN rad del morro; los cohetes, a menos de SLAVE_ROCKET rad y SLAVE_MAX m (hay que encararlo)
+const SLAVE_GUN = 1.9,
+  SLAVE_ROCKET = 0.12,
+  SLAVE_MAX = 800;
+const _slp = new THREE.Vector3();
+// el punto sobre el que se abre el racimo: el de la mira del TADS o el blanco al que se apunta solo (o null)
+function clusterBurst(out) {
+  if (tadsOn()) return tadsPoint(out);
+  const t = slavedTarget(false);
+  return t ? out.copy(t.group.position) : null;
+}
+function slavedTarget(gun) {
+  if (PLANE || GROUND || S.dead) return null;
+  for (const t of [desigT, tgp.t]) {
+    if (!t?.alive || t.air) continue;
+    const dx = t.group.position.x - S.pos.x,
+      dz = t.group.position.z - S.pos.z,
+      a = Math.abs(THREE.MathUtils.euclideanModulo(Math.atan2(-dx, -dz) - S.yaw + Math.PI, Math.PI * 2) - Math.PI);
+    if (a < (gun ? SLAVE_GUN : SLAVE_ROCKET) && (gun || Math.hypot(dx, dz) < SLAVE_MAX)) return t;
+  }
+  return null;
+}
+// dirección para dar en el punto p desde from: el cañón, con la caída y la velocidad propia compensadas; los
+// cohetes (y el racimo), con su caída y el viento: se simula su trayectoria (simRocket) y se corrige la
+// puntería con lo que se desvían a la distancia del blanco, tres pasadas
+const _apa = new THREE.Vector3(),
+  _aph = new THREE.Vector3(),
+  _apq = new THREE.Vector3(),
+  _apd = new THREE.Vector3();
+function aimAtPoint(from, p, gun, out) {
+  if (gun) {
+    const t = p.distanceTo(from) / BULLET_SPEED;
+    _apa.copy(p).addScaledVector(S.vel, -t); // las balas llevan la velocidad del helicóptero
+    _apa.y += 0.5 * BULLET_DROP * t * t;
+    return out.copy(_apa).sub(from).normalize();
+  }
+  const range = Math.hypot(p.x - from.x, p.z - from.z),
+    at = _apa.copy(p);
+  for (let i = 0; i < 3; i++) {
+    out.copy(at).sub(from).normalize();
+    const hit = simRocket(_apq.copy(from), _apd.copy(out), false, null, _aph, range);
+    if (!hit) break; // (no llega tan lejos)
+    at.add(hit.sub(p).negate());
+  }
+  return out.copy(at).sub(from).normalize();
 }
 let BULLET_SPEED;
 onVehicle(() => (BULLET_SPEED = F14 ? 280 : 160));
@@ -260,7 +312,7 @@ function predictRocket(out) {
   const m = mechPod(), // (en mech, del antebrazo izquierdo)
     p = m ? _sp.copy(m) : body.localToWorld(_sp.set(0, PLANE ? -0.8 : -0.38, PLANE ? -0.25 : -0.35));
   const cluster = ROCKETS[rocketSel].id === 'cluster';
-  return simRocket(p, aimDir(p, false, _sv), cluster, cluster && tadsOn() ? tadsPoint(_bs) : null, out);
+  return simRocket(p, aimDir(p, false, _sv), cluster, cluster ? clusterBurst(_bs) : null, out);
 }
 // simula un cohete desde p (se mueve) en la dirección dir (se cambia) hasta el suelo. cluster: se abre como
 // en weaponsStep (clusterOpens; burst, el punto sobre el que abrirse) y da dónde cae el centro del racimo.
@@ -607,7 +659,7 @@ function fireRocket() {
   if (type === 'cluster' && mechAiming()) {
     r.lob = true;
     mechLob(pod, r.vel, 10);
-  } else if (type === 'cluster' && tadsOn()) r.burst = tadsPoint(new THREE.Vector3()); // se abre sobre él
+  } else if (type === 'cluster') r.burst = clusterBurst(new THREE.Vector3()); // se abre sobre él
   ammo[type]--;
   trainShot();
   rocketCd = ROCKETS[rocketSel].cooldown;

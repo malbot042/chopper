@@ -60,7 +60,7 @@ Cada tipo de misión añade además su objetivo propio, que es secundario y suma
 
 Arriba, el HUD lleva una brújula con la base (⌂) y el punto de referencia (◎). A la derecha van los objetivos con su cuenta; **J** los enciende y los apaga. Sobre cada enemigo salen su nombre, su distancia y su alcance; en rojo con ⚠ si estás dentro de su alcance.
 
-**Tu objetivo:** pilotando, **Tab** (Mayús + Tab, hacia atrás) elige el **objetivo designado**, un enemigo cada vez, del más cercano a ti al más lejano (también **N** o **Tab** en el mapa). En pantalla lo rodean cuatro esquinas magenta con «◆ OBJETIVO», lo que es y la distancia. Si no está a la vista, una flecha magenta en el borde te dice hacia dónde girar y cuántos grados faltan. También sale en la brújula y en el minimapa. El pod y los misiles guiados lo prefieren; al destruirlo, se quita.
+**Tu objetivo:** pilotando, **Tab** (Mayús + Tab, hacia atrás) elige el **objetivo designado**, un enemigo cada vez, del más cercano a ti al más lejano (también **N** o **Tab** en el mapa). En pantalla lo rodean cuatro esquinas magenta con «◆ OBJETIVO», lo que es y la distancia. Si no está a la vista, una flecha magenta en el borde te dice hacia dónde girar y cuántos grados faltan. También sale en la brújula y en el minimapa. El pod y los misiles guiados lo prefieren; al destruirlo, se quita. **En el Apache, el cañón y los cohetes se apuntan solos a él** (o, sin él, al que sigue la cámara del blanco): el cañón, aunque esté a un lado; los cohetes, con él casi delante del morro (7°) y a menos de 800 m. La retícula se pone sobre él y la caída del cohete va compensada.
 
 ## Pilotar
 

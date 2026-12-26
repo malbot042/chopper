@@ -77,27 +77,7 @@ const tadsPoint = out => tadsPos(out).addScaledVector(tadsDir(_tsd), tads.range 
 // dirección de tiro (aimDir, weapons.js): al punto medido; el cañón, con la caída y la velocidad del
 // helicóptero compensadas; los cohetes (y el racimo, que se abre sobre él), con su caída y el viento: se
 // simula su trayectoria (simRocket) y se corrige la puntería con lo que se desvía, tres pasadas
-const _tsa = new THREE.Vector3(),
-  _tsh = new THREE.Vector3();
-function tadsAimDir(from, gun, out) {
-  const p = tadsPoint(_tsp),
-    d = p.distanceTo(from);
-  if (gun) {
-    const t = d / BULLET_SPEED;
-    p.y += 0.5 * BULLET_DROP * t * t;
-    p.addScaledVector(S.vel, -t); // las balas llevan la velocidad del helicóptero
-    return out.copy(p).sub(from).normalize();
-  }
-  const range = Math.hypot(p.x - from.x, p.z - from.z),
-    at = _tsa.copy(p);
-  for (let i = 0; i < 3; i++) {
-    out.copy(at).sub(from).normalize();
-    const hit = simRocket(_tsq.copy(from), _tsd.copy(out), false, null, _tsh, range);
-    if (!hit) break; // (no llega tan lejos)
-    at.add(hit.sub(p).negate());
-  }
-  return out.copy(at).sub(from).normalize();
-}
+const tadsAimDir = (from, gun, out) => aimAtPoint(from, tadsPoint(_tsp), gun, out);
 // fijado del Hellfire: el blanco más cercano al centro de la mira (hasta 0,05 rad y 1500 m)
 function tadsLock() {
   if (tads.t?.alive && !tads.t.air) return tads.t;

@@ -502,7 +502,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 6.1 Arsenal
 
-> Código: `js/fx.js` (`makeParticles`), `js/weapons.js` (`predictGun`, `CLUSTER_K`)
+> Código: `js/fx.js` (`makeParticles`), `js/weapons.js` (`predictGun`, `SLAVE_GUN`, `CLUSTER_K`)
 | | Apache | A-10 | F-14 |
 |---|---|---|---|
 | Cañón | M230 de 30 mm: 1200 disparos, 14/s, daño 7, metralla 2,4 m / 11 | GAU-8 de 30 mm: 1150 disparos, 30/s, daño 11, metralla 3,2 m / 12 | M61 Vulcan de 20 mm: 675 disparos, 40/s, daño 6, metralla 1,5 m / 4 |
@@ -528,6 +528,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Impacto directo: 400 de daño, que destruye un tanque.
   - Explosión de potencia 1,8.
   - El viento no lo desvía.
+- **Puntería automática del Apache** (fuera de la mira del TADS, §6.5, y del mech): el cañón y los cohetes se apuntan solos al **objetivo designado** de tierra (Tab, §13.3) o, si no hay, al blanco que sigue la cámara del blanco (§13.1): el cañón, en su torreta, si está a menos de 1,9 rad del morro; los cohetes y el racimo, en sus soportes, si está a menos de 0,12 rad del morro y a menos de 800 m (hay que encararlo). Apuntan a 0,8 m sobre su base, con la caída y el viento compensados como con el TADS (el cañón, también la velocidad propia): la retícula cae sobre él y el racimo se abre sobre él. Sin blanco, como siempre (el morro y el picado de la vista).
 - **Racimo (Apache):** vuela como un Hydra y se abre en **14 submuniciones**, de potencia 0,65 cada una, que salen con el 35 % de su velocidad, 2–6 m/s hacia arriba y ±9 m/s a los lados, y caen a 22 m/s² con el viento. Se abre a menos de 9 m del suelo o a los 1,1 s; con la mira del TADS (§6.5), cuando el centro de sus submuniciones caería sobre el punto medido (o a 3 m del suelo). El rombo de la retícula marca dónde cae ese centro.
 - **MK-82 (A-10):**
   - Cae con la inercia del avión (gravedad 22 m/s²) y el viento la desvía.
