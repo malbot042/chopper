@@ -189,8 +189,9 @@ let craterNext = 0;
 //  · Persecución: un picado suave, menor que el ángulo con que la cámara ve la aeronave (≈20° Apache,
 //    ≈17° A-10); así el impacto cae en el suelo por delante de la aeronave en pantalla, nunca tapado por ella.
 const DEG = Math.PI / 180;
-const aimAheadDist = gun =>
-  gun ? (PLANE ? 34 + S.pos.y * 0.8 : 16 + S.pos.y * 0.55) : PLANE ? 50 + S.pos.y * 0.9 : 26 + S.pos.y * 0.6;
+// (h: la altura sobre el suelo, no sobre y = 0: el relieve sube y baja)
+const aimAheadDist = (gun, h) => (gun ? (PLANE ? 34 + h * 0.8 : 16 + h * 0.55) : PLANE ? 50 + h * 0.9 : 26 + h * 0.6);
+const A10_GUN_REACH = 300; // m: a lo más lejos que cae la ráfaga del A-10 en vuelo nivelado
 function aimDir(from, gun, out) {
   // blindados: por donde apunta el cañón (rumbo de la torreta y elevación)
   if (GROUND) {
@@ -207,17 +208,20 @@ function aimDir(from, gun, out) {
       .copy(fwd)
       .setY(Math.sin(S.pitch) * 2)
       .normalize(); // caza: por donde apunta el morro
-  if (camMode < 2) {
-    // (vistas cenitales: a un punto del suelo por delante; persecución y cabina, al frente y algo abajo)
-    const d = aimAheadDist(gun);
-    return out
-      .set(S.pos.x + fwd.x * d, 0, S.pos.z + fwd.z * d)
-      .sub(from)
-      .normalize();
-  }
   const h = Math.max(0, S.pos.y - groundHeightAt(S.pos.x, S.pos.z, 0));
-  const dive =
+  if (camMode < 2) {
+    // (vistas cenitales: a un punto del suelo por delante, sobre el relieve; persecución y cabina, al
+    // frente y algo abajo)
+    const d = aimAheadDist(gun, h),
+      x = S.pos.x + fwd.x * d,
+      z = S.pos.z + fwd.z * d;
+    return out.set(x, terrainH(x, z), z).sub(from).normalize();
+  }
+  let dive =
     (PLANE ? THREE.MathUtils.clamp(5 + h * 0.08, 5, 9) : THREE.MathUtils.clamp(6 + h * 0.1, 6, 11)) - (gun ? 0 : 1);
+  // A-10: el cañón va fijo en el morro: al picar, la ráfaga baja con él (S.pitch, negativo al bajar), y en
+  // vuelo nivelado, alto, cae a menos de A10_GUN_REACH m (si no, pasaba por encima de todo)
+  if (PLANE && gun) dive = Math.max(dive, Math.atan(h / A10_GUN_REACH) / DEG) - S.pitch / DEG;
   const c = Math.cos(dive * DEG);
   return out.set(fwd.x * c, -Math.sin(dive * DEG), fwd.z * c);
 }

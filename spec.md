@@ -559,8 +559,9 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Cráter oscuro en el suelo (hasta 160; luego se reutiliza el más antiguo).
   - Daño de área: radio 2,5 + 2,2 × potencia, daño 60 × potencia, decreciente con la distancia.
 - **Puntería (dirección de disparo):**
-  - En la cámara de persecución, picado suave de 5–9° en los aviones y 6–11° en el Apache, según la altura.
-  - En las cámaras cenitales, hacia un punto por delante que crece con la altura.
+  - En la cámara de persecución, picado suave de 5–9° en los aviones y 6–11° en el Apache, según la altura sobre el suelo.
+  - El cañón del A-10, fijo en el morro: a ese picado se suma el cabeceo del avión (al picar, la ráfaga baja con el morro), y en vuelo nivelado baja lo que haga falta para caer a menos de 300 m (atan(altura / 300)).
+  - En las cámaras cenitales, hacia un punto del suelo (sobre el relieve) por delante, que crece con la altura sobre el suelo.
   - El F-14 dispara por donde apunta el morro.
   - Las miras se colocan donde de verdad impacta cada arma, simulando la misma trayectoria (`predictGun` / `predictRocket`), con caída y viento.
 
