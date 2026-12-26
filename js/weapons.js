@@ -659,7 +659,7 @@ function findAirLock(type) {
     const ang = Math.acos(THREE.MathUtils.clamp((_w.x * fwd.x + _w.z * fwd.z) / Math.hypot(_w.x, _w.z), -1, 1));
     const elev = Math.abs(Math.atan2(_w.y, Math.hypot(_w.x, _w.z)));
     if (ang > m.cone || elev > 0.6) continue;
-    const score = d * (1 + ang * 4);
+    const score = d * (1 + ang * 4) * (t.site === mapSite ? 0.5 : 1); // (el designado, antes: mapwin.js)
     if (score < bestScore) ((bestScore = score), (best = t));
   }
   return best;
@@ -680,7 +680,7 @@ function findLock() {
     if (d > (PLANE ? 280 : GROUND ? 500 : 150) || d < 8) continue; // blindados: el alcance del TOW
     const ang = Math.acos(THREE.MathUtils.clamp((dx * fwd.x + dz * fwd.z) / d, -1, 1));
     if (ang > 0.55) continue;
-    const score = d * (1 + ang * 3);
+    const score = d * (1 + ang * 3) * (t.site === mapSite ? 0.5 : 1); // (el designado, antes: mapwin.js)
     if (score < bestScore) {
       bestScore = score;
       best = t;

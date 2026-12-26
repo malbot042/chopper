@@ -320,6 +320,7 @@ function drawAirHud() {
   ctx.clearRect(0, 0, AH.w, AH.h);
   drawTopHud(ctx); // brújula, vista y objetivos (J)
   drawTags(ctx); // etiquetas de los enemigos (J; Mayús + J, el filtro)
+  drawDesig(ctx); // el objetivo designado (K, o N en el mapa: mapwin.js)
   drawHitMarks(ctx); // impacto confirmado
   drawMissileWarn(ctx); // misiles contra ti
   drawWaypoint(ctx); // el punto de referencia (M en tu mapa)
@@ -471,6 +472,8 @@ function drawTopHud(ctx) {
     pulse = back && Math.floor(performance.now() / 350) % 2;
   mark(home.x, home.z, pulse ? '#ffffff' : '#7ee07e', '⌂', back);
   if (waypoint) mark(waypoint.x, waypoint.z, WP_COL, '◎'); // el punto de referencia (mapwin.js)
+  const dg = desigUnit(); // el objetivo designado (mapwin.js)
+  if (dg) mark(dg.group.position.x, dg.group.position.z, DESIG_COL, '◆');
   // el rumbo, en el centro
   ctx.fillStyle = '#ffd76a';
   ctx.beginPath();
@@ -733,6 +736,82 @@ function needHome() {
 // a la vista, un rombo turquesa en el suelo con «◎» y la distancia; fuera de ella, una flecha turquesa en
 // el borde de la pantalla en su dirección (como la de los misiles) con la distancia
 const _wp = new THREE.Vector3();
+// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
+// El objetivo designado (K, o N en el mapa: mapwin.js), en magenta y en todas las vistas: a la vista,
+// cuatro esquinas alrededor de su unidad más cercana con «◆ OBJETIVO», lo que es (+n si el grupo tiene
+// más), la distancia, la altura relativa si vuela y, debajo, la orientación que falta («◀ 35°»), y
+// esquinas pequeñas sobre las demás unidades del grupo; fuera de la vista, una flecha en el borde de la
+// pantalla hacia él con lo que es y la distancia. En la brújula, ◆ con su distancia
+const _dg = new THREE.Vector3();
+function drawDesig(ctx) {
+  desigCheck();
+  const t = desigUnit();
+  if (!t) return;
+  const list = desigUnits(),
+    p = targetCenter(t),
+    d = p.distanceTo(S.pos),
+    name = `${tr(t.fighter?.name ?? SINGULAR[t.kind] ?? t.kind).toUpperCase()}${list.length > 1 ? ` +${list.length - 1}` : ''}`,
+    sp = toScreen(p),
+    on = !sp.behind && sp.x > 30 && sp.x < AH.w - 30 && sp.y > 60 && sp.y < AH.h - 30;
+  const corners = (x, y, r, w) =>
+    hudStroke(ctx, DESIG_COL, w, () => {
+      for (const [sx, sy] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        ctx.moveTo(x + sx * r, y + sy * r * 0.45);
+        ctx.lineTo(x + sx * r, y + sy * r);
+        ctx.lineTo(x + sx * r * 0.45, y + sy * r);
+      }
+    });
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // las demás del grupo, pequeñas
+  for (const u of list) {
+    if (u === t) continue;
+    const s = toScreen(targetCenter(u));
+    if (!s.behind && s.x > 0 && s.x < AH.w && s.y > 0 && s.y < AH.h) corners(s.x, s.y, 7, 1.5);
+  }
+  camera.getWorldDirection(_thd);
+  const rel = Math.atan2(p.x - S.pos.x, -(p.z - S.pos.z)) - Math.atan2(_thd.x, -_thd.z),
+    deg = ((rel * 180) / Math.PI) % 360,
+    off = Math.round(((deg + 540) % 360) - 180); // −180…180: lo que falta girar
+  if (on) {
+    const r = THREE.MathUtils.clamp(2200 / Math.max(d, 1), 14, 34);
+    corners(sp.x, sp.y, r, 2.5);
+    ctx.font = 'bold 11px ui-monospace, monospace';
+    hudText(ctx, `◆ ${tr('OBJETIVO')}`, sp.x, sp.y - r - 24, DESIG_COL);
+    const alt = t.air ? ` · ${p.y - S.pos.y >= 0 ? '+' : ''}${Math.round(p.y - S.pos.y)} m` : '';
+    hudText(ctx, `${name} ${fmtDist(d)}${alt}`, sp.x, sp.y - r - 11, DESIG_COL);
+  } else {
+    // fuera de la vista: flecha en el borde hacia él (arriba, delante de la cámara; abajo, detrás)
+    const x = AH.w / 2 + Math.sin(rel) * (AH.w / 2 - 46),
+      y = AH.h / 2 - Math.cos(rel) * (AH.h / 2 - 70);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rel);
+    ctx.fillStyle = DESIG_COL;
+    ctx.strokeStyle = 'rgba(0,0,0,.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -18);
+    ctx.lineTo(12, 6);
+    ctx.lineTo(-12, 6);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fill();
+    ctx.restore();
+    ctx.font = 'bold 11px ui-monospace, monospace';
+    const lx = x - Math.sin(rel) * 30,
+      ly = y + Math.cos(rel) * 30;
+    hudText(ctx, `◆ ${name}`, lx, ly - 7, DESIG_COL);
+    hudText(ctx, `${fmtDist(d)} · ${off < 0 ? `◀ ${-off}°` : `${off}° ▶`}`, lx, ly + 7, DESIG_COL);
+  }
+  ctx.restore();
+}
 function drawWaypoint(ctx) {
   if (!waypoint) return;
   const gy = groundHeightAt(waypoint.x, waypoint.z, 0),

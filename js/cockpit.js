@@ -695,6 +695,7 @@ function tgpPick() {
     let sc = d * (1 + ang * 1.5);
     if (t.kind === 'soldado') sc *= 1.8;
     if (t === tgp.t) sc *= 0.7; // no saltar de un blanco a otro sin motivo
+    if (t.site === mapSite) sc *= 0.5; // el objetivo designado (K o N en el mapa: mapwin.js), antes
     if (sc < bs) ((bs = sc), (best = t));
   }
   return best;

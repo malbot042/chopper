@@ -60,6 +60,8 @@ Cada tipo de misión añade además su objetivo propio, que es secundario y suma
 
 Arriba, el HUD lleva una brújula con la base (⌂) y el punto de referencia (◎). A la derecha van los objetivos con su cuenta; **J** los enciende y los apaga. Sobre cada enemigo salen su nombre, su distancia y su alcance; en rojo con ⚠ si estás dentro de su alcance.
 
+**Tu objetivo:** pilotando, **K** (Mayús + K, hacia atrás) elige el **objetivo designado**, del grupo enemigo más cercano a ti al más lejano (también lo elige **N** en el mapa). En pantalla lo rodean cuatro esquinas magenta con «◆ OBJETIVO», lo que es y la distancia. Si no está a la vista, una flecha magenta en el borde te dice hacia dónde girar y cuántos grados faltan. También sale en la brújula y en el minimapa. El pod y los misiles guiados lo prefieren; al destruirlo entero, se quita.
+
 ## Pilotar
 
 **Por defecto, las aeronaves se estabilizan solas al soltar las teclas.** Con Mayús pulsada, Bloq Mayús o «Control manual» en Opciones, lo que marcas se queda; **L** nivela.
@@ -132,7 +134,7 @@ De noche, **H** enciende el foco y las luces, aunque te delatan. **N** pone la v
 
 - **Con el ratón encima de un enemigo** ves qué es y su alcance; también salen los alcances de los que te pueden dar.
 - **M** pone un punto de referencia en el centro, que te guía hasta que llegas; las flechas lo mueven.
-- **N** recorre los enemigos a la vista (Mayús + N, hacia atrás): lleva la vista a cada uno y lo señala con su alcance. Para marcarlo, **M** pone ahí el punto de referencia.
+- **N** recorre los enemigos a la vista (Mayús + N, hacia atrás): lleva la vista a cada uno y lo señala con su alcance. Para marcarlo, **M** pone ahí el punto de referencia. El que eliges queda como tu **objetivo designado**.
 - **O** o **Esc** vuelven.
 
 Es solo tuyo: tus otras unidades siguen con sus órdenes.
@@ -347,6 +349,7 @@ Las teclas de fábrica cuando pilotas. Todas se cambian en **Menú › TECLADO**
 | Z | Zoom (Mayús: alejar) |
 | B | Mira del tirador (Apache y blindados) |
 | V · N | Cámara térmica · visión nocturna |
+| K | Objetivo designado: el siguiente grupo enemigo, del más cercano al más lejano (Mayús + K, el anterior) |
 | H | Luces |
 | G | Tren de aterrizaje (blindados: láser) |
 | J | HUD de objetivos (Mayús: etiquetas de enemigos) |

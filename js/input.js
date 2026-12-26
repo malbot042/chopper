@@ -50,6 +50,12 @@ const ACTIONS = [
   ['sight', 'KeyB', 'vista', 'Apache y blindados: vista del tirador (mira)'],
   ['flir', 'KeyV', 'vista', 'Cámara térmica (FLIR)'],
   ['nvg', 'KeyN', 'vista', 'Visión nocturna'],
+  [
+    'desig',
+    'KeyK',
+    'armas',
+    'Objetivo designado: el siguiente grupo enemigo, del más cercano al más lejano (Mayús: el anterior)',
+  ],
   ['lights', 'KeyH', 'vuelo', 'Foco y luces de navegación (de noche te delatan)'],
   ['gear', 'KeyG', 'vuelo', 'Aviones: bajar o subir el tren de aterrizaje · blindados: láser (telémetro)'],
   ['mapZoom', 'KeyM', 'vista', 'Zoom del minimapa (Mayús: alejar)'],
@@ -242,6 +248,7 @@ function act(code, shift = false) {
   if (e.code === 'KeyG') GROUND ? lase() : toggleGear(); // aviones: tren de aterrizaje (flight.js); blindados: láser (armor.js)
   if (e.code === 'KeyV') toggleFlir();
   if (e.code === 'KeyN') toggleNvg();
+  if (e.code === 'KeyK') desigNext(e.shiftKey ? -1 : 1); // objetivo designado (mapwin.js)
   if (e.code === 'KeyH') toggleLights();
 }
 addEventListener('keyup', e => {

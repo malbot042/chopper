@@ -82,16 +82,65 @@ function mapNextSite(d) {
     i = rows.indexOf(rows.reduce((a, b) => (near(b) < near(a) ? b : a)));
   } else i = (((i + d) % n) + n) % n;
   const r = rows[i],
-    what = Object.entries(r.s.kinds)
-      .sort((a, b) => (TAC_THREAT[b[0]] ?? 1) - (TAC_THREAT[a[0]] ?? 1))
-      .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
-      .join(', ');
+    what = siteWhat(r.s.kinds);
   mapSite = r.s.site;
   cmdCam.tx = r.c.x;
   cmdCam.tz = r.c.z;
   needsRender = true;
   flashMsg(`${tr('ENEMIGO')} ${i + 1}/${n}: ${what} · ${tr('N: SIGUIENTE')} · ${tr('M: MARCAR')}`, C.red, 2.5, false);
   beep(1000, 0.05, 'triangle', 0.035, 1400);
+}
+// → requirements.md §13.3 HUD de puntería (las tres aeronaves)
+// El OBJETIVO DESIGNADO es el grupo enemigo elegido (mapSite): con N en el mapa (arriba) o, pilotando, con K
+// (Mayús + K, hacia atrás), que recorre los grupos del más cercano a ti al más lejano. El HUD lo señala
+// en todas las vistas (airhud.js, drawDesig), la brújula y el minimapa lo marcan, y el pod y los guiados lo
+// prefieren (cockpit.js, weapons.js). Al destruirlo entero, se quita
+const DESIG_COL = '#ff5af0';
+const desigOk = t => t.alive && t.site === mapSite && !t.host && t.kind !== 'rehén' && t.group.visible;
+const desigUnits = () => (mapSite == null ? [] : targets.filter(desigOk));
+// la unidad del grupo más cercana a ti (null: ninguno)
+function desigUnit() {
+  let best = null,
+    bd = Infinity;
+  for (const t of desigUnits()) {
+    const d = t.group.position.distanceTo(S.pos);
+    if (d < bd) ((bd = d), (best = t));
+  }
+  return best;
+}
+const siteWhat = kinds =>
+  Object.entries(kinds)
+    .sort((a, b) => (TAC_THREAT[b[0]] ?? 1) - (TAC_THREAT[a[0]] ?? 1))
+    .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
+    .join(', ');
+// K: el siguiente grupo enemigo, del más cercano a ti al más lejano (la primera vez, el más cercano)
+function desigNext(d) {
+  if (!MISSION || S.dead) return;
+  const near = r => Math.hypot(r.c.x - S.pos.x, r.c.z - S.pos.z),
+    rows = tacSites()
+      .filter(s => s.c)
+      .sort((a, b) => near(a) - near(b)),
+    n = rows.length;
+  if (!n) return flashMsg(tr('SIN BLANCOS A LA VISTA'), C.yel, 1.5);
+  let i = rows.findIndex(r => r.site === mapSite);
+  i = i < 0 ? (d > 0 ? 0 : n - 1) : (((i + d) % n) + n) % n;
+  const r = rows[i];
+  mapSite = r.site;
+  const brg = String(Math.round(bearingTo(r.c.x, r.c.z)) % 360).padStart(3, '0');
+  flashMsg(
+    `${tr('OBJETIVO')} ${i + 1}/${n}: ${siteWhat(r.kinds)} · ${fmtDist(near(r))} · ${tr('RUMBO')} ${brg}°`,
+    DESIG_COL,
+    2.5,
+    false,
+  );
+  beep(1000, 0.05, 'triangle', 0.035, 1400);
+}
+// destruido entero: se quita (y se avisa)
+function desigCheck() {
+  if (mapSite == null || desigUnits().length) return;
+  mapSite = null;
+  if (MISSION && !S.dead)
+    flashMsg(`${tr('OBJETIVO DESIGNADO DESTRUIDO')} · ${keyLabel('desig')}: ${tr('SIGUIENTE')}`, DESIG_COL, 2.5, false);
 }
 function openMap() {
   if (!MISSION || menuMode || mapOpen || cmdOpen) return;
