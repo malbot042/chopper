@@ -474,9 +474,9 @@ function terrainH(x, z) {
 }
 // → spec.md §3.2 Escenarios
 // el relieve en los mapas 2D (minimapa, mapa de la misión), como en un mapa topográfico: sombreado con la
-// luz del noroeste (claro de cara a ella, oscuro de espaldas), un tinte pardo que crece con la altura y
-// curvas de nivel cada 5 m (más marcadas cada 10 m). Una imagen (cada 4 m) que cubre la rejilla; se
-// hace una vez y se escala (drawRelief)
+// luz del noroeste (claro de cara a ella, oscuro de espaldas) y un tinte pardo que crece con la altura, en
+// una imagen (cada 4 m) que cubre la rejilla, hecha una vez y escalada; encima, las curvas de nivel
+// (CONTOUR), en líneas nítidas a la escala del mapa (drawRelief)
 let reliefImg = null;
 function reliefCanvas() {
   if (reliefImg) return reliefImg;
@@ -497,10 +497,7 @@ function reliefCanvas() {
         hz = H[(j + 1) * (n + 1) + i],
         p = (j * n + i) * 4;
       if (Math.max(h, hx, hz) < 0.3) continue;
-      const s = ((hx - h + (hz - h)) / STEP) * 0.7071, // (luz del noroeste: de cara a ella, > 0)
-        line = [5, 10].filter(
-          c5 => Math.floor(h / c5) !== Math.floor(hx / c5) || Math.floor(h / c5) !== Math.floor(hz / c5),
-        ).length;
+      const s = ((hx - h + (hz - h)) / STEP) * 0.7071; // (luz del noroeste: de cara a ella, > 0)
       let r = 0,
         gg = 0,
         b = 0,
@@ -509,7 +506,6 @@ function reliefCanvas() {
       // tinte pardo con la altura (se suma al sombreado)
       const t = Math.min(1, h / TER_MAX) * 0.22 * 255;
       if (t > a) ((r = 120), (gg = 92), (b = 52), (a = t));
-      if (line) ((r = 92), (gg = 64), (b = 34), (a = line > 1 ? 170 : 105));
       d[p] = r;
       d[p + 1] = gg;
       d[p + 2] = b;
@@ -518,14 +514,85 @@ function reliefCanvas() {
   g.putImageData(img, 0, 0);
   return (reliefImg = c);
 }
+// Curvas de nivel: cada CONTOUR.step m de altura, y más marcadas (maestras) cada CONTOUR.major m, sacadas
+// de la rejilla del relieve (marching squares, una vez): segmentos [x0, z0, x1, z1, altura]. Como en un
+// mapa cartográfico, anillos concéntricos alrededor de cada loma, más juntos donde la pendiente es mayor.
+const CONTOUR = { step: 2.5, major: 10, col: '#6b4a26' };
+let contourSegs = null;
+function contours() {
+  if (contourSegs) return contourSegs;
+  const out = [],
+    P = (i, j) => [-TER_HALF + i * TER_CELL, -TER_HALF + j * TER_CELL];
+  for (let j = 0; j < TER_N - 1; j++)
+    for (let i = 0; i < TER_N - 1; i++) {
+      const k = j * TER_N + i,
+        h = [terH[k], terH[k + 1], terH[k + TER_N + 1], terH[k + TER_N]], // (esquinas en el sentido del reloj)
+        lo = Math.min(...h),
+        hi = Math.max(...h);
+      if (hi < CONTOUR.step) continue;
+      const c = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
+      for (let L = Math.ceil(lo / CONTOUR.step) * CONTOUR.step; L <= hi; L += CONTOUR.step) {
+        if (L <= 0 || L === lo) continue;
+        // los puntos de los lados que cruza la curva
+        const pts = [];
+        for (let e = 0; e < 4; e++) {
+          const a = h[e],
+            b = h[(e + 1) % 4];
+          if (a < L !== b < L) {
+            const t = (L - a) / (b - a),
+              [x0, z0] = c[e],
+              [x1, z1] = c[(e + 1) % 4];
+            pts.push(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
+          }
+        }
+        for (let q = 0; q + 3 < pts.length; q += 4) out.push([pts[q], pts[q + 1], pts[q + 2], pts[q + 3], L]);
+      }
+    }
+  return (contourSegs = out);
+}
+const isMajor = L => Math.abs(L / CONTOUR.major - Math.round(L / CONTOUR.major)) < 1e-6;
 // lo dibuja en un mapa 2D: px, pz pasan de metros (del mundo) a píxeles
 function drawRelief(g, px, pz) {
   const c = reliefCanvas();
   g.save();
   g.imageSmoothingEnabled = true;
   g.drawImage(c, px(-TER_HALF), pz(-TER_HALF), px(TER_HALF) - px(-TER_HALF), pz(TER_HALF) - pz(-TER_HALF));
+  g.strokeStyle = CONTOUR.col;
+  g.lineCap = 'round';
+  for (const major of [false, true]) {
+    g.globalAlpha = major ? 0.85 : 0.55;
+    g.lineWidth = major ? 1.6 : 0.8;
+    g.beginPath();
+    for (const [x0, z0, x1, z1, L] of contours()) {
+      if (isMajor(L) !== major) continue;
+      g.moveTo(px(x0), pz(z0));
+      g.lineTo(px(x1), pz(z1));
+    }
+    g.stroke();
+  }
   g.restore();
 }
+// las mismas curvas sobre el terreno 3D, para tu mapa (O) y la vista de mando, que lo ven desde arriba
+// (loop.js las enciende solo entonces): líneas a 0,6 m sobre el suelo, las maestras más oscuras
+const contourLines = (() => {
+  const pos = [],
+    col = [],
+    cMin = new THREE.Color(CONTOUR.col).lerp(new THREE.Color('#ffffff'), 0.25),
+    cMaj = new THREE.Color(CONTOUR.col).multiplyScalar(0.7);
+  for (const [x0, z0, x1, z1, L] of contours()) {
+    pos.push(x0, L + 0.6, z0, x1, L + 0.6, z1);
+    const c = isMajor(L) ? cMaj : cMin;
+    col.push(c.r, c.g, c.b, c.r, c.g, c.b);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, fog: false }));
+  m.visible = false;
+  m.frustumCulled = false;
+  scene.add(m);
+  return m;
+})();
 // la inclinación del suelo bajo un vehículo de rumbo yaw: [cabeceo (morro arriba +), alabeo (derecha arriba +)]
 function terrainTilt(x, z, yaw, d = 2.5) {
   const fx = -Math.sin(yaw),

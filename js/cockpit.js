@@ -897,10 +897,13 @@ function renderTgp() {
       vis = heli.visible;
     renderer.shadowMap.autoUpdate = false; // las sombras del fotograma ya están calculadas
     heli.visible = false; // la cámara va bajo el morro: la propia aeronave no se ve
+    const cl = contourLines.visible;
+    contourLines.visible = false; // (las curvas de nivel, solo en los mapas)
     renderer.setRenderTarget(tgpRT);
     renderer.render(scene, tgpCam);
     renderer.setRenderTarget(null);
     heli.visible = vis;
+    contourLines.visible = cl;
     renderer.shadowMap.autoUpdate = shadows;
     if (fog) {
       fog.near = _tgpFog.near;

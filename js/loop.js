@@ -12,6 +12,7 @@ const STEP = 1 / 120;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
   pollPad(dt);
+  contourLines.visible = (cmdOpen || mapOpen) && menuMode !== 'title'; // curvas de nivel en el 3D (terrain.js)
   if (paused) {
     if (menuMode === 'title') {
       // fondo del menú: la base, con la cámara girando

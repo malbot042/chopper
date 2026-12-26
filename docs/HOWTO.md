@@ -132,6 +132,8 @@ De noche los vehículos van sin luces y el enemigo te ve más tarde. **N** pone 
 
 **O** abre el campo de batalla en 3D visto desde arriba. **W A S D** lo recorren, la rueda acerca y **Q** y **E** lo giran.
 
+El relieve se lee como en un mapa cartográfico: **curvas de nivel** cada 2,5 m de altura, con una más gruesa cada 10 m, en anillos alrededor de cada loma (más juntos cuanto más empinada). Salen aquí, en la vista de mando y en el minimapa.
+
 - **Con el ratón encima de un enemigo** ves qué es y su alcance; también salen los alcances de los que te pueden dar.
 - **M** pone un punto de referencia en el centro, que te guía hasta que llegas; las flechas lo mueven.
 - **N** o **Tab** recorren los enemigos a la vista uno a uno, del más cercano al más lejano (Mayús, hacia atrás): llevan la vista a cada uno y lo señala con su alcance. Para marcarlo, **M** pone ahí el punto de referencia. El que eliges queda como tu **objetivo designado**.
