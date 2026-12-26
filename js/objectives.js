@@ -392,6 +392,8 @@ function checkMission(dt) {
 const HANDOVER_KEY = 'apache-a10:handover';
 // T abre el menú de aeronaves (menus.js, página «swap»): las tres, en el orden de las fases, y los dos blindados
 const SWAP_ORDER = ['f14', 'a10', 'apache', ...GROUND_TYPES];
+// el punto de referencia (M) que viaja en el relevo: mapwin.js, que carga después, empieza con él
+let hoWaypoint = null;
 let handedOver = false,
   swapping = false, // fundido en curso: T no vuelve a contar
   swapTo = null; // la aeronave elegida en el menú
@@ -595,7 +597,7 @@ function handOver() {
       if (st.air.alive.length) waves.site = spawnFighters(st.air.alive)[0].site;
     }
     if (st.allies) alliesRestore(st.allies);
-    waypoint = st.waypoint ?? null;
+    hoWaypoint = st.waypoint ?? null; // (waypoint se declara después, en mapwin.js, que lo recoge)
     flashMsg(
       `${MISSION.name.toUpperCase()} · RELEVO EN ${AIRCRAFT_INFO[AIRCRAFT].short}${
         st.fleet?.[st.left]?.where === 'rtb' ? ` · EL ${AC_SHORT[st.left]} VUELVE A LA BASE` : ''
