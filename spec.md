@@ -352,14 +352,14 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 ### 5.2 Aviones (A-10 y F-14)
 
-> Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_CD`, `THR_RATE`)
+> Código: `js/aircraft.js` (`GEAR_LEGS`), `js/flight.js` (`GEAR_Y`, `GEAR_TIME`, `ROLL_CD`, `THR_RATE`, `F14_PITCH`)
 
 | | A-10 | F-14 |
 |---|---|---|
 | Aceleración | 22 | 30 |
 | Velocidad mínima / máxima en vuelo | 24 / 80 m/s | 36 / 95 m/s |
 | Giro máximo | 0,7 rad/s | 1,0 rad/s (×0,9 + 0,25 × ala abierta) |
-| Ascenso máximo | 16 m/s | 45 m/s |
+| Ascenso máximo | 16 m/s | sin límite: cabecea de verdad (abajo) |
 | Techo | 200 m | 520 m |
 | Velocidad de rotación (despegue) | 28 m/s | 38 m/s |
 | Velocidad máxima para aterrizar | 42 m/s | 52 m/s |
@@ -388,6 +388,13 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Aterrizaje:**
   - Solo sobre la pista, con el **tren del todo abajo**, por debajo de la velocidad de aterrizaje y con menos de 0,3 rad de alabeo. Sin tren el avión no toma tierra: sigue a la altura mínima sobre la pista.
   - Si se llega demasiado rápido, aviso: «DEMASIADO RÁPIDO · ATERRIZA A MENOS DE … km/h».
+- **Cabeceo del F-14 (picados y loops):** la palanca cambia el ángulo de la trayectoria a 1,15 rad/s (×0,4 a ×1 según la velocidad: velocidad / mínima − 0,4), sin límite. La velocidad va por la trayectoria (adelante cos, arriba sin) y el modelo cabecea con ella; las balas y los misiles salen por ella (con su velocidad vertical).
+  - Tirar pasada la vertical sigue por el otro lado, **invertido**: el rumbo da media vuelta y se suma medio tonel, sin salto de orientación. Invertido, tirar lleva el morro hacia la cabina, así que mantener S hace un **loop** completo (unos 5,5 s y unos 125 m de alto a 80 m/s). Empujando no pasa de la vertical (picado a −90°).
+  - Invertido, al soltar la palanca, empujar o virar, se endereza solo con medio tonel a 3,2 rad/s (~1 s). Invertido no vira ni hace toneles, y no aterriza.
+  - Derecho y sin palanca, la trayectoria vuelve sola a nivel (amortiguación 1,1/s); en manual (§5.3) se conserva.
+  - Tirar cuesta 3 m/s² por rad/s de cabeceo; subir y picar, la energía de arriba.
+  - Contra el suelo (a su altura mínima) sale nivelado; en el techo, igual.
+  - **Alabeo más suave:** entra con amortiguación 2,2/s (antes 4) y como mucho a 1,6 rad/s. El viraje se multiplica por cos(trayectoria) (al menos ×0,25): en vertical apenas cambia de rumbo.
 - **Fuera de zona:** a 70 m del borde del mapa vira solo hacia el centro, con el aviso «FUERA DE ZONA · VIRANDO».
 - **Colisión:** cualquier contacto con un obstáculo fuera de la pista destruye la aeronave.
 - **Tonel (Q / E), en los dos aviones:**

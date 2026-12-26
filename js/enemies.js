@@ -166,6 +166,8 @@ function respawn() {
     yawVel: 0,
     pitch: 0,
     roll: 0,
+    flip: 0,
+    gam: 0,
     speed: 0,
     onGround: PLANE || GROUND,
     tyaw: 0,
