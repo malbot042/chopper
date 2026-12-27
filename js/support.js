@@ -25,7 +25,7 @@ const SUPPORT_OF = {
 };
 // qué ataca cada una, de lo que mejor se le da a lo que peor (cada puesto, como si estuviera un 35 % más lejos)
 const SUP_KINDS = {
-  a10: ['tanque', 'sam', 'antiaéreo', 'radar', 'camión', 'soldado'],
+  a10: ['tanque', 'sam', 'antiaéreo', 'radar', 'camión', 'soldado', 'helicóptero'],
   apache: ['helicóptero', 'soldado', 'camión', 'antiaéreo', 'tanque', 'sam', 'radar'],
   f14: ['su-27', 'su-30', 'su-35', 'helicóptero'],
 };

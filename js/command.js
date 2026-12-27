@@ -265,11 +265,22 @@ function cmdNextStep(u) {
   if (msgT <= 0) flashMsg(`${u.name}: ${cmdOrderTxt(u)}`, CMD_COL, 1.8, false);
   return cmdThink(u);
 }
+// ¿es una amenaza para ella? lo que puede dispararle (SQ_FIRE: ni camiones ni radares, que no van armados;
+// los tanques y la infantería, a las aeronaves, solo a las que van a ras de suelo: no cuentan)
+const cmdThreat = (u, t) =>
+  !!SQ_FIRE[catKind(t)]?.some(f => f.vs === 'any' || (u.ground ? f.vs === 'gnd' : f.vs === 'air' || f.vs === 'high'));
+// defenderse: lo que tenga a menos de 0,6 × su alcance; con OBJETIVOS, solo sus tipos y las amenazas
+function cmdSelfPick(u) {
+  const list = u.goals?.length
+    ? targets.filter(t => CMD_CATS.some(c => u.goals.includes(c.id) && c.kinds.includes(catKind(t))) || cmdThreat(u, t))
+    : targets;
+  return cmdPick(u, u.pos.x, u.pos.z, u.wp.range * 0.6, list);
+}
 // decide blanco (tgt) y adónde va sin blanco (station) según su orden; cada medio segundo
 function cmdThink(u) {
   const o = u.order,
     R = CMD_R[u.type],
-    self = () => cmdPick(u, u.pos.x, u.pos.z, u.wp.range * 0.6); // defenderse
+    self = () => cmdSelfPick(u);
   let c;
   if (o.k === 'tareas') {
     // sus tareas: el blanco de esos tipos más cercano a ella, por todo el frente o, si tiene zona, dentro de
@@ -856,7 +867,18 @@ const cmdWin = document.getElementById('cmdWin'),
   cwHint = cmdWin.querySelector('.cw-hint'),
   cwKeysBox = cmdWin.querySelector('.cw-keys');
 let cmdOpen = false;
-const cw = { sel: new Set(), tool: null, obj: null, msg: '', hits: [], foes: [], drag: null, cardsT: 0, mouse: null };
+const cw = {
+  sel: new Set(),
+  last: [],
+  tool: null,
+  obj: null,
+  msg: '',
+  hits: [],
+  foes: [],
+  drag: null,
+  cardsT: 0,
+  mouse: null,
+};
 // al acabar con un objetivo (ATACAR): esperar órdenes allí (after); los alcances enemigos, siempre (layer); cur,
 // la fila elegida de la lista
 Object.assign(cw, { after: 'wait', layer: true, cur: null, alert: null, warned: new Set() });
@@ -990,7 +1012,6 @@ function cmdBack() {
 }
 function closeCmd(id = cmdById(cmdFirst)?.state !== 'down' ? cmdFirst : cmdMine) {
   if (!cmdOpen) return;
-  cw.fast = false; // (×2, solo en la vista de mando)
   const u = cmdById(id);
   if (!u || u.state === 'down')
     return cmdSay(
@@ -1022,9 +1043,6 @@ function cmdFogBack() {
   if (cw.fog && scene.fog === cw.fog.f) Object.assign(scene.fog, { near: cw.fog.near, far: cw.fog.far });
   cw.fog = null;
 }
-// → spec.md §8.6 Modo Mando
-// velocidad ×2 (Mayús + Espacio; sin botón): solo con la vista de mando abierta; al volver a tu unidad, normal
-const cmdSpeed = () => (cmdOpen && cw.fast && !menuMode ? 2 : 1);
 const cmdSay = m => ((cw.msg = m), beep(300, 0.08, 'square', 0.03), drawCmdWin(true));
 // → spec.md §8.6 Modo Mando
 // la actitud de cada unidad: AGRESIVA (busca blancos según su orden), DEFENSIVA (solo responde a lo que
@@ -1072,6 +1090,8 @@ function cmdKey(code, shift = false) {
     if (code === 'Escape' || code === 'KeyH') cmdHelpClose();
     else if (code === 'KeyL') cmdHelpRead();
     else if (code === 'ArrowLeft' || code === 'ArrowRight') cmdHelpTab(cw.helpTab + (code === 'ArrowLeft' ? -1 : 1));
+    else if (code === 'ArrowUp' || code === 'PageUp') cmdHelpPage(cw.help.page - 1);
+    else if (code === 'ArrowDown' || code === 'PageDown') cmdHelpPage(cw.help.page + 1);
     else if (digit != null && (+digit || 10) <= CMD_HELP.length) cmdHelpTab((+digit || 10) - 1); // 0: la décima
     return;
   }
@@ -1107,7 +1127,7 @@ function cmdKey(code, shift = false) {
   if (code === 'KeyX') return cmdButton('menu');
   if (code === 'KeyY') return cmdBack();
   if (code === 'Escape') return closeCmd();
-  if (code === 'Space') return shift ? cmdButton('fast') : cmdPause();
+  if (code === 'Space') return cmdPause();
   if (enter && cw.tool) return cmdKbApply(shift); // (Mayús: un paso más)
   if (enter && cmdObjOk()) return cmdObjSend();
   if (code === 'KeyF') return cmdCenter3d();
@@ -1205,7 +1225,8 @@ function cmdNextSite(d, cat = null) {
   cmdCam.tz = c.z;
 }
 // bajo las órdenes, siempre en su sitio (lo fijo, arriba): la ACTITUD (J) y los OBJETIVOS (O), cada uno una
-// fila de opciones; la de todas las elegidas, resaltada (ninguna si difieren); apagadas sin nada elegido
+// fila de opciones; la de todas las elegidas, resaltada (ninguna si difieren); apagadas sin nada elegido. Cada
+// objetivo lleva su número (O y el número), que se ilumina mientras la O lo espera
 function cmdAdvHtml(sel) {
   const own = sel.filter(u => u.state !== 'you' && u.state !== 'down'),
     sts = new Set(own.map(u => u.stance)),
@@ -1215,10 +1236,13 @@ function cmdAdvHtml(sel) {
       st =>
         `<button data-stance="${st}" class="${sts.size === 1 && sts.has(st) ? 'on' : ''}"${off}>${tr(CMD_STANCE_NAME[st])}</button>`,
     ).join('')}</div>` +
-    `<div class="cw-tasks"><em>${tr('OBJETIVOS')}<kbd>O</kbd></em>${[{ id: 'todo', name: 'TODO' }, ...CMD_CATS]
+    `<div class="cw-tasks${cw.oWait ? ' wait' : ''}"><em>${tr('OBJETIVOS')}<kbd>O</kbd></em>${[
+      { id: 'todo', name: 'TODO' },
+      ...CMD_CATS,
+    ]
       .map(
-        c =>
-          `<button data-goal="${c.id}" class="${own.length && own.every(u => cmdHasGoal(u, c.id)) ? 'on' : ''}"${off}>${tr(c.name)}</button>`,
+        (c, i) =>
+          `<button data-goal="${c.id}" class="${own.length && own.every(u => cmdHasGoal(u, c.id)) ? 'on' : ''}"${off}>${tr(c.name)}<kbd>${i}</kbd></button>`,
       )
       .join('')}</div>`
   );
@@ -1233,7 +1257,7 @@ const cmdHasGoal = (u, id) => (id === 'todo' ? !u.goals?.length : !!u.goals?.inc
 function cmdGoalWait() {
   if (!cmdSelected().some(u => u.state !== 'you' && u.state !== 'down')) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
   cw.oWait = true;
-  cw.msg = `O + 0–8: 0 ${tr('TODO')} · ${CMD_CATS.map((c, i) => `${i + 1} ${tr(c.name)}`).join(' · ')}`;
+  cw.msg = tr('O + 0–8: ACTIVAR O QUITAR ESE OBJETIVO');
   beep(1000, 0.03, 'square', 0.02);
   clearTimeout(cw.oTimer);
   cw.oTimer = setTimeout(() => {
@@ -1331,7 +1355,8 @@ function cmdNames(list) {
   }).join(', ');
 }
 // da una orden a las elegidas; o(u) devuelve la orden de cada una (null: esa no puede). Las que están en
-// la base salen escalonadas (las de la pista y el helipuerto esperan además a que estén libres)
+// la base salen escalonadas (las de la pista y el helipuerto esperan además a que estén libres). Dada la
+// orden, no queda nada elegido (salvo con Mayús, para seguir encadenando pasos); cw.last: a quiénes se dio
 function cmdGive(o, label) {
   const sel = cmdSelected().filter(u => u.state !== 'down');
   if (!sel.length) return cmdSay(tr('ELIGE ANTES UNA UNIDAD'));
@@ -1363,7 +1388,11 @@ function cmdGive(o, label) {
     .filter(Boolean)
     .join(' · ');
   cw.tool = null;
-  if (ok.length) cw.obj = null;
+  if (ok.length) {
+    cw.obj = null;
+    cw.last = ok.map(u => u.id);
+    if (!chain) cw.sel.clear();
+  }
   beep(ok.length ? 700 : 300, 0.06, 'triangle', 0.04, ok.length ? 950 : 250);
   drawCmdWin(true);
 }
@@ -1625,9 +1654,9 @@ function drawCmdCards() {
               ? tr('TOCA UN ENEMIGO (ATACAR), UNA UNIDAD PROPIA (ESCOLTAR) O EL TERRENO (IR AHÍ)')
               : cmdHint('sel')
             : '')) + kbHint;
-  // el título: el tiempo y si está en pausa o a ×2
+  // el título: el tiempo y si está en pausa
   cmdWin.querySelector('.mw-title').textContent =
-    `${tr('MANDO')} · ${fmtTime(missionTime)}${paused ? ` · ${tr('PAUSA')}` : cw.fast ? ' · ×2' : ''}`;
+    `${tr('MANDO')} · ${fmtTime(missionTime)}${paused ? ` · ${tr('PAUSA')}` : ''}`;
   // las órdenes que llevan las elegidas (menos tú): sus botones, iluminados
   const cur = new Set(sel.filter(u => u.state !== 'you').map(cmdOrderBtn));
   for (const b of cmdWin.querySelectorAll('[data-cw]')) {
@@ -1637,12 +1666,11 @@ function drawCmdCards() {
     const kb = b.querySelector('kbd[data-k]'); // (una tecla escrita con Mayús: en inglés, «Shift»)
     if (kb) kb.textContent = kb.dataset.k.replace(/Mayús/, isEN() ? 'Shift' : 'Mayús');
     lab.textContent = tr(id === 'pause' ? (paused ? 'REANUDAR' : 'PAUSA') : (lab.dataset.es ??= lab.textContent));
-    b.classList.toggle('on', cw.tool === id || (id === 'pause' && paused) || (id === 'fast' && cw.fast));
+    b.classList.toggle('on', cw.tool === id || (id === 'pause' && paused));
     if (id === 'take') {
       const u = sel.length === 1 && sel[0];
       b.disabled = !u || u.state === 'down' || !(u.type === AIRCRAFT || swapAllowed());
-    } else if (!['pause', 'menu', 'close', 'help', 'layer', 'fast'].includes(id))
-      b.disabled = !sel.length && id !== 'ver';
+    } else if (!['pause', 'menu', 'close', 'help', 'layer'].includes(id)) b.disabled = !sel.length && id !== 'ver';
   }
   drawCmdTac();
   cmdDockApply();
@@ -1729,9 +1757,12 @@ function cwSelDown(e) {
 }
 cwSel.addEventListener('pointerdown', cwSelDown);
 cwAdv.addEventListener('pointerdown', cwSelDown);
-// el radio de la zona de las elegidas que la tienen: + (×1,25) o − (×0,8), entre 40 y 2500 m
+// el radio de la zona de las elegidas que la tienen: + (×1,25) o − (×0,8), entre 40 y 2500 m; sin nada
+// elegido, el de las que acaban de recibir la orden (cw.last)
 function cmdZoneResize(d) {
-  const zoned = cmdSelected().filter(u => cmdAreaOf(u).x != null && u.order.k !== 'ir');
+  const zoned = (cw.sel.size ? cmdSelected() : cw.last.map(cmdById).filter(Boolean)).filter(
+    u => cmdAreaOf(u).x != null && u.order.k !== 'ir',
+  );
   for (const u of zoned)
     u.order.r = THREE.MathUtils.clamp(Math.round(cmdZoneR(u) * (d > 0 ? 1.25 : 0.8)), ...CMD_ZONE_R);
   if (zoned.length) cw.msg = `${cmdNames(zoned)}: ${tr('ZONA')} ${cmdZoneR(zoned[0])} m`;
@@ -2555,11 +2586,6 @@ function cmdButton(id) {
   if (b?.disabled) return;
   if (id === 'close') return cmdBack();
   if (id === 'pause') return cmdPause();
-  if (id === 'fast') {
-    cw.fast = !cw.fast;
-    beep(cw.fast ? 900 : 600, 0.05, 'triangle', 0.04);
-    return drawCmdWin(true);
-  }
   if (id === 'menu') return openMenu('pause');
   if (id === 'help') return cmdHelpOpen();
   if (id === 'ver') return cmdCenter3d();
@@ -2845,8 +2871,8 @@ function drawTacThreats(g) {
 // Pausa el juego mientras está abierta (vuelve como estaba). H o AYUDA la abren; Esc, H o CERRAR la cierran.
 const cwHelp = cmdWin.querySelector('.cw-help');
 // [título de la pestaña, [[acción, teclas (ratón · teclado · táctil), explicación] …]], en español y en
-// inglés; las pestañas, en el orden en que se aprende: empezar, ver, elegir, ordenar, zonas, objetivos,
-// ejemplos y la barra
+// inglés; las pestañas, en el orden en que se aprende: el teclado, empezar, ver, elegir, ordenar, zonas,
+// atacar, la consola (con sus mensajes de teclas, CMD_KB_HINTS: hints), ejemplos y la misión
 const CMD_HELP = [
   // la primera, el teclado dibujado (cmdkeys.js): todo el Mando se maneja con él
   [['TECLADO', 'KEYBOARD'], 'kb'],
@@ -2873,8 +2899,8 @@ const CMD_HELP = [
         ['3 · Zona y objetivos', '3 · Zone and targets'],
         ['Z · , . · O', 'Z · , . · O'],
         [
-          'Z, la cruz en el centro e Intro; , y . cambian su radio; O y un número eligen qué atacan en ella, tipo a tipo (O 6: TANQUES; O 0: TODO). Con el ratón, arrastra desde el centro.',
-          'Z, the cross on the center and Enter; , and . change its radius; O and a number pick what they attack there, type by type (O 6: TANKS; O 0: ALL). With the mouse, drag from the center.',
+          'Antes, O y un número eligen qué atacan en ella, tipo a tipo (O 6: TANQUES; O 0: TODO). Z, la cruz en el centro e Intro; después, , y . cambian su radio. Con el ratón, arrastra desde el centro.',
+          'First, O and a number pick what they attack there, type by type (O 6: TANKS; O 0: ALL). Z, the cross on the center and Enter; then , and . change its radius. With the mouse, drag from the center.',
         ],
       ],
       [
@@ -2936,7 +2962,7 @@ const CMD_HELP = [
     ],
   ],
   [
-    ['ELEGIR', 'PICKING'],
+    ['ELEGIR Y GRUPOS', 'PICKING AND GROUPS'],
     [
       [
         ['Una', 'One'],
@@ -2973,6 +2999,14 @@ const CMD_HELP = [
         ],
       ],
       [
+        ['Grupos', 'Groups'],
+        ['G + 1–9 · 0', 'G + 1–9 · 0'],
+        [
+          'G y un número: con unidades elegidas, G 1 las guarda como grupo 1 (lo que tuviera, fuera; sus números salen en las fichas y una unidad puede estar en varios). Sin nada elegido, G 1 elige el grupo 1; otra vez G 1, centra la vista en él. Para pasar de un grupo a otro: Esc G 2. 0 elige todas tus unidades (otra vez, ninguna). Los grupos se guardan en el navegador: siguen en las próximas misiones.',
+          'G and a number: with units picked, G 1 saves them as group 1 (replacing what it had; their numbers show on the cards and a unit can be in several). With nothing picked, G 1 picks group 1; G 1 again centers the view on it. To switch groups: Esc G 2. 0 picks all your units (again, none). Groups are saved in the browser: they carry over to the next missions.',
+        ],
+      ],
+      [
         ['Vaciar', 'Clear'],
         ['Esc', 'Esc'],
         [
@@ -2980,19 +3014,19 @@ const CMD_HELP = [
           'Step by step: first it drops the half-given order or the picked enemy; then it clears the selection; the next one closes the view.',
         ],
       ],
-      [
-        ['Las fichas', 'The cards'],
-        ['', ''],
-        [
-          'Azul: en el campo · rayada: saliendo · clara: volviendo a la base · oscura: en reserva · borde amarillo: la tuya · roja: destruida (vuelve a la base a los 60 s). La barrita es el blindaje.',
-          'Blue: in the field · striped: heading out · pale: returning to base · dark: in reserve · yellow border: yours · red: destroyed (back at base after 60 s). The bar is armor.',
-        ],
-      ],
     ],
   ],
   [
     ['ÓRDENES', 'ORDERS'],
     [
+      [
+        ['Al darla', 'Once given'],
+        ['', ''],
+        [
+          'Dada la orden, no queda nada elegido: elige las siguientes sin pulsar Esc (con nada elegido, Esc cierra la vista). Con Mayús (encadenar), lo elegido se queda.',
+          'Once an order is given, nothing stays picked: pick the next ones without pressing Esc (with nothing picked, Esc closes the view). With Shift (chaining), the selection stays.',
+        ],
+      ],
       [
         ['La orden que llevan', 'Their current order'],
         ['', ''],
@@ -3034,6 +3068,14 @@ const CMD_HELP = [
         ],
       ],
       [
+        ['Encadenar órdenes', 'Chaining orders'],
+        ['Mayús + Intro · Mayús + clic derecho', 'Shift + Enter · Shift + right-click'],
+        [
+          'Con una orden a medias, añade la orden como un paso más: al llegar (IR) o al destruirlo (ATACAR), pasan a la siguiente. Se ven como una ruta amarilla numerada. Una orden sin Mayús borra los pasos.',
+          'With an order half-given, adds it as one more step: on arriving (GO) or destroying it (ATTACK), they move on to the next. Shown as a numbered yellow route. An order without Shift clears the steps.',
+        ],
+      ],
+      [
         ['Tomar el mando', 'Take control'],
         ['Y (con una sola elegida) · doble clic en su marca', 'Y (with one picked) · double-click its marker'],
         [
@@ -3044,7 +3086,7 @@ const CMD_HELP = [
     ],
   ],
   [
-    ['ZONAS Y OBJETIVOS', 'ZONES AND TARGETS'],
+    ['ZONA, OBJETIVOS Y ACTITUD', 'ZONE, TARGETS AND STANCE'],
     [
       [
         ['Marcar una zona', 'Mark a zone'],
@@ -3057,7 +3099,10 @@ const CMD_HELP = [
       [
         ['Cambiar el radio', 'Change the radius'],
         ['ZONA − / + · coma / punto', 'ZONE − / + · comma / period'],
-        ['Bajo lo elegido: ×0,8 o ×1,25.', 'Under the selection: ×0.8 or ×1.25.'],
+        [
+          'Bajo lo elegido: ×0,8 o ×1,25. Sin nada elegido, coma y punto cambian la zona recién dada.',
+          'Under the selection: ×0.8 or ×1.25. With nothing picked, comma and period change the zone just given.',
+        ],
       ],
       [
         ['Qué atacan', 'What they attack'],
@@ -3066,6 +3111,35 @@ const CMD_HELP = [
           'O y un número activa o quita ese tipo: 1 CAZAS, 2 HELICÓPTEROS, 3 SAM, 4 RADAR, 5 ANTIAÉREOS, 6 TANQUES, 7 CAMIONES, 8 INFANTERÍA; se pueden juntar varios (O 6 O 7: tanques y camiones). O 0: TODO (cualquier cosa). Cada una, de lo que puede atacar. Es su preferencia: la siguen con LIBRE (por todo el frente) y con ZONA (en ella), y se guarda en el navegador para las próximas misiones.',
           'O and a number turns that type on or off: 1 FIGHTERS, 2 HELICOPTERS, 3 SAM, 4 RADAR, 5 AA GUNS, 6 TANKS, 7 TRUCKS, 8 INFANTRY; several can be combined (O 6 O 7: tanks and trucks). O 0: ALL (anything). Each one, of what it can attack. It is their preference: they keep it with FREE (along the whole front) and ZONE (inside it), and it is saved in the browser for the next missions.',
         ],
+      ],
+      [
+        ['Actitud', 'Stance'],
+        ['J (cada pulsación, la siguiente)', 'J (each press, the next)'],
+        [
+          'Qué atacan por su cuenta; no cambia adónde van. Con IR, solo se defienden; con ATACAR no cuenta: atacan. Se guarda en el navegador, por unidad.',
+          'What they attack on their own; it does not change where they go. On GO, they only defend themselves; with ATTACK it does not count: they attack. Saved in the browser, per unit.',
+        ],
+      ],
+      [
+        ['Actitud AGRESIVA', 'AGGRESSIVE stance'],
+        ['', ''],
+        [
+          'Sale a buscar blancos: con LIBRE, por todo el frente; con ZONA, en ella. Con OBJETIVOS elegidos, solo esos tipos; si no quedan, espera y se defiende.',
+          'Goes looking for targets: on FREE, along the whole front; on ZONE, inside it. With TARGETS picked, only those types; once none are left, it waits and defends itself.',
+        ],
+      ],
+      [
+        ['Actitud DEFENSIVA', 'DEFENSIVE stance'],
+        ['', ''],
+        [
+          'No los busca: solo se defiende de lo que tiene cerca (con OBJETIVOS, de esos tipos y de lo que puede dispararle). Los blindados no salen a buscar ángulo.',
+          'Does not look for them: it only defends itself from what is close (with TARGETS, from those types and whatever can shoot at it). Armor will not move out for an angle.',
+        ],
+      ],
+      [
+        ['Actitud NO DISPARAR', 'HOLD FIRE stance'],
+        ['', ''],
+        ['No ataca nada, para no delatarse.', 'Attacks nothing, to stay hidden.'],
       ],
       [
         ['En cualquier orden', 'In any order'],
@@ -3126,7 +3200,7 @@ const CMD_HELP = [
     ],
   ],
   [
-    ['LA BARRA Y LOS GRUPOS', 'THE BAR AND GROUPS'],
+    ['LA CONSOLA', 'THE CONSOLE'],
     [
       [
         ['La barra', 'The bar'],
@@ -3134,6 +3208,14 @@ const CMD_HELP = [
         [
           'Todo está en una barra (a la derecha; en Opciones, a la izquierda), sin pestañas. Arriba, lo fijo: el título con el tiempo; tu fuerza, una línea por tipo (1–5), con un ! si va baja de blindaje, sin munición o con poco combustible; las órdenes; debajo, ACTITUD (J) y OBJETIVOS (O), una pulsación, la siguiente; y la lista de ENEMIGOS (N). Abajo, lo que cambia: lo elegido o quién va, los avisos y, al pie, el mensaje con las teclas de ahora.',
           'Everything is in one bar (on the right; in Options, on the left), with no tabs. At the top, what stays: the title with the time; your force, one line per type (1–5), with a ! when low on armor, out of ammo or low on fuel; the orders; below them, STANCE (J) and TARGETS (O), each press the next; and the list of ENEMIES (N). At the bottom, what changes: the selection or who goes, alerts and, last, the message with the keys for now.',
+        ],
+      ],
+      [
+        ['Las fichas', 'The cards'],
+        ['', ''],
+        [
+          'Azul: en el campo · rayada: saliendo · clara: volviendo a la base · oscura: en reserva · borde amarillo: la tuya · roja: destruida (vuelve a la base a los 60 s). La barrita es el blindaje.',
+          'Blue: in the field · striped: heading out · pale: returning to base · dark: in reserve · yellow border: yours · red: destroyed (back at base after 60 s). The bar is armor.',
         ],
       ],
       [
@@ -3153,38 +3235,6 @@ const CMD_HELP = [
         ],
       ],
       [
-        ['Grupos', 'Groups'],
-        ['G + 1–9 · 0', 'G + 1–9 · 0'],
-        [
-          'G y un número: con unidades elegidas, G 1 las guarda como grupo 1 (lo que tuviera, fuera; sus números salen en las fichas y una unidad puede estar en varios). Sin nada elegido, G 1 elige el grupo 1; otra vez G 1, centra la vista en él. Para pasar de un grupo a otro: Esc G 2. 0 elige todas tus unidades (otra vez, ninguna). Los grupos se guardan en el navegador: siguen en las próximas misiones.',
-          'G and a number: with units picked, G 1 saves them as group 1 (replacing what it had; their numbers show on the cards and a unit can be in several). With nothing picked, G 1 picks group 1; G 1 again centers the view on it. To switch groups: Esc G 2. 0 picks all your units (again, none). Groups are saved in the browser: they carry over to the next missions.',
-        ],
-      ],
-      [
-        ['Velocidad ×2', 'Speed ×2'],
-        ['Mayús + Espacio', 'Shift + Space'],
-        [
-          'El juego va al doble mientras miras la vista de mando: útil mientras llegan las unidades. Al volver a tu unidad, normal.',
-          'The game runs twice as fast while you are in the command view: handy while units travel. Back at your unit, normal speed.',
-        ],
-      ],
-      [
-        ['Encadenar órdenes', 'Chaining orders'],
-        ['Mayús + Intro · Mayús + clic derecho', 'Shift + Enter · Shift + right-click'],
-        [
-          'Con una orden a medias, añade la orden como un paso más: al llegar (IR) o al destruirlo (ATACAR), pasan a la siguiente. Se ven como una ruta amarilla numerada. Una orden sin Mayús borra los pasos.',
-          'With an order half-given, adds it as one more step: on arriving (GO) or destroying it (ATTACK), they move on to the next. Shown as a numbered yellow route. An order without Shift clears the steps.',
-        ],
-      ],
-      [
-        ['Actitud', 'Stance'],
-        ['J (cada pulsación, la siguiente)', 'J (each press, the next)'],
-        [
-          'AGRESIVA busca blancos; DEFENSIVA solo responde a lo que tiene encima (los blindados no salen a buscar ángulo); NO DISPARAR no se delata. Con ATACAR, atacan igual. Se guarda en el navegador, por unidad.',
-          'AGGRESSIVE seeks targets; DEFENSIVE only answers what is on top of it (armor will not move out for an angle); HOLD FIRE stays hidden. With ATTACK, they attack anyway. Saved in the browser, per unit.',
-        ],
-      ],
-      [
         ['Avisos', 'Alerts'],
         ['⌫ (Retroceso)', '⌫ (Backspace)'],
         [
@@ -3192,6 +3242,7 @@ const CMD_HELP = [
           'When a unit in the field gets low armor or low fuel, you are told once («A-10·2: LOW FUEL · ⌫ TO BASE») and, under the header, on a line while it lasts; ⌫ sends it to base without changing your selection. Out of ammo, it already returns by itself.',
         ],
       ],
+      'hints',
     ],
   ],
   [
@@ -3201,16 +3252,16 @@ const CMD_HELP = [
         ['Asalto blindado', 'Armored assault'],
         ['', ''],
         [
-          'Esc, 4 4 4 4 4 (M1A1·1 y ·2), 5 5 (M2·1), N hasta el objetivo e Intro. Luego Esc, 3 (los Apache), Z, la cruz junto al objetivo e Intro: defienden esa zona y atacan lo que les dispara.',
-          'Esc, 4 4 4 4 4 (M1A1·1 and ·2), 5 5 (M2·1), N to the target and Enter. Then Esc, 3 (the Apaches), Z, the cross next to the target and Enter: they defend that zone and hit whatever fires at them.',
+          'Esc, 4 4 4 4 4 (M1A1·1 y ·2), 5 5 (M2·1), N hasta el objetivo e Intro. Luego 3 (los Apache), Z, la cruz junto al objetivo e Intro: defienden esa zona y atacan lo que les dispara.',
+          'Esc, 4 4 4 4 4 (M1A1·1 and ·2), 5 5 (M2·1), N to the target and Enter. Then 3 (the Apaches), Z, the cross next to the target and Enter: they defend that zone and hit whatever fires at them.',
         ],
       ],
       [
         ['Zonas por tipo', 'Zones by type'],
         ['', ''],
         [
-          'Esc 4 (los M1A1), Z, la cruz e Intro, . para el radio y O 6 O 7 O 8 (tanques, camiones e infantería). Luego Esc 2 (los A-10), otra zona y O 3 O 4 O 5 (SAM, radar y antiaéreos).',
-          'Esc 4 (the M1A1s), Z, the cross and Enter, . for the radius and O 6 O 7 O 8 (tanks, trucks and infantry). Then Esc 2 (the A-10s), another zone and O 3 O 4 O 5 (SAM, radar and AA guns).',
+          'Esc 4 (los M1A1), O 6 O 7 O 8 (tanques, camiones e infantería), Z, la cruz e Intro, y . para el radio. Luego 2 (los A-10), O 3 O 4 O 5 (SAM, radar y antiaéreos) y otra zona.',
+          'Esc 4 (the M1A1s), O 6 O 7 O 8 (tanks, trucks and infantry), Z, the cross and Enter, and . for the radius. Then 2 (the A-10s), O 3 O 4 O 5 (SAM, radar and AA guns) and another zone.',
         ],
       ],
       [
@@ -3287,11 +3338,10 @@ const CMD_HELP = [
 ];
 function cmdHelpOpen() {
   cwHelp.querySelector('.cw-help-title').textContent = tr('AYUDA DE MANDO');
-  cmdHelpTab(cw.helpTab ?? 0);
   cwHelp.querySelector('[data-help="close"]').textContent = tr('CERRAR');
   cmdHelpReadPaint();
-  cwHelp.hidden = false;
-  cwHelp.querySelector('.cw-help-body').scrollTop = 0;
+  cwHelp.hidden = false; // (antes que la pestaña: se mide para que quepa)
+  cmdHelpTab(cw.helpTab ?? 0);
   // en pausa mientras se lee
   cw.helpPause = !paused;
   paused = true;
@@ -3313,17 +3363,59 @@ function cmdHelpTab(i) {
   cwHelp.querySelector('.cw-help-tabs').innerHTML = CMD_HELP.map(
     ([t], j) => `<button data-htab="${j}" class="${j === i ? 'on' : ''}"><kbd>${(j + 1) % 10}</kbd>${t[en]}</button>`,
   ).join('');
-  cwHelp.querySelector('.cw-help-body').innerHTML =
-    CMD_HELP[i][1] === 'kb'
-      ? cmdKbHtml(en)
-      : `<dl>${CMD_HELP[i][1]
-          .map(([k, keys, v]) => `<dt>${k[en]}${keys[en] ? `<span>${keys[en]}</span>` : ''}</dt><dd>${v[en]}</dd>`)
-          .join('')}</dl>`;
-  cwHelp.querySelector('.cw-help-body').scrollTop = 0;
+  const rows = CMD_HELP[i][1],
+    kb = rows === 'kb';
+  cw.help = {
+    head: kb ? cmdKbHtml(en) : '',
+    blocks: kb ? cmdKbBlocks(en) : rows.flatMap(r => (r === 'hints' ? cmdHintBlocks(en) : cmdHelpBlock(r, en))),
+  };
+  cmdHelpFit();
 }
+const cmdHelpBlock = ([k, keys, v], en) =>
+  `<section><h5>${k[en]}</h5>${keys[en] ? `<h6>${keys[en]}</h6>` : ''}<p>${v[en]}</p></section>`;
+// → spec.md §8.6 Modo Mando
+// sin desplazamiento: los bloques van en columnas, con la letra más grande (de 15 a 11 px) con la que cabe todo; si
+// ni así (una ventana pequeña), en páginas (↑ ↓, RePág y AvPág o sus botones; el dibujo del teclado, en la primera)
+const CMD_HELP_FONT = [15, 11];
+function cmdHelpFit() {
+  const body = cwHelp.querySelector('.cw-help-body'),
+    { head, blocks } = cw.help,
+    fits = (h, list) => {
+      body.innerHTML = `${h}<div class="cw-cols">${list.join('')}</div>`;
+      return body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1;
+    },
+    pages = (cw.help.pages = []);
+  cwHelp.querySelector('.cw-help-pages').hidden = true;
+  for (let f = CMD_HELP_FONT[0]; f >= CMD_HELP_FONT[1]; f -= 0.5) {
+    body.style.fontSize = `${f}px`;
+    if (fits(head, blocks)) return void pages.push(body.innerHTML);
+  }
+  body.style.fontSize = '12px';
+  cwHelp.querySelector('.cw-help-pages').hidden = false; // (ocupa su sitio: se cuenta al medir)
+  for (let i = 0; i < blocks.length;) {
+    const h = pages.length ? '' : head;
+    let n = 0;
+    while (i + n < blocks.length && fits(h, blocks.slice(i, i + n + 1))) n++;
+    if (!n && !h) n = 1; // (uno que no cabe ni solo)
+    fits(h, blocks.slice(i, i + n));
+    pages.push(body.innerHTML);
+    i += n;
+  }
+  cmdHelpPage(0);
+}
+function cmdHelpPage(n) {
+  const { pages } = cw.help;
+  if (pages.length < 2) return;
+  cw.help.page = n = THREE.MathUtils.clamp(n, 0, pages.length - 1);
+  cwHelp.querySelector('.cw-help-body').innerHTML = pages[n];
+  cwHelp.querySelector('.cw-help-pages').innerHTML =
+    `<button data-hpage="${n - 1}"${n ? '' : ' disabled'}>↑</button><span>${n + 1} / ${pages.length}</span>` +
+    `<button data-hpage="${n + 1}"${n < pages.length - 1 ? '' : ' disabled'}>↓</button>`;
+}
+addEventListener('resize', () => !cwHelp.hidden && cmdHelpFit());
 // → spec.md §8.6 Modo Mando
 // el teclado del Mando dibujado (cmdkeys.js): cada tecla con su rótulo, en el color de su grupo, y lo que
-// hace con Mayús arriba; debajo, por grupos, qué hace cada una
+// hace con Mayús arriba; debajo, por grupos, qué hace cada una (dk: varias teclas en una misma línea)
 const cmdKbCap = (k, en) => (en && CMD_KB_CAP_EN[k]) || k;
 // un mensaje de la consola (cmdkeys.js, CMD_KB_HINTS), en el idioma del juego
 const cmdHint = id => CMD_KB_HINTS.find(h => h.id === id).t[isEN() ? 1 : 0];
@@ -3335,34 +3427,40 @@ function cmdKbHtml(en) {
       : `<b class="kb-key${c.g ? '' : ' off'}" style="flex:${c.w ?? 1}${c.g ? `;--kc:${CMD_KB_GROUPS[c.g].color}` : ''}">` +
         `<em>${cmdKbCap(c.k, en)}</em>${c.s?.[en] ? `<u>${c.s[en]}</u>` : ''}${c.t ? `<span>${c.t[en]}</span>` : ''}</b>`;
   const rows = r => r.map(row => `<div class="kb-row">${row.map(key).join('')}</div>`).join('');
-  const all = [...CMD_KB_ROWS.flat(), ...CMD_KB_NAV.flat()].filter(c => c.d);
-  const lists = Object.entries(CMD_KB_GROUPS)
-    .map(
-      ([g, G]) =>
-        `<dt style="color:${G.color}">${G.name[en]}</dt><dd>${all
-          .filter(c => c.g === g)
-          .map(c => `<p><kbd>${cmdKbCap(c.k, en)}</kbd> ${c.d[en]}</p>`)
-          .join('')}</dd>`,
-    )
-    .join('');
-  const hints = CMD_KB_HINTS.map(h => `<dt>${h.when[en]}</dt><dd><code>${h.t[en]}</code></dd>`).join('');
   return (
     `<div class="cw-kb"><div class="kb-main">${rows(CMD_KB_ROWS)}</div><div class="kb-nav">${rows(CMD_KB_NAV)}</div></div>` +
     `<p class="kb-note">${
       en
-        ? 'Everything in Command mode works with the keyboard. In color, what each key does; at the top, <u>with Shift</u>. Orders that wait for a place (ATTACK, GO, ZONE) use the cross at the center of the view: W A S D bring it there and Enter gives the order.'
-        : 'Todo el modo Mando va con el teclado. En color, lo que hace cada tecla; arriba, <u>con Mayús</u>. Las órdenes que esperan un sitio (ATACAR, IR, ZONA) usan la cruz del centro de la vista: W A S D la llevan e Intro da la orden.'
-    }</p><dl class="kb-list">${lists}</dl>` +
-    `<h4 class="kb-h">${en ? 'WHAT THE CONSOLE SAYS' : 'LO QUE DICE LA CONSOLA'}</h4><p class="kb-note">${
-      en
-        ? 'Below the tabs, the console message says which keys work right now:'
-        : 'Bajo las pestañas, el mensaje de la consola dice qué teclas sirven en cada momento:'
-    }</p><dl class="kb-hints">${hints}</dl>`
+        ? 'At the top of each key, <u>with Shift</u>. ATTACK, GO and ZONE use the center cross: W A S D bring it to the spot and Enter gives the order.'
+        : 'Arriba de cada tecla, <u>con Mayús</u>. ATACAR, IR y ZONA usan la cruz del centro: W A S D la llevan al sitio e Intro da la orden.'
+    }</p>`
   );
 }
+// qué hace cada tecla, por grupos: un bloque por línea (el primero de cada grupo, con su nombre)
+function cmdKbBlocks(en) {
+  const all = [...CMD_KB_ROWS.flat(), ...CMD_KB_NAV.flat()].filter(c => c.d),
+    caps = c =>
+      (c.dk ?? c.k)
+        .split(' ')
+        .map(k => `<kbd>${cmdKbCap(k, en)}</kbd>`)
+        .join(' ');
+  return Object.entries(CMD_KB_GROUPS).flatMap(([g, G]) =>
+    all
+      .filter(c => c.g === g)
+      .map(
+        (c, i) =>
+          `<section class="kb-line" style="--kc:${G.color}">${i ? '' : `<h5>${G.name[en]}</h5>`}<p>${caps(c)} ${c.d[en]}</p></section>`,
+      ),
+  );
+}
+// los mensajes de teclas de la consola (CMD_KB_HINTS), con cuándo sale cada uno
+const cmdHintBlocks = en =>
+  CMD_KB_HINTS.map(h => `<section><h5>${h.when[en]}</h5><p><code>${h.t[en]}</code></p></section>`);
 cwHelp.addEventListener('click', e => {
   const tab = e.target.closest('[data-htab]');
   if (tab) return cmdHelpTab(+tab.dataset.htab);
+  const page = e.target.closest('[data-hpage]');
+  if (page) return cmdHelpPage(+page.dataset.hpage);
   const b = e.target.closest('[data-help]');
   if (!b) return e.target === cwHelp && cmdHelpClose(); // tocar fuera la cierra
   if (b.dataset.help === 'close') return cmdHelpClose();
@@ -3379,6 +3477,6 @@ function cmdHelpReadPaint() {
 function cmdHelpRead() {
   if (readingOn) return readStop();
   const tabName = CMD_HELP[cw.helpTab][0][isEN() ? 1 : 0];
-  readAloud(`${tabName}. ${cwHelp.querySelector('.cw-help-body').innerHTML}`, cmdHelpReadPaint);
+  readAloud(`${tabName}. ${cw.help.blocks.join(' ')}`, cmdHelpReadPaint);
   cmdHelpReadPaint();
 }

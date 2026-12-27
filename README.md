@@ -35,7 +35,6 @@ Ficha de cada vehículo (cómo se maneja, sus cifras y su armamento): [Apache](d
 - **Modo Mando** (experimental): diriges una fuerza de 12 unidades desde una vista de estrategia.
   - Órdenes encadenadas y actitud (agresiva, defensiva, no disparar).
   - Retirada inteligente y búsqueda de enemigos por tipo.
-  - Velocidad ×2.
 
 ### Interfaz
 - **Cámaras:** cenital, orientada, persecución y piloto en cabina; en los blindados, conductor y jefe. **C** pasa a la siguiente y **Mayús + C** a la anterior. Se puede mirar alrededor con el teclado numérico.

@@ -140,17 +140,21 @@ const FREE_PURGE = { age: 40, dist: 350, every: 5 };
 const free = { sites: new Map(), t: 0.3, purge: FREE_PURGE.every };
 const trainActive = () =>
   MISSION?.training === 'f14' ? 1 : THREE.MathUtils.clamp(settings.train.active, 1, TRAIN_ACTIVE_MAX);
+// alrededor de dónde aparecen: tu aeronave; en la vista de mando (S.away: la lleva la IA y S.pos se queda
+// donde la dejaste), donde esté ahora, si está en el campo
+const freeFrom = () => (S.away && cmdWhere(cmdById(cmdMine))) || S.pos;
 function freePoint() {
+  const from = freeFrom();
   const lim = HALF - 90;
   for (let i = 0; i < 40; i++) {
     const a = Math.random() * Math.PI * 2,
       k = DIST_K[settings.train.dist],
       d = (FREE_MIN + Math.random() * (FREE_MAX - FREE_MIN)) * k;
-    const x = THREE.MathUtils.clamp(S.pos.x + Math.sin(a) * d, -lim, lim),
-      z = THREE.MathUtils.clamp(S.pos.z - Math.cos(a) * d, -lim, BASE.z - 320); // siempre lejos de la base
+    const x = THREE.MathUtils.clamp(from.x + Math.sin(a) * d, -lim, lim),
+      z = THREE.MathUtils.clamp(from.z - Math.cos(a) * d, -lim, BASE.z - 320); // siempre lejos de la base
     if (!inWater(x, z, 12) && !inTown(x * MX, z, 30)) return { x, z };
   }
-  return { x: THREE.MathUtils.clamp(S.pos.x, -lim, lim), z: Math.min(S.pos.z - 500, BASE.z - 400) };
+  return { x: THREE.MathUtils.clamp(from.x, -lim, lim), z: Math.min(from.z - 500, BASE.z - 400) };
 }
 function spawnFree() {
   if (MISSION.training === 'f14') {
@@ -187,11 +191,12 @@ function spawnFree() {
       spawnSpec(spec);
     }
   free.sites.set(site, missionTime);
-  const c = siteCenterOf(site);
+  const c = siteCenterOf(site),
+    from = freeFrom();
   if (c) {
-    const brg = ((Math.atan2(c.x - S.pos.x, -(c.z - S.pos.z)) * 180) / Math.PI + 360) % 360;
+    const brg = ((Math.atan2(c.x - from.x, -(c.z - from.z)) * 180) / Math.PI + 360) % 360;
     flashMsg(
-      `${GROUP_INFO[type.grp]?.toUpperCase() ?? 'ENEMIGO'} · RUMBO ${Math.round(brg).toString().padStart(3, '0')}° · ${fmtDist(Math.hypot(c.x - S.pos.x, c.z - S.pos.z))}`,
+      `${GROUP_INFO[type.grp]?.toUpperCase() ?? 'ENEMIGO'} · RUMBO ${Math.round(brg).toString().padStart(3, '0')}° · ${fmtDist(Math.hypot(c.x - from.x, c.z - from.z))}`,
       C.red,
       3,
     );
@@ -199,9 +204,11 @@ function spawnFree() {
   beep(660, 0.12, 'triangle', 0.04, 880);
 }
 function freeStep(dt) {
-  if (!MISSION?.training || S.dead) return;
-  if (settings.train.infAmmo) Object.assign(ammo, AMMO_MAX);
-  if (settings.train.infArmor) S.armor = 100;
+  if (!MISSION?.training || (S.dead && !S.away)) return; // (también en la vista de mando)
+  if (!S.away) {
+    if (settings.train.infAmmo) Object.assign(ammo, AMMO_MAX);
+    if (settings.train.infArmor) S.armor = 100;
+  }
   // tras un cambio de aeronave los grupos en curso se han recreado desde su spec: se retoman
   if (!free.sites.size)
     for (const t of targets) if (t.alive && t.spec && !free.sites.has(t.site)) free.sites.set(t.site, null);
@@ -218,12 +225,13 @@ function freeStep(dt) {
   }
   if ((free.purge -= dt) <= 0) {
     free.purge = FREE_PURGE.every;
+    const from = freeFrom();
     const old = targets.filter(
       t =>
         !t.alive &&
         !free.sites.has(t.site) &&
         missionTime - (t.deadAt ?? missionTime) > FREE_PURGE.age &&
-        Math.hypot(t.group.position.x - S.pos.x, t.group.position.z - S.pos.z) > FREE_PURGE.dist,
+        Math.hypot(t.group.position.x - from.x, t.group.position.z - from.z) > FREE_PURGE.dist,
     );
     if (old.length) removeTargets(old);
   }

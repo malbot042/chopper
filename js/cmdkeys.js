@@ -3,7 +3,7 @@
 // command.js) y en la documentación (tools/teclado.mjs → docs/teclado-mando.svg y docs/HOWTO.md).
 // Solo datos (sin usar nada de otros ficheros), para que la herramienta pueda leerlo en Node.
 // Cada tecla: k (lo que pone en la tapa), w (ancho, en teclas), g (grupo), t (rótulo corto [es, en]),
-// s (con Mayús [es, en]), d (qué hace [es, en]); sin g, una tecla que el Mando no usa; gap, un hueco.
+// s (con Mayús [es, en]), d (qué hace [es, en]), dk (las teclas de esa línea, si son varias); sin g, una tecla que el Mando no usa; gap, un hueco.
 const CMD_KB_GROUPS = {
   vista: { name: ['VISTA', 'VIEW'], color: '#7fd8ff' },
   elegir: { name: ['ELEGIR', 'PICK'], color: '#8fe08f' },
@@ -18,10 +18,11 @@ const CMD_KB_ROWS = [
       g: 'elegir',
       t: ['VACIAR', 'CLEAR'],
       d: [
-        'Por pasos: olvida la orden a medias o el objetivo elegido; luego vacía lo elegido; la siguiente cierra la vista.',
-        'Step by step: drops the half-given order or the picked target; then clears the selection; the next one closes the view.',
+        'Olvida la orden a medias; luego, vacía lo elegido; luego, cierra la vista.',
+        'Drops the half-given order; then clears the selection; then closes the view.',
       ],
     },
+    { gap: 14 },
   ],
   [
     { k: 'º' },
@@ -36,10 +37,11 @@ const CMD_KB_ROWS = [
       g: 'elegir',
       t: [n, n],
       s: ['ATRÁS', 'BACK'],
-      d: [
-        `Los ${n}: cada pulsación cambia cuáles van elegidos sin tocar los demás tipos (todos, uno a uno, de dos en dos, ninguno); Mayús, al revés. Con un objetivo elegido, quién va de ese tipo.`,
-        `The ${n}s: each press changes which ones are picked, leaving the other types alone (all, one by one, in pairs, none); Shift goes backwards. With a target picked, who goes of that type.`,
-      ],
+      // (una sola línea para las cinco)
+      ...(k === '1' && {
+        dk: '1–5',
+        d: ['Por tipo: todas, una a una, de dos en dos o ninguna.', 'By type: all, one by one, in pairs or none.'],
+      }),
     })),
     { k: '6' },
     { k: '7' },
@@ -49,10 +51,7 @@ const CMD_KB_ROWS = [
       k: '0',
       g: 'elegir',
       t: ['TODAS', 'ALL'],
-      d: [
-        'Todas tus unidades; si ya lo están, ninguna. Con un objetivo elegido, van todas las que pueden atacarlo.',
-        'All your units; if they already are, none. With a target picked, all that can attack it go.',
-      ],
+      d: ['Todas tus unidades o ninguna.', 'All your units or none.'],
     },
     { k: "'" },
     { k: '¡' },
@@ -62,72 +61,62 @@ const CMD_KB_ROWS = [
       g: 'orden',
       t: ['AVISO: A LA BASE', 'ALERT: TO BASE'],
       d: [
-        'Con un aviso pendiente (blindaje o combustible bajo), manda esa unidad a la base sin tocar lo elegido.',
-        'With an alert pending (low armor or fuel), sends that unit to base without touching the selection.',
+        'Con un aviso (blindaje o combustible bajo), esa unidad, a la base.',
+        'With an alert (low armor or fuel), that unit goes to base.',
       ],
     },
   ],
   [
     { k: 'Tab', w: 1.5 },
-    { k: 'Q', g: 'vista', t: ['GIRAR', 'ROTATE'], d: ['Gira la vista.', 'Rotates the view.'] },
+    { k: 'Q', g: 'vista', t: ['GIRAR', 'ROTATE'], dk: 'Q E', d: ['Giran la vista.', 'Rotate the view.'] },
     {
       k: 'W',
       g: 'vista',
       t: ['MOVER', 'MOVE'],
-      d: [
-        'W A S D mueven la vista (Mayús, más deprisa) y con ella la cruz del centro.',
-        'W A S D move the view (Shift: faster) and with it the center cross.',
-      ],
+      dk: 'W A S D ↑ ↓ ← →',
+      d: ['Mueven la vista y la cruz del centro.', 'Move the view and the center cross.'],
     },
-    { k: 'E', g: 'vista', t: ['GIRAR', 'ROTATE'], d: ['Gira la vista.', 'Rotates the view.'] },
+    { k: 'E', g: 'vista', t: ['GIRAR', 'ROTATE'] },
     {
       k: 'R',
       g: 'vista',
       t: ['CENITAL', 'TOP-DOWN'],
-      d: ['Inclina la vista hacia cenital.', 'Tilts the view towards top-down.'],
+      dk: 'R V',
+      d: ['Inclinan la vista.', 'Tilt the view.'],
     },
     {
       k: 'T',
       g: 'orden',
       t: ['ATACAR', 'ATTACK'],
-      d: [
-        'ATACAR: con un enemigo elegido (N), al momento; si no, la cruz al enemigo e Intro.',
-        'ATTACK: with an enemy picked (N), at once; if not, the cross on the enemy and Enter.',
-      ],
+      d: ['ATACAR al enemigo elegido (N) o al de la cruz.', 'ATTACK the picked enemy (N) or the one at the cross.'],
     },
     {
       k: 'Y',
       g: 'consola',
       t: ['CONTROL', 'CONTROL'],
       d: [
-        'A los mandos de la elegida (una sola); sin nada elegido, vuelve a la unidad con la que empezaste la misión.',
-        'At the controls of the picked unit (just one); with nothing picked, back to the unit you started the mission with.',
+        'A los mandos de la elegida o, sin ninguna, de la tuya.',
+        'At the controls of the picked unit or, with none, of yours.',
       ],
     },
     {
       k: 'U',
       g: 'elegir',
-      t: ['UNA A UNA', 'ONE BY ONE'],
+      t: ['UNA A UNA', '1 BY 1'],
       s: ['ATRÁS', 'BACK'],
-      d: [
-        'Tus unidades una a una: deja elegida solo la siguiente y lleva la vista a ella (Mayús, hacia atrás).',
-        'Your units one by one: picks only the next one and brings the view to it (Shift, backwards).',
-      ],
+      d: ['Tus unidades, una a una, con la vista en cada una.', 'Your units, one by one, with the view on each.'],
     },
     {
       k: 'I',
       g: 'orden',
       t: ['IR', 'GO'],
-      d: ['IR: la cruz adonde ir e Intro; esperan allí.', 'GO: the cross where to go and Enter; they wait there.'],
+      d: ['IR a la cruz y esperar allí.', 'GO to the cross and wait there.'],
     },
     {
       k: 'O',
       g: 'enemigo',
       t: ['OBJETIVOS', 'TARGETS'],
-      d: [
-        'Los OBJETIVOS de lo elegido: O y un número activa o quita ese tipo (1 cazas, 2 helicópteros, 3 SAM, 4 radar, 5 antiaéreos, 6 tanques, 7 camiones, 8 infantería); O 0, TODO.',
-        'The picked units’ TARGETS: O and a number turns that type on or off (1 fighters, 2 helicopters, 3 SAM, 4 radar, 5 AA guns, 6 tanks, 7 trucks, 8 infantry); O 0, ALL.',
-      ],
+      d: ['O y un número: qué tipos atacan (O 0, TODO).', 'O and a number: which types they attack (O 0, ALL).'],
     },
     { k: 'P' },
     { k: '`' },
@@ -150,8 +139,8 @@ const CMD_KB_ROWS = [
       g: 'elegir',
       t: ['GRUPO', 'GROUP'],
       d: [
-        'G y un número (1–9): con unidades elegidas, las guarda en ese grupo; sin nada elegido, elige el grupo; si lo elegido ya es ese grupo, centra la vista en él (G 1 G 1). Una unidad puede estar en varios grupos.',
-        'G and a number (1–9): with units picked, saves them in that group; with nothing picked, picks the group; if the selection already is that group, centers the view on it (G 1 G 1). A unit can be in several groups.',
+        'G y un número (1–9): guarda lo elegido en ese grupo o, sin nada elegido, lo elige.',
+        'G and a number (1–9): saves the selection in that group or, with nothing picked, picks it.',
       ],
     },
     { k: 'H', g: 'consola', t: ['AYUDA', 'HELP'], d: ['Esta ayuda (pausa el juego).', 'This help (pauses the game).'] },
@@ -159,10 +148,7 @@ const CMD_KB_ROWS = [
       k: 'J',
       g: 'orden',
       t: ['ACTITUD', 'STANCE'],
-      d: [
-        'La actitud de lo elegido, cada pulsación la siguiente: AGRESIVA, DEFENSIVA o NO DISPARAR.',
-        'The picked units’ stance, each press the next: AGGRESSIVE, DEFENSIVE or HOLD FIRE.',
-      ],
+      d: ['La actitud: AGRESIVA, DEFENSIVA o NO DISPARAR.', 'The stance: AGGRESSIVE, DEFENSIVE or HOLD FIRE.'],
     },
     { k: 'K' },
     {
@@ -180,8 +166,8 @@ const CMD_KB_ROWS = [
       t: ['DAR LA ORDEN', 'GIVE ORDER'],
       s: ['UN PASO MÁS', 'ONE MORE STEP'],
       d: [
-        'Con un objetivo elegido, ATACAR con lo elegido; con una orden a medias, la da en la cruz del centro (Mayús + Intro: como un paso más, tras la que llevan).',
-        'With a target picked, ATTACK with the selection; with an order half-given, gives it at the center cross (Shift + Enter: as one more step, after the current one).',
+        'Da la orden en la cruz o ataca al enemigo elegido (Mayús: tras la que llevan).',
+        'Gives the order at the cross or attacks the picked enemy (Shift: after the current one).',
       ],
     },
   ],
@@ -191,19 +177,13 @@ const CMD_KB_ROWS = [
       w: 2.25,
       g: 'consola',
       t: ['CON MAYÚS', 'WITH SHIFT'],
-      d: [
-        'Lo que va arriba de cada tecla, en otro color.',
-        'What is written at the top of each key, in another color.',
-      ],
+      d: ['Lo de arriba de cada tecla, en naranja.', 'What is at the top of each key, in orange.'],
     },
     {
       k: 'Z',
       g: 'orden',
       t: ['ZONA', 'ZONE'],
-      d: [
-        'DEFENDER LA ZONA: la cruz en su centro e Intro; luego , y . su radio.',
-        'DEFEND THE ZONE: the cross on its center and Enter; then , and . its radius.',
-      ],
+      d: ['DEFENDER LA ZONA de la cruz.', 'DEFEND THE ZONE at the cross.'],
     },
     { k: 'X', g: 'consola', t: ['MENÚ', 'MENU'], d: ['El menú de pausa.', 'The pause menu.'] },
     { k: 'C' },
@@ -211,17 +191,16 @@ const CMD_KB_ROWS = [
       k: 'V',
       g: 'vista',
       t: ['RASANTE', 'FLATTER'],
-      d: ['Inclina la vista hacia rasante.', 'Tilts the view flatter.'],
     },
     { k: 'B', g: 'orden', t: ['BASE', 'BASE'], d: ['Vuelven a la base.', 'Back to base.'] },
     {
       k: 'N',
       g: 'enemigo',
       t: ['SIGUIENTE', 'NEXT'],
-      s: ['ANTERIOR', 'PREVIOUS'],
+      s: ['ATRÁS', 'BACK'],
       d: [
-        'Recorre la lista de enemigos de la barra, del más cercano a tu base al más lejano (Mayús, hacia atrás), y lleva allí la vista. El enemigo queda elegido como objetivo (van las elegidas).',
-        'Goes through the bar’s list of enemies, from nearest your base to farthest (Shift: backwards), and takes the view there. The enemy becomes the target (the picked units go).',
+        'El enemigo siguiente de la lista: lo elige y lleva allí la vista.',
+        'The next enemy in the list: picks it and takes the view there.',
       ],
     },
     { k: 'M' },
@@ -229,13 +208,16 @@ const CMD_KB_ROWS = [
       k: ',',
       g: 'orden',
       t: ['RADIO −', 'RADIUS −'],
-      d: ['Achica la zona de las elegidas.', 'Shrinks the picked units’ zone.'],
+      dk: ', .',
+      d: [
+        'Achican o agrandan la zona de las elegidas (o la recién dada).',
+        'Shrink or grow the picked units’ zone (or the one just given).',
+      ],
     },
     {
       k: '.',
       g: 'orden',
       t: ['RADIO +', 'RADIUS +'],
-      d: ['Agranda la zona de las elegidas.', 'Grows the picked units’ zone.'],
     },
     { k: '-' },
     { k: 'Mayús', w: 2.75, g: 'consola', t: ['CON MAYÚS', 'WITH SHIFT'] },
@@ -247,11 +229,7 @@ const CMD_KB_ROWS = [
       w: 6.25,
       g: 'consola',
       t: ['PAUSA', 'PAUSE'],
-      s: ['×2', '×2'],
-      d: [
-        'Pausa (puedes seguir mandando); Mayús, a doble velocidad.',
-        'Pause (you can keep commanding); Shift, double speed.',
-      ],
+      d: ['Pausa, sin dejar de mandar.', 'Pause, and you can keep commanding.'],
     },
   ],
 ];
@@ -272,11 +250,12 @@ const CMD_KB_NAV = [
       k: 'RePág',
       g: 'vista',
       t: ['ACERCAR', 'ZOOM IN'],
+      dk: 'RePág AvPág',
       d: ['Acercan y alejan la vista (también + − y la rueda).', 'Zoom the view in and out (also + − and the wheel).'],
     },
     { k: 'AvPág', g: 'vista', t: ['ALEJAR', 'ZOOM OUT'] },
   ],
-  [{ gap: 1 }, { k: '↑', g: 'vista', t: ['MOVER', 'MOVE'], d: ['Como W A S D.', 'Like W A S D.'] }],
+  [{ gap: 1 }, { k: '↑', g: 'vista', t: ['MOVER', 'MOVE'] }],
   [
     { k: '←', g: 'vista', t: ['MOVER', 'MOVE'] },
     { k: '↓', g: 'vista', t: ['MOVER', 'MOVE'] },
@@ -286,7 +265,7 @@ const CMD_KB_NAV = [
 
 // → spec.md §8.6 Modo Mando
 // Los mensajes de la consola en escritorio: qué teclas sirven en cada caso (los muestra command.js y los
-// lista la AYUDA, pestaña TECLADO, y docs/HOWTO.md). id, cuándo sale [es, en] y el mensaje [es, en].
+// lista la AYUDA, pestaña LA CONSOLA, y docs/HOWTO.md). id, cuándo sale [es, en] y el mensaje [es, en].
 const CMD_KB_HINTS = [
   {
     id: 'nada',

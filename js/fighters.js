@@ -630,10 +630,10 @@ function trainingFighter() {
   return (start && spawnEngaged(list, start === 1)) || spawnFighters(list, DIST_K[settings.train.dist])[0];
 }
 // combate ya enganchado, a tu altura y a tu velocidad: offensive, delante de ti y de espaldas (a su
-// cola); si no, detrás y apuntándote (a tu cola). En pista, o si caería fuera del mapa o en el escudo
-// de la base, no: de frente
+// cola); si no, detrás y apuntándote (a tu cola). En pista, en la vista de mando o si
+// caería fuera del mapa o en el escudo de la base, no: de frente
 function spawnEngaged(list, offensive) {
-  if (S.onGround) return null;
+  if (S.onGround || S.away) return null;
   const lim = WORLD / 2 - 260,
     d = offensive ? 300 + Math.random() * 120 : 600 + Math.random() * 150,
     fx = -Math.sin(S.yaw),

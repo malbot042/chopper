@@ -1188,6 +1188,19 @@ body.cmd-open {
   border-color: rgba(127, 216, 255, 0.35);
   background: transparent;
 }
+/* el número de cada objetivo, al lado de su nombre; en amarillo mientras la O lo espera */
+#cmdWin .cw-tasks button[data-goal] {
+  padding: 2px 4px;
+  letter-spacing: 0.5px;
+}
+#cmdWin .cw-tasks button[data-goal] kbd {
+  margin-left: 4px;
+}
+#cmdWin .cw-tasks.wait button[data-goal] kbd {
+  color: #0b0f0a;
+  background: #ffd76a;
+  border-color: #ffd76a;
+}
 /* la zona de las elegidas (radio con − y +) y el rótulo de los objetivos */
 #cmdWin .cw-zone {
   display: flex;
@@ -1661,8 +1674,8 @@ body.touch #cmdWin .cw-keys {
   background: rgba(0, 0, 0, 0.55);
 }
 #cmdWin .cw-help-box {
-  width: min(860px, 94vw);
-  max-height: 88vh;
+  width: min(1320px, 96vw);
+  height: min(860px, 94vh); /* siempre la misma: al cambiar de pestaña no salta */
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1690,11 +1703,27 @@ body.touch #cmdWin .cw-keys {
   font-size: 15px;
 }
 #cmdWin .cw-help-body {
-  overflow-y: auto;
+  flex: 1;
+  overflow: hidden; /* sin desplazamiento: cabe siempre, o va en páginas (cmdHelpFit, command.js) */
   min-height: 0;
-  scrollbar-width: thin;
-  font-size: 13px;
   line-height: 1.4;
+}
+/* los avisos del juego no la tapan */
+body:has(#cmdWin .cw-help:not([hidden])) #toast {
+  visibility: hidden;
+}
+/* los botones de página, solo si no cabe todo */
+#cmdWin .cw-help-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 32px; /* fijo: se cuenta al medir, aún sin los botones */
+  flex: none;
+  color: #ffd76a;
+}
+#cmdWin .cw-help-pages[hidden] {
+  display: none;
 }
 /* las pestañas de la ayuda, en el orden en que se aprende */
 #cmdWin .cw-help-tabs {
@@ -1716,33 +1745,59 @@ body.touch #cmdWin .cw-keys {
 #cmdWin .cw-help-tabs kbd {
   margin-right: 5px;
 }
-/* cada fila: la acción con sus teclas debajo, y la explicación */
-#cmdWin .cw-help-body dl {
-  display: grid;
-  grid-template-columns: minmax(170px, 36%) 1fr;
-  gap: 10px 16px;
+/* en columnas, cada bloque: la acción, sus teclas debajo y la explicación */
+#cmdWin .cw-cols {
+  columns: 25em;
+  column-gap: 2em;
+}
+/* (las líneas del teclado, cortas: más columnas) */
+#cmdWin .cw-cols:has(.kb-line) {
+  columns: 20em;
+}
+#cmdWin .cw-cols section {
+  break-inside: avoid;
+  margin: 0 0 0.9em;
+  padding-left: 0.7em;
+  border-left: 2px solid var(--kc, rgba(127, 216, 255, 0.35));
+}
+#cmdWin .cw-cols h5,
+#cmdWin .cw-cols h6,
+#cmdWin .cw-cols p {
   margin: 0;
+  font-size: 1em;
 }
-#cmdWin .cw-help-body dt {
-  color: #7fd8ff;
-  font-weight: bold;
+#cmdWin .cw-cols h5 {
+  color: var(--kc, #7fd8ff);
 }
-#cmdWin .cw-help-body dt span {
-  display: block;
-  margin-top: 2px;
+#cmdWin .cw-cols h6 {
   font-weight: normal;
-  font-size: 11px;
+  font-size: 0.88em;
   color: #ffd76a;
 }
-#cmdWin .cw-help-body dd {
+#cmdWin .cw-cols code {
+  font-family: inherit;
+  font-size: 0.9em;
+  color: #ffd76a;
+}
+/* las líneas de la pestaña TECLADO, por grupos: seguidas, en el color del suyo */
+#cmdWin .cw-cols .kb-line {
   margin: 0;
+  padding-bottom: 0.4em;
+}
+#cmdWin .cw-cols .kb-line h5 {
+  letter-spacing: 1px;
+}
+#cmdWin .cw-cols kbd {
+  min-width: 14px;
+  text-align: center;
 }
 /* la pestaña TECLADO: el teclado dibujado (cmdkeys.js), cada tecla en el color de su grupo; arriba, con Mayús */
 #cmdWin .cw-kb {
   display: flex;
   gap: 2.5%;
   align-items: flex-end;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
+  container-type: inline-size; /* los rótulos, según el ancho de las teclas */
 }
 #cmdWin .kb-main {
   flex: 15 1 0;
@@ -1758,7 +1813,7 @@ body.touch #cmdWin .cw-keys {
 #cmdWin .kb-key,
 #cmdWin .kb-gap {
   min-width: 0;
-  height: 44px;
+  height: clamp(30px, 5.2vh, 44px);
 }
 #cmdWin .kb-key {
   position: relative;
@@ -1793,50 +1848,29 @@ body.touch #cmdWin .cw-keys {
 }
 #cmdWin .kb-key u {
   position: absolute;
-  top: 17px;
-  left: 4px;
+  top: 4px;
+  right: 3px;
   text-decoration: none;
-  font-size: 7.5px;
+  font-size: clamp(6px, 0.78cqw, 9px);
+  letter-spacing: -0.2px;
   color: #ff9f5a;
 }
 #cmdWin .kb-key span {
-  font-size: 7.5px;
+  font-size: clamp(6.5px, 0.8cqw, 10px);
   letter-spacing: -0.2px;
   line-height: 1.05;
   color: var(--kc);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 #cmdWin .kb-note {
-  margin: 4px 0 10px;
+  margin: 0 0 8px;
   font-size: 12px;
 }
 #cmdWin .kb-note u {
   text-decoration: none;
   color: #ff9f5a;
 }
-#cmdWin .cw-help-body .kb-list p {
-  margin: 0 0 4px;
-}
-/* lo que dice la consola en cada caso (CMD_KB_HINTS) */
-#cmdWin .kb-h {
-  margin: 16px 0 4px;
-  color: #7fd8ff;
-  letter-spacing: 2px;
-  font-size: 12px;
-}
-#cmdWin .kb-hints code {
-  font-family: inherit;
-  font-size: 11px;
-  color: #ffd76a;
-}
-#cmdWin .kb-list kbd {
-  min-width: 14px;
-  text-align: center;
-}
 @media (max-width: 600px) {
-  #cmdWin .cw-help-body dl {
-    grid-template-columns: 1fr;
-  }
   #cmdWin .cw-side {
     width: auto;
     left: 10px;

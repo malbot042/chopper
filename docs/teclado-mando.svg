@@ -187,7 +187,7 @@
 <rect x="480" y="298" width="59" height="58" rx="6" fill="#ff8a7a" fill-opacity="0.14" stroke="#ff8a7a"/>
 <rect x="480" y="353" width="59" height="3" rx="1.5" fill="#ff8a7a"/>
 <text x="486" y="314" font-size="14" font-weight="bold" fill="#fff">N</text>
-<text x="486" y="327" font-size="9" fill="#ff9f5a">ANTERIOR</text>
+<text x="486" y="327" font-size="9" fill="#ff9f5a">ATRÁS</text>
 <text x="486" y="347" font-size="8.7" fill="#ff8a7a">SIGUIENTE</text>
 <rect x="544" y="298" width="59" height="58" rx="6" fill="#11160f" fill-opacity="1" stroke="#3a423a"/>
 <rect x="544" y="353" width="59" height="3" rx="1.5" fill="#3a423a"/>
@@ -210,7 +210,6 @@
 <rect x="256" y="361" width="395" height="58" rx="6" fill="#c9b2ff" fill-opacity="0.14" stroke="#c9b2ff"/>
 <rect x="256" y="416" width="395" height="3" rx="1.5" fill="#c9b2ff"/>
 <text x="262" y="377" font-size="14" font-weight="bold" fill="#fff">Espacio</text>
-<text x="262" y="390" font-size="9" fill="#ff9f5a">×2</text>
 <text x="262" y="410" font-size="10" fill="#c9b2ff">PAUSA</text>
 <rect x="1008" y="235" width="59" height="58" rx="6" fill="#7fd8ff" fill-opacity="0.14" stroke="#7fd8ff"/>
 <rect x="1008" y="290" width="59" height="3" rx="1.5" fill="#7fd8ff"/>

@@ -143,6 +143,7 @@ Se elige vehículo y escenario. **No se acaba**: se sale desde la pausa.
 Desde el principio hay siempre en el mapa tantos **grupos enemigos** como diga *Activos a la vez* (uno por defecto, hasta 6):
 
 - Al destruir uno, aparece otro enseguida, de 380 a 850 m de ti; de 300 a 600 m si vas en un blindado.
+- En la vista de mando (Y) siguen apareciendo aunque no lleves ninguna unidad: los de tierra, alrededor de la tuya, que lleva la IA.
 - Un aviso dice qué es, su rumbo y su distancia: «BATERÍA SAM · RUMBO 045° · 640 m».
 - Los restos de los grupos destruidos desaparecen a los 40 s, cuando estás a más de 350 m: así la memoria gráfica no crece sin parar en una sesión larga.
 
@@ -323,7 +324,7 @@ Una de las de tu tipo es la tuya. Las demás **empiezan en la base, en reserva**
 | Unidad | Puede atacar | Prefiere (de más a menos) |
 |---|---|---|
 | F-14 | Solo cazas y helicópteros | Cazas, helicópteros |
-| A-10 | Todo lo de tierra | Tanque, SAM, antiaéreo, radar, camión, soldado |
+| A-10 | Todo lo de tierra y helicópteros | Tanque, SAM, antiaéreo, radar, camión, soldado, helicóptero |
 | Apache | Tierra y helicópteros | Helicóptero, soldado, camión, antiaéreo, tanque, SAM, radar |
 | M1A1 | Tierra y helicópteros | Tanque, helicóptero, antiaéreo, soldado, camión, SAM, radar |
 | M2 | Tierra y helicópteros | Soldado, helicóptero, camión, antiaéreo, tanque, SAM, radar |
@@ -345,15 +346,30 @@ Cada medio segundo, cada unidad elige blanco y destino según su orden:
 ### 7.3 Actitud (J) y objetivos (O)
 
 - **ACTITUD** (J, cada pulsación la siguiente):
-  - **AGRESIVA:** busca blancos según su orden;
-  - **DEFENSIVA:** solo lo que tiene encima; los blindados no salen de su sitio;
-  - **NO DISPARAR:** no se delata.
-  - Con ATACAR no cuenta: ataca.
+  - **AGRESIVA:** sale a buscar blancos según su orden y sus OBJETIVOS;
+  - **DEFENSIVA:** no los busca, solo se defiende de lo que tiene cerca; los blindados no salen de su sitio;
+  - **NO DISPARAR:** no ataca nada, para no delatarse.
+  - No cambia adónde va, solo qué ataca. Con ATACAR no cuenta: ataca el grupo entero que le señales.
 - **OBJETIVOS** (O + número): a por qué tipos va con LIBRE o ZONA.
   - **1** cazas, **2** helicópteros, **3** SAM, **4** radar, **5** antiaéreos, **6** tanques, **7** camiones, **8** infantería.
   - Se combinan: **O 6 O 7** son tanques y camiones. **O 0** es TODO.
   - Cada unidad solo toma los tipos que puede atacar.
+  - Con tipos elegidos, al defenderse (de camino, esperando o en DEFENSIVA) solo ataca esos tipos y lo que puede dispararle: deja en paz a los camiones y los radares si no los has marcado.
   - Es una preferencia, no una orden: no la saca de la base.
+
+Qué ataca cada unidad, de lo que puede atacar, al combinar las dos:
+
+| Actitud | Con TODO | Con tipos elegidos |
+|---|---|---|
+| **AGRESIVA** | Con LIBRE, lo que encuentre por todo el frente; con ZONA, lo que haya en ella | Con LIBRE o ZONA, solo esos tipos. Si no queda ninguno, espera y se defiende: no pasa a otros tipos |
+| **DEFENSIVA** | Lo que tenga cerca | Lo que tenga cerca, si es de esos tipos o puede dispararle |
+| **NO DISPARAR** | Nada | Nada |
+
+- **Cerca** es a menos de 180 m el Apache, 540 el A-10, 840 el F-14, 360 el M1A1 y 300 el M2.
+- **Pueden dispararle**, a las aeronaves: cazas, helicópteros, antiaéreos y SAM; a los blindados: tanques, antiaéreos, infantería y helicópteros.
+- Con **IR**, también en AGRESIVA solo se defiende.
+
+Ejemplo: un A-10 en LIBRE y AGRESIVA con TANQUES y HELICÓPTEROS va a por ellos por todo el frente y deja en paz a los camiones. Para que ataque de todo, TODO (O 0).
 
 Actitud, objetivos y grupos (G + número) **se guardan en el navegador** para las siguientes misiones.
 

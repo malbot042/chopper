@@ -39,7 +39,7 @@ const WP = {
     range: 900,
     gun: { cd: 0.05, burst: 22, rest: 2.5, dmg: 6, speed: 300 },
     msl: { cd: 9, dmg: 90, speed: 160 },
-    kinds: ['tanque', 'camión', 'antiaéreo', 'sam', 'soldado', 'radar'],
+    kinds: ['tanque', 'camión', 'antiaéreo', 'sam', 'soldado', 'radar', 'helicóptero'],
   },
   f14: {
     cruise: 120,

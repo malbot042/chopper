@@ -53,9 +53,10 @@ if (!rel.includes(`'${version}'`)) {
   const date = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   writeFileSync(
     RELEASE_JS,
-    `// Lo escribe tools/sw-version.mjs (hook pre-commit) al cambiar la versión: no se edita a mano.\n` +
-      `// La muestra ACERCA DE (menus.js). → spec.md §16 Menús y opciones\n` +
-      `const RELEASE = { version: '${version}', build: ${build}, date: '${date}', parent: '${parent}' };\n`,
+    `// Lo escribe tools/sw-version.mjs (hook pre-commit) al cambiar la versión: no se edita a mano.
+// La muestra ACERCA DE (menus.js). → spec.md §16 Menús y opciones
+const RELEASE = { version: '${version}', build: ${build}, date: '${date}', parent: '${parent}' };
+`,
   );
   console.log(`${RELEASE_JS} → compilación ${build}, ${date}`);
 }
