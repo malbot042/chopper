@@ -236,6 +236,8 @@ Las otras tres necesitan un sitio y usan **la cruz del centro de la vista**: **T
 
 **Esc** la cancela.
 
+**T con tipos marcados en OBJETIVOS (O) no usa la cruz**: sin enemigo elegido, cada unidad ataca al momento el grupo a la vista más cercano que tenga algo de esos tipos. Por ejemplo, **O 7** y **T**: a por los camiones más cercanos (y lo que los acompañe). Si no hay ninguno a la vista, la consola lo avisa y sale la cruz. Para atacar a otro, elígelo antes con **N** o con un clic.
+
 **Dada la orden, no queda nada elegido**: elige las siguientes unidades directamente, sin Esc (con nada elegido, Esc cierra la vista). Con **Mayús** (encadenar órdenes), lo elegido se queda.
 
 - Con ZONA, **,** y **.** achican o agrandan después su radio, aunque ya no haya nada elegido.

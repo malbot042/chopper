@@ -1408,6 +1408,40 @@ function cmdAttack(site, grp, after = cw.after) {
     `${tr('ATACAR')} ${objName(grp)}`,
   );
 }
+// ATACAR con OBJETIVOS (O) y sin enemigo elegido: cada elegida, al complejo a la vista más cercano a ella que
+// tenga algo de sus tipos (la que está en TODO, al más cercano de esos que pueda atacar). false: ninguna
+// tiene tipos o no hay ninguno a la vista (entonces, la cruz)
+function cmdAttackGoals() {
+  const sel = cmdSelected().filter(u => u.state !== 'down');
+  if (!sel.some(u => u.goals?.length)) return false;
+  const sites = tacSites(),
+    to = new Map(),
+    pick = (u, list, ok) => {
+      const p = cmdPosOf(u.id) ?? BASE;
+      let best = null,
+        bd = Infinity;
+      for (const s of list)
+        for (const t of s.units) {
+          const d = Math.hypot(t.group.position.x - p.x, t.group.position.z - p.z);
+          if (d < bd && cmdCan(u, t) && ok(t)) ((bd = d), (best = s));
+        }
+      if (best) to.set(u, best);
+    };
+  for (const u of sel)
+    if (u.goals?.length)
+      pick(u, sites, t => CMD_CATS.some(c => u.goals.includes(c.id) && c.kinds.includes(catKind(t))));
+  const found = [...new Set(to.values())];
+  if (!found.length) return false;
+  for (const u of sel) if (!u.goals?.length) pick(u, found, () => true);
+  cmdGive(
+    u => {
+      const s = to.get(u);
+      return s ? { k: 'atacar', site: s.site, grp: s.grp, x: s.c.x, z: s.c.z, after: cw.after } : null;
+    },
+    `${tr('ATACAR')} ${found.length > 1 ? tr('CADA UNA, EL MÁS CERCANO') : objName(found[0].grp)}`,
+  );
+  return true;
+}
 // IR AHÍ Y MANTENER: las elegidas van a (x, z) y se quedan allí defendiéndose. Varias no se amontonan:
 // cada una a su hueco, en filas de tres hacia el sur (CMD_SLOT m entre blindados; las que vuelan, más)
 const CMD_SLOT = 16;
@@ -2591,9 +2625,13 @@ function cmdButton(id) {
   if (id === 'ver') return cmdCenter3d();
   // ATACAR con un enemigo ya elegido (N, o un clic en él): al momento, sin cruz ni Intro
   if (id === 'atacar' && cmdObjOk()) return cmdObjSend();
+  // con OBJETIVOS elegidos: al momento, al grupo más cercano de esos tipos
+  if (id === 'atacar' && !cw.tool && cmdAttackGoals()) return;
   if (['atacar', 'zona', 'ir'].includes(id)) {
     cw.tool = cw.tool === id ? null : id;
-    cw.msg = '';
+    // (la cruz, con OBJETIVOS elegidos: porque no hay ninguno a la vista)
+    const none = cw.tool === 'atacar' && cmdSelected().some(u => u.goals?.length);
+    cw.msg = none ? tr('ATACAR: NINGUNO DE SUS OBJETIVOS A LA VISTA') : '';
     return drawCmdWin(true);
   }
   if (id === 'libre') return cmdGive(() => ({ k: 'libre' }), tr('LIBRE'));
@@ -3108,8 +3146,8 @@ const CMD_HELP = [
         ['Qué atacan', 'What they attack'],
         ['OBJETIVOS · O + 0–8', 'TARGETS · O + 0–8'],
         [
-          'O y un número activa o quita ese tipo: 1 CAZAS, 2 HELICÓPTEROS, 3 SAM, 4 RADAR, 5 ANTIAÉREOS, 6 TANQUES, 7 CAMIONES, 8 INFANTERÍA; se pueden juntar varios (O 6 O 7: tanques y camiones). O 0: TODO (cualquier cosa). Cada una, de lo que puede atacar. Es su preferencia: la siguen con LIBRE (por todo el frente) y con ZONA (en ella), y se guarda en el navegador para las próximas misiones.',
-          'O and a number turns that type on or off: 1 FIGHTERS, 2 HELICOPTERS, 3 SAM, 4 RADAR, 5 AA GUNS, 6 TANKS, 7 TRUCKS, 8 INFANTRY; several can be combined (O 6 O 7: tanks and trucks). O 0: ALL (anything). Each one, of what it can attack. It is their preference: they keep it with FREE (along the whole front) and ZONE (inside it), and it is saved in the browser for the next missions.',
+          'O y un número activa o quita ese tipo: 1 CAZAS, 2 HELICÓPTEROS, 3 SAM, 4 RADAR, 5 ANTIAÉREOS, 6 TANQUES, 7 CAMIONES, 8 INFANTERÍA; se pueden juntar varios (O 6 O 7: tanques y camiones). O 0: TODO (cualquier cosa). Cada una, de lo que puede atacar. Es su preferencia: la siguen con LIBRE (por todo el frente) y con ZONA (en ella), y se guarda en el navegador. T, sin enemigo elegido: ATACAR el grupo más cercano de esos tipos.',
+          'O and a number turns that type on or off: 1 FIGHTERS, 2 HELICOPTERS, 3 SAM, 4 RADAR, 5 AA GUNS, 6 TANKS, 7 TRUCKS, 8 INFANTRY; several can be combined (O 6 O 7: tanks and trucks). O 0: ALL (anything). Each one, of what it can attack. It is their preference: they keep it with FREE (along the whole front) and ZONE (inside it), and it is saved in the browser. T, with no enemy picked: ATTACK the nearest group of those types.',
         ],
       ],
       [

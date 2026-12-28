@@ -88,7 +88,7 @@ const CMD_KB_ROWS = [
       k: 'T',
       g: 'orden',
       t: ['ATACAR', 'ATTACK'],
-      d: ['ATACAR al enemigo elegido (N) o al de la cruz.', 'ATTACK the picked enemy (N) or the one at the cross.'],
+      d: ['ATACAR al elegido (N), al tipo de O o en la cruz.', 'ATTACK the picked enemy (N), the O type or the cross.'],
     },
     {
       k: 'Y',

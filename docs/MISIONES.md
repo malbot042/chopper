@@ -356,6 +356,7 @@ Cada medio segundo, cada unidad elige blanco y destino según su orden:
   - Cada unidad solo toma los tipos que puede atacar.
   - Con tipos elegidos, al defenderse (de camino, esperando o en DEFENSIVA) solo ataca esos tipos y lo que puede dispararle: deja en paz a los camiones y los radares si no los has marcado.
   - Es una preferencia, no una orden: no la saca de la base.
+  - **T** (ATACAR) sin enemigo elegido manda a cada una, al momento, al grupo a la vista más cercano que tenga algo de sus tipos. Ataca el grupo entero, no solo esos tipos. Si no hay ninguno, sale la cruz.
 
 Qué ataca cada unidad, de lo que puede atacar, al combinar las dos:
 

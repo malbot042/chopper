@@ -1,6 +1,7 @@
 // Prueba de humo: abre el juego en un Chromium sin ventana (WebGL por software) y carga cada misión
 // con cada aeronave que la puede volar. Falla si hay errores de JavaScript, si la escena no se
-// dibuja o si el bucle no avanza. Uso: npm run smoke (en CI lo lanza .github/workflows/ci.yml);
+// dibuja, si el bucle no avanza o si una misión no tiene objetivos (salvo el vuelo libre, que no los
+// tiene). Uso: npm run smoke (también en .github/workflows/ci.yml, a mano);
 // con otro Chromium: CHROME_PATH=/usr/bin/chromium npm run smoke
 // → spec.md §20 Herramientas de desarrollo
 /* eslint-disable no-undef -- lo de page.evaluate/waitForFunction se ejecuta dentro del juego */
@@ -51,11 +52,12 @@ for (const [id, a, seed] of runs) {
       t: missionTime,
       calls: renderer.info.render.calls,
       targets: targets.length,
+      free: !!MISSION.free, // (el vuelo libre no tiene enemigos)
       dead: S.dead,
     }));
     if (!(r.t > t0)) problem = 'el bucle no avanza';
     else if (!r.calls) problem = 'no se dibuja nada';
-    else if (!r.targets) problem = 'misión sin objetivos';
+    else if (!r.targets && !r.free) problem = 'misión sin objetivos';
     else if (r.dead) problem = 'derribado al empezar';
   } catch (e) {
     problem = 'no arranca: ' + e.message.split('\n')[0];
