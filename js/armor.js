@@ -528,10 +528,15 @@ function bridgeWay(x, z, gx, gz) {
 }
 // ¿qué hay en (x, z) para un vehículo de radio r? 'block', 'tree' o null
 const VEHICLE_KINDS = new Set(['tanque', 'camión', 'antiaéreo', 'sam', 'radar']);
-function groundCell(x, z, r = 1.7, self = null) {
+function groundCell(x, z, r = 1.7, self = null, ghost = false) {
   if (groundWater(x, z)) return 'block';
   const o = obstacleAt(x, z, r);
   if (o && !o.tree && o.h > (mechOn() ? MECH_STEP : 0.9)) return 'block'; // (el caminante pasa por encima: mech.js)
+  if (vehicleAt(x, z, r, self, ghost)) return 'block';
+  return o?.tree ? 'tree' : null;
+}
+// ¿hay un vehículo? (ghost: sin contar los del modo Mando)
+function vehicleAt(x, z, r, self, ghost = false) {
   for (const t of targets)
     if (
       t.alive &&
@@ -540,9 +545,8 @@ function groundCell(x, z, r = 1.7, self = null) {
       t !== self &&
       Math.hypot(t.group.position.x - x, t.group.position.z - z) < t.r + r - 0.3
     )
-      return 'block';
-  if (CMD && cmdBlocks(x, z, r, self)) return 'block'; // los blindados del modo Mando (command.js)
-  return o?.tree ? 'tree' : null;
+      return true;
+  return !!CMD && !ghost && cmdBlocks(x, z, r, self); // los blindados del modo Mando (command.js)
 }
 // rumbo de la torreta respecto al casco (−π…π; positivo, a la izquierda)
 // → spec.md §5.6 Blindados (conducción)
@@ -930,26 +934,35 @@ function driveToward(u, gx, gz, sp, dt, turn = 0.9) {
     halt = w?.stop && Math.hypot(w.x - u.pos.x, w.z - u.pos.z) < 6, // (sin puentes: espera en la orilla)
     base = w ? Math.atan2(-(w.x - u.pos.x), -(w.z - u.pos.z)) : Math.atan2(-(gx - u.pos.x), -(gz - u.pos.z)),
     v = Math.min(sp, d * 0.8 + 1, w ? 7 : Infinity); // (por el puente, despacio)
-  if (halt) {
+  // con un edificio, una roca o agua por medio, por el camino que los rodea (navWay, routes.js)
+  const n = halt ? null : navWay(u, w ? w.x : gx, w ? w.z : gz, 2.1, dt),
+    to = n && !n.stop ? Math.atan2(-(n.x - u.pos.x), -(n.z - u.pos.z)) : base;
+  if (halt || n?.stop) {
     u.speed = 0;
     return false;
   }
+  if (u.ghostT > 0) u.ghostT -= dt;
+  const ghost = u.ghostT > 0; // (atascado con otro blindado propio: pasa a través un momento)
   for (const k of BLOCKED) {
-    const h = base + k,
+    const h = to + k,
       tx = u.pos.x - Math.sin(h) * 6,
       tz = u.pos.z - Math.cos(h) * 6;
-    if (groundCell(tx, tz, 1.8, u) === 'block' || groundWater(u.pos.x - Math.sin(h) * 2, u.pos.z - Math.cos(h) * 2))
-      continue;
+    // (por el camino, solo le paran los demás vehículos)
+    if (n && !k ? vehicleAt(tx, tz, 1.8, u, ghost) : groundCell(tx, tz, 1.8, u, ghost) === 'block') continue;
+    if (!(n && !k) && groundWater(u.pos.x - Math.sin(h) * 2, u.pos.z - Math.cos(h) * 2)) continue;
     u.yaw = angleTo(u.yaw, h, turn * dt);
     // avanza en la dirección del casco (si aún no está encarado, despacio)
-    const f = Math.max(0.15, Math.cos(angleDiff(u.yaw, h)));
-    u.speed = THREE.MathUtils.damp(u.speed, v * f, 2, dt);
+    // (por el camino, despacio al acercarse a cada esquina, para no abrirse)
+    const f = Math.max(n ? 0.05 : 0.15, Math.cos(angleDiff(u.yaw, h))),
+      vn = n ? Math.min(v, 3 + Math.hypot(n.x - u.pos.x, n.z - u.pos.z) * 0.4) : v;
+    u.speed = THREE.MathUtils.damp(u.speed, vn * f, n ? 4 : 2, dt);
     u.pos.x -= Math.sin(u.yaw) * u.speed * dt;
     u.pos.z -= Math.cos(u.yaw) * u.speed * dt;
     u.pos.y = terrainH(u.pos.x, u.pos.z);
     return true;
   }
   u.speed = 0;
+  if ((u.jamT = (u.jamT ?? 0) + dt) > 4) ((u.jamT = 0), (u.ghostT = 3));
   u.yaw += turn * dt; // atascado: gira en el sitio
   return false;
 }

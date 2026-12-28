@@ -260,3 +260,137 @@ function roadRoute(x, z, gx, gz, seed = 0) {
   for (let i = end; i !== undefined; i = prev[i]) path.unshift({ x: N[i].x, z: N[i].z });
   return path;
 }
+
+// ---- rodear edificios ----
+// → spec.md §3.9 Puentes y rutas
+// Los blindados y las tropas propias van derechos a su sitio; si en los próximos NAV_LOOK m hay un edificio,
+// una roca o agua, buscan el camino que lo rodea (A* en una cuadrícula de NAV_G m) y siguen sus esquinas.
+const NAV_G = 3,
+  NAV_LOOK = 45,
+  NAV_MAX = 5000, // casillas como mucho
+  NAV_FAR = 150; // m: más lejos, solo hasta ahí
+let navAt = -1; // (una búsqueda por paso, para no dar tirones)
+const navBlock = (x, z, r) => {
+  const o = obstacleAt(x, z, r, true);
+  return (!!o && o.h > 0.9) || groundWater(x, z);
+};
+function navClear(ax, az, bx, bz, r, from = 0) {
+  const d = Math.hypot(bx - ax, bz - az);
+  for (let s = from; s <= d; s += 1.5)
+    if (navBlock(ax + ((bx - ax) * s) / d, az + ((bz - az) * s) / d, r)) return false;
+  return true;
+}
+// el camino de (x, z) a (gx, gz): sus esquinas, o [] si no se puede acercar más
+function navPlan(x, z, gx, gz, r) {
+  const d0 = Math.hypot(gx - x, gz - z),
+    k0 = Math.min(1, NAV_FAR / d0),
+    tx = x + (gx - x) * k0,
+    tz = z + (gz - z) * k0,
+    key = (i, j) => (i + 500) * 1000 + j + 500,
+    h = (i, j) => Math.hypot(x + i * NAV_G - tx, z + j * NAV_G - tz),
+    nodes = new Map(),
+    heap = [];
+  const push = n => {
+    let i = heap.push(n) - 1;
+    for (let p; i && heap[(p = (i - 1) >> 1)].f > n.f; i = p) heap[i] = heap[p];
+    heap[i] = n;
+  };
+  const pop = () => {
+    const top = heap[0],
+      n = heap.pop();
+    if (heap.length) {
+      let i = 0;
+      for (let c; (c = 2 * i + 1) < heap.length; i = c) {
+        if (c + 1 < heap.length && heap[c + 1].f < heap[c].f) c++;
+        if (heap[c].f >= n.f) break;
+        heap[i] = heap[c];
+      }
+      heap[i] = n;
+    }
+    return top;
+  };
+  const start = { i: 0, j: 0, g: 0, f: h(0, 0), h: h(0, 0), from: null };
+  nodes.set(key(0, 0), start);
+  push(start);
+  let best = start,
+    seen = 0;
+  while (heap.length && seen < NAV_MAX) {
+    const n = pop();
+    if (n.done) continue;
+    n.done = true;
+    seen++;
+    if (n.h < best.h) best = n;
+    if (n.h < NAV_G) break;
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++) {
+        if (!a && !b) continue;
+        const i = n.i + a,
+          j = n.j + b,
+          k = key(i, j);
+        let m = nodes.get(k);
+        if (!m) {
+          // (junto a él, aunque roce: puede haber quedado pegado a una pared)
+          const near = Math.max(Math.abs(i), Math.abs(j)) <= 1,
+            hit = navBlock(x + i * NAV_G, z + j * NAV_G, near ? 0.3 : r);
+          nodes.set(k, (m = { i, j, g: Infinity, h: h(i, j), done: hit, hit, from: null }));
+        }
+        if (m.done) continue;
+        // (sin cortar esquinas)
+        if (a && b && (nodes.get(key(i, n.j))?.hit || nodes.get(key(n.i, j))?.hit)) continue;
+        const g = n.g + NAV_G * (a && b ? 1.414 : 1);
+        if (g >= m.g) continue;
+        push((m = Object.assign({}, m, { g, f: g + m.h, from: n })));
+        nodes.set(k, m);
+      }
+  }
+  if (best === start || best.h > start.h - 1.5) return [];
+  const pts = [];
+  for (let n = best; n; n = n.from) pts.unshift({ x: x + n.i * NAV_G, z: z + n.j * NAV_G });
+  // solo las esquinas: de cada punto, al más lejano al que se va derecho
+  const out = [];
+  for (let i = 0; i < pts.length - 1;) {
+    let j = pts.length - 1;
+    while (j > i + 1 && !navClear(pts[i].x, pts[i].z, pts[j].x, pts[j].z, r)) j--;
+    out.push(pts[(i = j)]);
+  }
+  return out;
+}
+// adónde ir ahora para llegar a (gx, gz): null (derecho), una esquina del camino o { stop } (no puede
+// acercarse más). r: su radio
+function navWay(u, gx, gz, r, dt) {
+  const N = (u.nav ??= { t: Math.random() * 0.5, path: null, stop: false }),
+    { x, z } = u.pos;
+  if (N.path) {
+    while (N.path.length && Math.hypot(N.path[0].x - x, N.path[0].z - z) < 2.5) {
+      N.path.shift();
+      N.best = Infinity;
+    }
+    const p = N.path[0];
+    if (p && Math.hypot(gx - N.gx, gz - N.gz) < 30) {
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < N.best - 1) ((N.best = d), (N.idle = 0));
+      else N.idle += dt;
+      if (N.idle < 5) return p;
+      u.ghostT = 3; // (5 s sin acercarse: otro blindado propio le corta el paso)
+    }
+    N.path = null;
+    N.t = 0;
+  }
+  if ((N.t -= dt) <= 0 && navAt !== missionTime) {
+    N.t = 0.6;
+    N.stop = false;
+    const d = Math.hypot(gx - x, gz - z),
+      k = Math.min(1, NAV_LOOK / d);
+    if (d > 3 && !navClear(x, z, x + (gx - x) * k, z + (gz - z) * k, r)) {
+      navAt = missionTime;
+      const path = navPlan(x, z, gx, gz, r);
+      if (path.length) {
+        Object.assign(N, { path, gx, gz, best: Infinity, idle: 0 });
+        return path[0];
+      }
+      N.t = 3;
+      N.stop = true;
+    }
+  }
+  return N.stop ? { stop: true } : null;
+}

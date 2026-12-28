@@ -169,7 +169,7 @@ function wingStep(dt) {
     }
     if (wing.tgt && !wingCan(wing.tgt)) wing.tgt = null;
     if (wing.tgt !== prev && wing.tgt && !prev)
-      flashMsg(`PAREJA: ATACO ${tr(GROUP_INFO[wing.tgt.grp] ?? wing.tgt.kind).toUpperCase()}`, '#7fd8ff', 2.5);
+      flashMsg(`PAREJA: ATACO ${tr(SINGULAR[wing.tgt.kind] ?? wing.tgt.kind).toUpperCase()}`, '#7fd8ff', 2.5);
   }
   wing.station = null;
   wingFly(wing, dt);

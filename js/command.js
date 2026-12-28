@@ -205,7 +205,65 @@ function cmdDetour(u) {
   }
 }
 // unidades vivas de un complejo (sin rehenes)
-const siteUnits = site => targets.filter(t => t.site === site && t.alive && t.kind !== 'rehén');
+const siteUnits = site => targets.filter(t => siteOf(t) === site && t.alive && t.kind !== 'rehén');
+// El grupo en que las cuenta el Mando es el que se ve en el mapa: el mando enemigo manda unidades de un
+// complejo a otro (tactics.js), y la que se separa más de SITE_GAP m del grueso del suyo cuenta aparte
+// (t.cs), o en el grupo junto al que esté. Las que vuelan siguen siempre con el suyo
+const SITE_GAP = 180,
+  SITE_JOIN = 100;
+const siteOf = t => t.cs ?? t.site;
+// El nombre de un grupo dice lo que es: lo que tiene, lo más peligroso primero («LANZADERA SAM, ANTIAÉREO»;
+// max: cuántos tipos como mucho). Solo los sitios fijos llevan delante el suyo («BASE ENEMIGA»)
+const SITE_PLACES = new Set(['fortress', 'refinery', 'hq', 'compoundA', 'compoundB']);
+const sitePlace = site => {
+  const t = siteUnits(site).find(t => t.site === site && SITE_PLACES.has(t.grp));
+  return t ? tr(GROUP_INFO[t.grp]).toUpperCase() : '';
+};
+function siteWhat(site, max = Infinity) {
+  const kinds = {};
+  for (const t of siteUnits(site)) kinds[catKind(t)] = (kinds[catKind(t)] ?? 0) + 1;
+  const l = Object.entries(kinds).sort((a, b) => (TAC_THREAT[b[0]] ?? 1) - (TAC_THREAT[a[0]] ?? 1));
+  return (
+    l
+      .slice(0, max)
+      .map(([k, n]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${n > 1 ? ` ×${n}` : ''}`)
+      .join(', ') + (l.length > max ? '…' : '')
+  );
+}
+const siteName = site => sitePlace(site) || siteWhat(site, 2) || tr('OBJETIVO').toUpperCase();
+let regroupT = 0;
+function regroupSites(dt) {
+  if ((regroupT -= dt) > 0) return;
+  regroupT = 1;
+  const by = new Map(),
+    all = targets.filter(t => t.alive && t.site != null && !t.host && t.kind !== 'rehén' && !foeAir(t)),
+    gap = (a, b) => Math.hypot(a.group.position.x - b.group.position.x, a.group.position.z - b.group.position.z);
+  for (const t of all) by.set(siteOf(t), [...(by.get(siteOf(t)) ?? []), t]);
+  for (const [site, units] of by) {
+    // los trozos del grupo: cada unidad, con las que tiene a menos de SITE_GAP
+    const parts = [],
+      left = new Set(units);
+    for (const t of units) {
+      if (!left.delete(t)) continue;
+      const part = [t];
+      for (const a of part) for (const b of left) if (gap(a, b) < SITE_GAP) (left.delete(b), part.push(b));
+      parts.push(part);
+    }
+    // el grueso (el de más unidades) se queda con el grupo
+    parts.sort((a, b) => b.length - a.length);
+    parts.forEach((part, i) => {
+      // un destacamento ya parado junto a otro grupo, a él
+      const moving = part.some(t => t.sup || t.mover || t.speed),
+        near =
+          (i || !part.some(t => t.site === site)) &&
+          !moving &&
+          all.find(o => siteOf(o) !== site && !o.sup && !o.mover && !o.speed && part.some(t => gap(t, o) < SITE_JOIN));
+      if (!i && !near) return;
+      const to = near ? siteOf(near) : nextSite++;
+      for (const t of part) t.cs = to;
+    });
+  }
+}
 function siteCenterOf(site) {
   const l = siteUnits(site);
   if (!l.length) return null;
@@ -485,6 +543,7 @@ function cmdDown(u) {
 
 function cmdStep(dt) {
   if (!CMD) return;
+  regroupSites(dt);
   cmdAutoStep(dt);
   for (const u of squad) cmdUnitStep(u, dt);
   sqMissilesStep(dt);
@@ -795,7 +854,7 @@ function cmdOrderTxt(u) {
     case 'cubrir':
       return `${tr('CUBRE A')} ${cmdRefsTxt(o.refs)}`;
     case 'atacar':
-      return `${tr('ATACA')}: ${tr(GROUP_INFO[o.grp] ?? 'OBJETIVO').toUpperCase()}`;
+      return `${tr('ATACA')}: ${siteName(o.site)}`;
     case 'zona':
       return `${tr(u.wp.air ? 'PATRULLA AÉREA' : 'DEFIENDE LA ZONA')} · ${cmdZoneR(u)} m`;
     case 'ir':
@@ -1222,7 +1281,7 @@ function cmdNextSite(d, cat = null) {
             t.group.visible &&
             (!c0 || c0.kinds.includes(catKind(t))),
         )
-        .map(t => t.site),
+        .map(siteOf),
     ),
   ]
     .map(site => ({ site, c: siteCenterOf(site) }))
@@ -1418,15 +1477,14 @@ function cmdGive(o, label) {
   drawCmdWin(true);
 }
 // ---- atacar un objetivo: elegir unidades y marcarles el objetivo, o elegir el objetivo y luego quién va ----
-const objName = grp => tr(GROUP_INFO[grp] ?? 'OBJETIVO').toUpperCase();
 const cmdCanSite = (u, site) => siteUnits(site).some(t => cmdCan(u, t));
 // la orden ATACAR a las elegidas (las que no pueden atacar nada de él: NO PUEDE)
-function cmdAttack(site, grp, after = cw.after) {
+function cmdAttack(site, after = cw.after) {
   const c = siteCenterOf(site);
   if (!c) return;
   cmdGive(
-    u => (cmdCanSite(u, site) ? { k: 'atacar', site, grp, x: c.x, z: c.z, after } : null),
-    `${tr('ATACAR')} ${objName(grp)}`,
+    u => (cmdCanSite(u, site) ? { k: 'atacar', site, x: c.x, z: c.z, after } : null),
+    `${tr('ATACAR')} ${siteName(site)}`,
   );
 }
 // ATACAR con OBJETIVOS (O) y sin enemigo elegido: cada elegida, al complejo a la vista más cercano a ella que
@@ -1457,9 +1515,9 @@ function cmdAttackGoals() {
   cmdGive(
     u => {
       const s = to.get(u);
-      return s ? { k: 'atacar', site: s.site, grp: s.grp, x: s.c.x, z: s.c.z, after: cw.after } : null;
+      return s ? { k: 'atacar', site: s.site, x: s.c.x, z: s.c.z, after: cw.after } : null;
     },
-    `${tr('ATACAR')} ${found.length > 1 ? tr('CADA UNA, EL MÁS CERCANO') : objName(found[0].grp)}`,
+    `${tr('ATACAR')} ${found.length > 1 ? tr('CADA UNA, EL MÁS CERCANO') : siteName(found[0].site)}`,
   );
   return true;
 }
@@ -1481,7 +1539,7 @@ function cmdGoTo(x, z) {
 const cmdObjOk = () => (cw.obj && siteUnits(cw.obj.site).length ? cw.obj : (cw.obj = null));
 // elegir un objetivo (N, clic izquierdo o toque en un enemigo): van las elegidas (Intro: ATACAR)
 function cmdObjSet(t) {
-  cw.obj = { site: t.site, grp: t.grp };
+  cw.obj = { site: siteOf(t) };
   cw.tool = null;
   cw.msg = '';
   beep(900, 0.05, 'square', 0.03, 600);
@@ -1492,7 +1550,7 @@ function cmdObjSend(after = cw.after) {
   const o = cmdObjOk();
   if (!o) return;
   cw.obj = cw.cur = null;
-  cmdAttack(o.site, o.grp, after);
+  cmdAttack(o.site, after);
 }
 const cmdNear = (list, x, y, r) => {
   let best = null,
@@ -1527,7 +1585,7 @@ function cmdTap(x, y, how, shift = false) {
   if (cw.tool === 'atacar' && !foe) return cmdSay(tr('TOCA UN ENEMIGO PARA ATACARLO'));
   if (foe) {
     cw.obj = null;
-    return cmdAttack(foe.t.site, foe.t.grp);
+    return cmdAttack(siteOf(foe.t));
   }
   const w = cwPick(x, y);
   if (!w) return;
@@ -1640,15 +1698,10 @@ function drawCmdCards() {
   let html;
   if (obj) {
     // el objetivo elegido: qué tiene, quién va ya, quién va ahora (las elegidas que pueden) y ATACAR
-    const units = siteUnits(obj.site),
-      kinds = {};
-    for (const t of units) kinds[t.kind] = (kinds[t.kind] ?? 0) + 1;
     const going = squad.filter(u => u.order.k === 'atacar' && u.order.site === obj.site && !cw.sel.has(u.id)),
       can = sel.filter(u => u.state !== 'you' && cmdCanSite(u, obj.site)),
       send = can.length;
-    html = `<div><b class="foe">◆ ${objName(obj.grp)}</b> · ${Object.entries(kinds)
-      .map(([k, n]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${n > 1 ? ` ×${n}` : ''}`)
-      .join(', ')}</div>${going.length ? `<div class="cw-num">${tr('YA VAN')}: ${cmdNames(going)}</div>` : ''}
+    html = `<div><b class="foe">◆ ${sitePlace(obj.site) || siteWhat(obj.site)}</b>${sitePlace(obj.site) ? ` · ${siteWhat(obj.site)}` : ''}</div>${going.length ? `<div class="cw-num">${tr('YA VAN')}: ${cmdNames(going)}</div>` : ''}
       <div class="cw-num">${send ? `${tr('VAN')}: ${cmdNames(can)}` : tr(sel.length ? 'NINGUNA ELEGIDA PUEDE ATACARLO' : 'ELIGE QUIÉN VA: 1–5, G + 1–9, 0')}</div>
       <div class="cw-tasks"><button data-send class="go"${send ? '' : ' disabled'}>${tr('ATACAR')} ${send || ''}<kbd>T ↵</kbd></button><button data-obj>${tr('CANCELAR')}<kbd>Esc</kbd></button></div>`;
   } else if (sel.length) {
@@ -2224,7 +2277,7 @@ function drawCmdView() {
   g.font = 'bold 12px ui-monospace, monospace';
   g.textAlign = 'center';
   if (cmdOpen && cw.layer) drawTacThreats(g);
-  // enemigos: rombo rojo sobre cada uno (los que vuelan, triángulo); bajo el ratón, su nombre
+  // enemigos: sobre cada uno, el icono de su tipo en rojo, como en el minimapa; bajo el ratón, su nombre
   cw.foes = [];
   for (const t of targets) {
     if (!t.alive || t.site == null || t.host || t.kind === 'rehén') continue;
@@ -2232,24 +2285,14 @@ function drawCmdView() {
       sp = cwScreen(p.x, p.y + (foeAir(t) ? 3 : 5), p.z);
     if (!sp || sp.x < -20 || sp.y < -20 || sp.x > W + 20 || sp.y > H + 20) continue;
     cw.foes.push({ t, x: sp.x, y: sp.y });
-    const R = 5;
-    g.beginPath();
-    if (foeAir(t)) {
-      g.moveTo(sp.x, sp.y - R * 1.3);
-      g.lineTo(sp.x + R, sp.y + R);
-      g.lineTo(sp.x - R, sp.y + R);
-    } else {
-      g.moveTo(sp.x, sp.y - R);
-      g.lineTo(sp.x + R, sp.y);
-      g.lineTo(sp.x, sp.y + R);
-      g.lineTo(sp.x - R, sp.y);
+    // (sin alerta, más claro)
+    const w = t.kind === 'soldado' ? 20 : 30;
+    g.globalAlpha = t.alert ? 1 : 0.8;
+    if (!OBJ_ICON[t.kind] || !drawIcon(g, t.kind, t.alert ? '#ff3a2a' : '#ff7562', sp.x, sp.y, w)) {
+      g.fillStyle = '#ff5a4a'; // (sin icono, o aún sin cargar)
+      g.fillRect(sp.x - 4, sp.y - 4, 8, 8);
     }
-    g.closePath();
-    g.fillStyle = t.alert ? '#ff5a4a' : 'rgba(255,90,74,.7)';
-    g.fill();
-    g.strokeStyle = '#000';
-    g.lineWidth = 1;
-    g.stroke();
+    g.globalAlpha = 1;
   }
   // (en tu mapa, sin ratón encima de ninguno: el objetivo designado, N o Tab)
   const hover = (cw.mouse && cmdNear(cw.foes, cw.mouse.x, cw.mouse.y, 22)) || (mapOpen && mapSelFoe()) || null;
@@ -2262,9 +2305,9 @@ function drawCmdView() {
     g.strokeStyle = '#ff5a4a';
     g.lineWidth = 2;
     for (const f of cw.foes)
-      if (f.t.site === obj.site) {
+      if (siteOf(f.t) === obj.site) {
         g.beginPath();
-        g.arc(f.x, f.y, 9, 0, 7);
+        g.arc(f.x, f.y, 18, 0, 7);
         g.stroke();
       }
     if (cs) {
@@ -2281,7 +2324,7 @@ function drawCmdView() {
         g.stroke();
       }
       g.setLineDash([]);
-      const txt = `◆ ${objName(obj.grp)}`;
+      const txt = `◆ ${siteName(obj.site)}`;
       g.lineWidth = 3.5;
       g.strokeStyle = 'rgba(0,0,0,.85)';
       g.strokeText(txt, cs.x, cs.y - 22);
@@ -2484,19 +2527,20 @@ function drawCmdView() {
   }
   // en la ventana del mapa: tu aeronave (si no va con la fuerza del modo Mando)
   drawMapMarks(g);
-  // el enemigo bajo el ratón: su complejo y su tipo
+  // el enemigo bajo el ratón: su tipo y, si es de un sitio fijo, cuál
   if (hover) {
-    const txt = `${tr(GROUP_INFO[hover.t.grp] ?? 'OBJETIVO').toUpperCase()} · ${tr(hover.t.kind).toUpperCase()}`;
+    const at = sitePlace(siteOf(hover.t)),
+      txt = `${tr(SINGULAR[hover.t.kind] ?? hover.t.kind).toUpperCase()}${at ? ` · ${at}` : ''}`;
     g.beginPath();
-    g.arc(hover.x, hover.y, 11, 0, 7);
+    g.arc(hover.x, hover.y, 19, 0, 7);
     g.strokeStyle = '#ff5a4a';
     g.lineWidth = 2;
     g.stroke();
     g.lineWidth = 3.5;
     g.strokeStyle = 'rgba(0,0,0,.85)';
-    g.strokeText(txt, hover.x, hover.y - 16);
+    g.strokeText(txt, hover.x, hover.y - 24);
     g.fillStyle = '#ff9a8a';
-    g.fillText(txt, hover.x, hover.y - 16);
+    g.fillText(txt, hover.x, hover.y - 24);
   }
   // recuadro de selección
   if (cw.drag?.box) {
@@ -2848,8 +2892,9 @@ function tacSites() {
   const by = new Map();
   for (const t of targets) {
     if (!t.alive || t.site == null || t.host || t.kind === 'rehén' || !t.group.visible) continue;
-    if (!by.has(t.site)) by.set(t.site, { site: t.site, grp: t.grp, units: [] });
-    by.get(t.site).units.push(t);
+    const site = siteOf(t);
+    if (!by.has(site)) by.set(site, { site, units: [] });
+    by.get(site).units.push(t);
   }
   return [...by.values()].map(x => {
     const c = siteCenterOf(x.site),
@@ -2881,10 +2926,7 @@ function cmdListHtml() {
   const cur = cmdListCur(rows);
   return `<h4>${tr('ENEMIGOS')}<kbd>N</kbd></h4>${rows
     .map(({ s, key }, i) => {
-      const what = Object.entries(s.kinds)
-        .sort((a, b) => (TAC_THREAT[b[0]] ?? 1) - (TAC_THREAT[a[0]] ?? 1))
-        .map(([k, c]) => `${tr(SINGULAR[k] ?? k).toUpperCase()}${c > 1 ? ` ×${c}` : ''}`)
-        .join(', ');
+      const what = [sitePlace(s.site), siteWhat(s.site)].filter(Boolean).join(': ');
       return `<div class="tac-row${i === cur ? ' sel' : ''}" data-row="${key}"><div><b class="foe lv${s.threat}">◆ ${what}${
         s.air ? ' ▲' : ''
       }</b>${s.going.length ? `<i>← ${cmdNames(s.going)}</i>` : ''}</div></div>`;

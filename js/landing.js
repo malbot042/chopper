@@ -504,14 +504,16 @@ function unitStep(u, dt, goal) {
     // a cubrirlos, y al revés
     const cover = goal && allies.fireT > 0 && (Math.floor(missionTime / 6) + u.lane) % 2 === 1;
     if (d > 3 && !cover) {
-      // rodea edificios y no se mete en el agua (los árboles los atraviesa)
-      const base = Math.atan2(-dx, -dz);
+      // rodea edificios y no se mete en el agua (los árboles los atraviesa): navWay, routes.js
+      const n = navWay(u, gx, gz, u.type === 'tank' ? 2.1 : 0.8, dt),
+        base = n && !n.stop ? Math.atan2(-(n.x - u.pos.x), -(n.z - u.pos.z)) : Math.atan2(-dx, -dz);
       for (const k of BLOCKED) {
         const h = base + k,
           nx = u.pos.x - Math.sin(h) * sp * dt * 8,
           nz = u.pos.z - Math.cos(h) * sp * dt * 8;
         const o = obstacleAt(nx, nz, u.type === 'tank' ? 2.5 : 0.6);
-        if (
+        if (n && !n.stop && !k); // (por el camino, derecho a la esquina)
+        else if (
           (o && !o.tree) ||
           blockedWater(nx, nz) ||
           blockedWater(u.pos.x - Math.sin(h) * 0.5, u.pos.z - Math.cos(h) * 0.5)
