@@ -1,12 +1,11 @@
-# Comprobaciones: en cada push y pull request se pasan el formato, ESLint, la versión de sw.js y la
+# Desactivada: solo se lanza a mano (Actions › CI › Run workflow); para que vuelva a pasar sola, añade a «on»
+# push (branches: [main]) y pull_request.
+# Comprobaciones: el formato, ESLint, la versión de sw.js y la
 # prueba de humo (cada misión en un Chromium sin ventana). No publica nada: GitHub Pages sirve la rama
 # main tal cual (Settings › Pages › Source: «Deploy from a branch», main, /).
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:

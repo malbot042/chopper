@@ -16,14 +16,14 @@ npm run check        # formato + ESLint + que spec.md esté al día + prueba de 
 npm run maps         # prueba de los mapas aleatorios en Node, sin navegador (MAPS_N semillas por escenario)
 npm run refs         # regenera las líneas «> Código:» de spec.md
 npm run sw           # recalcula VERSION y FILES de sw.js (lo hace el pre-commit)
-npm run smoke        # prueba de humo: cada misión × aeronave en Chromium sin ventana (pesada; la pasa la CI)
+npm run smoke        # prueba de humo: cada misión × aeronave en Chromium sin ventana (pesada)
 npm run capturas     # regenera las imágenes de docs/capturas/ (las enlaza docs/HOWTO.md) en Chromium sin ventana (pesado)
 npm run teclado      # regenera docs/teclado-mando.svg y docs/keyboard-command.svg desde js/cmdkeys.js
 ```
 
 No hay tests unitarios. Para la prueba de humo con otro Chromium: `CHROME_PATH=/usr/bin/chromium npm run smoke`; `SMOKE_WAIT` (ms por misión) acorta o alarga cada carga.
 
-La CI (`.github/workflows/ci.yml`) pasa `npm run check`, comprueba que `sw.js` esté al día y la prueba de humo; no publica nada. GitHub Pages sirve la rama `main` tal cual (despliegue por defecto desde la rama, con `.nojekyll`): cada push a `main` se publica aunque la CI falle.
+La CI (`.github/workflows/ci.yml`) está desactivada: solo se lanza a mano (`workflow_dispatch`). Pasa `npm run check`, comprueba que `sw.js` esté al día y la prueba de humo; no publica nada. GitHub Pages sirve la rama `main` tal cual (despliegue por defecto desde la rama, con `.nojekyll`): cada push a `main` se publica sin más comprobación que el hook.
 
 ## spec.md es la especificación
 
