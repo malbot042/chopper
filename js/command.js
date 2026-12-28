@@ -906,7 +906,7 @@ const view3d = () => cmdOpen || mapOpen;
 function cmdCamStart(p) {
   Object.assign(cmdCam, { x: p.x, z: p.z, tx: p.x, tz: p.z, yaw: 0, tilt: 0 });
   cmdCam.dist = cmdCam.tdist = 420;
-  cw.fog = scene.fog ? { f: scene.fog, near: scene.fog.near, far: scene.fog.far } : null;
+  cw.fog = scene.fog && !scene.fog.haze ? { f: scene.fog, near: scene.fog.near, far: scene.fog.far } : null;
   cwKeys.clear();
 }
 // → spec.md §13.4 Otros elementos
@@ -2054,6 +2054,17 @@ function cwLabel(g, txt, x, y, col) {
 }
 // las marcas propias de la ventana del mapa: tu aeronave, en amarillo
 function drawMapMarks(g) {
+  // las bases avanzadas (outposts.js) y los puentes caídos (routes.js)
+  for (const f of fobs) {
+    const q = cwScreen(f.x, f.y + 1, f.z);
+    if (!q) continue;
+    drawFobFlag(g, q.x, q.y, f.own, 1.6);
+    cwLabel(g, tr('AVANZADA'), q.x, q.y + 13, f.own ? '#7fbcff' : '#e8e6dc');
+  }
+  for (const b of bridges) {
+    const q = b.up ? null : cwScreen(b.x, 1, b.z);
+    if (q) cwLabel(g, `✕ ${tr('PUENTE')}`, q.x, q.y, '#ff8a7a');
+  }
   // → spec.md §13.4 Otros elementos
   // en tu mapa, el alcance contra lo que llevas (enemies.js) solo de los enemigos que te alcanzan ahora
   // y del que está bajo el ratón. Un círculo rojo discontinuo en el

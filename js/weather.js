@@ -58,11 +58,23 @@ function applyWeather() {
     document.body.style.background = c.getStyle();
     wxMat.color.set(st.part);
     wxMat.size = st.size;
-  } else scene.fog = null;
+  } else {
+    // → spec.md §12.4 Meteorología (Opciones)
+    // sin tormenta, una bruma del color del cielo que tapa el final del terreno (hazeStep)
+    scene.fog = new THREE.Fog(scene.background.clone(), 1000, 2000);
+    scene.fog.haze = true;
+  }
   wxPoints.visible = WX.kind === 2;
   const dir = COMPASS8[Math.round(((WX.from * 180) / Math.PI + 360) / 45) % 8];
   wxLabel.textContent =
     MISSION && WX.kind ? trMsg(`${WX.name ? WX.name + ' · ' : ''}VIENTO DEL ${dir} ${Math.round(WX.speed)} m/s`) : '';
+}
+// la bruma llega a donde acaba lo que se dibuja y empieza a la mitad (la llama worldStep, terrain.js)
+function hazeStep() {
+  const f = scene.fog;
+  if (!f?.haze) return;
+  f.far = Math.max(camera.far, viewDist());
+  f.near = f.far * 0.5;
 }
 function weatherStep(dt) {
   if (!wxPoints.visible) return;

@@ -60,7 +60,8 @@ function spawnSpec(spec) {
     if (spec.goal)
       Object.assign(t, {
         mover: { ...spec.goal },
-        via: Math.hypot(spec.x - EDEPOT.x, spec.z - EDEPOT.z) < 80 ? enemyExit() : null,
+        hold: made.length ? 1.6 * targets.filter(o => o.alive && o.mover && o.site === spec.site).length : 0,
+        seed: spec.site * 7919, // (el mismo grupo, la misma ruta)
         speed: spec.make === 'tank' ? 5 : 8,
       });
   }
@@ -82,21 +83,21 @@ function moverStep(t, dt) {
     if (t.spec.unload) unload(t);
     return;
   }
-  // lejos, deprisa: primero, de su base a la carretera principal (t.via); por ella hasta la altura de su
-  // destino, y de allí, campo a través. Con el río por medio, por el puente (bridgeWay, armor.js)
+  if (t.hold > 0) return void (t.hold -= dt); // (salen de uno en uno)
+  // lejos, deprisa y por carretera (t.via: roadRoute, routes.js; se rehace si cae o se repara un puente), y del
+  // último cruce, campo a través. Con el río por medio, por un puente (bridgeWay, armor.js)
+  if (!t.fixed && t.viaV !== roadsV) {
+    t.viaV = roadsV;
+    t.via = d > 350 ? roadRoute(gp.x, gp.z, g.x, g.z, t.seed) : null;
+  }
   if (t.via?.length && Math.hypot(t.via[0].x - gp.x, t.via[0].z - gp.z) < 7) t.via.shift();
   const way = t.via?.[0],
-    far = !!way || Math.abs(dz) > 250,
-    sp = t.speed * (far || d > 300 ? MARCH_K : 1),
-    nz = gp.z + Math.sign(dz) * 40,
-    w =
-      way ??
-      (far
-        ? { x: roadX(nz) + (t.lane ??= ((targets.indexOf(t) % 3) - 1) * 2.5), z: nz }
-        : bridgeWay(gp.x, gp.z, g.x, g.z)),
+    sp = t.speed * (!t.fixed && (way || d > 300) ? MARCH_K : 1),
+    w = way ?? bridgeWay(gp.x, gp.z, g.x, g.z),
     wx = w ? w.x - gp.x : dx,
     wz = w ? w.z - gp.z : dz,
     wd = Math.hypot(wx, wz) || 1;
+  if (w?.stop && wd < 6) return; // (sin puentes en pie: espera en la orilla)
   gp.x += (wx / wd) * sp * dt;
   gp.z += (wz / wd) * sp * dt;
   t.group.rotation.y = angleTo(t.group.rotation.y, Math.atan2(-wx, -wz), 1.2 * dt);
@@ -114,21 +115,18 @@ function unload(t) {
 // por tierra, de delante de su parque de blindados
 const enemyPad = i => ({ x: EBASE.x + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 14, z: EBASE.z });
 const enemyYard = () => ({ x: EDEPOT.x - Math.sin(EBASE.a) * 34, z: EDEPOT.z - Math.cos(EBASE.a) * 34 });
-// y por dónde van: de la puerta a la avenida de su ciudad, por ella y hasta la carretera principal
-function enemyExit() {
-  const c = EBASE0.city,
-    z = c.z;
-  return [...EBASE0.road.slice(1).map(([x, z]) => ({ x, z })), { x: c.x * MX, z }, { x: roadX(z), z }];
-}
 
 function reinforce() {
   // destino: unos rehenes que esperan con la zona despejada, si no, un grupo ya destruido
   const hostSites = typeof pendingSites === 'function' ? pendingSites().filter(s => !s.hot) : [];
   let dest = hostSites[(Math.random() * hostSites.length) | 0];
+  // (a veces, a recuperar una avanzada tuya: outposts.js)
+  const fob = fobs.filter(f => f.own)[0];
+  if (fob && Math.random() < 0.5) dest = { x: fob.x, z: fob.z };
   if (!dest) {
-    const dead = [...new Set(targets.filter(t => t.site !== undefined && t.grp !== 'reinf').map(t => t.site))].filter(
-      site => targets.filter(t => t.site === site).every(t => !t.alive || t.kind === 'rehén'),
-    );
+    const dead = [
+      ...new Set(targets.filter(t => t.site !== undefined && t.grp !== 'reinf' && t.grp !== 'extra').map(t => t.site)),
+    ].filter(site => targets.filter(t => t.site === site).every(t => !t.alive || t.kind === 'rehén'));
     const site = dead[(Math.random() * dead.length) | 0];
     if (site === undefined) return false;
     const u = targets.filter(t => t.site === site);

@@ -102,6 +102,8 @@ Cada oleada despega de la pista de la base enemiga, un caza cada 4 s, y va hacia
 
 ### 2.5 Lo que pasa durante la misión (eventos)
 
+Los refuerzos, las columnas y el contraataque van **por carretera** y cada grupo elige su ruta. Si destruyes un puente dan un rodeo hasta que se repara (4 minutos); sin ninguno en pie, esperan en la orilla. Si tienes una avanzada, la mitad de los refuerzos van a recuperarla.
+
 Cada cierto tiempo pasa algo nuevo:
 
 - **cada cuánto:** cada 140–190 s en fácil, 85–125 s en normal y 50–80 s en difícil;

@@ -37,7 +37,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Debe funcionar abriendo `index.html` con `file://`.
   - Lo que un fichero ejecuta al cargar solo puede usar lo definido en los anteriores.
   - Los estilos de la página (panel, avisos, menús, mapa y controles táctiles) están en `main.css`, enlazado desde `index.html`; el HTML no lleva `<style>`.
-- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `aircraft`, `armor`, `tads`, `input`, `flight`, `mech`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `tactics`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `ferry`, `wingman`, `support`, `cmdkeys`, `command`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
+- **Orden de carga:** `boot`, `core`, `i18n`, `missions`, `terrain`, `routes`, `aircraft`, `armor`, `tads`, `input`, `flight`, `mech`, `fx`, `radio`, `targets`, `enemies`, `fighters`, `secondary`, `carrier`, `blackhawk`, `events`, `tactics`, `freeflight`, `civilians`, `weapons`, `basedefense`, `landing`, `outposts`, `ferry`, `wingman`, `support`, `cmdkeys`, `command`, `camera`, `hud`, `cockpit`, `sensors`, `daylight`, `weather`, `menus`, `objectives`, `flir`, `mapwin`, `airhud`, `loop`.
 - **Referencias en el código:** cada fichero y cada apartado importante llevan un comentario `// → spec.md §N Título` con la sección de este documento que describe lo que hace.
 - **Referencias a la implementación:** bajo cada sección, una línea `> Código:` indica los ficheros (y, entre paréntesis, las funciones o constantes) donde está implementada. Esas líneas las genera `npm run refs` (§20): no se editan a mano.
 - **Arranque (`boot.js`):**
@@ -85,7 +85,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - La **principal** va de norte a sur sin fin (8 m de ancho, línea discontinua y postes de la luz cada 48 m a un lado, de decorado). No pasa por las bases, sino **junto a la ciudad de cada una**, por el lado contrario a la base, y cruza el frente en diagonal entre las dos con tres ondas que sortea cada mapa (amplitud 30–90, 6–18 y 150–420 m —la última, 60–200 en la isla—; periodo angular 260–420, 90–150 y 520–900 m), que se apagan cerca de esas dos ciudades (las dos primeras, a menos de 300 m; la larga, a menos de 900) (`roadU`, `roadX`). No se acerca a menos de 250 m de las bases ni se tuerce más de 56°, y cruza el río una sola vez (`frameOk`: se prueban sitios y curvas hasta que vale).
   - En la isla va de la playa a la ciudad de la base enemiga.
   - **Carreteras secundarias** (asfalto de 6 m, sin líneas, en curva: un arco al azar de hasta 90 m): la **entrada de cada base** con la avenida de su ciudad; cada pueblo con la principal (si está a menos de 700 m; si no, el 30 % de las veces); los pueblos entre sí (cada uno con el más cercano de los ya unidos y, la mitad de las veces, con cada uno de los tres más cercanos), así que hay **varias rutas** de una base a la otra; y con las ciudades de fuera del frente (§3.7). Un enlace que cruzaría el mar, un lago, otro pueblo o una base, o que iría pegado a la principal más de 110 m, no se hace. Como las pistas de tierra, aplanan el relieve y no tienen árboles encima; las del frente salen en el minimapa y en los mapas (`roadSegs`).
-  - Si hay río, la principal tiene un puente con barandillas donde lo cruza (`BRIDGE`, orientado como ella); por él lo cruzan los blindados y las tropas de la IA. Las secundarias tienen los suyos, más estrechos, por los que también puede pasar tu blindado.
+  - Si hay río, la principal tiene un puente con barandillas donde lo cruza (`BRIDGE`, orientado como ella); las secundarias tienen los suyos, más estrechos (§3.9).
 - **Pista** (la propia; la enemiga, §3.6):
   - En tierra: 360 × 14 m, a 100 m de la base, con líneas centrales y marcas de umbral.
   - En el Pacífico, la pista es la cubierta del portaaviones.
@@ -115,7 +115,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Lagos helados (Ártico):** de 8 a 11 elipses de 60–105 × 45–90 m de semiejes, entre x ±1780 y z −2150…ENEMY_MAX_Z + 200, a más de su semieje + 40 m de la carretera, a más de 420 m de la base y separados entre sí (la suma de sus semiejes mayores + 120 m). Son decorado plano a ras de suelo; nada enemigo se despliega en ellos y los pueblos quedan a más de 40 m. Los genera `genMap` con la semilla.
 - **Río (selva):**
   - Recorrido `z = z0 + a1·sin(x/p1 + f1) + a2·sin(x/p2 + f2)`, con 13 m de semiancho: z0 de 300 a 900, a1 de 25 a 60, p1 de 100 a 170, a2 de 8 a 24, p2 de 38 a 60 y las fases al azar.
-  - Se cruza por el puente de la carretera. **Todo lo que va por tierra lo busca** (`bridgeWay`): los blindados de la fuerza del Mando, del apoyo y de la pareja, los que vuelven solos a la base, las tropas propias y las columnas y refuerzos enemigos. Si la unidad y su destino quedan a lados distintos del río, va primero a la entrada del puente por su lado (sobre la carretera, 34 m antes del centro del río; las tropas, cada una algo a un lado según su sitio en la columna) y, ya en fila sobre ella (a menos de 2,5 m) o en el puente, a la salida por el otro; desde allí, a su destino. Si el río hace un recodo entre la unidad y adonde va (la entrada del puente o, en la misma orilla, su destino; sin contar los últimos 30 m), sigue la orilla: 40 m cada vez, a 45 m del centro del río. Los blindados propios lo cruzan a 7 m/s como mucho. Si no caben a la vez, esperan su turno.
+  - Se cruza por los puentes (§3.9). **Todo lo que va por tierra lo busca** (`bridgeWay`): los blindados de la fuerza del Mando, del apoyo y de la pareja, los que vuelven solos a la base, las tropas propias y las columnas y refuerzos enemigos. Si la unidad y su destino quedan a lados distintos del río, va primero a la entrada del puente por su lado (sobre la carretera, 34 m antes del centro del río; las tropas, cada una algo a un lado según su sitio en la columna) y, ya en fila sobre ella (a menos de 2,5 m) o en el puente, a la salida por el otro; desde allí, a su destino. Si el río hace un recodo entre la unidad y adonde va (la entrada del puente o, en la misma orilla, su destino; sin contar los últimos 30 m), sigue la orilla: 40 m cada vez, a 45 m del centro del río. Los blindados propios lo cruzan a 7 m/s como mucho. Si no caben a la vez, esperan su turno.
 - **Isla (Pacífico):**
   - Superelipse irregular de 1120–1200 × 2060–2100 m de semiejes centrada en (0, −560), con dos ondulaciones de la costa (5 ondas, de amplitud 0,01–0,03, y 11 ondas, 0,005–0,015, con fase al azar); la costa sur es casi recta (la playa).
   - Tres capas planas: aguas someras (+14 m), arena y tierra (−34 m).
@@ -203,21 +203,31 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 
 - **Sin bordes:** ninguna aeronave ni blindado, propio o enemigo, vira ni se para al alejarse; no hay aviso. La misión sigue estando en el frente.
 - **Casillas:** fuera del frente, hasta donde se ve (`viewDist`: 2000 m a ras de suelo y 2 m más por metro de altura, hasta 3000) y 300 m más (`WORLD_R`), el terreno se hace por casillas de 400 m (`CHUNK`), las más cercanas primero, una por fotograma (las de más de 1500 m, una de cada tres fotogramas), y se quitan al quedar 600 m más lejos. **Solo se hacen las que caen a la vista** y, en cualquier dirección, las de menos de 900 m (`WORLD_NEAR`); en tu mapa y en la vista de mando, las de alrededor del punto que se mira. Salen de la semilla del mapa: al volver a un sitio, es el mismo (los árboles tumbados allí, otra vez en pie).
-- **Cada una:** su relieve (§3.2); de media, `vegN` / 60 árboles (el 35 % de las veces, el doble, con un bosque de 45–105 m de radio) y 12 rocas. Chocan, tapan y se tumban como los del frente. Sin enemigos.
+- **Cada una:** su relieve (§3.2); de media, `vegN` / 60 árboles (el 35 % de las veces, el doble, con un bosque de 45–105 m de radio) y 12 rocas. Chocan, tapan y se tumban como los del frente. Con objetivos opcionales (§9.7).
 - **Más ciudades, y conectadas:** el mundo se reparte en cuadros de 1200 m (`CITY_G`); en el 88 % de los de fuera del frente hay una ciudad (el 30 %, grande: semiancho 70–105 m) (`outerTown`), unida por carretera con las de los cuadros vecinos del este y el sur (el 88 % de las veces; `outerRoads`), y las de alrededor del frente, con los pueblos de este. La carretera principal sigue sin fin al norte y al sur. Con sus puentes si cruzan el río.
 - **Río (selva):** no se acaba: su cinta (±4000 m) se rehace al alejarse 800 m. **Pacífico:** alrededor de la isla, el mar, sin casillas.
 - Las coordenadas de la cámara del blanco se repiten cada 10 km (cuatro cifras).
 
 ### 3.8 Ciudades
 
-> Código: `js/terrain.js` (`cityMat`)
+> Código: `js/terrain.js` (`cityMat`, `SOOT`)
 
 - **Calles:** una cuadrícula de calles de 7 m, siempre con una avenida (9 m) en cada eje por el centro, y manzanas de unos 34 m.
 - **Manzanas:** casas sueltas (de una a cuatro, de 3 a 8 m de alto, más altas hacia el centro); en las grandes, edificios de 9 a 23 m con franjas de ventanas cerca del centro; almacenes (10 %) y solares con coches abandonados (10 %). Coches también junto a las aceras.
 - **Edificio singular**, junto al cruce del centro: mezquita con dos alminares (desierto), iglesia con campanario (selva y Pacífico) o antena de 25 m (Ártico); una de cada cuatro veces, un depósito de agua.
 - **Tejados** según el escenario: azoteas con casetón y depósitos (desierto), a dos aguas de teja o chapa (selva y Pacífico) o nevados (Ártico).
 - **Campos de cultivo** con surcos alrededor (hasta 6, o 9 en las grandes), donde el suelo es llano y sin nada encima; no en el Ártico.
+- **Se derrumban** (no los coches): cada explosión tuya de potencia 0,6 o más a menos de 2 + 2 × su potencia m les quita esa potencia; aguantan 0,8 + volumen (m³) / 900 (una casa, un misil o dos cohetes; uno alto, varias bombas). Quedan en **ruinas**: un 28 % de su alto (2,4 m como mucho), ennegrecidas, con el tejado caído encima, polvo y 25 s de humo; siguen siendo un obstáculo, más bajo. Cuenta como daño civil (§9.5). Los de fuera del frente vuelven a estar en pie si te alejas y vuelves.
 - **Colisión:** edificios y coches son obstáculos (cajas); ninguno es objetivo. Todo son piezas repetidas (`InstancedMesh`): unas pocas llamadas de dibujo por ciudad.
+
+### 3.9 Puentes y rutas
+
+> Código: `js/routes.js` (`roadNet`), `js/terrain.js` (`bridges`)
+
+- **Puentes:** el de la carretera principal y los de las secundarias (`bridges`). Por cualquiera cruzan los blindados y las tropas de los dos bandos: cada uno toma el que da menos rodeo de los que están en pie (`bridgeWay`).
+- **Se destruyen:** aguantan 5; una explosión tuya sobre el tablero (a menos de 16 m del centro) les quita su potencia, o la tercera parte si es de menos de 1,4 (dos bombas o tres misiles; con cohetes, quince). Queda un hueco de 12 m con el agua a la vista y las barandillas caídas, que nada cruza por tierra; un blindado tuyo que esté encima pasa a la orilla. «PUENTE DESTRUIDO · LAS COLUMNAS DARÁN UN RODEO»; en los mapas, un aspa roja.
+- **Se reparan** a los 240 s («PUENTE REPARADO»). Sin ninguno en pie, lo que va por tierra espera en la orilla, a 45 m del agua.
+- **Rutas del enemigo** (`roadRoute`): los refuerzos, las columnas y el contraataque van por la red de carreteras del frente (Dijkstra sobre la principal, las secundarias y las avenidas de los pueblos). Entran por el punto cercano y salen por el que deja menos campo a través, que cuesta 2,5 veces más. Cada grupo sortea cuánto le cuesta cada tramo (de 0,6 a 2 veces), así que no van siempre por el mismo sitio; dentro de un grupo, la misma ruta, saliendo cada 1,6 s. Al caer o repararse un puente, la rehacen.
 
 ## 4. Aeronaves del jugador
 
@@ -499,7 +509,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
 - **Mira y cañón:** R o ↑ suben y ↓ baja la línea de mira (en el mando, el stick derecho arriba/abajo; en táctil, la barra) y la computadora de tiro eleva el cañón sobre ella según la distancia medida con el láser. Los detalles, el ajuste fino y la vista del tirador, en §6.4.
 - **Dirección de tiro:** la de la torreta. La usan las armas, el fijado, la cámara del blanco y la persecución.
 - **Choques** (se mira el punto 2,6 m por delante, o por detrás en marcha atrás):
-  - Lo paran edificios, muros, cajas, rocas (§3.2) y cualquier obstáculo de más de 0,9 m que no sea vegetación, los vehículos enemigos (tanques, camiones, antiaéreos, SAM y radar), el mar y el río (salvo por el puente). Los lagos helados de la tundra se cruzan. Chocar a más de 4 m/s sacude la cámara con un golpe.
+  - Lo paran edificios, muros, cajas, rocas (§3.2) y cualquier obstáculo de más de 0,9 m que no sea vegetación, los vehículos enemigos (tanques, camiones, antiaéreos, SAM y radar), el mar y el río (salvo por los puentes). Los lagos helados de la tundra se cruzan. Chocar a más de 4 m/s sacude la cámara con un golpe.
   - Los **árboles** los derriba a su paso: frena hasta un 45 % de su velocidad máxima, con un crujido y hojas, y el árbol queda tendido (§3.2).
   - No sale del mapa.
 - **Postura:** el morro sube al acelerar y baja al frenar, se ladea en los giros y vibra un poco en marcha.
@@ -611,6 +621,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Reposta el depósito entero en 6 s (aviones 4 s); también se rearma si solo falta combustible.
   - Repone una unidad de cada arma y de bengalas cada 0,15 s (aviones cada 0,07 s), con un pitido.
 - **Base bajo ataque:** no se rearma.
+- **En una avanzada tuya** (§8.8), el Apache y los blindados, a la mitad de velocidad.
 - **Aviones, al terminar (o si no hacía falta):** al cabo de 1 s se colocan en la **cabecera de la pista**, con el aviso «LISTO PARA DESPEGAR».
 
 ### 6.3 Armas de los blindados
@@ -915,7 +926,7 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - Forman 150 m al norte de la base.
   - Al empezar se acercan al frente (`ENEMY_MAX_Z + 70`), «LA COLUMNA PROPIA SE ACERCA AL FRENTE», y avanzan: «LAS TROPAS AVANZAN · APÓYALAS».
   - Lejos de su objetivo (a más de 500 m) y sin fuego encima, marchan a 9 m/s; cerca, 1,5 veces más rápido que en la playa.
-  - Cruzan el río por el puente.
+  - Cruzan el río por los puentes (§3.9).
 - **En el Pacífico:**
   - Tres **lanchas de desembarco** (casco plano, bordas, rampa y puente; 160 de blindaje, 7 m/s) esperan junto al portaaviones.
   - Salen 10 s después de empezar: «LAS LANCHAS DE DESEMBARCO SALEN HACIA LA PLAYA · CÚBRELAS».
@@ -1164,6 +1175,16 @@ juego: metros y segundos; 1 unidad de los modelos ≈ 1,5 m).
   - La marca dura 20 s (o hasta que cae). La primera aeronave del apoyo que puede atacarlo (y está en su zona) y que no ve que otra ya vaya, va a por él antes que a por nada. Lo dice por radio: «APOYO A-10: VOY A POR LO QUE TE DISPARA», como mucho uno cada 12 s.
 - **Las tropas bajo fuego avanzan por turnos:** en el avance, mientras están bajo fuego (2 s desde el último impacto), cada 6 s la mitad de los carriles se para a cubrir (disparando a lo que tengan a tiro) y la otra avanza; luego al revés.
 
+### 8.8 Bases avanzadas
+
+> Código: `js/outposts.js`, `js/weapons.js` (`fob`)
+
+- **Qué son:** en las misiones (no en el entrenamiento ni el vuelo libre), hasta **2** helipuertos junto a los pueblos más cercanos al punto medio entre las dos bases, separados 500 m o más y a más de 700 de la enemiga: explanada de 22 m, sacos, bidones, cajas y una bandera (blanca; azul si es tuya).
+- **Se toman** con el Apache (a menos de 15 m de altura), un blindado, las tropas propias o un blindado del Mando a menos de 45 m durante **8 s**, sin enemigos armados a menos de 180 m: «TOMANDO LA AVANZADA · n %» y «AVANZADA TOMADA»; con enemigos, «AVANZADA · DESPEJA LA ZONA PARA TOMARLA». Los aviones no pueden.
+- **Rearman, reparan y repostan** el Apache posado y los blindados parados a menos de 8 m de su centro, a la mitad de velocidad que la base (§6.2), si no hay enemigos armados a menos de 180 m («AVANZADA BAJO ATAQUE · NO SE PUEDE REARMAR»). No se cambia de aeronave al estilo de la base ni se reaparece en ellas, y las unidades de la IA no las usan.
+- **Se pierden** si hay enemigos armados a menos de 70 m durante 12 s y nadie propio cerca. Con una tuya, la mitad de los refuerzos (§9.4) van a recuperarla.
+- **En los mapas,** un banderín blanco o azul.
+
 ---
 
 ## 9. Misiones
@@ -1243,7 +1264,7 @@ Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el �
 - **Incursión:** 1 / 2 / 3 helicópteros despegan del helipuerto de la base enemiga, alertados, y patrullan donde estabas: «HELICÓPTEROS ENEMIGOS DESPEGAN DE SU BASE». No con el F-14 ni si estás en la base.
 - **SAM emergente:** una lanzadera SAM y un antiaéreo se despliegan a 40–80 m de una posición enemiga de tierra (SAM, antiaéreo, tanque, radar o edificio) a más de 450 m de ti: «EL ENEMIGO DESPLIEGA UNA NUEVA LANZADERA SAM».
 - Las unidades nuevas cuentan para los objetivos.
-- **Los refuerzos por tierra** salen por la ciudad de su base a la carretera principal y van por ella a ×2,4 de su velocidad hasta estar a 250 m (de norte a sur) de su destino; desde allí, campo a través (igual de deprisa hasta los últimos 300 m) (con el río por medio, por el puente). En la isla, su destino no queda a menos de 8 m de la orilla, tampoco en el entrenamiento.
+- **Los refuerzos por tierra** salen por la ciudad de su base y van por carretera, cada grupo por su ruta (§3.9), a ×2,4 de su velocidad; desde el último cruce, campo a través (igual de deprisa hasta los últimos 300 m), con el río por medio, por un puente. En la isla, su destino no queda a menos de 8 m de la orilla, tampoco en el entrenamiento.
 
 ### 9.5 Civiles y reglas de enfrentamiento
 
@@ -1269,6 +1290,16 @@ Cada tipo tiene su objetivo propio (o dos, que van juntos), pero **en todas el �
   - Por escenario (`op-<escenario>`): mejor tiempo, dificultad más alta superada y más estrellas.
   - La lista de escenarios no muestra récords ni estrellas: solo el nombre y «MISIÓN ALEATORIA».
   - Al cargar se borran los récords de misiones que ya no existen (las 8 fijas y las de la tundra de antes de las misiones aleatorias).
+
+### 9.7 Objetivos de fuera del frente
+
+> Código: `js/outposts.js` (`EXTRA_P`)
+
+- **Dónde:** en las misiones, junto a la mitad de las ciudades de fuera del frente (§3.7; salen de la semilla), a más de 900 m de las bases. En el Pacífico no hay; con el F-14 no aparecen.
+- **Tipos:** **convoy** (un antiaéreo y 3 camiones, por la carretera a la ciudad vecina, a 4,5 m/s), **puesto antiaéreo** (2 antiaéreos y una escuadra de 3, o 5 en normal y difícil; en difícil, además, un SAM) y **depósito** (3 camiones, un tanque y 4 soldados).
+- **Aparecen** al llegar a menos de 1700 m de la ciudad («CONVOY ENEMIGO A 1,2 km · OPCIONAL») y se quitan a más de 2700; si los dejas a medias, vuelven enteros.
+- **No cuentan** para los objetivos ni las estrellas, ni piden refuerzos.
+- **Premio** al destruirlo entero: +40 de blindaje (y reparación), +40 % de combustible, la mitad de la munición de cada arma y el siguiente evento enemigo (§9.4), 45 s más tarde.
 
 ---
 
@@ -1388,6 +1419,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - Tipo por escenario: de arena en el desierto, tropical en la selva y el Pacífico.
   - Niebla de 25 m hasta 240 m (aviones 330 m, F-14 520 m).
   - 1400 partículas en una caja de 140 m que acompaña a la cámara, arrastradas por el viento.
+- **Sin tormenta**, una bruma del color del cielo: empieza a la mitad de lo que se ve (§18) y llega a taparlo del todo donde acaba el terreno (`hazeStep`).
 - **Indicador:** arriba a la izquierda, por ejemplo «TORMENTA DE ARENA · VIENTO DEL NE 12 m/s».
 
 ---
@@ -1761,7 +1793,7 @@ En la vista de mando del modo Mando la cámara es otra, libre sobre el campo (§
   - **Minimapa:** el mapa de fondo se guarda también a la mitad, la cuarta parte… de tamaño, y cada vista copia del más pequeño que aún tenga detalle (con los 4 km, 300 px en lugar de 2400).
   - El detector de amenazas usa lo que cada lanzadera SAM y antiaéreo calculó en su paso (`tracking`), sin repetirlo.
   - La línea de vista de cada lanzadera SAM, soldado, tanque, antiaéreo y helicóptero se mira cada 0,25 s y solo a su alcance; la del radar, cada segundo; las coberturas de los tanques, cada 4 s.
-- **Fondo y capas planas:** sin niebla salvo en las tormentas. Las capas planas superpuestas (isla, ríos, carretera, pista y sus líneas) usan `polygonOffset` para no dar rayas al ganar altura.
+- **Fondo y capas planas:** con la niebla de las tormentas o, sin ellas, la bruma del horizonte (§12.4). Las capas planas superpuestas (isla, ríos, carretera, pista y sus líneas) usan `polygonOffset` para no dar rayas al ganar altura.
 
 ---
 

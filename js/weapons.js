@@ -724,6 +724,8 @@ function explode(p, power, doDamage = true) {
   // → spec.md §3.2 Escenarios
   // cerca del suelo (o en las copas), tumba quemados los árboles de alrededor (terrain.js)
   if (power >= 0.5 && p.y - hardHeightAt(p.x, p.z) < 12) fellTreesAt(p.x, p.z, 2 + 3 * power, true);
+  // y daña los edificios de las ciudades (terrain.js) y los puentes (routes.js)
+  if (doDamage && power >= 0.6) (hitBuildings(p, power), hitBridges(p, power));
   const n = Math.round(30 * power);
   for (let i = 0; i < n; i++) {
     randomDir(_v).multiplyScalar((4 + Math.random() * 8) * power);
@@ -1054,18 +1056,23 @@ function weaponsStep(dt) {
           S.pos.y < BASE_Y + (P.landAlt ?? P.minAlt) + 0.6 &&
           S.vel.length() < 3);
   atBase = onPad;
+  // → spec.md §8.8 Bases avanzadas
+  // o en una avanzada tuya (outposts.js), a la mitad de velocidad
+  const fob = onPad ? null : onFobPad(),
+    rk = fob ? 0.5 : 1;
+  atFob = !!fob;
   rearming =
-    onPad &&
-    !baseUnderAttack() &&
+    (fob ? !fobFoes(fob, FOB_FOES) : onPad && !baseUnderAttack()) &&
     (S.armor < 100 || S.fuel < 1 || Object.keys(AMMO_MAX).some(k => ammo[k] < AMMO_MAX[k]));
   if (rearming) {
-    S.armor = Math.min(100, S.armor + (PLANE ? 45 : 20) * dt); // y reparación
-    repairDamage((PLANE ? 45 : 20) * dt);
-    S.fuel = Math.min(1, S.fuel + dt / (PLANE ? 4 : 6)); // y reposta: lleno en 4 s (Apache 6 s)
-    rearmAcc += dt;
-    ammo.gun = Math.min(AMMO_MAX.gun, ammo.gun + (PLANE ? 900 : 500) * dt);
+    S.armor = Math.min(100, S.armor + (PLANE ? 45 : 20) * rk * dt); // y reparación
+    repairDamage((PLANE ? 45 : 20) * rk * dt);
+    S.fuel = Math.min(1, S.fuel + (rk * dt) / (PLANE ? 4 : 6)); // y reposta: lleno en 4 s (Apache 6 s)
+    rearmAcc += rk * dt;
+    ammo.gun = Math.min(AMMO_MAX.gun, ammo.gun + (PLANE ? 900 : 500) * rk * dt);
     // las ametralladoras de los blindados, a cintas (en 3 s); lo demás, de uno en uno
-    for (const w of ROCKETS) if (w.mg) ammo[w.id] = Math.min(AMMO_MAX[w.id], ammo[w.id] + (AMMO_MAX[w.id] / 3) * dt);
+    for (const w of ROCKETS)
+      if (w.mg) ammo[w.id] = Math.min(AMMO_MAX[w.id], ammo[w.id] + (AMMO_MAX[w.id] / 3) * rk * dt);
     if (rearmAcc > (PLANE ? 0.07 : 0.15)) {
       rearmAcc = 0;
       for (const id of [...ROCKETS.filter(r => !r.mg).map(r => r.id), 'flare']) if (ammo[id] < AMMO_MAX[id]) ammo[id]++;

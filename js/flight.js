@@ -293,7 +293,7 @@ function step(dt) {
   // helipuerto (para posarse y rearmar) y en la autorrotación (toma de tierra). Al salir del helipuerto
   // sube a la altura mínima a 8 m/s, sin saltos
   const land = th + floorNext + LAND,
-    onPad = Math.hypot(next.x - BASE.x, next.z - BASE.z) < 12,
+    onPad = Math.hypot(next.x - BASE.x, next.z - BASE.z) < 12 || !!fobNear(next.x, next.z, 12)?.own,
     floor = onPad || S.autorot || mw ? land : th + floorNext + P.minAlt;
   if (next.y < land) {
     if (under?.tree) return collide();
@@ -400,7 +400,7 @@ const fuelTimeText = () => {
 };
 function fuelStep(dt) {
   // en la base (posado o parado en la pista) no gasta: si no, el repostaje nunca acabaría (weapons.js)
-  if (S.dead || S.fuel <= 0 || atBase) return;
+  if (S.dead || S.fuel <= 0 || atBase || atFob) return;
   const power = PLANE
     ? S.throttle + ab.k // la palanca, no la velocidad: picando no gasta más
     : Math.min(1, Math.hypot(S.vel.x, S.vel.z) / P.maxSpeed);

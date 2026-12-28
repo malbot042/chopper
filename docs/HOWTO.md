@@ -12,9 +12,10 @@ Una guía de cómo funciona el juego, de la primera misión a la destrucción de
 6. [Tu mapa (O)](#tu-mapa-o)
 7. [El modo Mando (Y)](#el-modo-mando-y)
 8. [La base, el rearme y el relevo de aeronave](#la-base-el-rearme-y-el-relevo-de-aeronave)
-9. [Entrenamiento, noche y opciones](#entrenamiento-noche-y-opciones)
-10. [En el móvil (pantalla táctil)](#en-el-movil-pantalla-tactil)
-11. [Teclado del vehículo](#teclado-del-vehiculo)
+9. [Puentes, ciudades y objetivos opcionales](#puentes-ciudades-y-objetivos-opcionales)
+10. [Entrenamiento, noche y opciones](#entrenamiento-noche-y-opciones)
+11. [En el móvil (pantalla táctil)](#en-el-movil-pantalla-tactil)
+12. [Teclado del vehículo](#teclado-del-vehiculo)
 
 ## Empezar
 
@@ -92,7 +93,7 @@ Lo que conviene saber de cada uno (la ficha completa, con cómo se maneja, sus c
 
 En los aviones, **R** y **F** mueven la palanca de gases y la velocidad va aparte. Subir cuesta velocidad, picar la da, y los virajes cerrados frenan. Hay combustible para unos 6 a 9 minutos a toda potencia; con menos del 25 % suena un aviso.
 
-**Blindados:** las flechas también apuntan la torreta (**← →**) y la mira (**↑ ↓**). No cruzan el río salvo por el puente, ni el mar. Las rocas los cubren; un bosque los oculta.
+**Blindados:** las flechas también apuntan la torreta (**← →**) y la mira (**↑ ↓**). No cruzan el río salvo por los puentes, ni el mar. Las rocas los cubren; un bosque los oculta.
 
 ![M1A1 Abrams](capturas/15-m1a1-abrams.jpg)
 
@@ -298,6 +299,16 @@ En el Pacífico, la base es un portaaviones.
 **T**, o el menú de pausa (**Esc**), cambia de aeronave o de blindado en cualquier momento. La que dejas vuelve sola a la base.
 
 ![Cambiar de aeronave](capturas/59-cambiar-de-aeronave.jpg)
+
+### Las avanzadas
+
+A mitad de camino entre las dos bases hay hasta dos **avanzadas**: un helipuerto junto a un pueblo, con un banderín en los mapas. Limpia de enemigos los alrededores y quédate **8 segundos** a su lado, en Apache o en blindado (tus tropas también valen): la bandera se pone azul y podrás **rearmar, reparar y repostar** en ella, a la mitad de velocidad que en la base. Los aviones necesitan pista y no pueden usarlas. El enemigo mandará refuerzos a recuperarla.
+
+## Puentes, ciudades y objetivos opcionales
+
+- **Puentes:** las columnas enemigas van por carretera. Destruye un puente con dos bombas o tres misiles y darán un rodeo; a los 4 minutos lo reparan. Cuidado: tampoco lo cruzan tus blindados.
+- **Ciudades:** los edificios se derrumban con cohetes, misiles y bombas, pero es daño civil y pierdes la estrella de misión limpia.
+- **Objetivos opcionales:** lejos de la misión, junto a algunas ciudades, hay convoyes, puestos antiaéreos y depósitos. Destruir uno entero te trae blindaje, combustible y munición, y retrasa los refuerzos enemigos.
 
 ## Entrenamiento, noche y opciones
 

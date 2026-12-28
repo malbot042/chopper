@@ -42,7 +42,7 @@ Con **Mayús** mantenida, la puntería va fina (al 20 %). Con **Bloq Mayús** o 
 ### Lo que tiene y lo que no
 
 - Sube y baja las lomas, y se inclina con la pendiente; el morro sube al acelerar y baja al frenar.
-- **Choques:** lo paran edificios, muros, rocas, vehículos enemigos, el mar y el río (salvo por el puente). Los árboles los derriba a su paso, frenando. Los lagos helados se cruzan.
+- **Choques:** lo paran edificios, muros, rocas, vehículos enemigos, el mar y el río (salvo por los puentes). Los árboles los derriba a su paso, frenando. Los lagos helados se cruzan.
 - No hay derribo: sin blindaje queda **DESTRUIDO**.
 
 ## Armamento

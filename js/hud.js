@@ -464,6 +464,23 @@ function drawMinimap() {
       ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
     }
   }
+  // bases avanzadas (outposts.js) y puentes caídos (routes.js)
+  for (const f of fobs) {
+    const [x, y] = toMM(f.x, f.z);
+    if (x > -4 && y > -4 && x < MM + 4 && y < MM + 9) drawFobFlag(ctx, x, y, f.own);
+  }
+  for (const b of bridges) {
+    if (b.up) continue;
+    const [x, y] = toMM(b.x, b.z);
+    ctx.strokeStyle = C.red;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 3, y - 3);
+    ctx.lineTo(x + 3, y + 3);
+    ctx.moveTo(x + 3, y - 3);
+    ctx.lineTo(x - 3, y + 3);
+    ctx.stroke();
+  }
   // el punto de referencia (M en tu mapa, mapwin.js): anillo turquesa (en el borde si queda fuera)
   if (waypoint && !S.dead) {
     let [wx, wy] = toMM(waypoint.x, waypoint.z);
@@ -676,6 +693,9 @@ function drawToast() {
     color = C.red;
   } else if (atBase && baseUnderAttack()) {
     msg = 'BASE BAJO ATAQUE · NO SE PUEDE REARMAR';
+    color = C.red;
+  } else if (atFob && !rearming && fobFoes(onFobPad() ?? S.pos, FOB_FOES)) {
+    msg = 'AVANZADA BAJO ATAQUE · NO SE PUEDE REARMAR';
     color = C.red;
   } else if (rearming) {
     msg = `REARMANDO${canSwap() ? ` · ${keyLabel('swap')} CAMBIA DE AERONAVE` : ''}`;

@@ -37,7 +37,7 @@ Con **Mayús** mantenida, la puntería va fina (al 20 %). Con **Bloq Mayús** o 
 | Blindaje | 100; el daño se multiplica por ×0,7 de frente, ×1 de costado y ×1,25 por detrás, y por ×0,35 contra armas ligeras (daño menor de 5) |
 | Humo | 6 salvas |
 
-Sube y baja las lomas, derriba árboles a su paso y lo paran edificios, rocas, vehículos, el mar y el río (salvo por el puente). Sin blindaje queda **DESTRUIDO**.
+Sube y baja las lomas, derriba árboles a su paso y lo paran edificios, rocas, vehículos, el mar y el río (salvo por los puentes). Sin blindaje queda **DESTRUIDO**.
 
 ## Armamento
 

@@ -393,7 +393,9 @@ const objectivesOf = m => m.objectives;
 // ¿una unidad de ese tipo y grupo es de un objetivo principal? (los que tienen grupos, solo de ellos: la
 // base enemiga, las defensas de la playa)
 const primaryOf = (m, kind, grp) =>
-  !!m && m.objectives.some(o => o.primary && o.kinds.includes(kind) && (!o.grps || o.grps.includes(grp)));
+  !!m &&
+  grp !== 'extra' &&
+  m.objectives.some(o => o.primary && o.kinds.includes(kind) && (!o.grps || o.grps.includes(grp)));
 // → spec.md §3.4 Portaaviones (Pacífico)
 // Portaaviones (escenario con carrier): centro, eslora y manga de la cubierta y su altura sobre el mar.
 // La pista es la cubierta (a lo largo, por babor) y el helipuerto (BASE) está a popa, por estribor.
@@ -766,6 +768,7 @@ const DEPOT = depotOf(SC);
 // qué pone en el mapa cada grupo y cuántas unidades de cada tipo trae
 const GROUP_INFO = {
   reinf: 'Refuerzos',
+  extra: 'Objetivo opcional',
   tanksN: 'Blindados',
   tanksW: 'Blindados',
   convoy: 'Convoy',

@@ -56,6 +56,9 @@ renderer.setAnimationLoop(() => {
     supportStep(STEP);
     cmdStep(STEP);
     eventsStep(STEP);
+    fobStep(STEP);
+    extrasStep(STEP);
+    bridgesStep(STEP);
     civiliansStep(STEP);
     acc -= STEP;
   }

@@ -302,7 +302,16 @@ function rails(x, z, yaw, hw) {
     return rail;
   });
 }
-if (SC.river) rails(BRIDGE.x, BRIDGE.z, BRIDGE.yaw, 4.4);
+// → spec.md §3.9 Puentes y rutas
+// todos los puentes (el de la principal, main, y los de las secundarias): su centro, su rumbo, sus barandillas
+// y pts, la carretera a los dos lados ([x, z, metros desde el centro, hacia el sur]). Se destruyen: routes.js
+const bridges = [];
+function addBridge(b) {
+  Object.assign(b, { key: `${Math.round(b.x)},${Math.round(b.z)}`, up: true, hp: 5, gap: null });
+  bridges.push(b);
+  return b.rails;
+}
+if (SC.river) addBridge({ ...BRIDGE, main: true, rails: rails(BRIDGE.x, BRIDGE.z, BRIDGE.yaw, 4.4) });
 
 // → spec.md §3.1 Coordenadas y tamaños
 // pista para el A-10, fuera de la base
@@ -440,9 +449,23 @@ function makeCity(t, R, obs) {
     const l = (lists[k] ??= { m: [], c: [] });
     l.m.push(o.matrix.clone());
     l.c.push(new THREE.Color(col));
+    if (bld) bld.parts.push([k, l.m.length - 1]);
   };
-  const solid = (x, z, w, d, h) => obs.push({ x: cx + x, z: cz + z, hw: w / 2, hd: d / 2, h });
+  // el edificio que se está haciendo: sus piezas y sus cajas (ruinBuilding lo derrumba)
+  let bld = null;
+  const blds = [],
+    begin = () => blds.push((bld = { parts: [], obs: [], hp: 0, meshes: null })),
+    solid = (x, z, w, d, h) => {
+      const ob = { x: cx + x, z: cz + z, hw: w / 2, hd: d / 2, h };
+      if (bld) {
+        ob.bld = bld;
+        bld.obs.push(ob);
+        bld.hp = Math.max(bld.hp, 0.8 + (w * d * h) / 900);
+      }
+      obs.push(ob);
+    };
   const house = (x, z, w, d, h, col) => {
+    begin();
     put('box', x, 0, z, w, h, d, col);
     solid(x, z, w, d, h);
     if (h < 9 && R() < CITY_LOOK.roof) {
@@ -465,6 +488,7 @@ function makeCity(t, R, obs) {
     }
     // franjas de ventanas en los edificios altos
     if (h > 8) for (let y = 2; y < h - 1.5; y += 3) put('box', x, y, z, w + 0.12, 1.1, d + 0.12, '#46535c');
+    bld = null;
   };
   const car = (x, z, ry) => {
     const c = pick(CAR_COLS);
@@ -474,6 +498,7 @@ function makeCity(t, R, obs) {
     solid(x, z, side ? 4.2 : 1.8, side ? 1.8 : 4.2, 1.6);
   };
   const mark = (x, z, w) => {
+    begin();
     const kind = R() < 0.25 ? 'agua' : CITY_LOOK.mark;
     if (kind === 'mezquita') {
       house2(x, z, w * 0.7, w * 0.7, 6, '#e6dcc6');
@@ -501,6 +526,7 @@ function makeCity(t, R, obs) {
       put('cone', x, 15, z, 8.4, 2, 8.4, '#7b4b3c');
       solid(x, z, 6, 6, 16);
     }
+    bld = null;
   };
   const house2 = (x, z, w, d, h, col) => {
     put('box', x, 0, z, w, h, d, col);
@@ -566,10 +592,12 @@ function makeCity(t, R, obs) {
         z = side < 2 ? rr(-t.hd, t.hd) : (side === 2 ? 1 : -1) * (t.hd + 8 + d / 2);
       makeField(cx + x, cz + z, w, d, R, (lx, lz, fw, fd, col) => put('flat', lx - cx, 0.03, lz - cz, fw, 1, fd, col));
     }
+  const meshes = {};
+  for (const b of blds) b.meshes = meshes;
   for (const [k, l] of Object.entries(lists)) {
     const flat = k === 'flat',
       n = flat ? l.c.findIndex((c, i) => i > 0 && !c.equals(l.c[0])) : -1;
-    if (!flat) out.push(repeated(CITY_GEO[k], cityMat, l.m, { cols: l.c, shadow: true }));
+    if (!flat) out.push((meshes[k] = repeated(CITY_GEO[k], cityMat, l.m, { cols: l.c, shadow: true })));
     else {
       // (las calles, blancas; los campos, de su color, por debajo)
       const m = n < 0 ? l.m.length : n;
@@ -696,13 +724,28 @@ function roadStrips(segs, w, mat, y = 0.045) {
 // los puentes de unos tramos: uno donde cada recorrido cruza el centro del río
 function bridgesOf(segs) {
   if (!SC.river) return [];
-  return segs
-    .filter(([x0, z0, x1, z1]) => z0 > riverZ(x0) !== z1 > riverZ(x1))
-    .flatMap(([x0, z0, x1, z1]) => {
-      const g0 = z0 - riverZ(x0),
-        f = g0 / (g0 - (z1 - riverZ(x1)));
-      return rails(x0 + (x1 - x0) * f, z0 + (z1 - z0) * f, Math.atan2(x1 - x0, z1 - z0), 3.4);
-    });
+  return segs.flatMap(([x0, z0, x1, z1], i) => {
+    if (z0 > riverZ(x0) === z1 > riverZ(x1)) return [];
+    const g0 = z0 - riverZ(x0),
+      f = g0 / (g0 - (z1 - riverZ(x1))),
+      x = x0 + (x1 - x0) * f,
+      z = z0 + (z1 - z0) * f,
+      yaw = Math.atan2(x1 - x0, z1 - z0),
+      pts = [[x, z, 0]];
+    // la carretera, unos 60 m a cada lado (los tramos seguidos), con los metros crecientes hacia el sur
+    const ks = g0 > 0 ? -1 : 1; // +1: el recorrido va hacia el sur
+    for (const way of [1, -1])
+      for (let k = i, s = 0; Math.abs(s) < 60; k += way) {
+        const q = segs[k],
+          at = way * ks > 0 ? pts.at(-1) : pts[0];
+        if (!q) break;
+        const [ax, az, bx, bz] = way > 0 ? q : [q[2], q[3], q[0], q[1]];
+        if (k !== i && Math.hypot(ax - at[0], az - at[1]) > 1) break;
+        s += way * ks * Math.hypot(bx - at[0], bz - at[1]);
+        way * ks > 0 ? pts.push([bx, bz, s]) : pts.unshift([bx, bz, s]);
+      }
+    return addBridge({ x, z, yaw, pts, rails: rails(x, z, yaw, 3.4) });
+  });
 }
 const pathSegs = pts => pts.slice(1).map((p, i) => [...pts[i], ...p]);
 {
@@ -1597,11 +1640,105 @@ function shootTree(p, vx, vz, dmg, b) {
   if ((o.dmg = (o.dmg ?? 0) + dmg) >= TREE_HP) fellTree(o, Math.atan2(-vx, -vz) + Math.PI, false);
   return true;
 }
+// → spec.md §3.8 Ciudades
+// Los edificios de las ciudades se derrumban: cada explosión tuya a menos de 2 + 2 × potencia m les quita su
+// potencia. Lo que apoya en el suelo queda en ruinas (bajo y ennegrecido), los tejados caen encima, torcidos, y
+// lo demás desaparece
+const SOOT = new THREE.Color('#4a443d'),
+  RUIN_BURN = 25, // s que humea
+  ruins = []; // las que humean: { x, z, r, t }
+function ruinBuilding(b) {
+  b.down = true;
+  const main = b.obs[0],
+    low = Math.min(2.4, main.h * 0.28),
+    touched = new Set();
+  for (const [k, i] of b.parts) {
+    const m = b.meshes[k];
+    if (!m) continue;
+    m.getMatrixAt(i, _fo.matrix);
+    _fo.matrix.decompose(_fo.position, _fo.quaternion, _fo.scale);
+    const p = _fo.position,
+      s = _fo.scale,
+      base = terrainH(p.x, p.z);
+    if (p.y - base < 0.5) s.y = Math.min(s.y, low * (0.7 + Math.random() * 0.6));
+    else if (k === 'gable' || k === 'dome' || k === 'cone') {
+      p.set(p.x + rv(1.5), base + low * 0.4, p.z + rv(1.5));
+      s.multiplyScalar(0.8);
+      _fo.rotation.set(rv(0.35), Math.random() * 6.28, rv(0.35));
+    } else s.setScalar(0.0001);
+    _fo.updateMatrix();
+    m.setMatrixAt(i, _fo.matrix);
+    m.getColorAt(i, _ruinCol);
+    m.setColorAt(i, _ruinCol.lerp(SOOT, 0.65));
+    touched.add(m);
+  }
+  for (const m of touched) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+  for (const o of b.obs) o.h = o === main ? low : 0;
+  // polvo del derrumbe
+  for (let i = 0; i < 26; i++) {
+    _ruinP.set(main.x + rv(main.hw), low + Math.random() * 3, main.z + rv(main.hd));
+    emit(
+      smoke,
+      _ruinP,
+      _ruinV.set(rv(4), 1 + Math.random() * 3, rv(4)),
+      2.5,
+      2,
+      8,
+      0.6,
+      [0.6, 0.55, 0.47],
+      [0.7, 0.66, 0.6],
+    );
+  }
+  ruins.push({ x: main.x, z: main.z, r: Math.min(main.hw, main.hd), t: RUIN_BURN });
+  if (ruins.length > 8) ruins.shift();
+}
+const _ruinCol = new THREE.Color(),
+  _ruinP = new THREE.Vector3(),
+  _ruinV = new THREE.Vector3();
+function hitBuildings(p, power) {
+  const r = 2 + 2 * power,
+    seen = new Set();
+  if (gridN !== obstacles.length) obstacleAt(p.x, p.z, 1); // (rehace la rejilla)
+  for (let i = Math.floor((p.x - r) / GRID); i <= Math.floor((p.x + r) / GRID); i++)
+    for (let j = Math.floor((p.z - r) / GRID); j <= Math.floor((p.z + r) / GRID); j++)
+      for (const o of grid.get(cellKey(i, j)) ?? []) {
+        const b = o.bld;
+        if (!b || b.down || seen.has(b)) continue;
+        if (Math.abs(p.x - o.x) > o.hw + r || Math.abs(p.z - o.z) > o.hd + r) continue;
+        if (p.y > terrainH(o.x, o.z) + o.h + r) continue;
+        seen.add(b);
+        if ((b.hp -= power) <= 0) ruinBuilding(b);
+      }
+}
+function ruinsStep(dt) {
+  for (let i = ruins.length - 1; i >= 0; i--) {
+    const q = ruins[i];
+    if ((q.t -= dt) <= 0) {
+      ruins.splice(i, 1);
+      continue;
+    }
+    if (Math.random() > dt * 5) continue;
+    const g = 0.2 + Math.random() * 0.12;
+    _ruinP.set(q.x + rv(q.r * 0.6), terrainH(q.x, q.z) + 1.5, q.z + rv(q.r * 0.6));
+    emit(
+      smoke,
+      _ruinP,
+      _ruinV.set(rv(0.6) + 0.8, 2.5, rv(0.6)),
+      3.5,
+      1.4,
+      6,
+      0.4 * Math.min(1, q.t / 8),
+      [g, g, g],
+      [g + 0.3, g + 0.3, g + 0.3],
+    );
+  }
+}
 // los vehículos que pasan por encima (cada 0,2 s): los enemigos (tanques, camiones, antiaéreos y SAM en
 // marcha), los tanques propios del avance y los blindados de la pareja, el apoyo y el modo Mando
 const VEH_TREE = new Set(['tanque', 'camión', 'antiaéreo', 'sam']);
 let treesT = 0;
 function treesStep(dt) {
+  ruinsStep(dt);
   if ((treesT -= dt) > 0) return;
   treesT = 0.2;
   const crush = (x, z, r) => {
@@ -1740,10 +1877,18 @@ function dropChunk(key, c) {
     } else m.geometry.dispose();
     // (los materiales son compartidos)
   }
+  // sus puentes (al volver, los caídos siguen caídos: brokenBridges, routes.js)
+  for (let i = bridges.length - 1; i >= 0; i--) {
+    const b = bridges[i];
+    if (!c.meshes.includes(b.rails[0])) continue;
+    if (b.gap) (scene.remove(b.gap), b.gap.geometry.dispose());
+    bridges.splice(i, 1);
+  }
   chunks.delete(key);
 }
 // una vez por fotograma (loop.js), también en pausa si se mueve la cámara
 function worldStep() {
+  hazeStep(); // (weather.js)
   const top = view3d(), // (en tu mapa y en la vista de mando, alrededor del punto que se mira)
     { x, z } = top ? cmdCam : camera.position,
     R = viewDist() + WORLD_R,

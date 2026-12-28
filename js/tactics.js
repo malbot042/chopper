@@ -72,7 +72,7 @@ function spotted(t) {
 
 // unidad enemiga destruida (targets.js): las cercanas se alertan y, si caen muchas juntas, piden refuerzos
 function enemyLost(t) {
-  if (!ARMED.has(t.kind) || t.fighter || S.dead) return;
+  if (!ARMED.has(t.kind) || t.fighter || S.dead || t.grp === 'extra') return;
   const p = t.group.position;
   alertNear(p, D().alert);
   intel.losses.push({ x: p.x, z: p.z, t: intel.clock });

@@ -481,8 +481,7 @@ const groundWater = (x, z) =>
   (SC.river &&
     !mechOn() && // (el caminante vadea el río: mech.js)
     Math.abs(z - riverZ(x)) < 15 &&
-    !(Math.abs(x - roadX(z)) < 4 && Math.abs(z - BRIDGE.z) < 18) &&
-    !(trackDist(x, z) < 3.2)); // (los puentes de las carreteras secundarias)
+    !onDeck(x, z)); // (los puentes en pie, de la principal y de las secundarias: routes.js)
 // → spec.md §3.2 Escenarios
 // el río se cruza por el puente de la carretera: si (x, z) y el destino (gx, gz) quedan a lados distintos
 // del río, el punto al que ir antes: la entrada del puente por su lado (34 m antes del centro, sobre la
@@ -490,19 +489,31 @@ const groundWater = (x, z) =>
 // ella y adonde va (la entrada o, del mismo lado, el destino), por la orilla: 40 m cada vez, a 45 m del
 // agua. Sin río, o con el camino libre hasta el destino, null. (Lo usan los blindados y tropas propios y
 // las columnas enemigas.)
+// Con varios puentes, el que da menos rodeo de los que están en pie; sin ninguno, hasta la orilla y ahí
+// espera ({ stop: true }).
 const BRIDGE_IN = 34;
 function bridgeWay(x, z, gx, gz) {
   if (!SC.river) return null;
-  const rz = BRIDGE.z,
-    deck = Math.abs(x - roadX(z)) < 4.5 && Math.abs(z - rz) < 20,
-    south = z > riverZ(x),
+  const south = z > riverZ(x),
     goalSouth = gz > riverZ(gx),
-    s = goalSouth ? -1 : 1; // 1: hacia el norte
-  if (deck || (south !== goalSouth && Math.abs(x - roadX(z)) < 2.5 && Math.abs(z - rz) < BRIDGE_IN + 3))
-    return { x: roadX(rz - s * BRIDGE_IN), z: rz - s * BRIDGE_IN };
-  const cross = south !== goalSouth,
-    tx = cross ? roadX(rz + s * BRIDGE_IN) : gx,
-    tz = cross ? rz + s * BRIDGE_IN : gz;
+    cross = south !== goalSouth,
+    e = goalSouth ? 1 : -1; // el lado de salida
+  let best = null,
+    bd = Infinity;
+  for (const b of bridges) {
+    if (!b.up) continue;
+    const [s, d] = onBridge(b, x, z);
+    if ((d < 4.5 && Math.abs(s) < 20) || (cross && d < 2.5 && Math.abs(s) < BRIDGE_IN + 3))
+      return bridgeAt(b, e * BRIDGE_IN);
+    if (!cross) continue;
+    const p = bridgeAt(b, -e * BRIDGE_IN),
+      q = bridgeAt(b, e * BRIDGE_IN),
+      way = Math.hypot(p.x - x, p.z - z) + Math.hypot(q.x - gx, q.z - gz);
+    if (way < bd) ((bd = way), (best = p));
+  }
+  if (cross && !best) return { x, z: riverZ(x) + (south ? 45 : -45), stop: true };
+  const tx = cross ? best.x : gx,
+    tz = cross ? best.z : gz;
   for (let i = 1; i < 24; i++) {
     const k = i / 24,
       px = x + (tx - x) * k,
@@ -916,8 +927,13 @@ function driveToward(u, gx, gz, sp, dt, turn = 0.9) {
     return false;
   }
   const w = bridgeWay(u.pos.x, u.pos.z, gx, gz),
+    halt = w?.stop && Math.hypot(w.x - u.pos.x, w.z - u.pos.z) < 6, // (sin puentes: espera en la orilla)
     base = w ? Math.atan2(-(w.x - u.pos.x), -(w.z - u.pos.z)) : Math.atan2(-(gx - u.pos.x), -(gz - u.pos.z)),
     v = Math.min(sp, d * 0.8 + 1, w ? 7 : Infinity); // (por el puente, despacio)
+  if (halt) {
+    u.speed = 0;
+    return false;
+  }
   for (const k of BLOCKED) {
     const h = base + k,
       tx = u.pos.x - Math.sin(h) * 6,

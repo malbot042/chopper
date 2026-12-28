@@ -46,7 +46,9 @@ function objectiveStatus(o) {
     return { list: [], sites: [{ clear: !!c }], total: hqTarget() ? 1 : 0, count: c, done: !!c };
   }
   // grps: solo las unidades de esos grupos (las defensas de la playa)
-  const list = targets.filter(t => o.kinds.includes(t.kind) && (!o.grps || o.grps.includes(t.grp)));
+  const list = targets.filter(
+    t => t.grp !== 'extra' && o.kinds.includes(t.kind) && (!o.grps || o.grps.includes(t.grp)),
+  );
   if (o.air) {
     // combate aéreo: los cazas llegan por oleadas; cuenta el total de todas (fighters.js)
     const dead = airDown,
@@ -242,6 +244,7 @@ function drawMissionMap(cv, m) {
       g.fillRect(px(a.x) - r, pz(a.z) - r, r * 2, r * 2);
       g.strokeRect(px(a.x) - r, pz(a.z) - r, r * 2, r * 2);
     }
+  for (const f of fobs) drawFobFlag(g, px(f.x), pz(f.z), f.own, 1.3); // avanzadas (outposts.js)
   // línea del frente: al sur de ella no hay enemigos
   g.setLineDash([6, 6]);
   g.strokeStyle = 'rgba(255,90,74,.45)';

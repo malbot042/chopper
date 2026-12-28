@@ -5,7 +5,7 @@
 // weapons.js viejo con un targets.js nuevo). Una versión nueva se activa sola y se ve en la siguiente
 // visita. VERSION y FILES los pone tools/sw-version.mjs en cada commit.
 // → spec.md §19 Sin conexión e instalación
-const VERSION = 'apache-a10-9e103adedf';
+const VERSION = 'apache-a10-6ff2b056ee';
 const FILES = [
   './',
   'index.html',
@@ -20,6 +20,7 @@ const FILES = [
   'js/i18n.js',
   'js/missions.js',
   'js/terrain.js',
+  'js/routes.js',
   'js/aircraft.js',
   'js/armor.js',
   'js/tads.js',
@@ -41,6 +42,7 @@ const FILES = [
   'js/weapons.js',
   'js/basedefense.js',
   'js/landing.js',
+  'js/outposts.js',
   'js/ferry.js',
   'js/wingman.js',
   'js/support.js',

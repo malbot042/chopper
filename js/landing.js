@@ -167,9 +167,8 @@ function advanceGoal() {
     if (!best || Math.hypot(p.x - BASE.x, p.z - BASE.z) < Math.hypot(best.x - BASE.x, best.z - BASE.z)) best = p;
   return best && { x: best.x, z: best.z };
 }
-// el río se cruza por el puente de la carretera
-const onBridge = (x, z) => SC.river && Math.abs(x - roadX(z)) < 3.6 && Math.abs(z - BRIDGE.z) < 17;
-const blockedWater = (x, z) => inWater(x, z) && !onBridge(x, z);
+// el río se cruza por los puentes (routes.js)
+const blockedWater = (x, z) => inWater(x, z) && !(SC.river && onDeck(x, z, 0.9));
 // en tierra, la columna entera: un tanque y cuatro soldados por carril
 function landColumn() {
   for (let l = 0; l < LANES.length; l++)
