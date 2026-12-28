@@ -305,7 +305,27 @@ function pickDefense(t, dist, missile, sk, agl) {
 }
 
 const _fv = new THREE.Vector3();
+// → spec.md §3.6 Base enemiga
+// el despegue de un caza de la pista de su base (t.toff: s que espera su turno): rueda a lo largo de ella,
+// acelera, se va al aire y, al llegar a media altura, vuela por su cuenta (fighterStep). true: aún en ello
+function fighterTakeoff(t, dt) {
+  const gp = t.group.position;
+  if ((t.toff -= dt) > 0) return true;
+  t.speed = Math.min(t.fighter.speed, t.speed + 26 * dt);
+  if (t.speed > 52) t.vy = THREE.MathUtils.damp(t.vy, 22, 1.2, dt);
+  t.vx = -Math.sin(t.yaw) * t.speed;
+  t.vz = -Math.cos(t.yaw) * t.speed;
+  gp.x += t.vx * dt;
+  gp.y += t.vy * dt;
+  gp.z += t.vz * dt;
+  t.group.rotation.set(0, t.yaw, 0);
+  t.body.rotation.set(Math.atan2(t.vy, Math.max(t.speed, 20)), 0, 0, 'YXZ');
+  if (Math.random() < 0.4) emit(smoke, gp, _fv.set(rv(1), 1, rv(1)), 1.2, 0.8, 2.4, 0.3, [0.8, 0.8, 0.8]);
+  if (gp.y > t.alt * 0.5) t.toff = null;
+  return true;
+}
 function fighterStep(t, dt, safe) {
+  if (t.toff != null) return void fighterTakeoff(t, dt);
   const gp = t.group.position,
     f = t.fighter,
     sk = skill();
@@ -392,10 +412,17 @@ function fighterStep(t, dt, safe) {
     poseR = 0;
   const mk = MANEUVERS[t.mode] ? t.moveT / MANEUVERS[t.mode].dur : 0; // avance de la maniobra (0–1)
   if (t.mode === 'patrol') {
-    // círculo amplio alrededor de su punto de partida
+    // círculo amplio alrededor de su zona de patrulla (t.home); lejos de ella (recién salido de su base),
+    // directo y a toda velocidad. Si te has ido lejos, la zona se va contigo (el mapa no tiene límites)
+    const hd = Math.hypot(gp.x - t.home.x, gp.z - t.home.z);
     wantYaw = t.yaw + 0.25;
-    if (Math.hypot(gp.x - t.home.x, gp.z - t.home.z) > 450) wantYaw = Math.atan2(gp.x - t.home.x, gp.z - t.home.z);
-    wantSpeed *= 0.8;
+    if (hd > 450) wantYaw = Math.atan2(gp.x - t.home.x, gp.z - t.home.z);
+    wantSpeed *= hd > 1200 ? 1.35 : 0.8;
+    if (air && dist > 2600 && (t.homeT = (t.homeT ?? 15) - dt) <= 0) {
+      const p = fighterPoint(1300, 1700);
+      t.home.set(p.x, t.home.y, p.z);
+      t.homeT = 15;
+    }
   } else if (t.mode === 'attack') {
     // apunta por delante del F-14: más adelanto cuanto más diestro
     const lead = (dist / 300) * sk;
@@ -461,11 +488,9 @@ function fighterStep(t, dt, safe) {
     wantSpeed = f.speed * (mk < 0.5 ? 0.75 : 1.1);
     turnK = mk < 0.5 ? 1.35 : 1.15;
   }
-  // nunca contra el suelo ni fuera del mapa
+  // nunca contra el suelo
   const ground = groundHeightAt(gp.x, gp.z, 4);
   wantY = THREE.MathUtils.clamp(wantY, ground + 30, 480); // techo algo por debajo del del F-14 (520 m)
-  const edge = WORLD / 2 - 140;
-  if (Math.abs(gp.x) > edge || Math.abs(gp.z) > edge) wantYaw = Math.atan2(gp.x, gp.z);
 
   const turnMax = f.turn * (0.7 + 0.3 * sk) * turnK;
   let yawRate = 0;
@@ -547,13 +572,12 @@ function fighterMissile(t) {
 // ---- Oleadas de las misiones de combate aéreo ----
 // → spec.md §7.3 Cazas enemigos (Sukhoi) · §9.2 Tipos de misión
 // MISSION.waves: lista de oleadas; cada una, { tipo: [fácil, normal, difícil] }. Al derribar una oleada
-// aparece la siguiente, lejos y por delante. Total de cazas: airTotal() (cuenta para el objetivo).
+// despega la siguiente de la pista de la base enemiga, uno tras otro, y va hacia ti. Total de cazas: airTotal() (cuenta para el objetivo).
 const waves = { i: 0, site: null, t: 2 };
 let airDown = 0; // cazas derribados en la misión (sobrevive al cambio de aeronave, ver objectives.js)
 const waveCount = w => Object.values(w).reduce((a, n) => a + (n[settings.diff] ?? n[1]), 0);
 const airTotal = (m = MISSION) => (m?.waves ?? []).reduce((a, w) => a + waveCount(w), 0);
 function fighterPoint(dMin, dMax) {
-  const lim = WORLD / 2 - 260;
   const a = S.yaw + rv(1.2),
     d = dMin + Math.random() * (dMax - dMin);
   // por delante del F-14 (o hacia el norte si aún está en la pista)
@@ -571,7 +595,7 @@ function fighterPoint(dMin, dMax) {
     x = BASE.x + (bd ? bx * k : 0);
     z = BASE.z + (bd ? bz * k : -min);
   }
-  return { x: THREE.MathUtils.clamp(x, -lim, lim), z: THREE.MathUtils.clamp(z, -lim, lim) };
+  return { x, z };
 }
 // k: escala la distancia (entrenamiento, opción DISTANCIA)
 function spawnFighters(list, k = 1) {
@@ -601,7 +625,15 @@ function wavesStep(dt) {
   if ((waves.t -= dt) > 0) return;
   const w = MISSION.waves[waves.i++],
     list = Object.entries(w).flatMap(([k, n]) => Array(n[settings.diff] ?? n[1]).fill(k));
-  waves.site = spawnFighters(list)[0]?.site ?? null;
+  const made = spawnFighters(list);
+  waves.site = made[0]?.site ?? null;
+  // despegan de la pista de la base enemiga (§3.6), uno tras otro; su zona de patrulla, por delante de ti
+  made.forEach((t, i) => {
+    const back = ERW.len / 2 - 20 - (made.length - 1 - i) * 26; // m por detrás del centro de la pista
+    t.group.position.set(ERW.x + Math.sin(EBASE.a) * back, 1.6, ERW.z + Math.cos(EBASE.a) * back);
+    Object.assign(t, { yaw: EBASE.a, speed: 0, toff: 0.5 + i * 4 });
+    t.group.rotation.y = EBASE.a;
+  });
   waves.t = 4;
   const names = [...new Set(list)].map(k => FIGHTERS[k].name).join(' + ');
   flashMsg(`${waves.i > 1 ? 'NUEVOS CONTACTOS' : 'CONTACTO'} · ${list.length} × ${names}`, C.red, 3);
@@ -631,17 +663,16 @@ function trainingFighter() {
 }
 // combate ya enganchado, a tu altura y a tu velocidad: offensive, delante de ti y de espaldas (a su
 // cola); si no, detrás y apuntándote (a tu cola). En pista, en la vista de mando o si
-// caería fuera del mapa o en el escudo de la base, no: de frente
+// caería en el escudo de la base, no: de frente
 function spawnEngaged(list, offensive) {
   if (S.onGround || S.away) return null;
-  const lim = WORLD / 2 - 260,
-    d = offensive ? 300 + Math.random() * 120 : 600 + Math.random() * 150,
+  const d = offensive ? 300 + Math.random() * 120 : 600 + Math.random() * 150,
     fx = -Math.sin(S.yaw),
     fz = -Math.cos(S.yaw),
     k = offensive ? 1 : -1,
     x = S.pos.x + fx * d * k,
     z = S.pos.z + fz * d * k;
-  if (Math.abs(x) > lim || Math.abs(z) > lim || Math.hypot(x - BASE.x, z - BASE.z) < BASE_SHIELD_R + 200) return null;
+  if (Math.hypot(x - BASE.x, z - BASE.z) < BASE_SHIELD_R + 200) return null;
   const site = nextSite++,
     ground = groundHeightAt(x, z, 4),
     alt = THREE.MathUtils.clamp(S.pos.y, ground + 60, 460);
@@ -656,4 +687,15 @@ function spawnEngaged(list, offensive) {
   });
   flashMsg(offensive ? 'BANDIDO DELANTE · A SU COLA' : 'BANDIDO A TU COLA · ¡ROMPE!', C.red, 2.5);
   return first;
+}
+
+// → spec.md §3.6 Base enemiga
+// un Su-27 aparcado junto a la pista de la base enemiga (como el A-10 de la propia)
+{
+  const g = buildSukhoi('su-27');
+  const p = ebAt(84, 60);
+  g.position.set(p.x, 1.3, p.z);
+  g.rotation.y = MX * 1.2 + EBASE.a;
+  scene.add(g);
+  obstacles.push({ x: g.position.x, z: g.position.z, hw: 6, hd: 6, h: 3.2 });
 }

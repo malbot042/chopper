@@ -242,8 +242,7 @@ const groundAllies = () =>
 const groundLos = (x, z, t) =>
   !sightBlocked(x, z, 2.2, t.group.position.x, t.group.position.z, t.group.position.y + 1.4, 3, 4, 3);
 // suelo donde un blindado propio puede ponerse
-const groundFree = (x, z) =>
-  !groundWater(x, z) && !obstacleAt(x, z, 3) && Math.abs(x) < HALF - 60 && Math.abs(z) < HALF - 60;
+const groundFree = (x, z) => !groundWater(x, z) && !obstacleAt(x, z, 3);
 // ¿hay una cobertura (roca o edificio de más de 2 m) a menos de 14 m?
 const nearCover = (x, z) => obstacles.some(o => !o.tree && o.h > 2 && o.h < 30 && Math.hypot(o.x - x, o.z - z) < 14);
 // su hueco en una cuña hacia (x, z): la primera en punta, las demás detrás a cada lado (16 m de lado, 14 atrás)
@@ -457,11 +456,6 @@ function planeWing(u, dt) {
   u.vel.y = vy;
   u.pos.y += vy * dt;
   u.pos.y = Math.max(u.pos.y, groundHeightAt(u.pos.x, u.pos.z, 6) + 22);
-  // dentro del mapa
-  const lim = WORLD / 2 - 150;
-  if (Math.abs(u.pos.x) > lim || Math.abs(u.pos.z) > lim) {
-    u.yaw = angleTo(u.yaw, Math.atan2(u.pos.x, u.pos.z), u.wp.turn * dt * 2);
-  }
 }
 
 // blanco para enemyShoot: en tierra, el de las tropas (landing.js); en el aire, con su velocidad

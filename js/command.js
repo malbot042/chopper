@@ -885,7 +885,7 @@ Object.assign(cw, { after: 'wait', layer: true, cur: null, alert: null, warned: 
 // la cámara de mando: el punto del suelo al que mira, la distancia, el rumbo (0: mirando al norte)
 // inclinación (rad sobre la horizontal): de cerca, 0,95; al alejarse se va poniendo cenital (hasta 1,3) para
 // abarcar más suelo y menos horizonte; R y V la suben o bajan (tilt) dentro de CMD_PITCH_LIM
-const CMD_DIST = [45, 2800],
+const CMD_DIST = [45, 4200], // (de lejos caben las dos bases)
   CMD_PITCH = [0.95, 1.3],
   CMD_PITCH_LIM = [0.6, 1.5],
   CMD_FOV = 60; // campo de visión de la vista de mando (con ratón; en táctil, el de siempre, ya más abierto)
@@ -1902,8 +1902,8 @@ function cmdCamera(dt) {
     const wf = (kb('ArrowUp') ? 1 : 0) - (kb('ArrowDown') ? 1 : 0),
       wr = (kb('ArrowRight') ? 1 : 0) - (kb('ArrowLeft') ? 1 : 0),
       ws = sp * 0.5;
-    waypoint.x = THREE.MathUtils.clamp(waypoint.x + (fx * wf - fz * wr) * ws, -HALF, HALF);
-    waypoint.z = THREE.MathUtils.clamp(waypoint.z + (fz * wf + fx * wr) * ws, -HALF, HALF);
+    waypoint.x += (fx * wf - fz * wr) * ws;
+    waypoint.z += (fz * wf + fx * wr) * ws;
   }
   c.yaw += ((kb('KeyQ') ? 1 : 0) - (kb('KeyE') ? 1 : 0)) * 1.4 * dt;
   // RePág (o + del teclado numérico) acerca y AvPág (o −) aleja, sin soltar: ×4,5 por segundo
@@ -1914,8 +1914,6 @@ function cmdCamera(dt) {
     CMD_PITCH_LIM[0] - CMD_PITCH[1],
     CMD_PITCH_LIM[1] - CMD_PITCH[0],
   );
-  c.tx = THREE.MathUtils.clamp(c.tx, -HALF, HALF);
-  c.tz = THREE.MathUtils.clamp(c.tz, -HALF, HALF);
   c.x = THREE.MathUtils.damp(c.x, c.tx, 10, dt);
   c.z = THREE.MathUtils.damp(c.z, c.tz, 10, dt);
   c.dist = THREE.MathUtils.damp(c.dist, c.tdist, 9, dt);

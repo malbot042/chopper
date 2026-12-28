@@ -132,9 +132,9 @@ function mapRoad(g, px, pz) {
   g.strokeStyle = '#4a4844';
   g.lineWidth = 3;
   g.beginPath();
-  for (let z = Math.max(ROAD_START, -HALF); ; z = Math.min(ROAD_END, z + 20)) {
-    g[z > Math.max(ROAD_START, -HALF) ? 'lineTo' : 'moveTo'](px(roadX(z)), pz(z));
-    if (z >= ROAD_END) break;
+  for (let z = ROAD_Z[0]; ; z = Math.min(ROAD_Z[1], z + 20)) {
+    g[z > ROAD_Z[0] ? 'lineTo' : 'moveTo'](px(roadX(z)), pz(z));
+    if (z >= ROAD_Z[1]) break;
   }
   g.stroke();
   g.lineWidth = 2; // (las secundarias)
@@ -189,6 +189,14 @@ function drawMissionMap(cv, m) {
     g.lineWidth = 2;
     g.strokeRect(px(bx - 46), pz(bz - 40), 92 * k, 80 * k);
   }
+  // la base enemiga, con su pista (§3.6)
+  g.fillStyle = '#2f2e2b';
+  g.fillRect(px(ERW.x - ERW.hx) - 1, pz(ERW.z - ERW.hz) - 1, ERW.hx * 2 * k + 2, ERW.hz * 2 * k + 2);
+  g.fillStyle = '#9a978c';
+  g.fillRect(px(EBASE.x - EBASE.hx), pz(EBASE.z - EBASE.hz), EBASE.hx * 2 * k, EBASE.hz * 2 * k);
+  g.strokeStyle = '#ff5a4a';
+  g.lineWidth = 2;
+  g.strokeRect(px(EBASE.x - EBASE.hx), pz(EBASE.z - EBASE.hz), EBASE.hx * 2 * k, EBASE.hz * 2 * k);
   g.font = 'bold 10px ui-monospace, monospace';
   g.textAlign = 'center';
   g.lineJoin = 'round';
@@ -201,6 +209,7 @@ function drawMissionMap(cv, m) {
   };
   if (sc.carrier) label(tr('PORTAAVIONES'), px(CARRIER.x), pz(CARRIER.z + CARRIER.len / 2) + 15, '#8fe07a');
   else label(tr('BASE'), px(bx), pz(bz + 40) + 15, '#8fe07a');
+  label(tr('BASE ENEMIGA'), px(EBASE.x), pz(EBASE.z + 40) + 15, '#ff8a7a');
   // parque de blindados (armor.js), si se juega con uno
   if (GROUND) {
     const d = depotOf(sc);
@@ -290,7 +299,9 @@ function drawMissionMap(cv, m) {
   if (!S.dead) {
     // nuestra aeronave
     g.save();
-    g.translate(px(S.pos.x), pz(S.pos.z));
+    // (lejos del frente, en el borde del mapa)
+    const lim = v => THREE.MathUtils.clamp(v, -HALF + 30, HALF - 30);
+    g.translate(px(lim(S.pos.x)), pz(lim(S.pos.z)));
     g.rotate(-S.yaw);
     g.scale(0.7, 0.7);
     g.fillStyle = '#ffd76a';

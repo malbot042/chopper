@@ -89,14 +89,12 @@ function callReinforcements(x, z) {
   const site = nextSite++;
   // una petición sí y otra no, en normal y difícil: columna de tierra
   if (intel.calls % 2 === 0 && settings.diff > 0) return groundColumn(x, z, site);
-  const n = D().wave,
-    from = northOf(x, z, 900);
+  const n = D().wave;
   for (let i = 0; i < n; i++)
     for (const h of spawnSpec({
       make: 'heli',
-      x: from.x + i * 40,
-      z: from.z,
-      rot: 0,
+      ...enemyPad(i),
+      rot: EBASE.a,
       grp: 'reinf',
       site,
       home: { x, z },
@@ -104,19 +102,27 @@ function callReinforcements(x, z) {
       alertUnit(h, _tp.set(x, 0, z));
   flashMsg(`EL ENEMIGO PIDE REFUERZOS · ${n > 1 ? 'HELICÓPTEROS' : 'HELICÓPTERO'} EN CAMINO`, C.red, 3.5);
 }
-// columna de refuerzo: settings.diff tanques y un camión con infantería salen 500 m al norte de (x, z)
-// y se plantan allí (events.js)
+// columna de refuerzo: settings.diff tanques y un camión con infantería salen del parque de la base enemiga
+// y se plantan en (x, z) (events.js)
 function groundColumn(x, z, site) {
-  const from = landFrom(x, z, 500);
+  const from = enemyYard();
   for (let i = 0; i < settings.diff; i++) {
     const dx = (i - (settings.diff - 1) / 2) * 24;
-    spawnSpec({ make: 'tank', x: from.x + dx, z: from.z, rot: 0, goal: { x: x + dx, z: z - 20 }, grp: 'reinf', site });
+    spawnSpec({
+      make: 'tank',
+      x: from.x + dx,
+      z: from.z,
+      rot: EBASE.a,
+      goal: { x: x + dx, z: z - 20 },
+      grp: 'reinf',
+      site,
+    });
   }
   spawnSpec({
     make: 'truck',
     x: from.x,
-    z: from.z - 25,
-    rot: 0,
+    z: from.z - 14,
+    rot: EBASE.a,
     goal: { x: x + rv(10), z: z - 35 },
     unload: true,
     grp: 'reinf',
@@ -220,8 +226,7 @@ function coverPoint(x, z, r, minH, p, gap) {
   return groundOk(cx, cz, gap * 0.6) ? { x: cx, z: cz } : null;
 }
 // suelo libre para un vehículo o un soldado: sin agua, sin obstáculo y fuera de la base
-const groundOk = (x, z, m) =>
-  !inWater(x, z, m) && !obstacleAt(x, z, m) && z < ENEMY_MAX_Z && Math.abs(x) < HALF - 60 && Math.abs(z) < HALF - 60;
+const groundOk = (x, z, m) => !inWater(x, z, m) && !obstacleAt(x, z, m) && Math.hypot(x - BASE.x, z - BASE.z) > 500;
 // punto libre a entre d0 y d1 m de (x, z), lejos de p si se da, a menos de maxHome m de home
 function freeSpot(x, z, d0, d1, home, maxHome, p = null) {
   for (let i = 0; i < 12; i++) {

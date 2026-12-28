@@ -297,7 +297,7 @@ for (const e of LAYOUT.entries) {
 // ---- fortificaciones ----
 // → spec.md §3.2 Escenarios
 // Los complejos enemigos tienen forma: sacos terreros (muros de 7 × 1,6 × 1,2 m) del lado de la base
-// propia (el sur) y, en la base enemiga, los complejos de los rehenes y el puesto de mando, un búnker de
+// propia (el sur) y, en los complejos de los rehenes y el puesto de mando, un búnker de
 // hormigón. Son cobertura dura (paran los disparos y cortan la vista) y no son objetivo; la infantería
 // se cubre tras los sacos y los tanques tras el búnker (tactics.js). Siempre los mismos con la misma
 // semilla (sobreviven al relevo).
@@ -308,14 +308,13 @@ const FORT_GRPS = new Set([
     'tanksN',
     'tanksW',
     'squads',
-    'fortress',
     'compoundA',
     'compoundB',
     'hq',
     'beach',
     'escort',
   ]),
-  BUNKER_GRPS = new Set(['fortress', 'compoundA', 'compoundB', 'hq']),
+  BUNKER_GRPS = new Set(['compoundA', 'compoundB', 'hq']),
   sandMat = new THREE.MeshStandardMaterial({ color: '#a8946a', roughness: 1, flatShading: true }),
   fortConcreteMat = new THREE.MeshStandardMaterial({ color: '#8b8a82', roughness: 0.95 }),
   slitMat = new THREE.MeshStandardMaterial({ color: '#1d1d1b', roughness: 1 });
@@ -427,28 +426,35 @@ function hostagesStep(dt) {
 // → spec.md §3.3 Base propia (en tierra)
 const BASE_HX = 46,
   BASE_HZ = 40;
-// (en el Pacífico la base es el portaaviones: carrier.js)
-if (!SC.carrier) {
-  const bx = BASE.x,
-    bz = BASE.z;
-  const concrete = new THREE.MeshStandardMaterial({ color: '#8d8a80', roughness: 1 });
+// → spec.md §3.6 Base enemiga
+// La misma para los dos bandos: se construye alrededor del origen y se pone en at, girada q cuartos de
+// vuelta y con su bandera (flagCol)
+function makeBase(at, q, flagCol) {
+  const G = new THREE.Group(),
+    obs = [],
+    bx = 0,
+    bz = 0;
+  const concrete = layer(new THREE.MeshStandardMaterial({ color: '#8d8a80', roughness: 1 }), 5); // (sobre la tierra de la isla)
   const apron = new THREE.Mesh(new THREE.PlaneGeometry(BASE_HX * 2 - 4, BASE_HZ * 2 - 4), concrete);
   apron.rotation.x = -Math.PI / 2;
   apron.position.set(bx, 0.03, bz);
   apron.receiveShadow = true;
-  scene.add(apron);
+  G.add(apron);
   // helipuerto con la H
-  const pad = new THREE.Mesh(new THREE.CircleGeometry(7, 40), new THREE.MeshStandardMaterial({ color: '#4d4d4a' }));
+  const pad = new THREE.Mesh(
+    new THREE.CircleGeometry(7, 40),
+    layer(new THREE.MeshStandardMaterial({ color: '#4d4d4a' }), 6),
+  );
   pad.rotation.x = -Math.PI / 2;
   pad.position.set(bx, 0.05, bz);
   pad.receiveShadow = true;
-  scene.add(pad);
-  const markMat = new THREE.MeshBasicMaterial({ color: '#f2d24a' }),
-    white = new THREE.MeshBasicMaterial({ color: '#e8e6dc' });
+  G.add(pad);
+  const markMat = layer(new THREE.MeshBasicMaterial({ color: '#f2d24a' }), 7),
+    white = layer(new THREE.MeshBasicMaterial({ color: '#e8e6dc' }), 7);
   const ring = new THREE.Mesh(new THREE.RingGeometry(6, 6.5, 40), markMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.set(bx, 0.06, bz);
-  scene.add(ring);
+  G.add(ring);
   for (const [w, d, x] of [
     [0.7, 5, -1.6],
     [0.7, 5, 1.6],
@@ -457,7 +463,7 @@ if (!SC.carrier) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), white);
     m.rotation.x = -Math.PI / 2;
     m.position.set(bx + x, 0.06, bz);
-    scene.add(m);
+    G.add(m);
   }
   // muro perimetral de barreras Hesco, con la puerta al norte, hacia la carretera
   const hesco = new THREE.MeshStandardMaterial({ color: '#b9a679', roughness: 1 });
@@ -467,7 +473,7 @@ if (!SC.carrier) {
     const len = Math.hypot(x1 - x0, z1 - z0),
       n = Math.max(1, Math.round(len / seg));
     for (let i = 0; i <= n; i++) cells.push([x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n]);
-    obstacles.push({
+    obs.push({
       x: (x0 + x1) / 2,
       z: (z0 + z1) / 2,
       hw: Math.abs(x1 - x0) / 2 + 1.1,
@@ -484,7 +490,7 @@ if (!SC.carrier) {
   const m4 = new THREE.Matrix4();
   cells.forEach(([x, z], i) => hescoMesh.setMatrixAt(i, m4.makeTranslation(x, 1.05, z)));
   hescoMesh.castShadow = hescoMesh.receiveShadow = true;
-  scene.add(hescoMesh);
+  G.add(hescoMesh);
   // torres de vigilancia en las esquinas y a los lados de la puerta
   const towerMat = new THREE.MeshStandardMaterial({ color: '#6f6450', roughness: 0.9 });
   for (const [x, z] of [
@@ -515,8 +521,8 @@ if (!SC.carrier) {
         o.receiveShadow = true;
       }
     });
-    scene.add(g);
-    obstacles.push({ x, z, hw: 1.8, hd: 1.8, h: 8.1 });
+    G.add(g);
+    obs.push({ x, z, hw: 1.8, hd: 1.8, h: 8.1 });
   }
   // hangar abovedado
   const hangarMat = new THREE.MeshStandardMaterial({ color: '#7d7a62', roughness: 0.9, side: THREE.DoubleSide });
@@ -526,9 +532,9 @@ if (!SC.carrier) {
   );
   hangar.position.set(bx + 27, 0, bz + 20);
   hangar.castShadow = hangar.receiveShadow = true;
-  scene.add(hangar);
-  box(14, 7, 0.3, hangarMat, bx + 27, 3.5, bz + 28, scene);
-  obstacles.push({ x: bx + 27, z: bz + 20, hw: 7, hd: 8, h: 7 });
+  G.add(hangar);
+  box(14, 7, 0.3, hangarMat, bx + 27, 3.5, bz + 28, G);
+  obs.push({ x: bx + 27, z: bz + 20, hw: 7, hd: 8, h: 7 });
   // tiendas de campaña, combustible, cajas de munición y bandera
   const tentMat = new THREE.MeshStandardMaterial({ color: '#5e6446', roughness: 1, flatShading: true });
   for (const [x, z] of [
@@ -543,8 +549,8 @@ if (!SC.carrier) {
     );
     t.position.set(bx + x, 1.3, bz + z);
     t.castShadow = t.receiveShadow = true;
-    scene.add(t);
-    obstacles.push({ x: bx + x, z: bz + z, hw: 3.5, hd: 2.3, h: 2.8 });
+    G.add(t);
+    obs.push({ x: bx + x, z: bz + z, hw: 3.5, hd: 2.3, h: 2.8 });
   }
   const rubber = new THREE.MeshStandardMaterial({ color: '#2d2f2a', roughness: 0.7 });
   for (let i = 0; i < 3; i++) {
@@ -552,7 +558,7 @@ if (!SC.carrier) {
     b.scale.y = 0.4;
     b.position.set(bx + 22 + i * 5, 0.65, bz - 24);
     b.castShadow = true;
-    scene.add(b);
+    G.add(b);
   }
   const crateMat = new THREE.MeshStandardMaterial({ color: '#6b5a3a', roughness: 1 });
   for (let i = 0; i < 9; i++)
@@ -564,16 +570,20 @@ if (!SC.carrier) {
       bx + 18 + (i % 3) * 1.5,
       0.45 + Math.floor(i / 6) * 0.9,
       bz - 10 + (Math.floor(i / 3) % 2) * 1.1,
-      scene,
+      G,
     ).castShadow = true;
-  box(0.12, 9, 0.12, trackMat ?? towerMat, bx, 4.5, bz + 30, scene);
+  box(0.12, 9, 0.12, trackMat ?? towerMat, bx, 4.5, bz + 30, G);
   const flag = new THREE.Mesh(
     new THREE.PlaneGeometry(2.4, 1.5),
-    new THREE.MeshStandardMaterial({ color: '#3a6fb0', side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: flagCol, side: THREE.DoubleSide }),
   );
   flag.position.set(bx + 1.25, 8.2, bz + 30);
-  scene.add(flag);
+  G.add(flag);
+  placeTurned(G, obs, at, q);
 }
+// (en el Pacífico la propia es el portaaviones: carrier.js)
+if (!SC.carrier) makeBase(BASE, 0, '#3a6fb0');
+makeBase(EBASE, EBASE.q, '#b3261e');
 
 for (const t of targets) t.role = roleOf(t.kind);
 let hostRunning = 0;

@@ -33,6 +33,8 @@ Hay cinco vehículos:
 
 Antes de despegar, la ficha de la misión enseña el mapa.
 
+**El mundo no tiene límites:** puedes volar o conducir en cualquier dirección y el terreno se va generando. Hay ciudades por todas partes, unidas por carretera: varias rutas llevan a cada sitio. La misión ocurre entre las dos bases, que están a unos **4 km**, nunca una frente a otra: cada una, junto a su propia ciudad.
+
 ![Misiones: vehículo](capturas/03-misiones-vehiculo.jpg)
 
 Otras opciones del menú:
@@ -46,6 +48,8 @@ Otras opciones del menú:
 ## El objetivo: destruir la base enemiga
 
 En todas las misiones **ganas al destruir la base enemiga**: sus defensas (tanques, antiaéreos, soldados, SAM) y su cuartel.
+
+Es **igual que la tuya**, con bandera roja: recinto amurallado, helipuerto, pista y parque de blindados, a unos 4 km al norte y a un lado, junto a su ciudad (en el Pacífico, en el norte de la isla); la puerta puede mirar a cualquier rumbo menos al sur. Y está en uso: de ella despegan los cazas y los helicópteros y salen las columnas de refuerzo. En blindado son unos 4 o 5 minutos de marcha por la carretera.
 
 Cada tipo de misión añade además su objetivo propio, que es secundario y suma a la nota:
 

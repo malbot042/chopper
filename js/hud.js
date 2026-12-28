@@ -332,9 +332,9 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
   g.strokeStyle = '#4a4844';
   g.lineWidth = Math.max(1, 8 * k);
   g.beginPath();
-  for (let z = ROAD_START; ; z = Math.min(ROAD_END, z + 20)) {
-    g[z > ROAD_START ? 'lineTo' : 'moveTo']((roadX(z) + W) * k, (z + W) * k);
-    if (z >= ROAD_END) break;
+  for (let z = ROAD_Z[0]; ; z = Math.min(ROAD_Z[1], z + 20)) {
+    g[z > ROAD_Z[0] ? 'lineTo' : 'moveTo']((roadX(z) + W) * k, (z + W) * k);
+    if (z >= ROAD_Z[1]) break;
   }
   g.stroke();
   g.beginPath();
@@ -352,6 +352,12 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
   for (const o of obstacles)
     ((g.fillStyle = o.tree ? SC.mmTree : o.ship ? '#9aa3aa' : o.rock ? SC.rock : '#d9cfb6'),
       g.fillRect((o.x - o.hw + W) * k, (o.z - o.hd + W) * k, Math.max(1, o.hw * 2 * k), Math.max(1, o.hd * 2 * k)));
+  // la base enemiga (§3.6): su recinto y su pista
+  g.fillStyle = '#3f3e3b';
+  g.fillRect((ERW.x - ERW.hx + W) * k, (ERW.z - ERW.hz + W) * k, ERW.hx * 2 * k, ERW.hz * 2 * k);
+  g.strokeStyle = C.red;
+  g.lineWidth = 2;
+  g.strokeRect((EBASE.x - EBASE.hx + W) * k, (EBASE.z - EBASE.hz + W) * k, EBASE.hx * 2 * k, EBASE.hz * 2 * k);
   // la pista, encima (en el portaaviones va sobre la cubierta)
   g.fillStyle = '#3f3e3b';
   g.fillRect((RW.x - RW.w / 2 + W) * k, (RW.z - RW.len / 2 + W) * k, RW.w * k, RW.len * k);
@@ -404,12 +410,14 @@ function drawMinimap() {
   VIEW = MAP_ZOOMS[mapZoomIdx];
   mmScale = MM / VIEW;
   const full = mapZoomIdx === 0;
-  mmCx = full ? 0 : S.pos.x;
-  mmCz = full ? 0 : S.pos.z;
+  // (el mapa entero, centrado en el frente; si sales de él, se corre para que no te salgas)
+  const shift = v => v - THREE.MathUtils.clamp(v, -WORLD * 0.46, WORLD * 0.46);
+  mmCx = full ? shift(S.pos.x) : S.pos.x;
+  mmCz = full ? shift(S.pos.z) : S.pos.z;
   const [ax, ay] = toMM(S.pos.x, S.pos.z); // la aeronave en el minimapa
   const ctx = mmc.ctx,
     W = WORLD / 2;
-  ctx.fillStyle = '#5a4b30';
+  ctx.fillStyle = SC.mm; // (fuera del frente, el suelo sin detalle)
   ctx.fillRect(0, 0, MM, MM);
   const need = MM * Math.min(devicePixelRatio || 1, 2),
     mip = mmMips.findLast(m => VIEW * m.res >= need) ?? mmMips[0];
@@ -620,9 +628,6 @@ function drawToast() {
   } else if (landingStatus()) {
     msg = landingStatus();
     color = allies.fireT > 0 ? C.red : C.grn;
-  } else if (PLANE && outOfZone) {
-    msg = 'FUERA DE ZONA · VIRANDO';
-    color = C.yel;
   } else if (gearWarning()) {
     msg = `¡TREN ARRIBA! · ${keyLabel('gear')} BAJA EL TREN`;
     color = C.red;

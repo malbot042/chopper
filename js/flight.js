@@ -117,16 +117,10 @@ function zoomStep(d, wrap = false) {
 // obstáculo más alto bajo un punto (o null): sus campos h (altura) y tree (vegetación)
 function obstacleAt(x, z, radius = 2.5, noTrees = false) {
   if (gridN !== obstacles.length) {
-    // reindexar si hay obstáculos nuevos
+    // reindexar si hay obstáculos nuevos (y los de las casillas de fuera del frente, terrain.js)
     grid.clear();
-    for (const o of obstacles)
-      for (let i = Math.floor((o.x - o.hw) / GRID); i <= Math.floor((o.x + o.hw) / GRID); i++)
-        for (let j = Math.floor((o.z - o.hd) / GRID); j <= Math.floor((o.z + o.hd) / GRID); j++) {
-          const k = cellKey(i, j);
-          let a = grid.get(k);
-          if (!a) grid.set(k, (a = []));
-          a.push(o);
-        }
+    obstacles.forEach(gridAdd);
+    for (const c of chunks.values()) c.obs.forEach(gridAdd);
     gridN = obstacles.length;
   }
   let best = null;
@@ -274,9 +268,6 @@ function step(dt) {
   const LAND = P.landAlt ?? P.minAlt; // (los patines; en el mech, su altura de pie)
   if (S.pos.y > groundHeightAt(S.pos.x, S.pos.z) + LAND + 0.3) next.addScaledVector(wind, 0.12 * dt); // deriva con el viento
   next.y += S.vy * dt;
-  const half = WORLD / 2 - 10;
-  next.x = THREE.MathUtils.clamp(next.x, -half, half);
-  next.z = THREE.MathUtils.clamp(next.z, -half, half);
 
   // colisión: si el nuevo punto está dentro de un obstáculo más alto que nosotros, rebote
   // (entrar de lado en algo más alto que los patines = choque y destrucción; si venimos por encima, se
@@ -342,8 +333,7 @@ onVehicle(() => {
   ROTATE_SPEED = P.rotate ?? 28;
   LAND_SPEED = P.land ?? 42;
 });
-let outOfZone = false,
-  overRunway = false;
+let overRunway = false;
 // → spec.md §5.2 Aviones (A-10 y F-14)
 // Tren de aterrizaje (G): baja o sube en GEAR_TIME s (k: 0 recogido, 1 abajo). Sin él del todo abajo no
 // se puede tomar tierra; abajo frena el avión (velocidad máxima ×0,75). En tierra no se recoge. En
@@ -686,14 +676,6 @@ function stepPlane(dt) {
     P.minSpeed,
     Math.max(P.minSpeed, vmax * (1 + DIVE_MAX)),
   );
-  // fuera de la zona de operaciones, vira solo hacia el centro
-  const edge = WORLD / 2 - 70;
-  outOfZone = Math.abs(S.pos.x) > edge || Math.abs(S.pos.z) > edge;
-  if (outOfZone) {
-    const want = Math.atan2(S.pos.x, S.pos.z),
-      d = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw));
-    if (Math.abs(d) > 0.2) turn = Math.sign(d);
-  }
   const BANK = 1.15; // ~65° de alabeo máximo
   {
     const man = manualMode();
@@ -706,13 +688,6 @@ function stepPlane(dt) {
     }
     manualOn = man;
     if (man) ({ turn, lift } = attitudeHold(dt, BANK));
-    if (outOfZone) {
-      // vuelve a la zona virando solo y, al entrar, sigue nivelado
-      holdRoll = 0;
-      const want = Math.atan2(S.pos.x, S.pos.z),
-        d = Math.atan2(Math.sin(want - S.yaw), Math.cos(want - S.yaw));
-      if (Math.abs(d) > 0.2) turn = Math.sign(d);
-    }
   }
   if (barrelRoll(dt))
     S.yawVel = rollYaw; // en el tonel sigue virando como al empezar (en recto, mantiene el rumbo)
@@ -736,9 +711,6 @@ function stepPlane(dt) {
 
   const next = S.pos.clone().addScaledVector(S.vel, dt);
   next.y += S.vy * dt;
-  const half = WORLD / 2 - 10;
-  next.x = THREE.MathUtils.clamp(next.x, -half, half);
-  next.z = THREE.MathUtils.clamp(next.z, -half, half);
   const overRw = onRunwayAt(next.x, next.z),
     canLand = overRw && S.speed <= LAND_SPEED && Math.abs(S.roll) < 0.3 && gear.k >= 1; // sin tren no se toma tierra
   // cualquier contacto con un árbol, un edificio u otro obstáculo destruye el avión (sobre la pista no:

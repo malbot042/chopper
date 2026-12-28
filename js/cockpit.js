@@ -799,8 +799,9 @@ function drawTgp() {
     ctx.stroke();
   }
   const mode = flir.mode ? 'IR' : flir.nvg ? 'NVG' : 'TV',
-    E = Math.round(gp.x + WORLD / 2),
-    N = Math.round(WORLD / 2 - gp.z),
+    // (coordenadas de cuatro cifras, como en una cuadrícula militar: se repiten cada 10 km)
+    E = Math.round(THREE.MathUtils.euclideanModulo(gp.x + 5000, 10000)),
+    N = Math.round(THREE.MathUtils.euclideanModulo(5000 - gp.z, 10000)),
     dx = gp.x - S.pos.x,
     dz = gp.z - S.pos.z,
     brg = Math.round(((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360),

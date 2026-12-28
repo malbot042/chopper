@@ -28,6 +28,7 @@ renderer.setAnimationLoop(() => {
       updateCamera(dt); // vista de mando o ventana del mapa: la cámara se sigue moviendo (command.js)
     else if (!needsRender) return; // en pausa la imagen no cambia: no se redibuja
     needsRender = false;
+    worldStep();
     renderer.render(scene, camera);
     drawCmdView();
     if (menuMode !== 'title') renderTgp(); // la cámara del blanco, en su hueco del panel
@@ -102,6 +103,7 @@ renderer.setAnimationLoop(() => {
   weatherStep(dt);
   radioStep();
   updateCamera(dt); // (en la vista de mando, el sol sigue a la cámara)
+  worldStep(); // el terreno alrededor de la cámara, sin límites (terrain.js)
   const speed = Math.hypot(S.vel.x, S.vel.z) * KMH; // km/h a escala (flight.js)
   const hdg = ((((-S.yaw * 180) / Math.PI) % 360) + 360) % 360;
   drawPanel(alt, speed, hdg);

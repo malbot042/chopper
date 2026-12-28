@@ -116,7 +116,7 @@ function removeTargets(list) {
     t.group.removeFromParent();
     if (t.obstacle) {
       const i = obstacles.indexOf(t.obstacle);
-      if (i >= 0) obstacles.splice(i, 1);
+      if (i >= 0) (obstacles.splice(i, 1), (gridN = -1));
     }
   }
   for (let i = targets.length - 1; i >= 0; i--) if (gone.has(targets[i])) targets.splice(i, 1);

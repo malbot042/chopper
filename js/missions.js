@@ -4,13 +4,26 @@
 
 // ================================================================ ESCENARIOS Y MISIONES (datos)
 // → spec.md §3.1 Coordenadas y tamaños · §3.2 Escenarios · §9.1 Misiones aleatorias · §9.2 Tipos de misión · §10 Entrenamiento y vuelo libre
-// El mapa mide WORLD × WORLD m, con el origen en el centro: es el espacio aéreo y el terreno, amplio
-// para el combate aéreo. El frente terrestre (donde se despliega todo lo que hay en tierra) ocupa el
-// cuadrado central de 2·HALF m de lado. La base propia está al sur del frente, cerca de su borde; el
-// enemigo se despliega al norte de ENEMY_MAX_Z, a más de medio kilómetro de ella.
-const WORLD = 4000,
-  HALF = 1200;
-const BASE0 = { x: 36, z: 920 }; // base propia al sur, lejos del frente (en tierra, x la sortea mapFrame)
+// El mundo no tiene límites: se vuela y se conduce en cualquier dirección y el terreno se genera según
+// avanzas (terrain.js, worldStep). El frente es el cuadrado central de 2·HALF m de lado, con el origen en
+// el centro: el que se genera entero al cargar y el que enseñan los mapas (WORLD × WORLD m). En él, la
+// base propia está al sur y la enemiga, al norte y a un lado (nunca enfrentadas), a BASE_DIST m; el enemigo
+// se despliega en el corredor entre las dos, a FRONT_W m como mucho de la recta que las une, al norte de
+// ENEMY_MAX_Z. Las ciudades, por todo el frente y fuera de él (outerTown)
+const WORLD = 4800,
+  HALF = 2300,
+  FRONT_X = 1900, // semiancho de la franja del frente con pueblos y enemigos
+  FRONT_N = -2150, // su límite norte
+  FRONT_W = 1000,
+  BASE_DIST = [3700, 4400]; // m entre las dos bases (de, a)
+const BASE0 = { x: 36, z: 1980 }; // base propia al sur, lejos del frente (en tierra, x la sortea mapFrame)
+// la base enemiga (sin reflejar, como BASE0; las dos, de mapFrame). q: sus cuartos de giro respecto a la
+// propia (0: la puerta al norte, 1: al oeste, 2: al sur, 3: al este)
+const EBASE0 = { x: 0, z: -2020, q: 2 };
+const EBASE_CLEAR = 330; // a menos de esto de la base enemiga no se despliega nada más
+// (dx, dz) girado q cuartos de vuelta (como rotation.y = q·π/2)
+const quarter = (q, dx, dz) => (q === 1 ? [dz, -dx] : q === 2 ? [-dx, -dz] : q === 3 ? [-dz, dx] : [dx, dz]);
+const nearBases = (x, z, m) => Math.hypot(x - BASE0.x, z - BASE0.z) < m || Math.hypot(x - EBASE0.x, z - EBASE0.z) < m;
 const ENEMY_MAX_Z = BASE0.z - 520; // nada enemigo más al sur de esta línea
 // pueblos (decorado con colisión; sin mirror aplicado): centro, semiancho, semifondo y nº de casas. Los
 // genera el mapa de cada partida (genMap, más abajo)
@@ -389,6 +402,7 @@ const BASE_Y = SC.carrier ? CARRIER.deck : 0; // altura del suelo de la base (la
 const RW = SC.carrier
   ? { x: CARRIER.x - 6, z: CARRIER.z, len: CARRIER.len - 10, w: 14, y: CARRIER.deck } // la cubierta
   : { x: BASE.x + MX * 100, z: BASE.z - 10, len: 360, w: 14, y: 0 }; // pista del A-10
+Object.assign(RW, { hx: RW.w / 2, hz: RW.len / 2 }); // (sus semilados)
 
 // ---- Despliegue enemigo aleatorio ----
 // → spec.md §9.3 Despliegue enemigo
@@ -404,35 +418,41 @@ function mulberry32(a) {
   };
 }
 // → spec.md §3.2 Escenarios
-// el relieve: lomas y montículos {x, z, r, h} (coordenadas de mundo) que genera el mapa de cada partida
-// (genMap). terrain.js los suma, los aplana donde hace falta (base, carreteras, pueblos, agua, complejos
-// enemigos…) y da la altura del suelo en cada punto (terrainH)
-const HILLS = [];
 // la torre alta y los depósitos de combustible (el centro de la fila de cuatro): sin reflejar, como los
 // pueblos; los coloca el mapa de cada partida (genMap)
 const TOWER = { x: -54, z: -150 },
   FUEL = { x: -78, z: 12 };
 // → spec.md §3.2 Escenarios
-// la carretera: de norte a sur hasta la base (en el Pacífico, hasta la playa), con dos ondas que genera el
-// mapa de cada partida; sin reflejar (roadU, como los pueblos y el despliegue) y en el mundo (roadX). Se
-// endereza poco a poco (250 m) antes de zA: llega recta a la puerta de la base o a la playa
-const ROAD = { zA: 800, a1: 0, p1: 300, f1: 0, a2: 0, p2: 110, f2: 0 };
+// la carretera principal: sin fin, de norte a sur (en el Pacífico, de la playa a la ciudad de la base
+// enemiga); pasa junto a las ciudades de las dos bases (en zA y zB, a xA y xB), no por ellas, y entre una y
+// otra cruza el frente con tres ondas que genera el mapa de cada partida, que se apagan cerca de esas dos
+// ciudades. Sin reflejar (roadU, como los pueblos y el despliegue) y en el mundo (roadX)
+const ROAD = { zA: 1860, zB: -1900, xA: 0, xB: 0, a1: 0, p1: 300, f1: 0, a2: 0, p2: 110, f2: 0, a3: 0, p3: 600, f3: 0 };
+const ease01 = t => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t));
 function roadU(z) {
-  const t = Math.min(1, Math.max(0, (ROAD.zA - z) / 250)),
-    f = t * t * (3 - 2 * t);
-  return BASE0.x + f * (ROAD.a1 * Math.sin(z / ROAD.p1 + ROAD.f1) + ROAD.a2 * Math.sin(z / ROAD.p2 + ROAD.f2));
+  const R = ROAD,
+    d = Math.min(Math.abs(z - R.zA), Math.abs(z - R.zB)),
+    x0 = R.xB + (R.xA - R.xB) * ease01((z - R.zB) / (R.zA - R.zB));
+  return (
+    x0 +
+    ease01(d / 300) * (R.a1 * Math.sin(z / R.p1 + R.f1) + R.a2 * Math.sin(z / R.p2 + R.f2)) +
+    ease01(d / 900) * R.a3 * Math.sin(z / R.p3 + R.f3)
+  );
 }
 const roadX = z => MX * roadU(z),
-  roadSlope = z => (roadX(z + 1) - roadX(z - 1)) / 2; // (dx/dz en el mundo)
+  roadSlope = z => (roadX(z + 1) - roadX(z - 1)) / 2, // (dx/dz en el mundo)
+  // m de (x, z), en el mundo, al centro de la carretera
+  roadDist = (x, z) =>
+    z < ROAD_START - 4 || z > ROAD_END + 4 ? Infinity : Math.abs(x - roadX(z)) / Math.hypot(1, roadSlope(z));
 // el río de la selva: su curso lo genera el mapa de cada partida (genMap)
-const RIVER = { z0: 320, a1: 45, p1: 130, f1: 0, a2: 18, p2: 47, f2: 0 };
+const RIVER = { z0: 600, a1: 45, p1: 130, f1: 0, a2: 18, p2: 47, f2: 0 };
 const riverZ = x =>
   RIVER.z0 + RIVER.a1 * Math.sin(x / RIVER.p1 + RIVER.f1) + RIVER.a2 * Math.sin(x / RIVER.p2 + RIVER.f2);
 // → spec.md §3.2 Escenarios
 // Isla del Pacífico: superelipse algo irregular; la costa sur, casi recta, es la playa del desembarco.
 // m > 0 la agranda (m metros más de tierra), m < 0 la encoge.
 // (h: la forma de la costa, [amplitud y fase de 5 y de 11 ondas]; la genera el mapa de cada partida)
-const ISLAND = { x: 0, z: -290, rx: 1180, rz: 760, h: [0.035, 0, 0.02, 2] };
+const ISLAND = { x: 0, z: -560, rx: 1180, rz: 2080, h: [0.02, 0, 0.01, 2] };
 function onIsland(x, z, m = 0) {
   const dx = x - ISLAND.x,
     dz = z - ISLAND.z,
@@ -459,7 +479,7 @@ function islandOutline(m = 0, n = 240) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
     let lo = 0,
-      hi = 2000;
+      hi = 2600;
     for (let k = 0; k < 18; k++) {
       const r = (lo + hi) / 2;
       if (onIsland(ISLAND.x + Math.cos(a) * r, ISLAND.z + Math.sin(a) * r, m)) lo = r;
@@ -491,21 +511,79 @@ const waterAt = (sc, x, z, m = 0) =>
   (sc.island && !onIsland(x, z, -m)) ||
   (sc.river && Math.abs(z - riverZ(x)) < 15 + m) ||
   (sc.lakes ?? []).some(([lx, lz, rx, rz]) => ((x - lx) / (rx + m)) ** 2 + ((z - lz) / (rz + m)) ** 2 < 1);
-const inTown = (tx, z, m = 0) => TOWNS.some(t => Math.abs(tx - t.x) < t.hw + m && Math.abs(z - t.z) < t.hd + m);
+const inRect = (t, x, z, m) => Math.abs(x - t.x) < t.hw + m && Math.abs(z - t.z) < t.hd + m;
+const inFront = (x, z) => Math.abs(x) < WORLD / 2 && Math.abs(z) < WORLD / 2;
+// ¿(tx, z) (sin reflejar) está en un pueblo, del frente o de fuera?
+function inTown(tx, z, m = 0) {
+  if (TOWNS.some(t => inRect(t, tx, z, m))) return true;
+  if (inFront(tx, z)) return false;
+  const t = outerTown(Math.floor(tx / CITY_G), Math.floor(z / CITY_G));
+  return !!t && inRect(t, tx, z, m);
+}
+// → spec.md §3.7 Mundo sin límites
+// las ciudades de fuera del frente: como mucho una por cuadro de CITY_G m (i, j: el cuadro; el frente son los
+// de −2 a 1), siempre la misma (sale de la semilla del mapa); null si no hay. Sin reflejar, como TOWNS
+const CITY_G = 1200,
+  outerCache = new Map();
+let mapSeed = 7,
+  mapSc = null; // el mapa hecho (genMap)
+function outerTown(i, j) {
+  if (mapSc.island || (i >= -2 && i < 2 && j >= -2 && j < 2)) return null;
+  const key = `${i},${j}`;
+  if (outerCache.has(key)) return outerCache.get(key);
+  const R = mulberry32(mapSeed ^ 0x3c17 ^ Math.imul(i, 0x1b873593) ^ Math.imul(j, 0x2545f491)),
+    rr = (a, b) => a + R() * (b - a);
+  R();
+  let t = null;
+  const has = R() < 0.88,
+    big = R() < 0.3;
+  for (let n = 0; has && !t && n < 12; n++) {
+    const hw = big ? rr(70, 105) : rr(38, 62),
+      hd = big ? rr(80, 120) : rr(38, 66),
+      x = (i + 0.5) * CITY_G + rr(-300, 300),
+      z = (j + 0.5) * CITY_G + rr(-300, 300);
+    if (townOk(mapSc, x, z, hw, hd)) t = { x, z, hw, hd, big };
+  }
+  outerCache.set(key, t);
+  return t;
+}
+// ¿cabe un pueblo ahí, lejos de la carretera principal y del agua?
+function townOk(sc, x, z, hw, hd) {
+  for (let k = -4; k <= 4; k++) if (Math.abs(x - roadU(z + (k * hd) / 4)) < hw + 16) return false;
+  // (el río, medido en los dos bordes y el centro del pueblo: entre ellos se curva)
+  if (sc.river && [-hw, 0, hw].some(d => Math.abs(z - riverZ((x + d) * sc.mx)) < hd + 40)) return false;
+  if (sc.island && [-1, 1].some(a => [-1, 1].some(b => !onIsland((x + a * hw) * sc.mx, z + b * hd, -40)))) return false;
+  return !(sc.lakes && waterAt({ lakes: sc.lakes }, x * sc.mx, z, Math.max(hw, hd) + 40));
+}
 // → spec.md §4.6 Blindados: M1A1 Abrams y M2 Bradley
 // Parque de blindados: donde salen, se rearman y vuelven los blindados. En tierra, junto a la puerta norte
 // de la base (dentro de su zona segura); en el Pacífico, una cabeza de playa en la costa sur de la isla,
 // al oeste de las defensas de la playa (DEPOT_CLEAR m a su alrededor quedan libres de enemigos).
 // → spec.md §3.2 Escenarios
-// El marco del mapa, lo primero (de él salen la base, la pista y el despliegue): en tierra, la base cae en
-// cualquier punto del borde sur (a ±650 m del centro) y el mapa sale reflejado de este a oeste (mx = -1)
+// El marco del mapa, lo primero (de él salen las bases, sus pistas y el despliegue): en tierra, la base cae
+// en cualquier punto del borde sur (a ±1300 m del centro) y el mapa sale reflejado de este a oeste (mx = -1)
 // la mitad de las veces. El Pacífico conserva el portaaviones en su sitio (frente a la playa del
-// desembarco) y sin reflejar
+// desembarco) y sin reflejar. La enemiga, al norte y a un lado (al menos 900 m), con la puerta a cualquier
+// rumbo menos el sur: nunca enfrentadas
 function mapFrame(sc, seed) {
-  if (sc.carrier) return void (BASE0.x = 36);
-  const R = mulberry32(seed ^ 0x6a09e667);
-  BASE0.x = Math.round((R() * 2 - 1) * 650);
-  sc.mx = R() < 0.5 ? 1 : -1;
+  const R = mulberry32(seed ^ 0x6a09e667),
+    rr = (a, b) => a + R() * (b - a);
+  if (sc.carrier) BASE0.x = 36;
+  else {
+    BASE0.x = Math.round(rr(-1300, 1300));
+    sc.mx = R() < 0.5 ? 1 : -1;
+  }
+  EBASE0.q = [0, 1, 3][(R() * 3) | 0];
+  for (;;) {
+    const x = rr(-1, 1) * (sc.island ? 550 : 1600),
+      d = rr(...BASE_DIST),
+      dx = x - BASE0.x;
+    if (!sc.island && (Math.abs(dx) < 900 || Math.abs(dx) > 1900)) continue;
+    const z = BASE0.z - Math.sqrt(d * d - dx * dx);
+    if (z < (sc.island ? -1950 : -2050)) continue;
+    Object.assign(EBASE0, { x: Math.round(x), z: Math.round(z) });
+    return;
+  }
 }
 // → spec.md §3.2 Escenarios
 // El mapa de cada partida: sale de su semilla (en el menú, siempre la misma) y nunca es igual. Cambia
@@ -514,50 +592,68 @@ function mapFrame(sc, seed) {
 // y cuántos pueblos hay; los árboles, las rocas y los bosques también se reparten con ella (terrain.js).
 function genMap(sc, seed) {
   mapFrame(sc, seed);
+  mapSeed = seed;
+  mapSc = sc;
+  outerCache.clear();
+  TOWNS = [];
+  if (sc.lakes) sc.lakes = [];
   const R = mulberry32(seed ^ 0x2f6b1c3d),
     rr = (a, b) => a + R() * (b - a);
-  Object.assign(RIVER, { z0: rr(230, 350), a1: rr(25, 60), p1: rr(100, 170), f1: rr(0, 6.28) });
-  Object.assign(RIVER, { a2: rr(8, 24), p2: rr(38, 60), f2: rr(0, 6.28) });
   Object.assign(ISLAND, {
     rx: rr(1120, 1200),
-    rz: rr(730, 770),
-    h: [rr(0.02, 0.05), rr(0, 6.28), rr(0.01, 0.03), rr(0, 6.28)],
+    rz: rr(2060, 2100),
+    h: [rr(0.01, 0.03), rr(0, 6.28), rr(0.005, 0.015), rr(0, 6.28)],
   });
-  // la carretera: una onda larga (de 30 a 70 m, cada 1,6–2,6 km) y otra corta (de 6 a 18 m)
-  Object.assign(ROAD, {
-    zA: sc.island ? coastZ(BASE0.x) - 60 : BASE0.z - 120,
-    a1: rr(30, 70),
-    p1: rr(260, 420),
-    f1: rr(0, 6.28),
-    a2: rr(6, 18),
-    p2: rr(90, 150),
-    f2: rr(0, 6.28),
-  });
-  const offRoad = (x, z, hd, m) => [-1, -0.5, 0, 0.5, 1].every(k => Math.abs(x - roadU(z + k * hd)) > m);
-  // relieve: de 10 a 14 lomas anchas (de 140 a 300 m de radio y de 10 a 22 m de alto) y de 50 a 70
-  // montículos (de 25 a 80 m y de 3 a 10 m) por el frente
-  HILLS.length = 0;
-  const nh = 10 + ((R() * 5) | 0),
-    nm = 50 + ((R() * 21) | 0);
-  for (let i = 0; i < nh + nm; i++) {
-    const big = i < nh;
-    HILLS.push({
-      x: rr(-HALF, HALF),
-      z: rr(-HALF, HALF),
-      r: big ? rr(140, 300) : rr(25, 80),
-      h: big ? rr(10, 22) : rr(3, 10),
+  // la ciudad de cada base, a un lado de ella (a 380–500 m: base.city), y la carretera, que pasa por el otro
+  // lado de la ciudad. Se prueban sitios y curvas hasta que la carretera no roza las bases ni las ciudades,
+  // no se tuerce demasiado y cruza el río una sola vez
+  const cityOf = (b, q) => {
+    const side = R() < 0.5 ? -1 : 1,
+      hw = rr(66, 95),
+      hd = rr(76, 110),
+      [dx, dz] = quarter(q, side * rr(390, 500), -rr(30, 200));
+    return { x: b.x + dx, z: b.z + dz, hw, hd, big: true };
+  };
+  for (let tries = 0; ; tries++) {
+    const k = Math.max(0.15, 1 - tries / 250), // (si no hay manera, curvas cada vez más suaves)
+      own = sc.island ? null : cityOf(BASE0, 0),
+      foe = cityOf(EBASE0, EBASE0.q),
+      pass = (c, b) => c.x + (Math.abs(c.x - b.x) > 200 ? Math.sign(c.x - b.x) : R() < 0.5 ? -1 : 1) * (c.hw + 22);
+    Object.assign(RIVER, { z0: rr(300, 900), a1: k * rr(25, 60), p1: rr(100, 170), f1: rr(0, 6.28) });
+    Object.assign(RIVER, { a2: k * rr(8, 24), p2: rr(38, 60), f2: rr(0, 6.28) });
+    Object.assign(ROAD, {
+      zA: own ? own.z : coastZ(BASE0.x) - 60,
+      xA: own ? pass(own, BASE0) : BASE0.x,
+      zB: foe.z,
+      xB: pass(foe, EBASE0),
+      a1: k * rr(30, 90),
+      p1: rr(260, 420),
+      f1: rr(0, 6.28),
+      a2: k * rr(6, 18),
+      p2: rr(90, 150),
+      f2: rr(0, 6.28),
+      a3: k * (sc.island ? rr(60, 200) : rr(150, 420)),
+      p3: rr(520, 900),
+      f3: rr(0, 6.28),
     });
+    if (tries < 1500 && !frameOk(sc, own, foe)) continue;
+    BASE0.city = own;
+    EBASE0.city = foe;
+    TOWNS.push(...[own, foe].filter(Boolean));
+    break;
   }
-  // lagos helados (Ártico): de 5 a 7, lejos de la base, de la carretera y entre sí
+  const offRoad = (x, z, hd, m) => [-1, -0.5, 0, 0.5, 1].every(k => Math.abs(x - roadU(z + k * hd)) > m);
+  // (el relieve, sin límites, lo genera terrain.js con la misma semilla)
+  // lagos helados (Ártico): de 8 a 11, lejos de la base, de la carretera y entre sí
   if (sc.lakes) {
-    sc.lakes = [];
-    const nl = 5 + ((R() * 3) | 0);
-    for (let tries = 0; sc.lakes.length < nl && tries < 400; tries++) {
+    const nl = 8 + ((R() * 4) | 0);
+    for (let tries = 0; sc.lakes.length < nl && tries < 600; tries++) {
       const rx = rr(60, 105),
         rz = rr(45, 90),
-        x = rr(-HALF + 120, HALF - 120),
-        z = rr(-HALF + 120, ENEMY_MAX_Z + 200);
-      if (!offRoad(x * sc.mx, z, rz, rx + 40) || Math.hypot(x - BASE0.x * sc.mx, z - BASE0.z) < 420) continue;
+        x = rr(-FRONT_X + 120, FRONT_X - 120),
+        z = rr(FRONT_N, ENEMY_MAX_Z + 200);
+      if (!offRoad(x * sc.mx, z, rz, rx + 40) || nearBases(x * sc.mx, z, 520)) continue;
+      if (TOWNS.some(t => inRect(t, x * sc.mx, z, Math.max(rx, rz) + 40))) continue;
       if (
         sc.lakes.some(([lx, lz, lrx, lrz]) => Math.hypot(lx - x, lz - z) < Math.max(lrx, lrz) + Math.max(rx, rz) + 120)
       )
@@ -568,48 +664,86 @@ function genMap(sc, seed) {
   // la torre y los depósitos: cada uno en su sitio del frente, lejos de la carretera, del agua y entre sí
   const spot = (r, o) => {
     for (let i = 0; i < 400; i++) {
-      const x = rr(-HALF + 220, HALF - 220),
-        z = rr(-HALF + 220, 250);
+      const x = rr(-FRONT_X + 220, FRONT_X - 220),
+        z = rr(FRONT_N, ENEMY_MAX_Z - 150);
+      if (nearBases(x, z, 520) || inTown(x, z, r + 20)) continue;
       if (Math.abs(x - roadU(z)) < 50 + r || waterAt(sc, x * sc.mx, z, r + 25)) continue;
       if (o && Math.hypot(x - o.x, z - o.z) < 150) continue;
       return { x, z };
     }
-    return { x: BASE0.x - 120, z: o ? 60 : -150 };
+    return { x: roadU(0) - 120, z: o ? 60 : -150 };
   };
   Object.assign(TOWER, spot(6));
   Object.assign(FUEL, spot(16, TOWER));
-  // pueblos: de 4 a 6, el primero grande; lejos de la base, de la carretera, del agua y entre sí
-  TOWNS = [];
-  const n = 4 + ((R() * 3) | 0);
-  for (let tries = 0; TOWNS.length < n && tries < 400; tries++) {
-    const big = TOWNS.length === 0,
-      hw = big ? rr(50, 62) : rr(34, 50),
-      hd = big ? rr(90, 120) : rr(34, 58),
-      x = rr(-HALF + 160, HALF - 160),
-      z = rr(-HALF + 160, 300),
-      wx = x * sc.mx,
+  // y las demás ciudades y pueblos del frente: de 10 a 14 (en la isla, de 5 a 8), uno de cada cuatro
+  // grande; lejos de las bases, de la carretera, del agua y entre sí
+  const n = TOWNS.length + (sc.island ? 5 + ((R() * 4) | 0) : 10 + ((R() * 5) | 0));
+  for (let tries = 0; TOWNS.length < n && tries < 2500; tries++) {
+    const big = TOWNS.length % 4 === 2,
+      hw = big ? rr(60, 90) : rr(34, 56),
+      hd = big ? rr(70, 110) : rr(34, 60),
+      x = rr(-FRONT_X, FRONT_X),
+      z = rr(FRONT_N, sc.island ? 1150 : 2150),
       ok =
-        offRoad(x, z, hd, hw + 16) &&
+        !nearBases(x, z, 560) &&
+        townOk(sc, x, z, hw, hd) &&
         Math.hypot(x - TOWER.x, z - TOWER.z) > hw + hd + 20 && // torre y depósitos
         !(Math.abs(x - FUEL.x) < hw + 22 && Math.abs(z - FUEL.z) < hd + 8) &&
-        // (el río, medido en los dos bordes y el centro del pueblo: entre ellos se curva)
-        !(sc.river && [-hw, 0, hw].some(d => Math.abs(z - riverZ((x + d) * sc.mx)) < hd + 40)) &&
-        !(sc.island && !onIsland(wx, z, -(Math.max(hw, hd) + 40))) &&
-        !(sc.lakes && waterAt({ lakes: sc.lakes }, wx, z, Math.max(hw, hd) + 40)) &&
-        TOWNS.every(t => Math.abs(t.x - x) > t.hw + hw + 90 || Math.abs(t.z - z) > t.hd + hd + 90);
-    if (ok) TOWNS.push({ x, z, hw, hd, n: Math.round((hw * hd) / (big ? 170 : 130)) });
+        TOWNS.every(t => Math.abs(t.x - x) > t.hw + hw + 160 || Math.abs(t.z - z) > t.hd + hd + 160);
+    if (ok) TOWNS.push({ x, z, hw, hd, big });
   }
 }
+// ¿valen las ciudades de las bases, la carretera y el río que ha sacado genMap?
+function frameOk(sc, own, foe) {
+  for (const c of [own, foe])
+    if (c && (!townOk(sc, c.x, c.z, c.hw, c.hd) || Math.abs(c.x) + c.hw > 2350 || Math.abs(c.z) + c.hd > 2350))
+      return false;
+  if (own && nearBases(foe.x, foe.z, 300)) return false;
+  // (primero a saltos: descarta casi todas enseguida)
+  for (const step of [140, 20])
+    for (let z = -2500; z <= 2500; z += step) {
+      const x = roadU(z);
+      if (Math.abs(roadU(z + 1) - x) > 1.5) return false;
+      if (z < ROAD.zA + 1 && z > ROAD.zB - 1 && Math.abs(x) > 2250) return false;
+      if (own && Math.hypot(x - BASE0.x, z - BASE0.z) < 250) return false;
+      if (Math.hypot(x - EBASE0.x, z - EBASE0.z) < 270) return false;
+      if (sc.island && z > ROAD.zB && z < ROAD.zA && !onIsland(x * sc.mx, z, -30)) return false;
+    }
+  // el río, una sola vez y sin ir a lo largo de él
+  if (sc.river)
+    for (let z = RIVER.z0 - 260; z < RIVER.z0 + 260; z += 4) {
+      const g = z => z - riverZ(roadU(z) * sc.mx);
+      if (g(z + 4) - g(z) < 1.2) return false;
+    }
+  return true;
+}
 genMap(SC, MISSION ? MAP_SEED : 7);
-// los extremos de la carretera (en el Pacífico cruza la isla de costa a costa: llega a la playa, no al
-// portaaviones) y el puente sobre el río (selva): donde lo cruza
-const ROAD_END = SC.carrier ? coastZ(BASE0.x) - 40 : BASE.z - 40;
-const ROAD_START = (() => {
-  if (!SC.island) return -WORLD / 2;
-  let z = ISLAND.z - ISLAND.rz * 1.1;
-  while (z < ROAD_END && !onIsland(roadX(z), z, -30)) z += 4;
-  return z;
-})();
+// → spec.md §3.6 Base enemiga
+// La base enemiga es la misma que la propia girada EBASE0.q cuartos de vuelta: la puerta, la pista y el
+// parque de blindados giran con ella. Todo en coordenadas de mundo, siempre en tierra (en el Pacífico, al
+// norte de la isla). q, a: su giro en el mundo (cuartos y rad; a es también el rumbo al que mira la puerta);
+// hx, hz: los semilados de su recinto y de su pista
+const turnOf = (sc, q) => (sc.mx === 1 ? q : (4 - q) % 4);
+const ebAt = (dx, dz) => {
+  const [x, z] = quarter(EBASE0.q, dx, dz); // (dx, dz: en la base propia, sin reflejar)
+  return { x: (EBASE0.x + x) * MX, z: EBASE0.z + z };
+};
+const EB_ODD = EBASE0.q % 2;
+const EBASE = {
+    x: EBASE0.x * MX,
+    z: EBASE0.z,
+    q: turnOf(SC, EBASE0.q),
+    a: (turnOf(SC, EBASE0.q) * Math.PI) / 2,
+    hx: EB_ODD ? 40 : 46,
+    hz: EB_ODD ? 46 : 40,
+  },
+  ERW = { ...ebAt(100, -10), len: 360, w: 14, y: 0, hx: EB_ODD ? 180 : 7, hz: EB_ODD ? 7 : 180 },
+  EDEPOT = ebAt(-34, -72);
+// los extremos de la carretera en el frente (fuera de él sigue, casilla a casilla: terrain.js; en el
+// Pacífico, de la ciudad de la base enemiga a la playa) y el puente sobre el río (selva): donde lo cruza
+const ROAD_END = SC.island ? coastZ(BASE0.x) - 40 : Infinity;
+const ROAD_START = SC.island ? ROAD.zB : -Infinity;
+const ROAD_Z = [Math.max(ROAD_START, -WORLD / 2), Math.min(ROAD_END, WORLD / 2)];
 const BRIDGE = { x: 0, z: 0, yaw: 0 };
 if (SC.river) {
   let lo = RIVER.z0 - 160,
@@ -675,7 +809,13 @@ function layoutMission(m, seed) {
     sites = [];
   const rr = (a, b) => a + R() * (b - a);
   const free = (x, z, r, sep, zone) => {
-    if (Math.abs(x) > HALF - 110 || z < -HALF + 110 || z > ENEMY_MAX_Z) return false;
+    if (Math.abs(x) > FRONT_X - 110 || z < FRONT_N || z > ENEMY_MAX_Z) return false;
+    if (Math.hypot(x - EBASE0.x, z - EBASE0.z) < EBASE_CLEAR + r) return false;
+    // en el corredor entre las dos bases
+    const vx = EBASE0.x - BASE0.x,
+      vz = EBASE0.z - BASE0.z,
+      f = Math.min(1, Math.max(0, ((x - BASE0.x) * vx + (z - BASE0.z) * vz) / (vx * vx + vz * vz)));
+    if (Math.hypot(x - BASE0.x - vx * f, z - BASE0.z - vz * f) > FRONT_W) return false;
     if (zone && (x < zone[0] || x > zone[1] || z < zone[2] || z > zone[3])) return false;
     if (inTown(x, z, r) || Math.abs(x - roadU(z)) < 14 + r) return false; // pueblos y carretera
     if (Math.hypot(x - TOWER.x, z - TOWER.z) < 8 + r || (Math.abs(x - FUEL.x) < 22 && Math.abs(z - FUEL.z) < 6 + r))
@@ -688,16 +828,16 @@ function layoutMission(m, seed) {
   // zone: [x0, x1, z0, z1], la zona donde tiene que caer (opcional)
   const site = (grp, r, sep, zone) => {
     for (const k of [1, 0.6, 0.3, 0])
-      for (let i = 0; i < 300; i++) {
-        const x = zone ? rr(zone[0], zone[1]) : rr(-HALF + 110, HALF - 110),
-          z = zone ? rr(zone[2], zone[3]) : rr(-HALF + 110, ENEMY_MAX_Z);
+      for (let i = 0; i < 600; i++) {
+        const x = zone ? rr(zone[0], zone[1]) : rr(-FRONT_X + 110, FRONT_X - 110),
+          z = zone ? rr(zone[2], zone[3]) : rr(FRONT_N, ENEMY_MAX_Z);
         if (free(x, z, r, sep * k, zone)) {
           const s = { grp, x, z, r: sep, i: sites.length };
           sites.push(s);
           return s;
         }
       }
-    const s = { grp, x: rr(-600, 600), z: rr(-900, 0), r: sep, i: sites.length };
+    const s = { grp, x: (BASE0.x + EBASE0.x) / 2 + rr(-300, 300), z: rr(-300, 300), r: sep, i: sites.length };
     sites.push(s);
     return s;
   };
@@ -767,7 +907,7 @@ function layoutMission(m, seed) {
       // circulan por la carretera, en los dos sentidos
       for (let i = 0; i < 3; i++) {
         const north = i !== 1,
-          z = rr(-HALF + 80, ENEMY_MAX_Z - 40);
+          z = rr(FRONT_N, ENEMY_MAX_Z - 40);
         const s = { grp, x: roadU(z) + (north ? -2 : 2), z, r: 0, i: sites.length },
           a = Math.atan((roadU(z + 1) - roadU(z - 1)) / 2);
         sites.push(s);
@@ -785,36 +925,51 @@ function layoutMission(m, seed) {
         add(s, 'squad', 'soldado', 0, 0, { n: 3 + ((R() * 3) | 0) });
       }
     } else if (grp === 'compoundA' || grp === 'compoundB') {
-      // complejo con rehenes, al norte y lejos de la base propia, con su antiaéreo y un tanque de guardia
-      const s = site(grp, 40, 260, sc.island ? [-650, 650, -820, -380] : [-850, 850, -1000, -450]);
+      // complejo con rehenes, a menos de 1 km de la base enemiga y lejos de la propia, con su antiaéreo y un tanque de guardia
+      const s = site(grp, 40, 260, [EBASE0.x - 1000, EBASE0.x + 1000, EBASE0.z - 1000, EBASE0.z + 1000]);
       add(s, 'barracks', 'edificio', 0, 0);
       add(s, 'hostages', 'rehén', 15, 27, { n: 4 });
       add(s, 'squad', 'soldado', 26, 9, { n: 4 });
       add(s, 'aa', 'antiaéreo', -24, -18, { rot: rr(0, 6.28) });
       add(s, 'tank', 'tanque', -20, 20, { rot: rr(0, 6.28) });
     } else if (grp === 'fortress') {
-      // base enemiga que toman las tropas: en el extremo norte, lejos de la base propia, con el puesto de
-      // mando en el centro y alrededor antiaéreos, una lanzadera SAM, tanques e infantería
-      const s = site(grp, 70, 300, sc.island ? [-450, 450, -780, -480] : [-700, 700, -1040, -700]);
-      add(s, 'barracks', 'edificio', 0, 0);
-      add(s, 'aa', 'antiaéreo', -38, -30, { rot: rr(0, 6.28) });
-      add(s, 'aa', 'antiaéreo', 40, 26, { rot: rr(0, 6.28) });
-      add(s, 'sam', 'sam', 34, -38, { rot: rr(0, 6.28) });
+      // la base enemiga que toman las tropas (§3.6): el puesto de mando dentro del recinto (donde la propia
+      // tiene su Apache aparcado), las mismas defensas que la propia en los mismos sitios, girados (dos SAM y
+      // cuatro antiaéreos), dos tanques en el parque de blindados y tres escuadras dentro
+      const s = { grp, x: EBASE0.x, z: EBASE0.z, r: 230, i: sites.length };
+      sites.push(s);
+      // (dx, dz: en la base propia; at, lo que se refleja con el mapa; in, dentro del recinto, que no)
+      const q = EBASE0.q,
+        rot = (q * Math.PI) / 2, // de cara a donde mira la puerta
+        at = (dx, dz) => quarter(q, dx, dz),
+        inn = (dx, dz) => {
+          const [x, z] = quarter(turnOf(sc, q), dx, dz);
+          return [x * mx, z];
+        };
+      add(s, 'barracks', 'edificio', ...inn(-24, 14));
       for (const [dx, dz] of [
-        [-30, 40],
-        [12, 46],
+        [-72, -70],
+        [150, -150],
       ])
-        add(s, 'tank', 'tanque', dx, dz, { rot: Math.PI + rr(-0.5, 0.5) }); // de cara al sur
+        add(s, 'sam', 'sam', ...at(dx, dz), { rot: rot + rr(-0.5, 0.5) });
       for (const [dx, dz] of [
-        [-16, 22],
-        [22, -14],
-        [-24, -10],
+        [28, -64],
+        [-66, 52],
+        [70, -120],
+        [132, 110],
       ])
-        add(s, 'squad', 'soldado', dx, dz, { n: 4 });
+        add(s, 'aa', 'antiaéreo', ...at(dx, dz), { rot: rr(0, 6.28) });
+      for (const k of [16, 23]) add(s, 'tank', 'tanque', ...inn(-34 * mx + k, -76), { rot });
+      for (const [dx, dz] of [
+        [12, -28],
+        [-12, -26],
+        [2, 20],
+      ])
+        add(s, 'squad', 'soldado', ...inn(dx, dz), { n: 4 });
     } else if (grp === 'beach') {
       // defensas de la playa del desembarco (Pacífico): blindados, un antiaéreo e infantería atrincherada
       // entre la costa y unos 200 m tierra adentro, frente a las lanchas
-      const zone = [-330, 400, 220, ENEMY_MAX_Z];
+      const zone = [-330, 400, ENEMY_MAX_Z - 180, ENEMY_MAX_Z];
       const s1 = site(grp, 14, 110, zone),
         h = rr(-0.4, 0.4) + Math.PI; // de cara al mar (sur)
       for (const fx of [-8, 8]) {
@@ -831,7 +986,11 @@ function layoutMission(m, seed) {
     } else if (grp === 'hq') {
       // en el Pacífico, el puesto de mando que toman las tropas: tierra adentro, a tiro de su avance
       // (en tierra, también a tiro del avance de las tropas, que salen de junto a la base)
-      const s = site(grp, 26, 150, sc.island ? [-300, 360, -260, 60] : [-650, 650, -350, 150]);
+      const s = site(grp, 26, 150, [
+        ...(sc.island ? [-300, 360] : [BASE0.x * 0.75 + EBASE0.x * 0.25 - 650, BASE0.x * 0.75 + EBASE0.x * 0.25 + 650]),
+        ENEMY_MAX_Z - 700,
+        ENEMY_MAX_Z - 280,
+      ]);
       add(s, 'barracks', 'edificio', 0, 0);
       add(s, 'squad', 'soldado', -14, 16, { n: 3 });
     } else if (grp === 'refinery') {

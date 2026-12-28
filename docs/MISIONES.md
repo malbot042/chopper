@@ -71,9 +71,9 @@ Al despegar, un aviso dice el tipo y lo que hay que hacer: «SUPERIORIDAD AÉREA
 
 ### 2.4 El despliegue enemigo
 
-El enemigo está siempre **al norte** (por encima de z = 400), fuera de los pueblos, la carretera y el agua. Cada misión lleva:
+El enemigo está siempre **al norte** de tu base, entre ella y la suya, fuera de los pueblos, la carretera y el agua. Cada misión lleva:
 
-- **la base enemiga**, siempre: cuartel, 2 antiaéreos, 1 SAM, 2 tanques de cara al sur y 3 escuadras de 4 soldados;
+- **la base enemiga**, siempre: igual que la tuya, a unos 4 km, a un lado y junto a su propia ciudad (en el Pacífico, en el norte de la isla), con el cuartel, 2 SAM, 4 antiaéreos, 2 tanques en su parque de blindados y 3 escuadras de 4 soldados;
 - **los grupos de su tipo**: complejos con rehenes, refinería, convoy, etc.;
 - **sus defensas**, cada una con una probabilidad según la dificultad.
 
@@ -98,7 +98,7 @@ Probabilidad de cada defensa:
 - en SUPERIORIDAD AÉREA salen siempre tres;
 - en las demás misiones salen una o dos, con probabilidad 45 %, 60 % o 75 % según la dificultad.
 
-Cada oleada aparece de 1300 a 1700 m por delante de ti. La siguiente sale 4 s después de derribar la anterior.
+Cada oleada despega de la pista de la base enemiga, un caza cada 4 s, y va hacia ti. La siguiente sale 4 s después de derribar la anterior.
 
 ### 2.5 Lo que pasa durante la misión (eventos)
 
@@ -109,10 +109,10 @@ Cada cierto tiempo pasa algo nuevo:
 
 Los eventos posibles:
 
-- **Refuerzos:** un camión sale del norte hacia una zona limpia y descarga una escuadra. En difícil lo escolta un tanque. Aviso: «REFUERZOS ENEMIGOS EN CAMINO · INTERCEPTA EL CAMIÓN».
-- **Incursión:** de 1 a 3 helicópteros salen 1 km al norte de ti, ya alertados. No ocurre si llevas el F-14 ni si estás en la base.
+- **Refuerzos:** un camión sale de la base enemiga, por la carretera, hacia una zona limpia y descarga una escuadra. En difícil lo escolta un tanque. Aviso: «REFUERZOS ENEMIGOS EN CAMINO · INTERCEPTA EL CAMIÓN».
+- **Incursión:** de 1 a 3 helicópteros despegan de la base enemiga y van a por ti, ya alertados. No ocurre si llevas el F-14 ni si estás en la base.
 - **SAM emergente:** una lanzadera SAM y un antiaéreo nuevos se despliegan junto a una posición enemiga lejos de ti.
-- **Contraataque:** una vez por misión, a partir de los 150 s. Dos o tres tanques y un camión con infantería se plantan ante tu base: «¡CONTRAATAQUE!». Mientras haya enemigos armados a menos de 240 m de la base, **no se puede rearmar** ni despega el Black Hawk.
+- **Contraataque:** una vez por misión, a partir de los 150 s. Dos o tres tanques y un camión con infantería salen de la base enemiga y se plantan ante la tuya: «¡CONTRAATAQUE!». Mientras haya enemigos armados a menos de 240 m de la base, **no se puede rearmar** ni despega el Black Hawk.
 
 Las unidades nuevas cuentan para los objetivos.
 
@@ -279,7 +279,7 @@ Cada unidad no lucha sola. En misión y en entrenamiento:
 
 **Refuerzos** (solo en misión, no con el F-14)
 - Si caen tres unidades (dos en difícil) en 90 s en la misma zona, el enemigo pide refuerzos.
-- Llega por turnos una **columna de tierra** (tanques y un camión con infantería) o un grupo de **helicópteros**.
+- Sale por turnos de la base enemiga una **columna de tierra** (tanques y un camión con infantería) o un grupo de **helicópteros**.
 - Como mucho 1, 3 o 6 por misión.
 
 **Emboscadas** (misiones con tropas propias)

@@ -5,14 +5,14 @@
 // ================================================================ EVENTOS DINÁMICOS
 // → spec.md §9.4 Eventos dinámicos (misiones)
 // Durante la misión el enemigo reacciona:
-//  · Refuerzos: un camión sale del norte con una escuadra hacia una zona que has limpiado (de
+//  · Refuerzos: un camión sale de la base enemiga con una escuadra hacia una zona que has limpiado (de
 //    preferencia, la de unos rehenes que esperan al Black Hawk) y la descarga allí: la zona vuelve
 //    a estar caliente.
 //    En difícil, con un tanque de escolta.
 //  · Contraataque: una vez por misión, dos tanques (tres en difícil) y un camión con infantería
 //    avanzan hacia la base y se plantan delante. Mientras haya enemigos cerca, en la base no se
 //    rearma ni despega el Black Hawk.
-//  · Incursión: D().wave helicópteros salen 1 km al norte de donde estás y vienen a por ti.
+//  · Incursión: D().wave helicópteros despegan de la base enemiga y vienen a por ti.
 //  · SAM emergente: una lanzadera SAM con un antiaéreo se despliega junto a una posición enemiga
 //    lejana: la defensa antiaérea vuelve a estar en pie.
 // El calendario y el número de eventos dependen de la dificultad (D().ev, D().evMax).
@@ -20,7 +20,7 @@
 // guarda como «spec» para recrearla tras un cambio de aeronave (ver swapAircraft).
 const EV_FIRST = 0.8, // el primer evento llega a EV_FIRST × el mínimo de D().ev
   COUNTER_T = 150, // s de misión antes de que pueda haber contraataque
-  RAID_D = 1000, // m al norte de ti de donde sale la incursión
+  MARCH_K = 2.4, // × su velocidad, los refuerzos que van por la carretera, lejos aún de su destino
   BASE_THREAT_R = 240; // enemigos armados a esta distancia de la base: base bajo ataque
 const events = { t: D().ev[0] * EV_FIRST, n: 0, counter: false, specs: [] };
 let nextSite = Math.max(0, ...targets.map(t => t.site ?? 0)) + 1;
@@ -49,12 +49,20 @@ function spawnSpec(spec) {
   else if (spec.make === 'squad') makeSquad(ux, spec.z, spec.n);
   else if (spec.make === 'aa') makeAA(ux, spec.z, spec.rot * MX);
   else if (spec.make === 'sam') makeSAM(ux, spec.z, spec.rot * MX);
-  else if (spec.make === 'heli') makeHeli(ux, spec.z, spec.rot * MX);
+  else if (spec.make === 'heli') {
+    makeHeli(ux, spec.z, spec.rot * MX);
+    if (Math.hypot(spec.x - EBASE.x, spec.z - EBASE.z) < 60) targets.at(-1).group.position.y = 2; // (despega)
+  }
   const made = targets.slice(n0);
   for (const t of made) {
     Object.assign(t, { grp: spec.grp, site: spec.site, home: t.group.position.clone(), spec });
     if (spec.home) t.home.set(spec.home.x, t.home.y, spec.home.z); // helicópteros de refuerzo: su zona (tactics.js)
-    if (spec.goal) Object.assign(t, { mover: { ...spec.goal }, speed: spec.make === 'tank' ? 5 : 8 });
+    if (spec.goal)
+      Object.assign(t, {
+        mover: { ...spec.goal },
+        via: Math.hypot(spec.x - EDEPOT.x, spec.z - EDEPOT.z) < 80 ? enemyExit() : null,
+        speed: spec.make === 'tank' ? 5 : 8,
+      });
   }
   events.specs.push(spec);
   return made;
@@ -74,13 +82,23 @@ function moverStep(t, dt) {
     if (t.spec.unload) unload(t);
     return;
   }
-  // con el río por medio, por el puente (bridgeWay, armor.js)
-  const w = bridgeWay(gp.x, gp.z, g.x, g.z),
+  // lejos, deprisa: primero, de su base a la carretera principal (t.via); por ella hasta la altura de su
+  // destino, y de allí, campo a través. Con el río por medio, por el puente (bridgeWay, armor.js)
+  if (t.via?.length && Math.hypot(t.via[0].x - gp.x, t.via[0].z - gp.z) < 7) t.via.shift();
+  const way = t.via?.[0],
+    far = !!way || Math.abs(dz) > 250,
+    sp = t.speed * (far || d > 300 ? MARCH_K : 1),
+    nz = gp.z + Math.sign(dz) * 40,
+    w =
+      way ??
+      (far
+        ? { x: roadX(nz) + (t.lane ??= ((targets.indexOf(t) % 3) - 1) * 2.5), z: nz }
+        : bridgeWay(gp.x, gp.z, g.x, g.z)),
     wx = w ? w.x - gp.x : dx,
     wz = w ? w.z - gp.z : dz,
     wd = Math.hypot(wx, wz) || 1;
-  gp.x += (wx / wd) * t.speed * dt;
-  gp.z += (wz / wd) * t.speed * dt;
+  gp.x += (wx / wd) * sp * dt;
+  gp.z += (wz / wd) * sp * dt;
   t.group.rotation.y = angleTo(t.group.rotation.y, Math.atan2(-wx, -wz), 1.2 * dt);
 }
 // el camión de refuerzos llega: baja la escuadra
@@ -91,23 +109,16 @@ function unload(t) {
   spawnSpec({ make: 'squad', n: 4, x: (gp.x + 6) * MX, z: gp.z + 4, grp: t.spec.grp, site: t.spec.site });
   if (Math.hypot(gp.x - S.pos.x, gp.z - S.pos.z) < 700) flashMsg('LOS REFUERZOS HAN DESEMBARCADO', C.red, 3);
 }
-// punto de salida: al norte del destino, dentro del mapa
-const northOf = (x, z, dist) => ({
-  x: THREE.MathUtils.clamp(x + rv(160), -HALF + 60, HALF - 60),
-  z: Math.max(-HALF + 50, z - dist),
-});
-// lo mismo para los que van por tierra: si al norte hay agua (la isla se acaba), el rumbo más próximo al
-// norte que la tenga firme (con sitio para la columna) y, si no hay ninguno, más cerca
-function landFrom(x, z, dist) {
-  const p = northOf(x, z, dist);
-  if (!inWater(p.x, p.z, 50)) return p;
-  for (let k = dist; k > 100; k -= 100)
-    for (let a = 0.2; a < 2; a += 0.2)
-      for (const s of Math.random() < 0.5 ? [1, -1] : [-1, 1]) {
-        const q = { x: x + Math.sin(a * s) * k, z: z - Math.cos(a * s) * k };
-        if (Math.abs(q.x) < HALF - 60 && q.z > -HALF + 50 && q.z < ENEMY_MAX_Z && !inWater(q.x, q.z, 50)) return q;
-      }
-  return p;
+// → spec.md §3.6 Base enemiga
+// de dónde salen: los helicópteros, del helipuerto de la base enemiga (el i-ésimo, a un lado); los que van
+// por tierra, de delante de su parque de blindados
+const enemyPad = i => ({ x: EBASE.x + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 14, z: EBASE.z });
+const enemyYard = () => ({ x: EDEPOT.x - Math.sin(EBASE.a) * 34, z: EDEPOT.z - Math.cos(EBASE.a) * 34 });
+// y por dónde van: de la puerta a la avenida de su ciudad, por ella y hasta la carretera principal
+function enemyExit() {
+  const c = EBASE0.city,
+    z = c.z;
+  return [...EBASE0.road.slice(1).map(([x, z]) => ({ x, z })), { x: c.x * MX, z }, { x: roadX(z), z }];
 }
 
 function reinforce() {
@@ -126,16 +137,16 @@ function reinforce() {
       z: u.reduce((a, t) => a + t.group.position.z, 0) / u.length,
     };
   }
-  const from = landFrom(dest.x, dest.z, 450),
+  const from = enemyYard(),
     site = nextSite++;
   const goal = { x: dest.x + rv(15), z: dest.z + rv(15) };
-  spawnSpec({ make: 'truck', x: from.x, z: from.z, rot: 0, goal, unload: true, grp: 'reinf', site });
+  spawnSpec({ make: 'truck', x: from.x, z: from.z, rot: EBASE.a, goal, unload: true, grp: 'reinf', site });
   if (settings.diff === 2)
     spawnSpec({
       make: 'tank',
       x: from.x + 18,
       z: from.z + 15,
-      rot: 0,
+      rot: EBASE.a,
       goal: { x: goal.x + 18, z: goal.z - 10 },
       grp: 'reinf',
       site,
@@ -148,13 +159,13 @@ function counterattack() {
   events.counter = true;
   const site = nextSite++,
     stop = { x: BASE.x + rv(40), z: BASE.z - 190 };
-  const from = landFrom(stop.x, stop.z, 520);
+  const from = enemyYard();
   for (const dx of settings.diff === 2 ? [-24, 0, 24] : [-14, 14])
     spawnSpec({
       make: 'tank',
       x: from.x + dx,
       z: from.z,
-      rot: 0,
+      rot: EBASE.a,
       goal: { x: stop.x + dx, z: stop.z },
       grp: 'reinf',
       site,
@@ -162,8 +173,8 @@ function counterattack() {
   spawnSpec({
     make: 'truck',
     x: from.x,
-    z: from.z - 20,
-    rot: 0,
+    z: from.z - 14,
+    rot: EBASE.a,
     goal: { x: stop.x, z: stop.z - 12 },
     unload: true,
     grp: 'reinf',
@@ -177,12 +188,10 @@ function counterattack() {
 function heliRaid() {
   if (F14 || S.dead || Math.hypot(S.pos.x - BASE.x, S.pos.z - BASE.z) < SAFE_RADIUS * 1.5) return false;
   const site = nextSite++,
-    from = northOf(S.pos.x, S.pos.z, RAID_D),
     home = { x: S.pos.x, z: S.pos.z };
   for (let i = 0; i < D().wave; i++)
-    for (const h of spawnSpec({ make: 'heli', x: from.x + i * 40, z: from.z, rot: 0, grp: 'reinf', site, home }))
-      alertUnit(h);
-  flashMsg('HELICÓPTEROS ENEMIGOS SE ACERCAN DESDE EL NORTE', C.red, 4);
+    for (const h of spawnSpec({ make: 'heli', ...enemyPad(i), rot: EBASE.a, grp: 'reinf', site, home })) alertUnit(h);
+  flashMsg('HELICÓPTEROS ENEMIGOS DESPEGAN DE SU BASE', C.red, 4);
   beep(330, 0.25, 'sawtooth', 0.04);
   return true;
 }

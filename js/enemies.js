@@ -206,12 +206,13 @@ function heliStep(t, dt, dist, yawTo, safe) {
   const hx = (slot ? slot.x : cx + Math.cos(t.ang) * R) - gp.x,
     hz = (slot ? slot.z : cz + Math.sin(t.ang) * R) - gp.z,
     hd = Math.hypot(hx, hz) || 1,
-    sp = Math.min(24, hd * 0.6);
+    sp = Math.min(hd > 600 ? 45 : 24, hd * 0.6); // (lejos de su zona, recién salido de su base, deprisa)
   t.vx = THREE.MathUtils.damp(t.vx, (hx / hd) * sp, 1.2, dt);
   t.vz = THREE.MathUtils.damp(t.vz, (hz / hd) * sp, 1.2, dt);
   gp.x += t.vx * dt;
   gp.z += t.vz * dt;
-  const floor = groundHeightAt(gp.x, gp.z, 4) + 12;
+  // (al despegar de su base sube desde el suelo)
+  const floor = Math.min(gp.y + 5 * dt, groundHeightAt(gp.x, gp.z, 4) + 12);
   gp.y = Math.max(floor, THREE.MathUtils.damp(gp.y, engage ? Math.max(18, S.pos.y + 6) : t.alt, 0.8, dt));
   t.group.rotation.y = angleTo(t.group.rotation.y, engage ? yawTo : Math.atan2(-t.vx, -t.vz), 1.4 * dt);
   // morro abajo al avanzar e inclinación en los giros

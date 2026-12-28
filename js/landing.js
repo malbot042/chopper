@@ -27,7 +27,9 @@ const BOATS_PER_WAVE = 3,
   BOAT_REPLACE = 30, // s hasta que sale una lancha nueva por otra hundida
   WAVE_RESPAWN = 35, // s hasta que sale otra oleada si caen todas las tropas
   LAUNCH_DELAY = 10, // s desde que empieza la fase del desembarco hasta que salen las lanchas
-  CAPTURE_R = 45, // un aliado a esta distancia del puesto de mando, sin enemigos armados cerca: tomado
+  CAPTURE_R = 95, // (llega fuera del muro) un aliado a esta distancia del puesto de mando, sin enemigos armados cerca: tomado
+  MARCH_SPEED = 9, // m/s de la columna en marcha, a más de MARCH_D m de su objetivo
+  MARCH_D = 500,
   ALLY = {
     tank: { hp: 220, speed: 5, range: 200, cd: 6, dmg: 30, shell: true, bullet: 120, spread: 0.02, hy: 1.4 },
     soldier: { hp: 12, speed: 2.8, range: 95, cd: 2, dmg: 2, shell: false, bullet: 140, spread: 0.06, hy: 1.0 },
@@ -442,7 +444,9 @@ function unitStep(u, dt, goal) {
     return;
   }
   const A = ALLY[u.type],
-    sp = A.speed * (SEA ? 1 : 1.5); // en tierra, el camino es largo: a paso ligero
+    // el camino es largo: lejos de su objetivo y sin nada a tiro, la columna va deprisa y junta
+    far = goal && Math.hypot(goal.x - u.pos.x, goal.z - u.pos.z) > MARCH_D && allies.fireT <= 0,
+    sp = far ? MARCH_SPEED : A.speed * (SEA ? 1 : 1.5);
   u.cd -= dt;
   // blanco: el enemigo más cercano a tiro (se revisa cada 0,4 s)
   if ((u.scanT -= dt) <= 0) {

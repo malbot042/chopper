@@ -145,16 +145,17 @@ const trainActive = () =>
 const freeFrom = () => (S.away && cmdWhere(cmdById(cmdMine))) || S.pos;
 function freePoint() {
   const from = freeFrom();
-  const lim = HALF - 90;
   for (let i = 0; i < 40; i++) {
     const a = Math.random() * Math.PI * 2,
       k = DIST_K[settings.train.dist],
       d = (FREE_MIN + Math.random() * (FREE_MAX - FREE_MIN)) * k;
-    const x = THREE.MathUtils.clamp(from.x + Math.sin(a) * d, -lim, lim),
-      z = THREE.MathUtils.clamp(from.z - Math.cos(a) * d, -lim, BASE.z - 320); // siempre lejos de la base
+    const x = from.x + Math.sin(a) * d,
+      z = from.z - Math.cos(a) * d;
+    // siempre lejos de la base, y nunca dentro de la enemiga
+    if (Math.hypot(x - BASE.x, z - BASE.z) < 320 || Math.hypot(x - EBASE.x, z - EBASE.z) < 240) continue;
     if (!inWater(x, z, 12) && !inTown(x * MX, z, 30)) return { x, z };
   }
-  return { x: THREE.MathUtils.clamp(from.x, -lim, lim), z: Math.min(from.z - 500, BASE.z - 400) };
+  return { x: from.x, z: Math.min(from.z - 500, BASE.z - 400) };
 }
 function spawnFree() {
   if (MISSION.training === 'f14') {

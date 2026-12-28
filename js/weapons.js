@@ -883,8 +883,8 @@ function weaponsStep(dt) {
     }
     const gp = t.group.position;
     gp.z += t.speed * dt;
-    if (gp.z > ENEMY_MAX_Z) gp.z = -HALF + 10; // no entran en la base
-    if (gp.z < -HALF + 10) gp.z = ENEMY_MAX_Z;
+    if (gp.z > ENEMY_MAX_Z) gp.z = ROAD_Z[0] + 20; // no entran en la base
+    if (gp.z < ROAD_Z[0] + 20) gp.z = ENEMY_MAX_Z;
     // por su carril (a 2 m del centro), siguiendo las curvas de la carretera
     gp.x = MX * (roadU(gp.z) + (t.speed < 0 ? -2 : 2));
     t.group.rotation.y = Math.atan(roadSlope(gp.z)) + (t.speed < 0 ? 0 : Math.PI);

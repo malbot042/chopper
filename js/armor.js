@@ -21,7 +21,7 @@ const GROUND_P = {
     turretRate: 0.75,
     elevMin: -0.16,
     elevMax: 0.35,
-    fuelMin: 9,
+    fuelMin: 15,
     armor: { front: 0.35, side: 0.7, rear: 1.1, small: 0.1 },
     muzzleY: 1.36, // altura del cañón sobre el suelo
     hitY: 0.95, // centro del blanco que ofrece al enemigo
@@ -36,7 +36,7 @@ const GROUND_P = {
     turretRate: 1.0,
     elevMin: -0.16,
     elevMax: 0.9, // el Bushmaster sube mucho: sirve contra helicópteros
-    fuelMin: 11,
+    fuelMin: 18,
     armor: { front: 0.7, side: 1, rear: 1.25, small: 0.35 },
     muzzleY: 1.84,
     hitY: 1.1,
@@ -369,20 +369,24 @@ onVehicle(() => {
 // Explanada de grava con el recuadro amarillo del punto de rearme, terraplén de sacos, cajas de munición,
 // depósito flexible de combustible y mástil con bandera; en el Pacífico, además, una lancha varada en la
 // orilla. Aparcados a un lado, un M1A1 y un M2.
-{
-  const d = DEPOT,
-    gravel = new THREE.MeshStandardMaterial({
-      color: SC.island ? '#b9a777' : '#8f8a76',
-      roughness: 1,
-      polygonOffset: true,
-      polygonOffsetFactor: -3,
-    }),
-    yellow = new THREE.MeshBasicMaterial({ color: '#f2d24a', polygonOffset: true, polygonOffsetFactor: -4 });
+// (own: el propio, con sus blindados aparcados y, en el Pacífico, la lancha; el enemigo, girado 180°)
+function makeDepot(at, own) {
+  const G = new THREE.Group(),
+    obs = [],
+    d = { x: 0, z: 0 },
+    gravel = layer(
+      new THREE.MeshStandardMaterial({
+        color: SC.island ? '#b9a777' : '#8f8a76',
+        roughness: 1,
+      }),
+      5,
+    ),
+    yellow = layer(new THREE.MeshBasicMaterial({ color: '#f2d24a' }), 7);
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(48, 34), gravel);
   pad.rotation.x = -Math.PI / 2;
   pad.position.set(d.x, 0.035, d.z);
   pad.receiveShadow = true;
-  scene.add(pad);
+  G.add(pad);
   // recuadro del punto de rearme (7 m alrededor del centro)
   for (const [w, h, x, z] of [
     [14, 0.5, 0, -7],
@@ -393,19 +397,23 @@ onVehicle(() => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), yellow);
     m.rotation.x = -Math.PI / 2;
     m.position.set(d.x + x, 0.05, d.z + z);
-    scene.add(m);
+    G.add(m);
   }
   const sand = new THREE.MeshStandardMaterial({ color: '#a8956b', roughness: 1 }),
     crate = new THREE.MeshStandardMaterial({ color: '#58603f', roughness: 0.9 }),
     bladder = new THREE.MeshStandardMaterial({ color: '#1d1e1b', roughness: 0.7 }),
     pole = new THREE.MeshStandardMaterial({ color: '#9a9a92', roughness: 0.5, metalness: 0.5 }),
-    flag = new THREE.MeshStandardMaterial({ color: '#2f55a8', roughness: 0.8, side: THREE.DoubleSide });
+    flag = new THREE.MeshStandardMaterial({
+      color: own ? '#2f55a8' : '#b3261e',
+      roughness: 0.8,
+      side: THREE.DoubleSide,
+    });
   const put = (geo, mat, x, y, z, ob) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(d.x + x, y, d.z + z);
     m.castShadow = m.receiveShadow = true;
-    scene.add(m);
-    if (ob) obstacles.push({ x: d.x + x, z: d.z + z, hw: ob[0], hd: ob[1], h: ob[2] });
+    G.add(m);
+    if (ob) obs.push({ x: d.x + x, z: d.z + z, hw: ob[0], hd: ob[1], h: ob[2] });
     return m;
   };
   // terraplén de sacos al oeste y al sur (el norte queda abierto para salir)
@@ -430,25 +438,30 @@ onVehicle(() => {
   const f = put(new THREE.PlaneGeometry(2.2, 1.3), flag, -18.85, 8.2, -12);
   f.castShadow = false;
   // en el Pacífico, la lancha que los trajo, varada en la orilla
-  if (SC.island) {
+  if (own && SC.island) {
     const hullMat = new THREE.MeshStandardMaterial({ color: '#7b8389', roughness: 0.7, metalness: 0.2 });
-    const shore = coastZ(d.x) - d.z;
+    const shore = coastZ(at.x) - at.z;
     put(bx(9, 1.6, 22), hullMat, 6, 0.6, shore + 4);
     put(bx(9, 0.3, 6), hullMat, 6, 0.4, shore - 9).rotation.x = -0.18; // rampa bajada
     put(bx(3, 3.2, 3), hullMat, 9, 2.4, shore + 12);
   }
   // los dos blindados aparcados, de cara al norte
-  for (const [type, x] of [
-    ['m1a1', 16],
-    ['m2', 23],
-  ]) {
+  for (const [type, x] of own
+    ? [
+        ['m1a1', 16],
+        ['m2', 23],
+      ]
+    : []) {
     const v = buildArmor(type);
     v.position.set(d.x + x, 0, d.z - 4);
     v.traverse(o => o.isMesh && (o.castShadow = false));
-    scene.add(v);
-    obstacles.push({ x: d.x + x, z: d.z - 4, hw: 2, hd: 4, h: 2.4 });
+    G.add(v);
+    obs.push({ x: d.x + x, z: d.z - 4, hw: 2, hd: 4, h: 2.4 });
   }
+  placeTurned(G, obs, at, own ? 0 : EBASE.q);
 }
+makeDepot(DEPOT, true);
+makeDepot(EDEPOT, false);
 
 // ---- Conducción ----
 // → spec.md §5.6 Blindados (conducción)
@@ -468,7 +481,8 @@ const groundWater = (x, z) =>
   (SC.river &&
     !mechOn() && // (el caminante vadea el río: mech.js)
     Math.abs(z - riverZ(x)) < 15 &&
-    !(Math.abs(x - roadX(z)) < 4 && Math.abs(z - BRIDGE.z) < 18));
+    !(Math.abs(x - roadX(z)) < 4 && Math.abs(z - BRIDGE.z) < 18) &&
+    !(trackDist(x, z) < 3.2)); // (los puentes de las carreteras secundarias)
 // → spec.md §3.2 Escenarios
 // el río se cruza por el puente de la carretera: si (x, z) y el destino (gx, gz) quedan a lados distintos
 // del río, el punto al que ir antes: la entrada del puente por su lado (34 m antes del centro, sobre la
@@ -587,9 +601,8 @@ function stepGround(dt) {
     hz = -Math.cos(S.yaw);
 
   // avance con choques
-  const half = WORLD / 2 - 10,
-    nx = THREE.MathUtils.clamp(S.pos.x + hx * S.speed * dt, -half, half),
-    nz = THREE.MathUtils.clamp(S.pos.z + hz * S.speed * dt, -half, half),
+  const nx = S.pos.x + hx * S.speed * dt,
+    nz = S.pos.z + hz * S.speed * dt,
     ahead = Math.sign(S.speed) * 2.6, // el frente (o la trasera) del vehículo
     cell = Math.abs(S.speed) > 0.05 ? groundCell(nx + hx * ahead, nz + hz * ahead) : null;
   if (cell === 'block') {

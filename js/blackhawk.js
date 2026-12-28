@@ -15,6 +15,7 @@ const BH_PAD = SC.carrier
   ? new THREE.Vector3(CARRIER.x + 13, CARRIER.deck, CARRIER.z + 65)
   : new THREE.Vector3(BASE.x + 8, 0, BASE.z + 22);
 const BH_SPEED = 24, // m/s: algo más lento que el Apache, para poder escoltarlo
+  BH_FAST = 40, // m/s lejos de su destino (a más de 600 m): las bases están a 4 km
   BH_CRUISE = 30, // altura de crucero sobre el suelo
   BH_HP = 100,
   BH_RESPAWN = 40, // s hasta que sale otro Black Hawk si derriban el anterior
@@ -131,7 +132,7 @@ function bhFly(dt, tx, tz, alt, speed = BH_SPEED) {
     dx = tx - p.x,
     dz = tz - p.z,
     d = Math.hypot(dx, dz) || 1;
-  const want = Math.min(speed, d * 0.4);
+  const want = Math.min(speed === BH_SPEED && d > 600 ? BH_FAST : speed, d * 0.4);
   bh.vel.x = THREE.MathUtils.damp(bh.vel.x, (dx / d) * want, 1.1, dt);
   bh.vel.z = THREE.MathUtils.damp(bh.vel.z, (dz / d) * want, 1.1, dt);
   const floor = alt > 0 ? groundHeightAt(p.x, p.z, 8) : 0; // al posarse ya no esquiva (está sobre su sitio)

@@ -31,7 +31,7 @@ Con **Mayús** mantenida, la puntería va fina (al 20 %). Con **Bloq Mayús** o 
 | Giro del casco | 0,7 rad/s (a toda velocidad, un 30 % más despacio) |
 | Giro de la torreta | 0,75 rad/s |
 | Elevación del cañón | de −9° a +20° |
-| Combustible | 9 min a toda potencia |
+| Combustible | 15 min a toda potencia |
 | Blindaje | 100; el daño se multiplica por ×0,35 de frente, ×0,7 de costado y ×1,1 por detrás, y por ×0,1 contra armas ligeras (daño menor de 5) |
 | Humo | 6 salvas |
 
