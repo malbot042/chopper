@@ -10,7 +10,8 @@
 // base propia está al sur y la enemiga, al norte y a un lado (nunca enfrentadas), a BASE_DIST m; el enemigo
 // se despliega en el corredor entre las dos, a FRONT_W m como mucho de la recta que las une, al norte de
 // ENEMY_MAX_Z. Las ciudades, por todo el frente y fuera de él (outerTown)
-const WORLD = 4800,
+const AREA = 4000, // lado del mapa y del minimapa: el cuadrado que rodea a tu aeronave (hud.js, mapwin.js)
+  WORLD = 4800,
   HALF = 2300,
   FRONT_X = 1900, // semiancho de la franja del frente con pueblos y enemigos
   FRONT_N = -2150, // su límite norte

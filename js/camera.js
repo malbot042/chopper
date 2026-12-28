@@ -40,6 +40,10 @@ let lookOff = 0,
   lookLatch = null, // vista fijada (con Bloq Num)
   lookPrev; // tecla del cuadro anterior (para ver cuándo se pulsa una nueva)
 const _lookV = new THREE.Vector3();
+// → spec.md §18 Rendimiento
+// hasta dónde se dibuja y se genera el terreno: 2000 m a ras de suelo y más al ganar altura (hasta 3000)
+const VIEW_FAR = [2000, 3000];
+const viewDist = () => Math.min(VIEW_FAR[1], VIEW_FAR[0] + Math.max(0, Math.round(S.pos.y / 20) * 40));
 function updateCamera(dt) {
   const touch = document.body.classList.contains('touch');
   // (vista del tirador de los blindados: el campo se divide por el aumento, armor.js)
@@ -93,7 +97,7 @@ function updateCamera(dt) {
         (mechAiming() ? 2 + 45 * Math.tan(maim.el) * 0.6 : 0), // (en mech, la persecución sigue al torso y a la mira)
       S.pos.z + dirZ * 45,
     ); // en táctil, más suelo y menos cielo
-    viewFar = 3000; // se ve hasta el horizonte
+    viewFar = viewDist(); // se ve hasta el horizonte
     k = 8;
     if (lookDown > 0.001) {
       // mirar al suelo: encima de la aeronave, mirando hacia abajo (algo por delante)
@@ -194,8 +198,9 @@ function cockpitCamera(look) {
   camera.up.copy(_cu);
   camera.lookAt(_cw.copy(camera.position).add(_cf));
   camera.up.set(0, 1, 0);
-  if (camera.far !== 3000) {
-    camera.far = 3000;
+  const far = viewDist();
+  if (camera.far !== far) {
+    camera.far = far;
     camera.updateProjectionMatrix();
   }
   // al cambiar de vista, la siguiente arranca desde aquí

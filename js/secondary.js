@@ -579,6 +579,9 @@ function makeBase(at, q, flagCol) {
   );
   flag.position.set(bx + 1.25, 8.2, bz + 30);
   G.add(flag);
+  // las piezas fijas, en una malla por material (menos llamadas de dibujo)
+  mergeStatic(G, new Set([hescoMesh, flag]));
+  G.traverse(o => o.isMesh && (o.castShadow = o.receiveShadow = true));
   placeTurned(G, obs, at, q);
 }
 // (en el Pacífico la propia es el portaaviones: carrier.js)

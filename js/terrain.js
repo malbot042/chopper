@@ -177,6 +177,60 @@ const roadMat = layer(new THREE.MeshStandardMaterial({ color: '#4a4844', roughne
   lineGeo = new THREE.PlaneGeometry(0.4, 3).rotateX(-Math.PI / 2),
   poleGeo = new THREE.BoxGeometry(0.22, 8, 0.22).translate(0, 4, 0),
   armGeo = new THREE.BoxGeometry(2.2, 0.16, 0.16).translate(0, 7.4, 0);
+// → spec.md §18 Rendimiento
+// Lo que se vería más pequeño que CULL_PX píxeles no se dibuja: las piezas repetidas (por el tamaño de la
+// mayor y la distancia a la más cercana) y los enemigos. Se ocultan solo mientras se dibuja
+// (scene.onBeforeRender), así que `visible` sigue valiendo para el juego
+const CULL_PX = 2,
+  _cullS = new THREE.Vector3(),
+  _cullV = new THREE.Vector2(),
+  culled = [];
+function cullPieces(m, geo, mats) {
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const s = geo.boundingBox
+      .getSize(_cullS)
+      .toArray()
+      .sort((a, b) => b - a),
+    k = mats.reduce((a, x) => Math.max(a, x.getMaxScaleOnAxis()), 0);
+  m.userData.size = Math.sqrt(s[0] * Math.max(s[1], 0.1)) * k; // (un poste, por alto que sea, es fino)
+  m.updateMatrix();
+  m.matrixAutoUpdate = false; // no se mueve: su matriz no se rehace en cada fotograma
+}
+// las piezas menudas de un modelo (menos de la mitad de la mayor), que de lejos sobran: [malla, tamaño]
+function smallParts(g) {
+  const all = [];
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    all.push([o, o.geometry.boundingSphere.radius * 2 * o.matrixWorld.getMaxScaleOnAxis()]);
+  });
+  const top = Math.max(...all.map(a => a[1]));
+  return all.filter(a => a[1] < top / 2);
+}
+scene.onBeforeRender = (r, s, cam, rt) => {
+  const h = rt ? rt.height : r.getDrawingBufferSize(_cullV).y,
+    px = h / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) / CULL_PX, // metros de alcance por metro de tamaño
+    hide = o => ((o.visible = false), culled.push(o)),
+    at = cam.position;
+  for (const o of scene.children) {
+    const size = o.userData.size;
+    if (!size || !o.visible) continue;
+    const b = o.boundingSphere;
+    if (b.center.distanceTo(at) - b.radius > Math.min(cam.far, size * px)) hide(o);
+  }
+  for (const t of targets) {
+    const g = t.group;
+    if (!g.visible) continue;
+    const size = (g.userData.cull ??= new THREE.Box3().setFromObject(g).getSize(_cullS).length());
+    const d = g.position.distanceTo(at) - size;
+    if (d > Math.min(cam.far, size * px)) hide(g);
+    else if (d > 150) for (const [m, z] of (g.userData.parts ??= smallParts(g))) if (m.visible && d > z * px) hide(m);
+  }
+};
+scene.onAfterRender = () => {
+  for (const o of culled) o.visible = true;
+  culled.length = 0;
+};
 // una malla con una pieza repetida (mats: Matrix4[]; cols: un color por pieza, opcional)
 function repeated(geo, mat, mats, { cols = null, shadow = false } = {}) {
   const m = new THREE.InstancedMesh(geo, mat, mats.length);
@@ -184,6 +238,7 @@ function repeated(geo, mat, mats, { cols = null, shadow = false } = {}) {
     m.setMatrixAt(i, x);
     if (cols) m.setColorAt(i, cols[i]);
   });
+  cullPieces(m, geo, mats);
   m.computeBoundingSphere();
   m.castShadow = shadow;
   m.receiveShadow = true;
@@ -1127,6 +1182,103 @@ const contourLines = (() => {
   scene.add(m);
   return m;
 })();
+// ---- los mapas fuera del frente: un cuadro por casilla (relieve, río, carreteras y ciudades), que se
+// dibuja la primera vez que sale en el mapa (uno por vez) ----
+const MAP_TILE = 100, // px por casilla
+  MAP_ROAD = '#a39d8c', // las carreteras en el minimapa: claras y más anchas de lo que son, para que se vean
+  mapTiles = new Map();
+let tileN = 0;
+function mapTile(ci, cj) {
+  const c = document.createElement('canvas'),
+    g = c.getContext('2d'),
+    x0 = ci * CHUNK,
+    z0 = cj * CHUNK,
+    k = MAP_TILE / CHUNK,
+    n = MAP_TILE;
+  c.width = c.height = n;
+  outerNear(x0 + CHUNK / 2, z0 + CHUNK / 2);
+  // relieve: sombreado y curvas de nivel, como reliefCanvas
+  const img = g.createImageData(n, n),
+    d = img.data,
+    base = parseInt(new THREE.Color(SC.mm).getHexString(), 16),
+    H = new Float32Array((n + 1) * (n + 1));
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) H[j * (n + 1) + i] = terrainH(x0 + i / k, z0 + j / k);
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const h = H[j * (n + 1) + i],
+        hx = H[j * (n + 1) + i + 1],
+        hz = H[(j + 1) * (n + 1) + i],
+        p = (j * n + i) * 4;
+      d[p] = base >> 16;
+      d[p + 1] = (base >> 8) & 255;
+      d[p + 2] = base & 255;
+      d[p + 3] = 255;
+      if (Math.max(h, hx, hz) < 0.3) continue;
+      const s = (hx - h + (hz - h)) * k * 0.7071,
+        lv = v => Math.floor(v / CONTOUR.step),
+        line = lv(h) !== lv(hx) || lv(h) !== lv(hz),
+        a = line ? 0.55 : Math.min(0.32, Math.abs(s) * 2.6),
+        col = line ? [107, 74, 38] : s > 0 ? [255, 255, 255] : [0, 0, 0];
+      for (let q = 0; q < 3; q++) d[p + q] += (col[q] - d[p + q]) * a;
+    }
+  g.putImageData(img, 0, 0);
+  g.setTransform(k, 0, 0, k, -x0 * k, -z0 * k); // (desde aquí, en metros del mundo)
+  if (SC.river) {
+    g.strokeStyle = '#4f8a96';
+    g.lineWidth = 26;
+    g.beginPath();
+    for (let x = x0 - 16; x <= x0 + CHUNK + 16; x += 8) g[x < x0 - 8 ? 'moveTo' : 'lineTo'](x, riverZ(x));
+    g.stroke();
+  }
+  g.strokeStyle = MAP_ROAD;
+  g.lineWidth = 16;
+  g.beginPath();
+  for (let z = z0 - 10; z <= z0 + CHUNK + 10; z += 10) g[z < z0 ? 'moveTo' : 'lineTo'](roadX(z), z);
+  g.stroke();
+  g.lineWidth = 11;
+  g.beginPath();
+  const gi = Math.floor(((x0 + CHUNK / 2) * MX) / CITY_G),
+    gj = Math.floor((z0 + CHUNK / 2) / CITY_G),
+    towns = [];
+  for (let i = gi - 1; i <= gi + 1; i++)
+    for (let j = gj - 1; j <= gj + 1; j++) {
+      for (const [ax, az, bx, bz] of outerRoads(i, j)) (g.moveTo(ax, az), g.lineTo(bx, bz));
+      const t = outerTown(i, j);
+      if (t) towns.push(t);
+    }
+  g.stroke();
+  g.fillStyle = 'rgba(217,207,182,.75)';
+  for (const t of towns) g.fillRect(t.x * MX - t.hw, t.z - t.hd, t.hw * 2, t.hd * 2);
+  return c;
+}
+// los cuadros de fuera del frente que caen en el mapa de lado view centrado en (cx, cz), en size px
+function drawMapTiles(g, cx, cz, view, size) {
+  if (SC.island) return;
+  const k = size / view,
+    lo = v => Math.floor((v - view / 2) / CHUNK),
+    hi = v => Math.floor((v + view / 2) / CHUNK),
+    todo = [];
+  for (let i = lo(cx); i <= hi(cx); i++)
+    for (let j = lo(cz); j <= hi(cz); j++) {
+      if (!chunkOut(i, j)) continue;
+      const c = mapTiles.get(cellKey(i, j));
+      if (c)
+        g.drawImage(
+          c.c,
+          (i * CHUNK - cx) * k + size / 2,
+          (j * CHUNK - cz) * k + size / 2,
+          CHUNK * k + 0.5,
+          CHUNK * k + 0.5,
+        );
+      else todo.push([i, j, Math.hypot((i + 0.5) * CHUNK - cx, (j + 0.5) * CHUNK - cz)]);
+    }
+  if (!todo.length || ++tileN % 2) return; // (uno cada dos veces)
+  const [i, j] = todo.reduce((a, b) => (b[2] < a[2] ? b : a));
+  mapTiles.set(cellKey(i, j), { c: mapTile(i, j), i, j });
+  if (mapTiles.size > 260)
+    for (const [key, t] of mapTiles)
+      if (Math.hypot((t.i + 0.5) * CHUNK - cx, (t.j + 0.5) * CHUNK - cz) > AREA) mapTiles.delete(key);
+}
 // la inclinación del suelo bajo un vehículo de rumbo yaw: [cabeceo (morro arriba +), alabeo (derecha arriba +)]
 function terrainTilt(x, z, yaw, d = 2.5) {
   const fx = -Math.sin(yaw),
@@ -1218,6 +1370,7 @@ function instancedTiles(parts, lists, { castShadow = true, receiveShadow = false
       m.receiveShadow = receiveShadow;
       m.userData.full = list.length;
       scene.add(m);
+      cullPieces(m, p.geo, list);
       meshes.push(m);
       instancedAll.push(m);
     }
@@ -1466,16 +1619,19 @@ function treesStep(dt) {
 
 // ---- El mundo fuera del frente ----
 // → spec.md §3.7 Mundo sin límites
-// Alrededor de la cámara, a menos de WORLD_R m, las casillas de CHUNK m de fuera del frente: su relieve
+// Alrededor de la cámara, hasta donde se ve (viewDist, camera.js) y WORLD_R m más, las casillas de CHUNK m de fuera del frente: su relieve
 // (hillMesh), sus árboles y sus rocas, siempre los mismos en cada sitio (salen de la semilla). Se hace una
-// por fotograma, las más cercanas primero, y se quitan al quedar lejos (WORLD_R + 600 m). Sus árboles y
+// por fotograma, las más cercanas primero, y se quitan al quedar 600 m más lejos.
+// Solo se hacen las que caen a la vista y, en cualquier dirección, las de menos de WORLD_NEAR m. Sus árboles y
 // rocas chocan y tapan como los del frente (gridAdd), pero no están en `obstacles`. En el Pacífico no hay
 // casillas: el mar.
-const WORLD_R = 3000,
+const WORLD_R = 300, // (más allá de lo que se ve: media casilla)
+  WORLD_NEAR = 900,
   chunks = new Map(); // clave → { x, z (su centro), obs, veg, meshes }
 let worldQueue = [], // [ci, cj, distancia] por hacer
   worldAt = '',
   worldN = 0;
+const _wdir = new THREE.Vector3();
 const gridAdd = o => gridCells(o, (k, a) => (a ? a.push(o) : grid.set(k, [o])));
 const gridDel = o =>
   gridCells(o, (k, a) => {
@@ -1588,7 +1744,9 @@ function dropChunk(key, c) {
 }
 // una vez por fotograma (loop.js), también en pausa si se mueve la cámara
 function worldStep() {
-  const { x, z } = camera.position,
+  const top = view3d(), // (en tu mapa y en la vista de mando, alrededor del punto que se mira)
+    { x, z } = top ? cmdCam : camera.position,
+    R = viewDist() + WORLD_R,
     gx = Math.round(x / GROUND_SNAP) * GROUND_SNAP,
     gz = Math.round(z / GROUND_SNAP) * GROUND_SNAP;
   if (ground.position.x !== gx || ground.position.z !== gz) ground.position.set(gx, 0, gz);
@@ -1600,20 +1758,28 @@ function worldStep() {
   if (SC.island) return;
   const ci = Math.floor(x / CHUNK),
     cj = Math.floor(z / CHUNK),
-    at = `${ci},${cj}`;
+    at = `${ci},${cj},${Math.ceil(R / 200)}`;
   if (at !== worldAt) {
     worldAt = at;
-    const n = Math.ceil(WORLD_R / CHUNK),
+    const n = Math.ceil(R / CHUNK),
       d = (i, j) => Math.hypot((i + 0.5) * CHUNK - x, (j + 0.5) * CHUNK - z);
     worldQueue = [];
     for (let i = ci - n; i <= ci + n; i++)
       for (let j = cj - n; j <= cj + n; j++)
-        if (chunkOut(i, j) && !chunks.has(cellKey(i, j)) && d(i, j) < WORLD_R) worldQueue.push([i, j, d(i, j)]);
+        if (chunkOut(i, j) && !chunks.has(cellKey(i, j)) && d(i, j) < R) worldQueue.push([i, j, d(i, j)]);
     worldQueue.sort((a, b) => a[2] - b[2]);
-    for (const [key, c] of chunks) if (Math.hypot(c.x - x, c.z - z) > WORLD_R + 600) dropChunk(key, c);
+    for (const [key, c] of chunks) if (Math.hypot(c.x - x, c.z - z) > R + 600) dropChunk(key, c);
   }
   // (las que aún están lejos, una de cada tres veces: que no se note al volar)
   if (!worldQueue.length || (worldQueue[0][2] > 1500 && ++worldN % 3)) return;
-  const next = worldQueue.shift();
+  camera.getWorldDirection(_wdir);
+  const n = worldQueue.findIndex(([i, j, d]) => {
+    if (top || d < WORLD_NEAR) return true;
+    const dx = (i + 0.5) * CHUNK - x,
+      dz = (j + 0.5) * CHUNK - z;
+    return dx * _wdir.x + dz * _wdir.z > d * 0.5 * Math.hypot(_wdir.x, _wdir.z) - CHUNK * 0.75;
+  });
+  if (n < 0) return; // (lo que falta queda a la espalda)
+  const [next] = worldQueue.splice(n, 1);
   makeChunk(next[0], next[1]);
 }

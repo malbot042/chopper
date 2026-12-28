@@ -136,7 +136,7 @@ De noche los vehículos van sin luces y el enemigo te ve más tarde. **N** pone 
 
 ## Tu mapa (O)
 
-**O** abre el campo de batalla en 3D visto desde arriba. **W A S D** lo recorren, la rueda acerca y **Q** y **E** lo giran.
+**O** abre el campo de batalla en 3D visto desde arriba. **W A S D** lo recorren, la rueda acerca y **Q** y **E** lo giran. Abarca los **4 × 4 km** que te rodean y se mueve contigo, igual que el minimapa: lo que quede más lejos saldrá cuando te acerques.
 
 El relieve se lee como en un mapa cartográfico: **curvas de nivel** cada 2,5 m de altura, con una más gruesa cada 10 m, en anillos alrededor de cada loma (más juntos cuanto más empinada). Salen aquí, en la vista de mando y en el minimapa.
 

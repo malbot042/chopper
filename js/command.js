@@ -909,6 +909,27 @@ function cmdCamStart(p) {
   cw.fog = scene.fog ? { f: scene.fog, near: scene.fog.near, far: scene.fog.far } : null;
   cwKeys.clear();
 }
+// → spec.md §13.4 Otros elementos
+// por dónde se mueve la vista: en tu mapa, por el cuadrado de AREA m que rodea a tu aeronave, sin que la
+// imagen se salga de él; en la vista de mando, por el frente y hasta tus unidades si están más lejos
+const cmdArea = () => (S.dead ? { x: BASE.x, z: BASE.z - 220 } : S.pos),
+  viewTan = () => Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
+  cmdDistMax = () => (mapOpen ? Math.min(CMD_DIST[1], AREA / 2 / viewTan()) : CMD_DIST[1]);
+function cmdKeepIn(c) {
+  c.tdist = THREE.MathUtils.clamp(c.tdist, CMD_DIST[0], cmdDistMax());
+  if (mapOpen) {
+    const a = cmdArea(),
+      r = Math.max(0, AREA / 2 - c.tdist * viewTan());
+    c.tx = THREE.MathUtils.clamp(c.tx, a.x - r, a.x + r);
+    c.tz = THREE.MathUtils.clamp(c.tz, a.z - r, a.z + r);
+    return;
+  }
+  const at = squad.map(cmdWhere).filter(Boolean),
+    keep = (v, k) =>
+      THREE.MathUtils.clamp(v, Math.min(-HALF, ...at.map(p => p[k])), Math.max(HALF, ...at.map(p => p[k])));
+  c.tx = keep(c.tx, 'x');
+  c.tz = keep(c.tz, 'z');
+}
 addEventListener('keydown', e => view3d() && !menuMode && cwKeys.add(e.code));
 addEventListener('keyup', e => cwKeys.delete(e.code));
 addEventListener('blur', () => cwKeys.clear());
@@ -1914,6 +1935,7 @@ function cmdCamera(dt) {
     CMD_PITCH_LIM[0] - CMD_PITCH[1],
     CMD_PITCH_LIM[1] - CMD_PITCH[0],
   );
+  cmdKeepIn(c);
   c.x = THREE.MathUtils.damp(c.x, c.tx, 10, dt);
   c.z = THREE.MathUtils.damp(c.z, c.tz, 10, dt);
   c.dist = THREE.MathUtils.damp(c.dist, c.tdist, 9, dt);
@@ -1935,7 +1957,7 @@ function cmdCamera(dt) {
     innerWidth,
     innerHeight,
   );
-  const far = Math.round(c.dist * 4 + 800);
+  const far = Math.round(Math.min(c.dist * 4 + 800, c.dist + VIEW_FAR[1]));
   camera.far = far;
   camera.updateProjectionMatrix();
   if (cw.fog && scene.fog === cw.fog.f) Object.assign(scene.fog, { near: c.dist * 0.9, far: c.dist * 3.5 + 400 });
@@ -1951,7 +1973,7 @@ function cmdCamOff() {
 // acercar o alejar (k > 1, alejar) hacia el punto (x, y) de la pantalla
 function cmdZoom(k, x = innerWidth / 2, y = innerHeight / 2) {
   const c = cmdCam,
-    d = THREE.MathUtils.clamp(c.tdist * k, CMD_DIST[0], CMD_DIST[1]),
+    d = THREE.MathUtils.clamp(c.tdist * k, CMD_DIST[0], cmdDistMax()),
     w = cwPick(x, y, true);
   if (w) {
     const f = 1 - d / c.tdist;

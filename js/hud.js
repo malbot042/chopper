@@ -284,16 +284,16 @@ function drawInstruments(alt, speed, hdg) {
   ctx.restore();
 }
 
-// --- minimapa: norte arriba; por defecto el mapa entero (100 %); M lo amplía 5 veces, centrado en la
-// aeronave (cada vez a la mitad de lado), y vuelve al mapa entero; la base siempre señalada ---
+// --- minimapa: norte arriba, centrado en la aeronave; por defecto, el cuadrado de AREA m que la rodea; M lo
+// amplía 5 veces (cada vez a la mitad de lado) y vuelve a él; la base siempre señalada ---
 // → spec.md §13.1 Panel inferior
 const mmc = hiDPI($('minimap')),
   MM = mmc.w,
-  MAP_ZOOMS = [WORLD, WORLD / 2, WORLD / 4, WORLD / 8, WORLD / 16, WORLD / 32];
+  MAP_ZOOMS = [AREA, AREA / 2, AREA / 4, AREA / 8, AREA / 16, AREA / 32];
 let mapZoomIdx = 0,
   VIEW = MAP_ZOOMS[0],
   mmScale = MM / VIEW,
-  mmCx = 0, // centro del minimapa: el del mundo con el mapa entero; si no, la aeronave
+  mmCx = 0, // centro del minimapa: la aeronave
   mmCz = 0;
 const BASE_RES = 0.5; // píxeles por metro del mapa de fondo
 const mmBase = document.createElement('canvas');
@@ -329,8 +329,8 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
     g.ellipse((x + W) * k, (z + W) * k, rx * k, rz * k, 0, 0, 7);
     g.fill();
   }
-  g.strokeStyle = '#4a4844';
-  g.lineWidth = Math.max(1, 8 * k);
+  g.strokeStyle = MAP_ROAD;
+  g.lineWidth = 16 * k;
   g.beginPath();
   for (let z = ROAD_Z[0]; ; z = Math.min(ROAD_Z[1], z + 20)) {
     g[z > ROAD_Z[0] ? 'lineTo' : 'moveTo']((roadX(z) + W) * k, (z + W) * k);
@@ -338,7 +338,7 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
   }
   g.stroke();
   g.beginPath();
-  g.lineWidth = Math.max(1, ROAD2_W * k); // (las secundarias)
+  g.lineWidth = 11 * k; // (las secundarias)
   for (const [x0, z0, x1, z1] of roadSegs) {
     g.moveTo((x0 + W) * k, (z0 + W) * k);
     g.lineTo((x1 + W) * k, (z1 + W) * k);
@@ -373,7 +373,7 @@ mmBase.width = mmBase.height = WORLD * BASE_RES;
   else g.strokeRect((BASE.x - 46 + W) * k, (BASE.z - 40 + W) * k, 92 * k, 80 * k);
 }
 // el mapa de fondo, también a la mitad, la cuarta parte…: cada vista copia del más pequeño que aún
-// tenga detalle (copiar los 2000 px enteros en cada fotograma con el mapa entero cuesta mucho)
+// tenga detalle (copiar los 2000 px enteros en cada fotograma cuesta mucho)
 const mmMips = [{ c: mmBase, res: BASE_RES }];
 while (mmMips.at(-1).c.width > 200) {
   const prev = mmMips.at(-1),
@@ -405,33 +405,37 @@ function drawIcon(g, kind, color, x, y, w) {
   g.drawImage(img, x - w / 2, y - (w * 9) / 28, w, (w * 18) / 28);
   return true;
 }
+// el fondo del mapa de lado view centrado en (cx, cz), en size px: el del frente (mmMips) y, fuera de él,
+// sus cuadros (drawMapTiles, terrain.js)
+function drawMapBg(g, cx, cz, view, size, dpr = 1) {
+  const W = WORLD / 2;
+  g.fillStyle = SC.mm;
+  g.fillRect(0, 0, size, size);
+  drawMapTiles(g, cx, cz, view, size);
+  const need = size * dpr,
+    mip = mmMips.findLast(m => view * m.res >= need) ?? mmMips[0];
+  g.drawImage(
+    mip.c,
+    (cx - view / 2 + W) * mip.res,
+    (cz - view / 2 + W) * mip.res,
+    view * mip.res,
+    view * mip.res,
+    0,
+    0,
+    size,
+    size,
+  );
+}
 const toMM = (x, z) => [(x - mmCx) * mmScale + MM / 2, (z - mmCz) * mmScale + MM / 2];
 function drawMinimap() {
   VIEW = MAP_ZOOMS[mapZoomIdx];
   mmScale = MM / VIEW;
   const full = mapZoomIdx === 0;
-  // (el mapa entero, centrado en el frente; si sales de él, se corre para que no te salgas)
-  const shift = v => v - THREE.MathUtils.clamp(v, -WORLD * 0.46, WORLD * 0.46);
-  mmCx = full ? shift(S.pos.x) : S.pos.x;
-  mmCz = full ? shift(S.pos.z) : S.pos.z;
+  mmCx = S.pos.x;
+  mmCz = S.pos.z;
   const [ax, ay] = toMM(S.pos.x, S.pos.z); // la aeronave en el minimapa
-  const ctx = mmc.ctx,
-    W = WORLD / 2;
-  ctx.fillStyle = SC.mm; // (fuera del frente, el suelo sin detalle)
-  ctx.fillRect(0, 0, MM, MM);
-  const need = MM * Math.min(devicePixelRatio || 1, 2),
-    mip = mmMips.findLast(m => VIEW * m.res >= need) ?? mmMips[0];
-  ctx.drawImage(
-    mip.c,
-    (mmCx - VIEW / 2 + W) * mip.res,
-    (mmCz - VIEW / 2 + W) * mip.res,
-    VIEW * mip.res,
-    VIEW * mip.res,
-    0,
-    0,
-    MM,
-    MM,
-  );
+  const ctx = mmc.ctx;
+  drawMapBg(ctx, mmCx, mmCz, VIEW, MM, Math.min(devicePixelRatio || 1, 2));
   const blink = Math.sin(performance.now() / 130) > 0;
   for (const t of targets) {
     if (!t.group.visible || (!t.alive && t.kind === 'rehén')) continue;
@@ -466,7 +470,7 @@ function drawMinimap() {
     const dx = wx - ax,
       dy = wy - ay,
       dl = Math.hypot(dx, dy);
-    if (!full && dl > MM / 2 - 6) ((wx = ax + (dx / dl) * (MM / 2 - 6)), (wy = ay + (dy / dl) * (MM / 2 - 6)));
+    if (dl > MM / 2 - 6) ((wx = ax + (dx / dl) * (MM / 2 - 6)), (wy = ay + (dy / dl) * (MM / 2 - 6)));
     ctx.strokeStyle = WP_COL;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -480,7 +484,7 @@ function drawMinimap() {
     const dx = gx - ax,
       dy = gy - ay,
       dl = Math.hypot(dx, dy);
-    if (!full && dl > MM / 2 - 6) ((gx = ax + (dx / dl) * (MM / 2 - 6)), (gy = ay + (dy / dl) * (MM / 2 - 6)));
+    if (dl > MM / 2 - 6) ((gx = ax + (dx / dl) * (MM / 2 - 6)), (gy = ay + (dy / dl) * (MM / 2 - 6)));
     ctx.strokeStyle = DESIG_COL;
     ctx.lineWidth = 2;
     ctx.strokeRect(gx - 5, gy - 5, 10, 10);
@@ -558,7 +562,7 @@ function drawMinimap() {
     ctx.fill();
     ctx.restore();
   }
-  // la aeronave: en el centro, salvo con el mapa entero
+  // la aeronave: en el centro
   ctx.save();
   ctx.translate(ax, ay);
   ctx.rotate(-S.yaw);
@@ -582,7 +586,7 @@ function drawMinimap() {
   drawWind(ctx, MM); // viento (sensors.js)
   ctx.font = '8px ui-monospace, monospace';
   ctx.fillStyle = 'rgba(255,255,255,.7)';
-  ctx.fillText(`${full ? '100%' : `×${WORLD / VIEW} ${fmtDist(VIEW)}`} · ${keyLabel('mapZoom')}`, 4, MM - 4);
+  ctx.fillText(`${full ? '' : `×${AREA / VIEW} `}${fmtDist(VIEW)} · ${keyLabel('mapZoom')}`, 4, MM - 4);
 }
 
 // --- avisos arriba: solo cuando hace falta ---

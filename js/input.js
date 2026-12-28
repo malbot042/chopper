@@ -227,7 +227,7 @@ function act(code, shift = false) {
   const e = { code, shiftKey: shift };
   if (e.code === 'KeyO') openMap(); // ventana del mapa con la ficha de la misión (mapwin.js)
   if (e.code === 'KeyY') openCmd(); // modo Mando: mapa de órdenes (command.js)
-  // M acerca el minimapa un paso; Mayús + M lo aleja (los dos dan la vuelta: del más cerca al mapa entero y al revés)
+  // M acerca el minimapa un paso; Mayús + M lo aleja (los dos dan la vuelta: del más cerca a los 4 km y al revés)
   if (e.code === 'KeyM') mapZoomIdx = (mapZoomIdx + (e.shiftKey ? MAP_ZOOMS.length - 1 : 1)) % MAP_ZOOMS.length;
   if (e.code === 'KeyC') {
     camMode = (camMode + (e.shiftKey ? CAM_NAMES.length - 1 : 1)) % CAM_NAMES.length; // (Mayús: la anterior)
